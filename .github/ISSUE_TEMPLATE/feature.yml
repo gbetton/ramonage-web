@@ -1,0 +1,37 @@
+name: Feature
+description: Add or change a user-visible behavior of the web app
+labels: [enhancement]
+projects: ["gbetton/2"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: The user story, in the form "As <user>, I want to <action>, in order to <goal>".
+      value: "As <user>, I want to <action>, in order to <goal>."
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Requested behavior
+      value: "- "
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: "- "
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: Optional. What this issue deliberately does not cover, with links to follow-up issues.
+  - type: markdown
+    attributes:
+      value: >-
+        A `## User interface choices` section is added to the description during implementation: chosen option,
+        rejected alternatives and links to the proposals.
