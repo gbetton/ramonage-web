@@ -13,12 +13,14 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | --- | --- | --- |
 | Back end | Kotlin with Spring Boot | Strict typing; batteries included; same language as Android |
 | Database | PostgreSQL, migrations with Flyway | Relational data; versioned schema |
-| API | REST over JSON, described by an OpenAPI contract | One API for the web and Android clients |
+| API | REST over JSON, contract-first: an OpenAPI contract generates server and clients | One API for web and Android |
 | Front end | React with TypeScript in strict mode | Compile-time checks on the web too |
 | Android app (later) | Native Kotlin with Jetpack Compose | Same language as the back end |
-| Formatting | To be decided, run automatically | Formatting is automatic and never discussed in review |
+| Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
 | Static analysis | detekt (Kotlin), ESLint (TypeScript), warnings as errors | Catches code smells early |
-| Tests | To be decided | |
+| Tests | JUnit 5, MockK, Testcontainers; Vitest, Testing Library; Playwright | Replace most manual review |
+| User-facing strings | react-i18next; `messages.properties` (Spring); `strings.xml` (Android) | Typed keys |
+| Dependency updates | Dependabot (Gradle, npm, GitHub Actions, Docker), weekly, grouped | Built into GitHub |
 
 Details:
 
@@ -26,10 +28,20 @@ Details:
   (appointment reminders) and e-mail built in. Kotlin adds null safety checked at compile time.
 - **Database:** customers, homes, flues, appointments and interventions are relational data; constraints are enforced
   by the database and every schema change is a versioned migration.
-- **API:** the clients (web front end, Android app) are generated from the OpenAPI contract, so a breaking API change
-  fails their build instead of failing in production.
+- **API:** contract-first. The OpenAPI contract is written first and reviewed in pull requests; the Spring
+  interfaces, the TypeScript client and later the Android client are generated from it, so a gap between the code and
+  the contract fails the build instead of failing in production.
 - **Front end:** JavaScript is unavoidable on the web; strict TypeScript and the generated API client give checks close
   to Kotlin's.
+- **Formatting:** ktlint follows the official Kotlin style and reads [`.editorconfig`](../.editorconfig) (4 spaces
+  for Kotlin, 2 elsewhere); Spotless runs it from Gradle and can format other files too.
+- **Tests:** JUnit 5 and MockK for Kotlin unit tests; Testcontainers runs integration tests against a real PostgreSQL,
+  so Docker is needed locally and in CI; Vitest and Testing Library for React; Playwright for end-to-end tests of the
+  key journeys (booking an appointment, creating a customer).
+- **User-facing strings:** react-i18next keeps one JSON file per language, with typed keys so a missing key fails the
+  TypeScript build.
+- **Dependency updates:** Dependabot opens a pull request per update (minor updates grouped), reviewed like any other.
+  Its configuration is added with each part's build files.
 - **Android app:** planned for later. Models and validation may be shared with the back end through a Kotlin
   Multiplatform module.
 
