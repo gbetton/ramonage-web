@@ -1,0 +1,95 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.spring)
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.spring.dependency.management)
+    alias(libs.plugins.openapi.generator)
+}
+
+version = "0.1.0"
+
+kotlin {
+    jvmToolchain(25)
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_25)
+        // Null-safety annotations of Spring (JSpecify) are enforced by the compiler.
+        freeCompilerArgs.add("-Xjsr305=strict")
+        allWarningsAsErrors.set(true)
+    }
+}
+
+val generatedApiDir = layout.buildDirectory.dir("generated/openapi")
+
+// Generates the Spring interfaces and models from the OpenAPI contract: a controller that drifts from the contract
+// does not compile.
+openApiGenerate {
+    generatorName.set("kotlin-spring")
+    inputSpec.set(rootProject.file("api/openapi.yaml").absolutePath)
+    outputDir.set(generatedApiDir)
+    apiPackage.set("com.gbetton.ramonage.api")
+    modelPackage.set("com.gbetton.ramonage.api.model")
+    configOptions.set(
+        mapOf(
+            "interfaceOnly" to "true",
+            "useSpringBoot3" to "true",
+            "useTags" to "true",
+            "skipDefaultInterface" to "true",
+            "documentationProvider" to "none",
+            "annotationLibrary" to "none",
+            "enumPropertyNaming" to "UPPERCASE",
+            "sourceFolder" to "src/main/kotlin",
+            // Property inclusion and null handling are left to the global ObjectMapper.
+            "generateJsonIncludeAnnotations" to "false",
+            "generateJsonSetterNullsAnnotations" to "false",
+        ),
+    )
+    globalProperties.set(mapOf("apis" to "", "models" to ""))
+}
+
+sourceSets {
+    main {
+        kotlin.srcDir(generatedApiDir.map { it.dir("src/main/kotlin") })
+    }
+}
+
+tasks.named("compileKotlin") {
+    dependsOn(tasks.named("openApiGenerate"))
+}
+
+springBoot {
+    buildInfo()
+}
+
+tasks.bootRun {
+    // Runs from the repository root, where compose.yaml and the local configuration live.
+    workingDir = rootProject.projectDir
+}
+
+dependencies {
+    implementation(libs.spring.boot.starter.webmvc)
+    implementation(libs.spring.boot.starter.validation)
+    implementation(libs.spring.boot.starter.actuator)
+    implementation(libs.spring.boot.starter.jdbc)
+    implementation(libs.spring.boot.starter.flyway)
+    implementation(libs.flyway.database.postgresql)
+    implementation(libs.jackson.module.kotlin)
+    implementation(libs.kotlin.reflect)
+    runtimeOnly(libs.postgresql)
+    // Starts the PostgreSQL container of compose.yaml with bootRun; never packaged.
+    developmentOnly(libs.spring.boot.docker.compose)
+
+    testImplementation(libs.spring.boot.starter.webmvc.test)
+    testImplementation(libs.spring.boot.testcontainers)
+    testImplementation(platform(libs.testcontainers.bom))
+    testImplementation(libs.testcontainers.junit.jupiter)
+    testImplementation(libs.testcontainers.postgresql)
+    testImplementation(libs.mockk)
+    testImplementation(libs.springmockk)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.test {
+    useJUnitPlatform()
+}

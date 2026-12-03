@@ -1,0 +1,18 @@
+# The database connection has no default: locally it comes from compose.yaml (Spring Boot Docker Compose support)
+# and in tests from Testcontainers; elsewhere set SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME and
+# SPRING_DATASOURCE_PASSWORD.
+spring:
+  application:
+    name: ramonage
+  flyway:
+    locations: classpath:db/migration
+  docker:
+    compose:
+      file: compose.yaml
+      lifecycle-management: start-only
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

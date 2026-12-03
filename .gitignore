@@ -21,3 +21,8 @@ coverage/
 
 # Logs
 *.log
+
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+!gradle/wrapper/gradle-wrapper.jar
