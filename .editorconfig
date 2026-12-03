@@ -11,3 +11,7 @@ max_line_length = 120
 
 [*.md]
 trim_trailing_whitespace = false
+
+[*.{kt,kts}]
+# Official Kotlin coding conventions, applied by ktlint
+indent_size = 4
