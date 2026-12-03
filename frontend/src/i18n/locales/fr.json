@@ -1,0 +1,10 @@
+{
+  "app": {
+    "title": "Ramonage Gestion"
+  },
+  "status": {
+    "loading": "Connexion au serveur…",
+    "up": "Serveur disponible (version {{version}})",
+    "error": "Le serveur ne répond pas."
+  }
+}
