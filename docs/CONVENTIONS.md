@@ -4,17 +4,34 @@ These are the defaults for this project. Change them through a pull request that
 
 ## Technical decisions
 
-The web app has three parts: a back end, a front end and an API. Their stack is not chosen yet: each decision is
-recorded here, with its reason, in the pull request that introduces it.
+The web app has three parts: a back end, a front end and an API, and an Android app is planned for later. Each
+decision is recorded here, with its reason, in the pull request that introduces it. The code is mostly written with
+an AI assistant and little reviewed by hand, so the stack favors strict typing and compile-time checks: the compiler,
+static analysis and tests catch most mistakes instead of a human reviewer.
 
 | Topic | Decision | Reason |
 | --- | --- | --- |
-| Back end | To be decided | |
-| Front end | To be decided | |
-| API | To be decided | |
+| Back end | Kotlin with Spring Boot | Strict typing; batteries included; same language as Android |
+| Database | PostgreSQL, migrations with Flyway | Relational data; versioned schema |
+| API | REST over JSON, described by an OpenAPI contract | One API for the web and Android clients |
+| Front end | React with TypeScript in strict mode | Compile-time checks on the web too |
+| Android app (later) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | To be decided, run automatically | Formatting is automatic and never discussed in review |
-| Static analysis | To be decided, warnings as errors | Catches code smells early |
+| Static analysis | detekt (Kotlin), ESLint (TypeScript), warnings as errors | Catches code smells early |
 | Tests | To be decided | |
+
+Details:
+
+- **Back end:** Spring Boot is the most widely used and documented JVM framework, with security, scheduled tasks
+  (appointment reminders) and e-mail built in. Kotlin adds null safety checked at compile time.
+- **Database:** customers, homes, flues, appointments and interventions are relational data; constraints are enforced
+  by the database and every schema change is a versioned migration.
+- **API:** the clients (web front end, Android app) are generated from the OpenAPI contract, so a breaking API change
+  fails their build instead of failing in production.
+- **Front end:** JavaScript is unavoidable on the web; strict TypeScript and the generated API client give checks close
+  to Kotlin's.
+- **Android app:** planned for later. Models and validation may be shared with the back end through a Kotlin
+  Multiplatform module.
 
 ## Local checks
 
