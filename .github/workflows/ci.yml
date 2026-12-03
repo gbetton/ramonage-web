@@ -35,6 +35,39 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: scripts/check-commit-messages.sh "$BASE_SHA" "$HEAD_SHA"
 
-  # The format, lint, test and build jobs (Spotless, detekt, Gradle tests and build for the back end; Prettier, ESLint,
-  # Vitest and build for the front end; Playwright end to end, see docs/CONVENTIONS.md) are added with the code of each
-  # part, and made required in the "Protect main" ruleset.
+  backend:
+    name: Back end (format, static analysis, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # Runs Gradle; the build provisions JDK 25 itself through its toolchain.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Check formatting
+        run: ./gradlew spotlessCheck
+
+      - name: Static analysis (detekt)
+        run: ./gradlew detekt
+
+      # Docker is available on the runner, so the Testcontainers tests run against a real PostgreSQL.
+      - name: Tests and build
+        run: ./gradlew :backend:build
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-reports
+          path: |
+            build/reports/
+            backend/build/reports/
+            backend/build/test-results/
+
+  # The front end job is added with the front end.
