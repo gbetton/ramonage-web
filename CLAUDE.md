@@ -20,8 +20,13 @@ tests) may be made without an issue: skip the issue-related steps below.
    [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as detailed in CONTRIBUTING.md:
    `<type>[(<scope>)][!]: <description>` (`feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`...),
    and with an issue, its summary line ends with `(#<n>)`.
-4. Before each commit, run the formatter, then the checks listed in
-   [docs/CONVENTIONS.md](docs/CONVENTIONS.md#local-checks) for the parts you changed.
+4. Before each commit, run the formatter, then the checks for the parts you changed, as listed in
+   [docs/CONVENTIONS.md](docs/CONVENTIONS.md#local-checks):
+   ```sh
+   ./gradlew spotlessApply && ./gradlew spotlessCheck detekt :backend:build
+   cd frontend && npm run format && npm run format:check && npm run typecheck && npm run lint && npm test && npm run build
+   ```
+   An API change starts with `api/openapi.yaml`: the back end and front end code is generated from it.
 5. Before opening a pull request that changes the app, have the user test it: start the app locally (or reuse the
    running one), then ask the user to test the change and say what to check. Open the pull request only once the
    user confirms it works; if they report a problem, fix it in the relevant commit and ask again.

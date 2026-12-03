@@ -11,10 +11,11 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 
 | Topic | Decision | Reason |
 | --- | --- | --- |
-| Back end | Kotlin with Spring Boot | Strict typing; batteries included; same language as Android |
+| Back end | Kotlin with Spring Boot 4, on Java 25 | Strict typing; batteries included; same language as Android |
+| Build | Gradle Kotlin DSL with a version catalog (`gradle/libs.versions.toml`); the Java toolchain is downloaded by Gradle | Same build as the Android app; one place for dependency versions |
 | Database | PostgreSQL, migrations with Flyway | Relational data; versioned schema |
-| API | REST over JSON, contract-first: an OpenAPI contract generates server and clients | One API for web and Android |
-| Front end | React with TypeScript in strict mode | Compile-time checks on the web too |
+| API | REST over JSON, contract-first: `api/openapi.yaml` generates the Spring interfaces (openapi-generator) and the TypeScript types (openapi-typescript + openapi-fetch) | One API for web and Android |
+| Front end | React with TypeScript in strict mode, built with Vite; React Router for navigation, TanStack Query for API calls | Compile-time checks on the web too; the most common React setup |
 | Android app (later) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
 | Static analysis | detekt (Kotlin), ESLint (TypeScript), warnings as errors | Catches code smells early |
@@ -32,7 +33,7 @@ Details:
   interfaces, the TypeScript client and later the Android client are generated from it, so a gap between the code and
   the contract fails the build instead of failing in production.
 - **Front end:** JavaScript is unavoidable on the web; strict TypeScript and the generated API client give checks close
-  to Kotlin's.
+  to Kotlin's. TypeScript stays on 5.9 until openapi-typescript and typescript-eslint support newer versions.
 - **Formatting:** ktlint follows the official Kotlin style and reads [`.editorconfig`](../.editorconfig) (4 spaces
   for Kotlin, 2 elsewhere); Spotless runs it from Gradle and can format other files too.
 - **Tests:** JUnit 5 and MockK for Kotlin unit tests; Testcontainers runs integration tests against a real PostgreSQL,
@@ -45,6 +46,18 @@ Details:
 - **Android app:** planned for later. Models and validation may be shared with the back end through a Kotlin
   Multiplatform module.
 
+## Repository layout
+
+```
+api/openapi.yaml     the API contract, source of truth for the back end and the front end
+backend/             Spring Boot application (Gradle module :backend), package com.gbetton.ramonage
+  src/main/kotlin/   code organized by feature: feature/<name>/
+  src/main/resources/db/migration/   Flyway migrations, V<n>__<description>.sql
+frontend/            React application (npm), code organized by feature: src/feature/<name>/
+compose.yaml         local PostgreSQL, started by `./gradlew :backend:bootRun`
+config/detekt/       detekt rules on top of the defaults
+```
+
 ## Local checks
 
 Run before each commit, for the parts you changed:
@@ -52,7 +65,10 @@ Run before each commit, for the parts you changed:
 | Check | Command |
 | --- | --- |
 | Commit messages | `scripts/check-commit-messages.sh origin/main HEAD` |
-| Formatting, lint, tests, build | Added with the stack of each part |
+| Back end: format, then check | `./gradlew spotlessApply`, then `./gradlew spotlessCheck detekt :backend:build` |
+| Front end: format, then check (in `frontend/`) | `npm run format`, then `npm run format:check && npm run typecheck && npm run lint && npm test && npm run build` |
+
+The back end tests that need PostgreSQL use Testcontainers: they are skipped without Docker, and always run in CI.
 
 Every check run locally also runs in CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) and is
 required by the "Protect main" ruleset.
