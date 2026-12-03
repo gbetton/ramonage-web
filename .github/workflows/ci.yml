@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  commit-messages:
+    name: Commit messages (Conventional Commits)
+    # Only the pull request's own commits are checked: the history of main predates the rule.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history, so that base..head can be computed.
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Test the commit message checker
+        run: scripts/check-commit-messages-test.sh
+
+      - name: Check commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/check-commit-messages.sh "$BASE_SHA" "$HEAD_SHA"
+
+  # The format, lint, test and build jobs are added with the back, front and API code, once their stack is chosen
+  # (see docs/CONVENTIONS.md), and made required in the "Protect main" ruleset.
