@@ -1,0 +1,6 @@
+# Overrides on top of detekt's default configuration (buildUponDefaultConfig = true).
+# Keep this file small: only deviate from defaults with a reason.
+
+style:
+  MaxLineLength:
+    maxLineLength: 120
