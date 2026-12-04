@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.admin
 
+import com.gbetton.ramonage.common.EmailAddress
 import com.gbetton.ramonage.feature.instance.InstanceProperties
 import org.springframework.stereotype.Component
 import java.time.Instant
@@ -79,7 +80,7 @@ class AdminDirectory(
         address: String,
         displayName: String?,
     ) {
-        if (address.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.matches(address)) {
+        if (!EmailAddress.isValid(address)) {
             throw InvalidAdminException("Not a valid address: $address")
         }
         validateName(displayName)
@@ -94,15 +95,9 @@ class AdminDirectory(
     private fun StoredAdmin.toAdministrator() = Administrator(email, name, primary = false, addedAt = addedAt)
 
     private companion object {
-        /** The longest address allowed (RFC 5321). */
-        const val MAX_EMAIL_LENGTH = 254
         const val MAX_NAME_LENGTH = 120
 
-        /** A single address such as `name@domain.tld`, in lower case. */
-        val EMAIL_PATTERN = Regex("^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$")
-
-        // Google addresses are case-insensitive.
-        fun normalize(email: String) = email.trim().lowercase()
+        fun normalize(email: String) = EmailAddress.normalize(email)
     }
 }
 

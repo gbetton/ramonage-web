@@ -1,0 +1,42 @@
+package com.gbetton.ramonage.feature.customer
+
+import java.time.Instant
+import java.util.UUID
+
+/** The details of a customer, valid and in their stored form. */
+data class CustomerFields(
+    val firstName: String?,
+    val lastName: String,
+    val phone: String,
+    val email: String?,
+    val address: String,
+    val notes: String?,
+)
+
+data class StoredCustomer(
+    val id: UUID,
+    val fields: CustomerFields,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+)
+
+/** Where the customers are kept. */
+interface CustomerStore {
+    /** Every customer, sorted by last name, then first name, ignoring the case. */
+    fun findAll(): List<StoredCustomer>
+
+    fun insert(
+        fields: CustomerFields,
+        by: String,
+    ): StoredCustomer
+
+    /** Replaces the details of the customer, and returns it, or null if it is not there. */
+    fun update(
+        id: UUID,
+        fields: CustomerFields,
+        by: String,
+    ): StoredCustomer?
+
+    /** Removes the customer, and returns whether it was there. */
+    fun delete(id: UUID): Boolean
+}
