@@ -1,0 +1,96 @@
+.page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  background: var(--color-soot);
+  color: var(--color-stone-50);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.appName {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.card {
+  width: 100%;
+  max-width: 400px;
+  box-sizing: border-box;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--color-soot-raised);
+  border: 1px solid var(--color-soot-border);
+  border-radius: 14px;
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.intro {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-stone-300);
+}
+
+.gmail {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--color-stone-50);
+  border-radius: var(--radius-control);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-soot);
+  text-decoration: none;
+}
+
+.gmail:hover {
+  background: var(--color-stone-200);
+}
+
+.gmail:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
+.alert {
+  padding: 12px 14px;
+  border: 1px solid var(--color-alert-on-dark-border);
+  border-radius: var(--radius-control);
+  background: var(--color-alert-on-dark-background);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-alert-on-dark);
+}
+
+.alertTitle {
+  display: block;
+  color: var(--color-alert-on-dark-title);
+}
+
+.footer {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-stone-400);
+}

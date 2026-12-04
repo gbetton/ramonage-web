@@ -5,10 +5,15 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    // The back end runs on port 8080 in development (`./gradlew :backend:bootRun`).
-    proxy: {
-      '/api': 'http://localhost:8080',
-    },
+    // The back end runs on port 8080 in development (`./gradlew :backend:bootRun`). The Google sign-in goes
+    // through the back end too, so that the session cookie belongs to this origin. The Host header is kept, so that
+    // the back end tells Google to come back to this address and not to port 8080.
+    proxy: Object.fromEntries(
+      ['/api', '/oauth2', '/login/oauth2'].map((path) => [
+        path,
+        { target: 'http://localhost:8080', changeOrigin: false },
+      ]),
+    ),
   },
   test: {
     environment: 'jsdom',
