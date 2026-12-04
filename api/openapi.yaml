@@ -26,6 +26,11 @@ tags:
     description: >-
       Suggestions of French postal addresses, from the Base Adresse Nationale (IGN Géoplateforme geocoding service),
       asked by the back end so that the IGN never sees the users' IP addresses.
+  - name: contact-sync
+    description: >-
+      Every customer created, changed or deleted is sent to the Google Contacts of the instance's Google account, in
+      the background. That account connects once: the browser goes to /oauth2/google-contacts, outside this API, gives
+      its consent at Google, and comes back to /historique.
   - name: sign-out
     description: >-
       Signing out. Handled by Spring Security before any controller, so no back end interface implements it.
@@ -269,6 +274,20 @@ paths:
           description: Nobody is signed in.
         '502':
           description: The address service did not answer.
+  /contact-sync:
+    get:
+      tags: [contact-sync]
+      operationId: getContactSync
+      summary: Get the state of the Google Contacts synchronization
+      responses:
+        '200':
+          description: The Google account of the instance, and whether it is connected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactSync'
+        '401':
+          description: Nobody is signed in.
   /logout:
     post:
       tags: [sign-out]
@@ -340,6 +359,29 @@ components:
           maxLength: 120
           description: The new name to show; absent or blank to show none.
           example: Secrétariat
+    ContactSync:
+      type: object
+      required: [account, connected]
+      properties:
+        account:
+          type: string
+          format: email
+          description: The Google account whose contacts receive the customers, set by the instance's configuration.
+          example: ramonage@example.com
+        connected:
+          type: boolean
+          description: >-
+            Whether that account gave its consent and the back end can reach its contacts; false again once the
+            access is withdrawn.
+        connectedBy:
+          type: string
+          format: email
+          description: The administrator who connected the account; absent when it is not connected.
+          example: admin@example.com
+        connectedAt:
+          type: string
+          format: date-time
+          description: When the account was connected; absent when it is not connected.
     CurrentAdmin:
       type: object
       required: [email]
