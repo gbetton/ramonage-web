@@ -17,7 +17,8 @@ permissions:
 jobs:
   review:
     name: Claude code review
-    if: github.event.pull_request.draft == false
+    # Dependabot runs do not get the Actions secrets, so the review cannot authenticate there.
+    if: github.event.pull_request.draft == false && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
