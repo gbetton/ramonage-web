@@ -1,12 +1,35 @@
 package com.gbetton.ramonage.feature.auth
 
+import com.gbetton.ramonage.feature.admin.AdminDirectory
+import com.gbetton.ramonage.feature.admin.AdminStore
+import com.gbetton.ramonage.feature.admin.InMemoryAdminStore
 import com.gbetton.ramonage.feature.instance.InstanceProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
+import org.springframework.test.context.TestPropertySource
 
-/** Applies the security rules of the app to a `@WebMvcTest`, which does not load them on its own. */
+/**
+ * Applies the security rules of the app to a `@WebMvcTest`, which does not load them on its own. The primary
+ * administrator is admin@example.com, and the administrators added in the app are kept in memory: see
+ * [InMemoryAdminStore].
+ */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
-@Import(SecurityConfig::class, AdminOidcUserService::class, AdminDirectory::class, SignInFailureHandler::class)
+@Import(
+    SecurityConfig::class,
+    AdminOidcUserService::class,
+    AdminDirectory::class,
+    SignInFailureHandler::class,
+    InMemoryAdminStoreConfig::class,
+)
 @EnableConfigurationProperties(InstanceProperties::class)
+@TestPropertySource(properties = ["ramonage.instance.default-admin-email=admin@example.com"])
 annotation class WithAppSecurity
+
+@TestConfiguration
+class InMemoryAdminStoreConfig {
+    @Bean
+    fun adminStore(): AdminStore = InMemoryAdminStore()
+}
