@@ -16,6 +16,8 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Database | PostgreSQL, migrations with Flyway | Relational data; versioned schema |
 | API | REST over JSON, contract-first: `api/openapi.yaml` generates the Spring interfaces (openapi-generator) and the TypeScript types (openapi-typescript + openapi-fetch) | One API for web and Android |
 | Front end | React with TypeScript in strict mode, built with Vite; React Router for navigation, TanStack Query for API calls | Compile-time checks on the web too; the most common React setup |
+| Styles | CSS Modules, typed by typed-css-modules; design tokens in `frontend/src/styles/global.css`; fonts from Fontsource | Plain CSS scoped per component; an unknown class fails the type check |
+| Instances | One deployment per instance (test, production) of the same app, each with its own PostgreSQL database; selected by the Spring profile | Test data can never reach production |
 | Android app (later) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
 | Static analysis | detekt (Kotlin), ESLint (TypeScript), warnings as errors | Catches code smells early |
@@ -39,6 +41,14 @@ Details:
 - **Tests:** JUnit 5 and MockK for Kotlin unit tests; Testcontainers runs integration tests against a real PostgreSQL,
   so Docker is needed locally and in CI; Vitest and Testing Library for React; Playwright for end-to-end tests of the
   key journeys (booking an appointment, creating a customer).
+- **Styles:** each component has a `<Component>.module.css` file; `npm run generate` writes its `.d.ts` (ignored by
+  Git), so TypeScript rejects a class that does not exist. Colors, fonts and sizes come from the CSS variables of
+  `global.css` (style "Suie et braise"). The fonts (Space Grotesk, Inter) come from the Fontsource npm packages and are
+  served by the app: no request to Google Fonts, which would send every visitor's IP address to Google.
+- **Instances:** the `test` profile is the default; production must be chosen explicitly with
+  `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id and its default administrator in
+  `application-<profile>.yaml`. The database remembers the instance that first used it, and the back end refuses to
+  start on the database of the other instance.
 - **User-facing strings:** react-i18next keeps one JSON file per language, with typed keys so a missing key fails the
   TypeScript build.
 - **Dependency updates:** Dependabot opens a pull request per update (minor updates grouped), reviewed like any other.
@@ -98,6 +108,16 @@ Code is organized **by feature** within each part, with shared code in dedicated
 - Test logic with unit tests first; use integration or end-to-end tests for the API and the UI.
 - Add or update tests with every change.
 - Every bug fix comes with a test that fails without the fix, when practical.
+
+## User guide
+
+Screenshots of the [user guide](../README.md#user-guide) live in `docs/images/` and are taken with headless Chrome at
+1280×800, so they stay comparable, with the app running locally on made-up data:
+
+```sh
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+  --window-size=1280,800 --virtual-time-budget=5000 --screenshot=docs/images/<name>.png http://localhost:5173/<page>
+```
 
 ## Security
 
