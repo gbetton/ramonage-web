@@ -1,10 +1,12 @@
 package com.gbetton.ramonage.feature.auth
 
+import com.gbetton.ramonage.feature.admin.AdminDirectory
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpStatus
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.access.intercept.AuthorizationFilter
 import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler
 import org.springframework.security.web.csrf.CsrfFilter
@@ -20,6 +22,7 @@ class SecurityConfig {
         http: HttpSecurity,
         adminOidcUserService: AdminOidcUserService,
         signInFailureHandler: SignInFailureHandler,
+        admins: AdminDirectory,
     ): SecurityFilterChain =
         http
             .authorizeHttpRequests {
@@ -44,5 +47,7 @@ class SecurityConfig {
             // The front end reads the XSRF-TOKEN cookie and sends it back in the X-XSRF-TOKEN header.
             .csrf { it.spa() }
             .addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
+            // An administrator removed by another is signed out at the next request, before any page or data.
+            .addFilterBefore(RemovedAdminFilter(admins), AuthorizationFilter::class.java)
             .build()
 }
