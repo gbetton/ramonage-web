@@ -1,0 +1,79 @@
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--color-stone-100);
+}
+
+.sidebar {
+  flex: 1 1 220px;
+  max-width: 240px;
+  box-sizing: border-box;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  background: var(--color-soot);
+  color: var(--color-stone-50);
+}
+
+.brand {
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.appName {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.instance {
+  padding: 0 8px;
+}
+
+.account {
+  margin-top: auto;
+  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-stone-400);
+}
+
+.email {
+  overflow-wrap: anywhere;
+}
+
+.signOut {
+  min-height: var(--size-touch);
+  border: 1px solid var(--color-soot-border);
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-stone-200);
+  cursor: pointer;
+}
+
+.signOut:hover {
+  background: var(--color-soot-raised);
+}
+
+.signOut:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
+.main {
+  flex: 999 1 560px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}

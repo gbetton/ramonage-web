@@ -1,11 +1,7 @@
 {
   "app": {
-    "title": "Ramonage Gestion"
-  },
-  "status": {
-    "loading": "Connexion au serveur…",
-    "up": "Serveur disponible (version {{version}})",
-    "error": "Le serveur ne répond pas."
+    "title": "Ramonage Gestion",
+    "shortTitle": "Ramonage"
   },
   "instance": {
     "test": "Instance test",
@@ -25,5 +21,13 @@
       "title": "Connexion impossible",
       "text": "La connexion avec Google n'a pas abouti. Réessayez."
     }
+  },
+  "shell": {
+    "navigation": "Navigation principale",
+    "signOut": "Se déconnecter"
+  },
+  "welcome": {
+    "title": "Bienvenue",
+    "text": "Vous êtes connecté."
   }
 }
