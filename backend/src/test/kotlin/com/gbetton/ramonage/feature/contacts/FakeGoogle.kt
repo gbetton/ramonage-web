@@ -12,8 +12,18 @@ import java.net.InetSocketAddress
 class FakeGoogle : AutoCloseable {
     private val server = HttpServer.create(InetSocketAddress("localhost", 0), 0).apply { start() }
 
+    /** A request received: its method, its path with the query, and its body. */
+    data class Request(
+        val method: String,
+        val uri: String,
+        val body: String,
+    )
+
     /** The body of each request received, by path. */
     val received = mutableMapOf<String, MutableList<String>>()
+
+    /** Every request received, in order. */
+    val requests = mutableListOf<Request>()
 
     val url = "http://localhost:${server.address.port}"
 
@@ -33,11 +43,19 @@ class FakeGoogle : AutoCloseable {
         status: Int = 200,
     ) {
         server.createContext(path) { exchange ->
-            received.getOrPut(path) { mutableListOf() }.add(String(exchange.requestBody.readAllBytes()))
+            val request =
+                Request(
+                    exchange.requestMethod,
+                    exchange.requestURI.toString(),
+                    String(exchange.requestBody.readAllBytes()),
+                )
+            received.getOrPut(path) { mutableListOf() }.add(request.body)
+            requests += request
             val body = json.toByteArray()
             exchange.responseHeaders.add("Content-Type", "application/json")
-            exchange.sendResponseHeaders(status, body.size.toLong())
-            exchange.responseBody.use { it.write(body) }
+            // -1: no body at all, which an empty answer such as a 204 must have.
+            exchange.sendResponseHeaders(status, if (body.isEmpty()) -1 else body.size.toLong())
+            exchange.responseBody.use { if (body.isNotEmpty()) it.write(body) }
         }
     }
 

@@ -11,22 +11,27 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import java.util.UUID
 
 @WebMvcTest(ContactSyncController::class)
 @WithAppSecurity
-@Import(InMemoryGoogleAccountStoreConfig::class)
+@Import(InMemoryGoogleAccountStoreConfig::class, InMemoryContactSyncHistoryConfig::class)
 @EnableConfigurationProperties(GoogleContactsProperties::class)
 @TestPropertySource(properties = ["ramonage.google-contacts.account=ramonage@example.com"])
 class ContactSyncControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val accounts: GoogleAccountStore,
+    @Autowired history: ContactSyncHistory,
 ) {
+    private val history = history as InMemoryContactSyncHistory
+
     // The primary administrator: see WithAppSecurity.
     private val admin = oidcLogin().idToken { it.claim("email", "admin@example.com") }
 
     @BeforeEach
     fun forgetTheAccount() {
-        accounts.delete()
+        (accounts as InMemoryGoogleAccountStore).account = null
+        history.operations.clear()
     }
 
     @Test
@@ -55,6 +60,32 @@ class ContactSyncControllerTest(
         accounts.save("ancien@example.com", "1//refresh-token", by = "secretariat@example.com")
 
         mockMvc.get("/api/contact-sync") { with(admin) }.andExpect { jsonPath("$.connected") { value(false) } }
+    }
+
+    @Test
+    fun `shows the latest operations and the customers to check`() {
+        val elise = UUID.randomUUID()
+        history.add(UUID.randomUUID(), "Camille Durand", SyncAction.UPDATE, null, "admin@example.com")
+        history.add(
+            elise,
+            "Élise Martin",
+            SyncAction.CREATE,
+            SyncFailureReason.GOOGLE_UNAVAILABLE,
+            "secretariat@example.com",
+        )
+
+        mockMvc.get("/api/contact-sync") { with(admin) }.andExpect {
+            jsonPath("$.operations.length()") { value(2) }
+            jsonPath("$.operations[0].customerId") { value(elise.toString()) }
+            jsonPath("$.operations[0].customerName") { value("Élise Martin") }
+            jsonPath("$.operations[0].action") { value("create") }
+            jsonPath("$.operations[0].failure") { value("google-unavailable") }
+            jsonPath("$.operations[0].doneBy") { value("secretariat@example.com") }
+            jsonPath("$.operations[0].doneAt") { exists() }
+            jsonPath("$.operations[1].failure") { doesNotExist() }
+            jsonPath("$.failingCustomers.length()") { value(1) }
+            jsonPath("$.failingCustomers[0]") { value("Élise Martin") }
+        }
     }
 
     @Test

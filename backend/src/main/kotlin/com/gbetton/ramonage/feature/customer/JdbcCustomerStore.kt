@@ -53,8 +53,13 @@ class JdbcCustomerStore(
             .optional()
             .orElse(null)
 
-    override fun delete(id: UUID): Boolean =
-        jdbcClient.sql("DELETE FROM customer WHERE id = :id").param("id", id).update() > 0
+    override fun delete(id: UUID): StoredCustomer? =
+        jdbcClient
+            .sql("DELETE FROM customer WHERE id = :id RETURNING $COLUMNS")
+            .param("id", id)
+            .query { rs, _ -> rs.toStoredCustomer() }
+            .optional()
+            .orElse(null)
 
     private fun JdbcClient.StatementSpec.fields(fields: CustomerFields) =
         param("firstName", fields.firstName)

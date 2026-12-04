@@ -37,6 +37,6 @@ interface CustomerStore {
         by: String,
     ): StoredCustomer?
 
-    /** Removes the customer, and returns whether it was there. */
-    fun delete(id: UUID): Boolean
+    /** Removes the customer, and returns it as it was, or null if it was not there. */
+    fun delete(id: UUID): StoredCustomer?
 }

@@ -281,7 +281,9 @@ paths:
       summary: Get the state of the Google Contacts synchronization
       responses:
         '200':
-          description: The Google account of the instance, and whether it is connected.
+          description: >-
+            The Google account of the instance, whether it is connected, and what became of the latest customer
+            changes.
           content:
             application/json:
               schema:
@@ -361,7 +363,7 @@ components:
           example: Secrétariat
     ContactSync:
       type: object
-      required: [account, connected]
+      required: [account, connected, operations, failingCustomers]
       properties:
         account:
           type: string
@@ -382,6 +384,52 @@ components:
           type: string
           format: date-time
           description: When the account was connected; absent when it is not connected.
+        operations:
+          type: array
+          description: The latest customer changes sent to Google Contacts (50 at most), the latest first.
+          items:
+            $ref: '#/components/schemas/ContactSyncOperation'
+        failingCustomers:
+          type: array
+          description: >-
+            The customers whose latest change of the last 7 days did not reach Google Contacts, the latest first:
+            those to check.
+          items:
+            type: string
+          example: [Élise Martin]
+    ContactSyncOperation:
+      type: object
+      required: [id, customerId, customerName, action, doneBy, doneAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        customerId:
+          type: string
+          format: uuid
+        customerName:
+          type: string
+          description: The name of the customer at the time of the change.
+          example: Camille Durand
+        action:
+          type: string
+          enum: [create, update, delete]
+        failure:
+          type: string
+          enum: [not-connected, access-revoked, google-unavailable, google-refused]
+          description: >-
+            Why the change did not reach Google Contacts; absent when it did. not-connected: no account connected;
+            access-revoked: the account withdrew the access, to connect again; google-unavailable: Google did not
+            answer, the customer goes at its next change; google-refused: Google refused the contact.
+        doneBy:
+          type: string
+          format: email
+          description: The administrator who made the change.
+          example: admin@example.com
+        doneAt:
+          type: string
+          format: date-time
+          description: When the change was sent to Google Contacts.
     CurrentAdmin:
       type: object
       required: [email]

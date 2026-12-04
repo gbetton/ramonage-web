@@ -108,8 +108,8 @@ class JdbcCustomerStoreTest(
     fun `deletes a customer`() {
         val stored = store.insert(customer("Camille", "Durand"), by = "admin@example.com")
 
-        assertTrue(store.delete(stored.id))
-        assertFalse(store.delete(stored.id))
+        assertEquals(stored, store.delete(stored.id))
+        assertNull(store.delete(stored.id))
         assertTrue(store.findAll().isEmpty())
     }
 

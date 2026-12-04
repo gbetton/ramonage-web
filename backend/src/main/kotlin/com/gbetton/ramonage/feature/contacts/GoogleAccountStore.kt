@@ -22,6 +22,6 @@ interface GoogleAccountStore {
         by: String,
     ): ConnectedAccount
 
-    /** Forgets the account, whose access was withdrawn. */
-    fun delete()
+    /** Forgets [account], whose access was withdrawn, unless a new connection replaced it since. */
+    fun delete(account: ConnectedAccount)
 }

@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.customer
 
 import com.gbetton.ramonage.common.EmailAddress
 import com.gbetton.ramonage.common.FrenchPhone
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
 import java.util.UUID
 
@@ -15,10 +16,11 @@ data class CustomerInput(
     val notes: String?,
 )
 
-/** Manages the customers: checks their details before storing them. */
+/** Manages the customers: checks their details before storing them, and tells each change to the other features. */
 @Component
 class CustomerBook(
     private val store: CustomerStore,
+    private val events: ApplicationEventPublisher,
 ) {
     fun list(): List<StoredCustomer> = store.findAll()
 
@@ -26,20 +28,33 @@ class CustomerBook(
     fun create(
         input: CustomerInput,
         by: String,
-    ): StoredCustomer = store.insert(validate(input), by)
+    ): StoredCustomer = store.insert(validate(input), by).also { published(it, CustomerChanged.Change.CREATED, by) }
 
     /** Replaces the details of a customer, on behalf of the signed-in administrator [by]. */
     fun update(
         id: UUID,
         input: CustomerInput,
         by: String,
-    ): StoredCustomer = store.update(id, validate(input), by) ?: throw UnknownCustomerException(id)
-
-    fun delete(id: UUID) {
-        if (!store.delete(id)) {
-            throw UnknownCustomerException(id)
-        }
+    ): StoredCustomer {
+        val updated = store.update(id, validate(input), by) ?: throw UnknownCustomerException(id)
+        published(updated, CustomerChanged.Change.UPDATED, by)
+        return updated
     }
+
+    /** Deletes a customer, on behalf of the signed-in administrator [by]. */
+    fun delete(
+        id: UUID,
+        by: String,
+    ) {
+        val deleted = store.delete(id) ?: throw UnknownCustomerException(id)
+        published(deleted, CustomerChanged.Change.DELETED, by)
+    }
+
+    private fun published(
+        customer: StoredCustomer,
+        change: CustomerChanged.Change,
+        by: String,
+    ) = events.publishEvent(CustomerChanged(customer, change, by))
 
     /**
      * Trims every field and drops the empty optional ones. The phone and the e-mail must already be written in their
