@@ -26,12 +26,9 @@
     "navigation": "Navigation principale",
     "signOut": "Se déconnecter",
     "links": {
+      "customers": "Clients",
       "admins": "Administrateurs"
     }
-  },
-  "welcome": {
-    "title": "Bienvenue",
-    "text": "Vous êtes connecté."
   },
   "dialog": {
     "cancel": "Annuler"
@@ -81,6 +78,32 @@
       "edit": "Modifier le nom de {{email}}",
       "field": "Nom affiché de {{email}}",
       "error": "Le nom n'a pas pu être enregistré. Réessayez."
+    }
+  },
+  "customers": {
+    "title": "Clients",
+    "search": "Rechercher un client",
+    "searchPlaceholder": "Rechercher un nom, un téléphone, une ville",
+    "loadError": "La liste des clients n'a pas pu être chargée. Rechargez la page.",
+    "empty": "Aucun client pour le moment.",
+    "noMatch": "Aucun client ne correspond à « {{search}} ».",
+    "column": {
+      "name": "Nom",
+      "phone": "Téléphone",
+      "address": "Adresse"
+    },
+    "field": {
+      "missing": "—",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "address": "Adresse",
+      "notes": "Notes"
+    },
+    "delete": "Supprimer",
+    "deleteDialog": {
+      "title": "Supprimer ce client ?",
+      "text": "La fiche de {{name}} sera supprimée définitivement.",
+      "error": "La suppression n'a pas abouti. Réessayez."
     }
   }
 }

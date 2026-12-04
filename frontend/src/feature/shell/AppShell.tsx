@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 import { ADMINS_PATH } from '../admin/AdminsPage';
+import { CUSTOMERS_PATH } from '../customer/customerPaths';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
 import { useSignOut } from '../auth/useSignOut';
 import { InstanceBadge } from '../instance/InstanceBadge';
@@ -24,6 +25,9 @@ export function AppShell() {
           <InstanceBadge />
         </div>
         <div className={styles.links}>
+          <NavLink to={CUSTOMERS_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
+            {t('shell.links.customers')}
+          </NavLink>
           <NavLink to={ADMINS_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
             {t('shell.links.admins')}
           </NavLink>
