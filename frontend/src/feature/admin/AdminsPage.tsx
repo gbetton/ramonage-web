@@ -7,6 +7,8 @@ import { useInstance } from '../instance/useInstance';
 import { AddAdminForm } from './AddAdminForm';
 import { AdminNameCell } from './AdminNameCell';
 import { normalizeEmail } from './adminEmail';
+import buttons from '../../ui/Button.module.css';
+import dataTable from '../../ui/DataTable.module.css';
 import styles from './AdminsPage.module.css';
 import { useAdmins, useRemoveAdmin } from './useAdmins';
 
@@ -40,13 +42,13 @@ export function AdminsPage() {
         {instance !== undefined && <p className={styles.intro}>{t('admins.intro', { context: instance.id })}</p>}
       </div>
       <div className={styles.columns}>
-        <div className={styles.tableCard}>
+        <div className={`${dataTable.card} ${styles.tableCard}`}>
           {admins.isError ? (
-            <p role="alert" className={styles.loadError}>
+            <p role="alert" className={dataTable.loadError}>
               {t('admins.loadError')}
             </p>
           ) : (
-            <table className={styles.table}>
+            <table className={dataTable.table}>
               <thead>
                 <tr>
                   <th scope="col">{t('admins.column.email')}</th>
@@ -85,7 +87,7 @@ export function AdminsPage() {
                       ) : (
                         <button
                           type="button"
-                          className={styles.remove}
+                          className={buttons.dangerOutline}
                           aria-label={t('admins.removeAccount', { email: admin.email })}
                           onClick={() => {
                             setToRemove(admin);

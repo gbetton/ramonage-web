@@ -1,6 +1,8 @@
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isValidAdminEmail, MAX_EMAIL_LENGTH, MAX_NAME_LENGTH, normalizeEmail } from './adminEmail';
+import buttons from '../../ui/Button.module.css';
+import textField from '../../ui/TextField.module.css';
 import styles from './AdminsPage.module.css';
 import { AddAdminFailure, useAddAdmin, type AddAdminError } from './useAdmins';
 
@@ -46,7 +48,7 @@ export function AddAdminForm() {
         {t('admins.add.email')}
         <input
           type="email"
-          className={styles.input}
+          className={textField.input}
           value={email}
           maxLength={MAX_EMAIL_LENGTH}
           placeholder={t('admins.add.emailPlaceholder')}
@@ -62,7 +64,7 @@ export function AddAdminForm() {
         {t('admins.add.name')}
         <input
           type="text"
-          className={styles.input}
+          className={textField.input}
           value={name}
           maxLength={MAX_NAME_LENGTH}
           placeholder={t('admins.add.namePlaceholder')}
@@ -73,7 +75,7 @@ export function AddAdminForm() {
         />
       </label>
       {/* Greyed out until the address is valid: an invalid address is never sent. */}
-      <button type="submit" className={styles.submit} disabled={!isValidAdminEmail(email) || addAdmin.isPending}>
+      <button type="submit" className={buttons.primary} disabled={!isValidAdminEmail(email) || addAdmin.isPending}>
         {t('admins.add.submit')}
       </button>
       {error !== null && (

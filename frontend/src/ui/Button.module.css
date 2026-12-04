@@ -1,0 +1,76 @@
+/* Buttons shared by the features: each variant composes the base, so one class is enough. */
+.button {
+  min-height: var(--size-touch);
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* The main action of a form. */
+.primary {
+  composes: button;
+  border: 0;
+  background: var(--color-ember);
+  color: #ffffff;
+}
+
+.primary:hover {
+  background: var(--color-ember-dark);
+}
+
+/* Greyed out rather than faded, to show the action is not available yet. */
+.primary:disabled {
+  background: var(--color-stone-200);
+  color: var(--color-stone-500);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+/* A secondary action, such as cancelling. */
+.secondary {
+  composes: button;
+  border: 1px solid var(--color-stone-300);
+  background: #ffffff;
+  color: var(--color-soot);
+}
+
+.secondary:hover {
+  background: var(--color-stone-100);
+}
+
+/* Confirms a removal. */
+.danger {
+  composes: button;
+  border: 0;
+  background: var(--color-error);
+  color: #ffffff;
+}
+
+.danger:hover {
+  background: var(--color-danger-dark);
+}
+
+/* Starts a removal, which is then confirmed. */
+.dangerOutline {
+  composes: button;
+  border: 1px solid var(--color-danger-border);
+  background: #ffffff;
+  color: var(--color-error);
+}
+
+.dangerOutline:hover {
+  background: var(--color-danger-wash);
+}

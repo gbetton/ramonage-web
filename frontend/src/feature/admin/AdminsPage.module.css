@@ -21,36 +21,6 @@
 .tableCard {
   /* Wide enough for the addresses on one line: below, the form goes under the table. */
   flex: 3 1 640px;
-  min-width: 0;
-  overflow-x: auto;
-  background: #ffffff;
-  border: 1px solid var(--color-stone-200);
-  border-radius: 12px;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-.table th {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--color-stone-200);
-  background: var(--color-stone-50);
-  text-align: left;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-stone-600);
-}
-
-.table td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--color-stone-100);
-}
-
-.table tbody tr:last-child td {
-  border-bottom: 0;
 }
 
 .email {
@@ -135,29 +105,6 @@
   white-space: nowrap;
 }
 
-.remove {
-  min-height: var(--size-touch);
-  padding: 0 14px;
-  border: 1px solid var(--color-danger-border);
-  border-radius: var(--radius-control);
-  background: #ffffff;
-  font: inherit;
-  font-weight: 600;
-  color: var(--color-error);
-  cursor: pointer;
-}
-
-.remove:hover {
-  background: var(--color-danger-wash);
-}
-
-.loadError {
-  margin: 0;
-  padding: 16px;
-  font-size: 14px;
-  color: var(--color-error);
-}
-
 .form {
   flex: 2 1 320px;
   min-width: 0;
@@ -186,46 +133,8 @@
   font-weight: 600;
 }
 
-.input {
-  min-height: var(--size-touch);
-  box-sizing: border-box;
-  padding: 0 12px;
-  border: 1px solid var(--color-stone-300);
-  border-radius: var(--radius-control);
-  font: inherit;
-  font-weight: 400;
-}
-
-.input[aria-invalid='true'] {
-  border-color: var(--color-error);
-}
-
-.submit {
-  min-height: var(--size-touch);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--color-ember);
-  font: inherit;
-  font-weight: 600;
-  color: #ffffff;
-  cursor: pointer;
-}
-
-.submit:hover {
-  background: var(--color-ember-dark);
-}
-
-.submit:disabled {
-  background: var(--color-stone-200);
-  color: var(--color-stone-500);
-  cursor: not-allowed;
-}
-
-.input:focus-visible,
 .nameInput:focus-visible,
-.edit:focus-visible,
-.submit:focus-visible,
-.remove:focus-visible {
+.edit:focus-visible {
   outline: 3px solid var(--color-ember-light);
   outline-offset: 2px;
 }
