@@ -104,6 +104,40 @@
       "title": "Supprimer ce client ?",
       "text": "La fiche de {{name}} sera supprimée définitivement.",
       "error": "La suppression n'a pas abouti. Réessayez."
+    },
+    "new": "+ Nouveau client",
+    "edit": "Modifier",
+    "form": {
+      "newTitle": "Nouveau client",
+      "editTitle": "Modifier le client",
+      "close": "Fermer",
+      "closeSymbol": "×",
+      "contact": "Coordonnées",
+      "firstName": "Prénom",
+      "lastName": "Nom *",
+      "phone": "Téléphone *",
+      "email": "E-mail",
+      "address": "Adresse *",
+      "notes": "Notes",
+      "save": "Enregistrer",
+      "saveError": "L'enregistrement n'a pas abouti. Réessayez.",
+      "error": {
+        "lastNameMissing": "Saisissez le nom du client.",
+        "phoneMissing": "Saisissez le numéro de téléphone.",
+        "phoneInvalid": "Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.",
+        "emailInvalid": "Saisissez une adresse e-mail valide, en minuscules (ex. camille.durand@exemple.fr).",
+        "addressMissing": "Saisissez l'adresse du client."
+      },
+      "discard": {
+        "title": "Abandonner les modifications ?",
+        "text": "Les informations saisies ne seront pas enregistrées.",
+        "confirm": "Abandonner",
+        "cancel": "Continuer la saisie"
+      }
     }
+  },
+  "address": {
+    "suggestions": "Suggestions d'adresse",
+    "source": "Suggestions de la Base Adresse Nationale"
   }
 }
