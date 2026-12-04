@@ -17,6 +17,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | API | REST over JSON, contract-first: `api/openapi.yaml` generates the Spring interfaces (openapi-generator) and the TypeScript types (openapi-typescript + openapi-fetch) | One API for web and Android |
 | Front end | React with TypeScript in strict mode, built with Vite; React Router for navigation, TanStack Query for API calls | Compile-time checks on the web too; the most common React setup |
 | Styles | CSS Modules, typed by typed-css-modules; design tokens in `frontend/src/styles/global.css`; fonts from Fontsource | Plain CSS scoped per component; an unknown class fails the type check |
+| Sign-in | Google account only (OpenID Connect) through Spring Security `oauth2Login`; session cookie on the server, CSRF token in the `XSRF-TOKEN` cookie | No password to store; administrators already have Google accounts |
 | Instances | One deployment per instance (test, production) of the same app, each with its own PostgreSQL database; selected by the Spring profile | Test data can never reach production |
 | Android app (later) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
@@ -45,6 +46,10 @@ Details:
   Git), so TypeScript rejects a class that does not exist. Colors, fonts and sizes come from the CSS variables of
   `global.css` (style "Suie et braise"). The fonts (Space Grotesk, Inter) come from the Fontsource npm packages and are
   served by the app: no request to Google Fonts, which would send every visitor's IP address to Google.
+- **Sign-in:** the browser goes to `/oauth2/authorization/google` and comes back to `/` with a session cookie, or
+  to `/connexion?erreur=...` on failure. The API answers 401 instead of redirecting, and the front end shows its
+  own sign-in screen. Every request that changes data sends back the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN`
+  header (done by the API client). Each instance has its own Google OAuth client.
 - **Instances:** the `test` profile is the default; production must be chosen explicitly with
   `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id and its default administrator in
   `application-<profile>.yaml`. The database remembers the instance that first used it, and the back end refuses to
@@ -112,7 +117,9 @@ Code is organized **by feature** within each part, with shared code in dedicated
 ## User guide
 
 Screenshots of the [user guide](../README.md#user-guide) live in `docs/images/` and are taken with headless Chrome at
-1280×800, so they stay comparable, with the app running locally on made-up data:
+1280×800, so they stay comparable, with the app running locally on made-up data. Headless Chrome cannot sign in
+with Google: for the pages behind the sign-in, replace the back end on port 8080 with a stub that answers the API
+with made-up data (`GET /api/me`, `GET /api/instance`...).
 
 ```sh
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
