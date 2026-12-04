@@ -4,6 +4,10 @@
 spring:
   application:
     name: ramonage
+  profiles:
+    # The instance is a Spring profile, test or production (see application-<instance>.yaml). Production must be
+    # chosen explicitly, with SPRING_PROFILES_ACTIVE=production, so that a deployment never serves it by mistake.
+    default: test
   flyway:
     locations: classpath:db/migration
   docker:
