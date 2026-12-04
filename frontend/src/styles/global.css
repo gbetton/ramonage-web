@@ -4,6 +4,7 @@
   --color-soot-raised: #292524;
   --color-soot-border: #44403c;
   --color-ember: #c2410c;
+  --color-ember-bright: #f97316;
   --color-ember-dark: #9a3412;
   --color-ember-light: #fdba74;
   --color-ember-wash: #fff7ed;
@@ -15,6 +16,10 @@
   --color-stone-600: #57534e;
   --color-error: #b91c1c;
   --color-success: #15803d;
+  --color-alert-on-dark: #fecaca;
+  --color-alert-on-dark-title: #fee2e2;
+  --color-alert-on-dark-background: #450a0a;
+  --color-alert-on-dark-border: #7f1d1d;
   --font-display: 'Space Grotesk', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
   --radius-control: 10px;

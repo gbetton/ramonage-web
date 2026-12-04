@@ -10,5 +10,20 @@
   "instance": {
     "test": "Instance test",
     "production": "Instance production"
+  },
+  "signIn": {
+    "title": "Bienvenue",
+    "intro": "Connectez-vous avec le compte Google d'un administrateur.",
+    "gmail": "Gmail",
+    "footer": "Accès réservé aux administrateurs du service.",
+    "accessDenied": {
+      "title": "Accès refusé",
+      "text": "Ce compte n'est pas administrateur de cette instance.",
+      "textWithAccount": "Le compte {{account}} n'est pas administrateur de cette instance."
+    },
+    "failed": {
+      "title": "Connexion impossible",
+      "text": "La connexion avec Google n'a pas abouti. Réessayez."
+    }
   }
 }
