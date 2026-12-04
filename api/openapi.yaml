@@ -12,6 +12,13 @@ tags:
     description: State of the application
   - name: instance
     description: The instance (test or production) this application serves
+  - name: session
+    description: >-
+      The signed-in administrator. Administrators sign in with their Google account only: the browser goes to
+      /oauth2/authorization/google, outside this API, and comes back signed in with a session cookie.
+  - name: sign-out
+    description: >-
+      Signing out. Handled by Spring Security before any controller, so no back end interface implements it.
 paths:
   /status:
     get:
@@ -40,8 +47,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Instance'
+  /me:
+    get:
+      tags: [session]
+      operationId: getCurrentAdmin
+      summary: Get the signed-in administrator
+      responses:
+        '200':
+          description: The administrator of the session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentAdmin'
+        '401':
+          description: Nobody is signed in.
+  /logout:
+    post:
+      tags: [sign-out]
+      operationId: logout
+      summary: Sign out
+      description: >-
+        Ends the session. Like every request that changes something, it must send the X-XSRF-TOKEN header with the
+        value of the XSRF-TOKEN cookie.
+      responses:
+        '204':
+          description: Signed out.
+        '403':
+          description: The X-XSRF-TOKEN header is missing or wrong.
 components:
   schemas:
+    CurrentAdmin:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          description: E-mail address of the administrator's Google account.
+          example: admin@example.com
+        name:
+          type: string
+          description: Name of the Google account, when Google gives one.
+          example: Alex Bernard
     Instance:
       type: object
       required: [id]

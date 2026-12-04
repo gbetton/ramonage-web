@@ -1,0 +1,4 @@
+# Local settings of the back end. Copy this file to config/application-local.yaml (ignored by Git), then fill in
+# the ID and secret of the Google OAuth client of your test instance. Never commit the real values.
+GOOGLE_CLIENT_ID: your-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET: your-client-secret

@@ -1,0 +1,48 @@
+package com.gbetton.ramonage.feature.auth
+
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpStatus
+import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.HttpStatusEntryPoint
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler
+import org.springframework.security.web.csrf.CsrfFilter
+
+/**
+ * Administrators sign in with their Google account only (OpenID Connect), and the session is kept by a cookie.
+ * The API answers 401 instead of redirecting: the front end shows its own sign-in screen.
+ */
+@Configuration
+class SecurityConfig {
+    @Bean
+    fun securityFilterChain(
+        http: HttpSecurity,
+        adminOidcUserService: AdminOidcUserService,
+        signInFailureHandler: SignInFailureHandler,
+    ): SecurityFilterChain =
+        http
+            .authorizeHttpRequests {
+                // The sign-in screen shows the instance and the state of the server before anyone signs in.
+                it
+                    .requestMatchers("/api/status", "/api/instance", "/actuator/health", "/error")
+                    .permitAll()
+                    .anyRequest()
+                    .authenticated()
+            }.oauth2Login {
+                it
+                    .loginPage(SignInFailureHandler.SIGN_IN_PAGE)
+                    .userInfoEndpoint { userInfo -> userInfo.oidcUserService(adminOidcUserService) }
+                    .defaultSuccessUrl("/", true)
+                    .failureHandler(signInFailureHandler)
+            }.exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
+            .logout {
+                it
+                    .logoutUrl("/api/logout")
+                    .logoutSuccessHandler(HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
+            }
+            // The front end reads the XSRF-TOKEN cookie and sends it back in the X-XSRF-TOKEN header.
+            .csrf { it.spa() }
+            .addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
+            .build()
+}
