@@ -1,0 +1,29 @@
+package com.gbetton.ramonage.feature.contacts
+
+import com.gbetton.ramonage.api.ContactSyncApi
+import com.gbetton.ramonage.api.model.ContactSync
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+import java.time.ZoneOffset
+
+@RestController
+@RequestMapping("/api")
+class ContactSyncController(
+    private val accounts: GoogleAccountStore,
+    private val properties: GoogleContactsProperties,
+) : ContactSyncApi {
+    override fun getContactSync(): ResponseEntity<ContactSync> {
+        val account = properties.account.lowercase()
+        // An account connected before the configuration changed is not the one to write to.
+        val connected = accounts.find()?.takeIf { it.email == account }
+        return ResponseEntity.ok(
+            ContactSync(
+                account = account,
+                connected = connected != null,
+                connectedBy = connected?.connectedBy,
+                connectedAt = connected?.connectedAt?.atOffset(ZoneOffset.UTC),
+            ),
+        )
+    }
+}

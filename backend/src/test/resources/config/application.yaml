@@ -1,3 +1,5 @@
-# Loaded on top of the main application.yaml in tests: a fake Google OAuth client, never called.
+# Loaded on top of the main application.yaml in tests: a fake Google OAuth client, never called, and a key made
+# up for the tests.
 GOOGLE_CLIENT_ID: test-client-id
 GOOGLE_CLIENT_SECRET: test-client-secret
+GOOGLE_CONTACTS_TOKEN_KEY: 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f

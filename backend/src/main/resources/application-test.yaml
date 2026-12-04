@@ -3,3 +3,6 @@ ramonage:
   instance:
     id: test
     default-admin-email: ramonage.jerome.betton.test@gmail.com
+  google-contacts:
+    # The Google account whose contacts receive the customers of this instance.
+    account: ramonage.jerome.betton.test@gmail.com
