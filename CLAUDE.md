@@ -23,6 +23,7 @@ tests) may be made without an issue: skip the issue-related steps below.
 4. Before each commit, run the formatter, then the checks for the parts you changed, as listed in
    [docs/CONVENTIONS.md](docs/CONVENTIONS.md#local-checks):
    ```sh
+   scripts/check-secrets.sh
    ./gradlew spotlessApply && ./gradlew spotlessCheck detekt :backend:build
    cd frontend && npm run format && npm run format:check && npm run typecheck && npm run lint && npm test && npm run build
    ```

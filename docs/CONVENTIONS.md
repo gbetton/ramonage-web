@@ -25,6 +25,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Tests | JUnit 5, MockK, Testcontainers; Vitest, Testing Library; Playwright | Replace most manual review |
 | User-facing strings | react-i18next; `messages.properties` (Spring); `strings.xml` (Android) | Typed keys |
 | Dependency updates | Dependabot (Gradle, npm, GitHub Actions, Docker), weekly, grouped | Built into GitHub |
+| Secret detection | Gitleaks, run from its Docker image over the whole Git history and the staged changes | Widely used; same check locally and in CI |
 
 Details:
 
@@ -56,6 +57,9 @@ Details:
   start on the database of the other instance.
 - **User-facing strings:** react-i18next keeps one JSON file per language, with typed keys so a missing key fails the
   TypeScript build.
+- **Secret detection:** [`scripts/check-secrets.sh`](../scripts/check-secrets.sh) runs Gitleaks from its Docker
+  image, so nothing else needs to be installed. A false positive is ignored with a `gitleaks:allow` comment on its
+  line, with another comment explaining why.
 - **Dependency updates:** Dependabot opens a pull request per update (minor updates grouped), reviewed like any other.
   Its configuration is added with each part's build files.
 - **Android app:** planned for later. Models and validation may be shared with the back end through a Kotlin
@@ -80,6 +84,7 @@ Run before each commit, for the parts you changed:
 | Check | Command |
 | --- | --- |
 | Commit messages | `scripts/check-commit-messages.sh origin/main HEAD` |
+| Secrets (needs Docker) | `scripts/check-secrets.sh` |
 | Back end: format, then check | `./gradlew spotlessApply`, then `./gradlew spotlessCheck detekt :backend:build` |
 | Front end: format, then check (in `frontend/`) | `npm run format`, then `npm run format:check && npm run typecheck && npm run lint && npm test && npm run build` |
 
