@@ -16,7 +16,8 @@ change is enough. Create an issue anyway when the change needs discussion or app
 3. Make small, focused commits (see [Commits](#commits)).
 4. Run the local checks:
    formatting, lint, tests and build of the parts you changed (back, front, API), with the commands listed in
-   [docs/CONVENTIONS.md](docs/CONVENTIONS.md#local-checks), and `scripts/check-commit-messages.sh origin/main HEAD`.
+   [docs/CONVENTIONS.md](docs/CONVENTIONS.md#local-checks), `scripts/check-secrets.sh` and
+   `scripts/check-commit-messages.sh origin/main HEAD`.
 5. Push the branch and open a pull request (see [Pull requests](#pull-requests)).
 6. Address review comments by rewriting the branch's commits (see [Review feedback](#review-feedback)), keep CI green,
    and merge once reviewed.
