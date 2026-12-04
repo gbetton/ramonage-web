@@ -35,8 +35,8 @@ ID", "Web application"), with the authorized redirect URI `<address of the app>/
 The back end does not start without the client ID and secret. Locally, copy
 [`config/application-local.example.yaml`](config/application-local.example.yaml) to
 `config/application-local.yaml` (ignored by Git) and fill it in; elsewhere, set `GOOGLE_CLIENT_ID` and
-`GOOGLE_CLIENT_SECRET`. Only the default administrator of the instance (`ramonage.instance.default-admin-email` in
-`application-<instance>.yaml`) can sign in for now.
+`GOOGLE_CLIENT_SECRET`. The first to sign in is the primary administrator of the instance
+(`ramonage.instance.default-admin-email` in `application-<instance>.yaml`), who can then add the others in the app.
 
 ## User guide
 
@@ -51,9 +51,19 @@ An account that is not an administrator of the instance is refused.
 | --- | --- |
 | ![Sign-in screen with the Gmail button](docs/images/sign-in.png) | ![Sign-in screen with the "Accès refusé" alert](docs/images/sign-in-access-denied.png) |
 
-Once signed in, the sidebar shows the instance and your account. **Se déconnecter** ends the session.
+Once signed in, the sidebar shows the instance, the pages and your account. **Se déconnecter** ends the session.
 
 ![The app after signing in: the sidebar and the welcome page](docs/images/app-shell.png)
+
+### Administrators
+
+**Administrateurs**, in the sidebar, lists the Google accounts allowed to sign in. To add one, enter its Gmail
+address and, if you like, the name to show, then choose **Ajouter**: the account can sign in at once. The pencil
+next to a name changes it in place: **Entrée** saves it, **Échap** cancels. **Retirer**,
+after a confirmation, removes an account; if it is signed in, its session ends at its next action. The primary
+administrator of the instance ("Principal") and your own account ("Vous") cannot be removed.
+
+![The administrators page: the table of accounts and the form to add one](docs/images/admins.png)
 
 ### Instance
 

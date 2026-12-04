@@ -58,6 +58,9 @@ Details:
   to `/connexion?erreur=...` on failure. The API answers 401 instead of redirecting, and the front end shows its
   own sign-in screen. Every request that changes data sends back the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN`
   header (done by the API client). Each instance has its own Google OAuth client.
+- **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or
+  is in the `admin` table, managed in the app. Addresses are stored and compared in lower case. Each request checks
+  that the signed-in account is still an administrator, so a removed one is signed out at once.
 - **Instances:** the `test` profile is the default; production must be chosen explicitly with
   `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id and its default administrator in
   `application-<profile>.yaml`. The database remembers the instance that first used it, and the back end refuses to
@@ -80,6 +83,7 @@ backend/             Spring Boot application (Gradle module :backend), package c
   src/main/kotlin/   code organized by feature: feature/<name>/
   src/main/resources/db/migration/   Flyway migrations, V<n>__<description>.sql
 frontend/            React application (npm), code organized by feature: src/feature/<name>/
+  src/ui/            components shared by several features, such as the confirmation dialog
 compose.yaml         local PostgreSQL, started by `./gradlew :backend:bootRun`
 config/detekt/       detekt rules on top of the defaults
 ```
