@@ -1,0 +1,5 @@
+# Test instance: a separate deployment, with its own database, to try changes without affecting production.
+ramonage:
+  instance:
+    id: test
+    default-admin-email: admin.test@example.com

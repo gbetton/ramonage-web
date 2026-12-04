@@ -1,0 +1,5 @@
+# Production instance: the deployment used by the Ramonage service, with its own database.
+ramonage:
+  instance:
+    id: production
+    default-admin-email: admin@example.com

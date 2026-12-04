@@ -10,6 +10,8 @@ servers:
 tags:
   - name: status
     description: State of the application
+  - name: instance
+    description: The instance (test or production) this application serves
 paths:
   /status:
     get:
@@ -23,8 +25,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Status'
+  /instance:
+    get:
+      tags: [instance]
+      operationId: getInstance
+      summary: Get the instance this application serves
+      description: >-
+        Each instance is a separate deployment with its own database and configuration. Public, so that the sign-in
+        screen can show which instance it belongs to.
+      responses:
+        '200':
+          description: The instance of this deployment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Instance'
 components:
   schemas:
+    Instance:
+      type: object
+      required: [id]
+      properties:
+        id:
+          $ref: '#/components/schemas/InstanceId'
+    InstanceId:
+      type: string
+      enum: [test, production]
+      description: Identifier of the instance.
     Status:
       type: object
       required: [status, version]
