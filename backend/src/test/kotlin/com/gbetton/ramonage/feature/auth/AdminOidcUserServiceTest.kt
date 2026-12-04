@@ -1,5 +1,7 @@
 package com.gbetton.ramonage.feature.auth
 
+import com.gbetton.ramonage.feature.admin.AdminDirectory
+import com.gbetton.ramonage.feature.admin.InMemoryAdminStore
 import com.gbetton.ramonage.feature.instance.InstanceId
 import com.gbetton.ramonage.feature.instance.InstanceProperties
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -13,12 +15,20 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser
 import java.time.Instant
 
 class AdminOidcUserServiceTest {
-    private val service =
-        AdminOidcUserService(AdminDirectory(InstanceProperties(InstanceId.TEST, "admin@example.com")))
+    private val admins = AdminDirectory(InstanceProperties(InstanceId.TEST, "admin@example.com"), InMemoryAdminStore())
+    private val service = AdminOidcUserService(admins)
 
     @Test
     fun `lets the administrator in`() {
         val user = googleUser("admin@example.com")
+
+        assertSame(user, service.requireAdmin(user))
+    }
+
+    @Test
+    fun `lets in an administrator added in the app`() {
+        admins.add("secretariat@example.com", name = null, addedBy = "admin@example.com")
+        val user = googleUser("secretariat@example.com")
 
         assertSame(user, service.requireAdmin(user))
     }

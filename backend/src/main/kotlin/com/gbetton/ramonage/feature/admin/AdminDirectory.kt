@@ -1,0 +1,123 @@
+package com.gbetton.ramonage.feature.admin
+
+import com.gbetton.ramonage.feature.instance.InstanceProperties
+import org.springframework.stereotype.Component
+import java.time.Instant
+
+/** An administrator of the instance, as the app shows it. */
+data class Administrator(
+    /** In lower case. */
+    val email: String,
+    val name: String?,
+    /** Set by the instance's configuration: it can always sign in and cannot be removed. */
+    val primary: Boolean,
+    /** Null for the primary administrator. */
+    val addedAt: Instant?,
+)
+
+/**
+ * Tells which Google accounts are administrators of this instance, and manages them: the primary administrator of
+ * the instance's configuration, and the administrators added in the app.
+ */
+@Component
+class AdminDirectory(
+    private val instance: InstanceProperties,
+    private val store: AdminStore,
+) {
+    private val primaryEmail = normalize(instance.defaultAdminEmail)
+
+    fun isAdmin(email: String): Boolean = normalize(email).let { it == primaryEmail || store.exists(it) }
+
+    /** The primary administrator first, then the others in the order they were added. */
+    fun list(): List<Administrator> =
+        listOf(Administrator(primaryEmail, name = null, primary = true, addedAt = null)) +
+            store.findAll().filter { it.email != primaryEmail }.map { it.toAdministrator() }
+
+    /** Adds an administrator, on behalf of the signed-in administrator [addedBy]. */
+    fun add(
+        email: String,
+        name: String?,
+        addedBy: String,
+    ): Administrator {
+        val address = normalize(email)
+        val displayName = name?.trim()?.takeIf { it.isNotEmpty() }
+        validate(address, displayName)
+        // The primary administrator is not stored, but it is already an administrator too.
+        val added = if (address == primaryEmail) null else store.insert(address, displayName, normalize(addedBy))
+        return added?.toAdministrator() ?: throw AlreadyAdminException(address)
+    }
+
+    /** Changes the name shown for an administrator added in the app; a blank name shows none. */
+    fun rename(
+        email: String,
+        name: String?,
+    ): Administrator {
+        val address = normalize(email)
+        val displayName = name?.trim()?.takeIf { it.isNotEmpty() }
+        validateName(displayName)
+        if (address == primaryEmail) {
+            throw ProtectedAdminException("The name of the primary administrator is not stored")
+        }
+        return store.updateName(address, displayName)?.toAdministrator() ?: throw UnknownAdminException(address)
+    }
+
+    /** Removes an administrator, on behalf of the signed-in administrator [removedBy]. */
+    fun remove(
+        email: String,
+        removedBy: String,
+    ) {
+        val address = normalize(email)
+        if (address == primaryEmail || address == normalize(removedBy)) {
+            throw ProtectedAdminException("$address is the primary or the signed-in administrator")
+        }
+        if (!store.delete(address)) {
+            throw UnknownAdminException(address)
+        }
+    }
+
+    private fun validate(
+        address: String,
+        displayName: String?,
+    ) {
+        if (address.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.matches(address)) {
+            throw InvalidAdminException("Not a valid address: $address")
+        }
+        validateName(displayName)
+    }
+
+    private fun validateName(displayName: String?) {
+        if (displayName != null && displayName.length > MAX_NAME_LENGTH) {
+            throw InvalidAdminException("The name is longer than $MAX_NAME_LENGTH characters")
+        }
+    }
+
+    private fun StoredAdmin.toAdministrator() = Administrator(email, name, primary = false, addedAt = addedAt)
+
+    private companion object {
+        /** The longest address allowed (RFC 5321). */
+        const val MAX_EMAIL_LENGTH = 254
+        const val MAX_NAME_LENGTH = 120
+
+        /** A single address such as `name@domain.tld`, in lower case. */
+        val EMAIL_PATTERN = Regex("^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$")
+
+        // Google addresses are case-insensitive.
+        fun normalize(email: String) = email.trim().lowercase()
+    }
+}
+
+class InvalidAdminException(
+    message: String,
+) : RuntimeException(message)
+
+class AlreadyAdminException(
+    email: String,
+) : RuntimeException("$email is already an administrator")
+
+class UnknownAdminException(
+    email: String,
+) : RuntimeException("$email is not an administrator")
+
+class ProtectedAdminException(
+    message: String,
+) : RuntimeException(message)
