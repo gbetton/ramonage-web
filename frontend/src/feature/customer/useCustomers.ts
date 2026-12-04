@@ -3,6 +3,7 @@ import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 
 export type Customer = components['schemas']['Customer'];
+export type CustomerDetails = components['schemas']['CustomerDetails'];
 
 export const CUSTOMERS_QUERY_KEY = ['customers'];
 
@@ -17,6 +18,25 @@ export function useCustomers() {
       }
       return data;
     },
+  });
+}
+
+/** Adds a customer, or changes the one with the given id, and returns it once the list is up to date. */
+export function useSaveCustomer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, details }: { id: string | undefined; details: CustomerDetails }) => {
+      const { data, response } =
+        id === undefined
+          ? await apiClient.POST('/customers', { body: details })
+          : await apiClient.PUT('/customers/{id}', { params: { path: { id } }, body: details });
+      if (!response.ok || data === undefined) {
+        throw new Error(`Saving a customer failed with HTTP ${String(response.status)}`);
+      }
+      return data;
+    },
+    // Waits for the new list, so that the customer is there once the form closes.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CUSTOMERS_QUERY_KEY }),
   });
 }
 

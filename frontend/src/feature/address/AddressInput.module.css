@@ -1,0 +1,63 @@
+.combobox {
+  position: relative;
+}
+
+/* Composed with the shared text field. */
+.input {
+  width: 100%;
+}
+
+.input[aria-expanded='true'] {
+  border: 2px solid var(--color-ember);
+}
+
+/* Repeated after the open state, so that an invalid address stays red while suggestions are shown. */
+.input[aria-invalid='true'] {
+  border: 2px solid var(--color-error);
+}
+
+.popup {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 4px 8px;
+  border: 1px solid var(--color-stone-200);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+  box-shadow: 0 8px 20px rgb(28 25 23 / 12%);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option,
+.activeOption {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.option:hover,
+.activeOption {
+  background: var(--color-ember-wash);
+}
+
+.place {
+  color: var(--color-stone-600);
+}
+
+.source {
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-stone-500);
+}

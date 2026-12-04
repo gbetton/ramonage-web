@@ -6,11 +6,12 @@ import type { Customer } from './useCustomers';
 
 interface CustomerDetailsProps {
   customer: Customer;
+  onEdit: () => void;
   onDelete: () => void;
 }
 
 /** The details of the selected customer, next to the list. */
-export function CustomerDetails({ customer, onDelete }: CustomerDetailsProps) {
+export function CustomerDetails({ customer, onEdit, onDelete }: CustomerDetailsProps) {
   const { t } = useTranslation();
   return (
     <section className={styles.details} aria-labelledby="customer-details-title">
@@ -19,6 +20,9 @@ export function CustomerDetails({ customer, onDelete }: CustomerDetailsProps) {
           {fullName(customer)}
         </h2>
         <div className={styles.detailsActions}>
+          <button type="button" className={buttons.dark} onClick={onEdit}>
+            {t('customers.edit')}
+          </button>
           <button type="button" className={buttons.dangerOutline} onClick={onDelete}>
             {t('customers.delete')}
           </button>

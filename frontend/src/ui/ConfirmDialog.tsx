@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import buttons from './Button.module.css';
 import styles from './ConfirmDialog.module.css';
@@ -11,6 +11,8 @@ interface ConfirmDialogProps {
   children: ReactNode;
   /** Label of the red button that confirms, such as "Retirer". */
   confirmLabel: string;
+  /** Label of the button that gives up; "Annuler" by default. */
+  cancelLabel?: string;
   /** Disables the buttons while the action runs. */
   pending?: boolean;
   /** Why the action failed, shown in the dialog. */
@@ -26,6 +28,7 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  cancelLabel,
   pending = false,
   error = null,
   onConfirm,
@@ -33,6 +36,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const element = dialog.current;
@@ -50,14 +54,14 @@ export function ConfirmDialog({
     <dialog
       ref={dialog}
       className={styles.dialog}
-      aria-labelledby="confirm-dialog-title"
+      aria-labelledby={titleId}
       onCancel={(event) => {
         // Escape closes the dialog through the parent, which owns the open state.
         event.preventDefault();
         onCancel();
       }}
     >
-      <h2 id="confirm-dialog-title" className={styles.title}>
+      <h2 id={titleId} className={styles.title}>
         {title}
       </h2>
       <p className={styles.text}>{children}</p>
@@ -68,7 +72,7 @@ export function ConfirmDialog({
       )}
       <div className={styles.actions}>
         <button type="button" className={buttons.secondary} disabled={pending} onClick={onCancel}>
-          {t('dialog.cancel')}
+          {cancelLabel ?? t('dialog.cancel')}
         </button>
         <button type="button" className={buttons.danger} disabled={pending} onClick={onConfirm}>
           {confirmLabel}

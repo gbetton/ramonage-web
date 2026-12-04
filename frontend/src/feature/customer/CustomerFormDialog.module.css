@@ -1,0 +1,128 @@
+.dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  box-sizing: border-box;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--color-soot);
+  box-shadow: 0 24px 48px rgb(0 0 0 / 25%);
+}
+
+.dialog::backdrop {
+  background: rgb(28 25 23 / 72%);
+}
+
+.header {
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--color-soot);
+  color: var(--color-stone-50);
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.close {
+  width: var(--size-touch);
+  height: var(--size-touch);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 22px;
+  color: var(--color-stone-200);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-soot-raised);
+}
+
+.form {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  font-size: 14px;
+}
+
+.contact {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.section {
+  padding-top: 18px;
+  border-top: 1px solid var(--color-stone-100);
+}
+
+.textarea {
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--color-stone-300);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.error {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-error);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.saveError {
+  margin: 0 auto 0 0;
+  font-size: 13px;
+  color: var(--color-error);
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.textarea:focus-visible,
+.close:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
