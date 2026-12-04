@@ -7,7 +7,8 @@ import org.junit.jupiter.api.assertThrows
 import java.util.UUID
 
 class CustomerBookTest {
-    private val customers = CustomerBook(InMemoryCustomerStore())
+    private val changes = mutableListOf<CustomerChanged>()
+    private val customers = CustomerBook(InMemoryCustomerStore()) { changes += it as CustomerChanged }
 
     private val camille =
         CustomerInput(
@@ -96,14 +97,48 @@ class CustomerBookTest {
     fun `deletes a customer`() {
         val stored = customers.create(camille, by = "admin@example.com")
 
-        customers.delete(stored.id)
+        customers.delete(stored.id, by = "admin@example.com")
 
         assertTrue(customers.list().isEmpty())
     }
 
     @Test
+    fun `tells each change, with the customer and who made it`() {
+        val created = customers.create(camille, by = "admin@example.com")
+        val updated =
+            customers.update(
+                created.id,
+                camille.copy(phone = "04 50 11 22 33"),
+                by = "secretariat@example.com",
+            )
+        customers.delete(created.id, by = "admin@example.com")
+
+        assertEquals(
+            listOf(
+                CustomerChanged(created, CustomerChanged.Change.CREATED, "admin@example.com"),
+                CustomerChanged(updated, CustomerChanged.Change.UPDATED, "secretariat@example.com"),
+                CustomerChanged(updated, CustomerChanged.Change.DELETED, "admin@example.com"),
+            ),
+            changes,
+        )
+    }
+
+    @Test
+    fun `tells no change that did not happen`() {
+        assertThrows<InvalidCustomerException> {
+            customers.create(
+                camille.copy(lastName = " "),
+                by = "admin@example.com",
+            )
+        }
+        assertThrows<UnknownCustomerException> { customers.delete(UUID.randomUUID(), by = "admin@example.com") }
+
+        assertTrue(changes.isEmpty())
+    }
+
+    @Test
     fun `tells when there is no such customer`() {
         assertThrows<UnknownCustomerException> { customers.update(UUID.randomUUID(), camille, "admin@example.com") }
-        assertThrows<UnknownCustomerException> { customers.delete(UUID.randomUUID()) }
+        assertThrows<UnknownCustomerException> { customers.delete(UUID.randomUUID(), by = "admin@example.com") }
     }
 }

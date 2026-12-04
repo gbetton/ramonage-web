@@ -32,7 +32,7 @@ class CustomerController(
         ResponseEntity.ok(customers.update(id, customerDetails.toInput(), currentEmail()).toApi())
 
     override fun deleteCustomer(id: UUID): ResponseEntity<Unit> {
-        customers.delete(id)
+        customers.delete(id, currentEmail())
         return ResponseEntity.noContent().build()
     }
 

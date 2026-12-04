@@ -26,5 +26,5 @@ class InMemoryCustomerStore : CustomerStore {
         by: String,
     ): StoredCustomer? = customers[id]?.copy(fields = fields, updatedAt = Instant.now())?.also { customers[id] = it }
 
-    override fun delete(id: UUID): Boolean = customers.remove(id) != null
+    override fun delete(id: UUID): StoredCustomer? = customers.remove(id)
 }
