@@ -1,0 +1,131 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useNavigate, useParams } from 'react-router';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { CustomerDetails } from './CustomerDetails';
+import { customerPath, CUSTOMERS_PATH } from './customerPaths';
+import dataTable from '../../ui/DataTable.module.css';
+import styles from './CustomersPage.module.css';
+import { fullName, matchesSearch, sortName } from './customerText';
+import { useCustomers, useDeleteCustomer } from './useCustomers';
+
+/** The customers: a searchable table, and the details of the one selected (from the address) next to it. */
+export function CustomersPage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { customerId } = useParams();
+  const customers = useCustomers();
+  const deleteCustomer = useDeleteCustomer();
+  const [search, setSearch] = useState('');
+  const [deleting, setDeleting] = useState(false);
+
+  const all = customers.data ?? [];
+  const shown = all.filter((customer) => matchesSearch(customer, search));
+  const selected = all.find((customer) => customer.id === customerId);
+
+  function closeDeleteDialog() {
+    setDeleting(false);
+    deleteCustomer.reset();
+  }
+
+  return (
+    <>
+      <div className={styles.header}>
+        <h1 className={styles.title}>
+          {t('customers.title')}
+          {customers.isSuccess && <span className={styles.count}>{all.length}</span>}
+        </h1>
+        <div className={styles.tools}>
+          <input
+            type="search"
+            className={styles.search}
+            value={search}
+            aria-label={t('customers.search')}
+            placeholder={t('customers.searchPlaceholder')}
+            onChange={(event) => {
+              setSearch(event.target.value);
+            }}
+          />
+        </div>
+      </div>
+      <div className={styles.columns}>
+        <div className={`${dataTable.card} ${styles.tableCard}`}>
+          {customers.isError ? (
+            <p role="alert" className={styles.message}>
+              {t('customers.loadError')}
+            </p>
+          ) : customers.isSuccess && all.length === 0 ? (
+            <p className={styles.message}>{t('customers.empty')}</p>
+          ) : customers.isSuccess && shown.length === 0 ? (
+            <p className={styles.message}>{t('customers.noMatch', { search: search.trim() })}</p>
+          ) : (
+            <table className={dataTable.table}>
+              <thead>
+                <tr>
+                  <th scope="col">{t('customers.column.name')}</th>
+                  <th scope="col">{t('customers.column.phone')}</th>
+                  <th scope="col">{t('customers.column.address')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((customer) => {
+                  const isSelected = customer.id === customerId;
+                  return (
+                    <tr
+                      key={customer.id}
+                      className={isSelected ? styles.selectedRow : styles.row}
+                      // The whole row selects the customer; the link in the name does it for the keyboard.
+                      onClick={() => {
+                        void navigate(customerPath(customer.id));
+                      }}
+                    >
+                      <td className={styles.name}>
+                        <Link
+                          to={customerPath(customer.id)}
+                          className={styles.nameLink}
+                          aria-current={isSelected ? 'page' : undefined}
+                        >
+                          {sortName(customer)}
+                        </Link>
+                      </td>
+                      <td className={styles.phone}>{customer.phone}</td>
+                      <td>{customer.address}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+        {selected !== undefined && (
+          <CustomerDetails
+            customer={selected}
+            onDelete={() => {
+              setDeleting(true);
+            }}
+          />
+        )}
+      </div>
+      <ConfirmDialog
+        open={deleting && selected !== undefined}
+        title={t('customers.deleteDialog.title')}
+        confirmLabel={t('customers.delete')}
+        pending={deleteCustomer.isPending}
+        error={deleteCustomer.isError ? t('customers.deleteDialog.error') : null}
+        onCancel={closeDeleteDialog}
+        onConfirm={() => {
+          if (selected !== undefined) {
+            deleteCustomer.mutate(selected.id, {
+              onSuccess: () => {
+                closeDeleteDialog();
+                void navigate(CUSTOMERS_PATH);
+              },
+            });
+          }
+        }}
+      >
+        {selected !== undefined && t('customers.deleteDialog.text', { name: fullName(selected) })}
+      </ConfirmDialog>
+    </>
+  );
+}

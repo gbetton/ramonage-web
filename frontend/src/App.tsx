@@ -1,9 +1,10 @@
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { AdminsPage, ADMINS_PATH } from './feature/admin/AdminsPage';
 import { RequireAdmin, SIGN_IN_PATH } from './feature/auth/RequireAdmin';
 import { SignInPage } from './feature/auth/SignInPage';
+import { CUSTOMERS_PATH } from './feature/customer/customerPaths';
+import { CustomersPage } from './feature/customer/CustomersPage';
 import { AppShell } from './feature/shell/AppShell';
-import { WelcomePage } from './feature/shell/WelcomePage';
 
 const router = createBrowserRouter([
   { path: SIGN_IN_PATH, element: <SignInPage /> },
@@ -15,7 +16,10 @@ const router = createBrowserRouter([
       </RequireAdmin>
     ),
     children: [
-      { index: true, element: <WelcomePage /> },
+      // The customers are the home page.
+      { index: true, element: <Navigate to={CUSTOMERS_PATH} replace /> },
+      { path: CUSTOMERS_PATH, element: <CustomersPage /> },
+      { path: `${CUSTOMERS_PATH}/:customerId`, element: <CustomersPage /> },
       { path: ADMINS_PATH, element: <AdminsPage /> },
     ],
   },

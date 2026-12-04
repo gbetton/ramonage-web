@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { notSignedIn, renderRoutes, signedInAdmin, stubApi } from '../../test/api';
 import { RequireAdmin } from '../auth/RequireAdmin';
 import { AppShell } from './AppShell';
-import { WelcomePage } from './WelcomePage';
 
 function renderShell() {
   return renderRoutes(
@@ -18,7 +17,8 @@ function renderShell() {
           </RequireAdmin>
         ),
         children: [
-          { index: true, element: <WelcomePage /> },
+          { index: true, element: <h1>Page d'accueil</h1> },
+          { path: 'clients', element: <h1>Page des clients</h1> },
           { path: 'administrateurs', element: <h1>Page des administrateurs</h1> },
         ],
       },
@@ -39,10 +39,24 @@ describe('AppShell', () => {
     });
     renderShell();
 
-    expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: "Page d'accueil" })).toBeInTheDocument();
     const navigation = screen.getByRole('navigation', { name: 'Navigation principale' });
     expect(navigation).toHaveTextContent('admin@example.com');
     expect(await screen.findByText('Instance test')).toBeInTheDocument();
+  });
+
+  it('leads to the customers page', async () => {
+    stubApi({
+      'GET /me': () => Response.json(signedInAdmin),
+      'GET /instance': () => Response.json({ id: 'test' }),
+    });
+    const router = renderShell();
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Clients' }));
+
+    expect(await screen.findByRole('heading', { name: 'Page des clients' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/clients');
+    expect(screen.getByRole('link', { name: 'Clients' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('leads to the administrators page', async () => {
