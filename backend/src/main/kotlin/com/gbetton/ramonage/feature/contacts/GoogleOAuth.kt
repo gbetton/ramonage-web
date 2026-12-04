@@ -1,6 +1,10 @@
 package com.gbetton.ramonage.feature.contacts
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.servlet.http.HttpServletRequest
+import org.springframework.http.MediaType
+import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest
 import org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient
 import org.springframework.security.oauth2.client.registration.ClientRegistration
@@ -14,6 +18,13 @@ import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationExch
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationResponse
 import org.springframework.stereotype.Component
+import org.springframework.util.LinkedMultiValueMap
+import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.RestClient
+import org.springframework.web.client.body
+import java.net.http.HttpClient
+import java.time.Clock
+import java.time.Instant
 
 /** What Google gave for the consent of an account. */
 data class GoogleGrant(
@@ -25,6 +36,15 @@ data class GoogleGrant(
     val contactsGranted: Boolean,
 )
 
+/** A token that gives access to the contacts until [expiresAt]. */
+data class GoogleAccessToken(
+    val value: String,
+    val expiresAt: Instant,
+)
+
+/** Google will not give an access token anymore: the account withdrew the access, or it expired. */
+class GoogleAccessRevokedException : RuntimeException("Google withdrew the access to the contacts")
+
 /** The OAuth exchanges with Google that connect an account's contacts. */
 interface GoogleOAuth {
     /** Where to send the browser for the consent, with the state to check when it comes back. */
@@ -35,6 +55,9 @@ interface GoogleOAuth {
         authorization: OAuth2AuthorizationRequest,
         code: String,
     ): GoogleGrant
+
+    /** A new access token from the refresh token kept at the connection. */
+    fun refresh(refreshToken: String): GoogleAccessToken
 }
 
 /**
@@ -73,8 +96,18 @@ class SpringGoogleOAuth(
             )
         }
 
+    /** The clock of the access tokens' expiry, the same as [GoogleAccessTokens]'s in the tests. */
+    internal var clock: Clock = Clock.systemUTC()
+
     private val tokens = RestClientAuthorizationCodeTokenResponseClient()
     private val users = DefaultOAuth2UserService()
+    private val http =
+        RestClient
+            .builder()
+            .requestFactory(
+                JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(properties.timeout).build())
+                    .apply { setReadTimeout(properties.timeout) },
+            ).build()
 
     override fun authorizationRequest(request: HttpServletRequest): OAuth2AuthorizationRequest =
         checkNotNull(resolver.resolve(request, REGISTRATION_ID))
@@ -104,6 +137,37 @@ class SpringGoogleOAuth(
             contactsGranted = CONTACTS_SCOPE in token.accessToken.scopes,
         )
     }
+
+    override fun refresh(refreshToken: String): GoogleAccessToken {
+        val form =
+            LinkedMultiValueMap<String, String>().apply {
+                add("grant_type", "refresh_token")
+                add("refresh_token", refreshToken)
+                add("client_id", registration.clientId)
+                add("client_secret", registration.clientSecret)
+            }
+        val token =
+            try {
+                http
+                    .post()
+                    .uri(registration.providerDetails.tokenUri)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .body<RefreshedToken>()
+            } catch (error: HttpClientErrorException) {
+                // The answer once the account withdrew the access, or the refresh token expired.
+                if (error.responseBodyAsString.contains("invalid_grant")) throw GoogleAccessRevokedException()
+                throw error
+            }
+        return checkNotNull(token).let { GoogleAccessToken(it.accessToken, clock.instant().plusSeconds(it.expiresIn)) }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    data class RefreshedToken(
+        @param:JsonProperty("access_token") val accessToken: String,
+        @param:JsonProperty("expires_in") val expiresIn: Long,
+    )
 
     companion object {
         const val REGISTRATION_ID = "google-contacts"

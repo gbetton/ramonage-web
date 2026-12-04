@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.contacts
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 /** Keeps the connected account in the database, with its refresh token encrypted by the key of the configuration. */
 @Repository
@@ -44,7 +45,11 @@ class JdbcGoogleAccountStore(
         return checkNotNull(find())
     }
 
-    override fun delete() {
-        jdbcClient.sql("DELETE FROM google_contacts_account").update()
+    override fun delete(account: ConnectedAccount) {
+        // The refresh token is encrypted with a random IV, so the connection is told apart by its time instead.
+        jdbcClient
+            .sql("DELETE FROM google_contacts_account WHERE connected_at = :connectedAt")
+            .param("connectedAt", OffsetDateTime.ofInstant(account.connectedAt, ZoneOffset.UTC))
+            .update()
     }
 }

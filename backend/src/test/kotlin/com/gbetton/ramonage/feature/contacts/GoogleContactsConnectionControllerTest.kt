@@ -17,6 +17,8 @@ import org.springframework.security.oauth2.core.OAuth2Error
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.context.TestPropertySource
+import org.springframework.test.context.event.ApplicationEvents
+import org.springframework.test.context.event.RecordApplicationEvents
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.web.client.ResourceAccessException
@@ -26,12 +28,16 @@ import org.springframework.web.client.ResourceAccessException
 @Import(InMemoryGoogleAccountStoreConfig::class)
 @EnableConfigurationProperties(GoogleContactsProperties::class)
 @TestPropertySource(properties = ["ramonage.google-contacts.account=ramonage@example.com"])
+@RecordApplicationEvents
 class GoogleContactsConnectionControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired accounts: GoogleAccountStore,
 ) {
     @MockkBean
     private lateinit var google: GoogleOAuth
+
+    @Autowired
+    private lateinit var events: ApplicationEvents
 
     private val accounts = accounts as InMemoryGoogleAccountStore
 
@@ -52,7 +58,7 @@ class GoogleContactsConnectionControllerTest(
 
     @BeforeEach
     fun startTheConsent() {
-        accounts.delete()
+        accounts.account = null
         every { google.authorizationRequest(any()) } returns authorization
         mockMvc
             .get("/oauth2/google-contacts") {
@@ -86,6 +92,10 @@ class GoogleContactsConnectionControllerTest(
 
         assertEquals("1//refresh-token", accounts.find()?.refreshToken)
         assertEquals("admin@example.com", accounts.find()?.connectedBy)
+        assertEquals(
+            listOf(GoogleContactsConnected("admin@example.com")),
+            events.stream(GoogleContactsConnected::class.java).toList(),
+        )
     }
 
     @Test
@@ -98,6 +108,7 @@ class GoogleContactsConnectionControllerTest(
         }
 
         assertNull(accounts.find())
+        assertEquals(0, events.stream(GoogleContactsConnected::class.java).count())
     }
 
     @Test
@@ -131,7 +142,7 @@ class GoogleContactsConnectionControllerTest(
         every { google.exchange(any(), any()) } returns
             GoogleGrant("ramonage@example.com", "1//refresh-token", contactsGranted = true)
         comeBack()
-        accounts.delete()
+        accounts.account = null
 
         comeBack().andExpect { header { string("Location", "/historique?connexion=echec") } }
 

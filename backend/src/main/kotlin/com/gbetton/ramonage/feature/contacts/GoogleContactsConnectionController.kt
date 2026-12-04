@@ -4,6 +4,7 @@ import com.gbetton.ramonage.feature.auth.signedInAdmin
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpSession
 import org.slf4j.LoggerFactory
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException
@@ -25,6 +26,7 @@ class GoogleContactsConnectionController(
     private val google: GoogleOAuth,
     private val accounts: GoogleAccountStore,
     private val properties: GoogleContactsProperties,
+    private val events: ApplicationEventPublisher,
 ) {
     @GetMapping(START_PATH)
     fun start(
@@ -85,8 +87,10 @@ class GoogleContactsConnectionController(
 
             else -> {
                 // Every request that reaches this controller is signed in, checked by SecurityConfig.
-                accounts.save(account, grant.refreshToken, by = checkNotNull(signedInAdmin()?.email))
+                val by = checkNotNull(signedInAdmin()?.email)
+                accounts.save(account, grant.refreshToken, by)
                 log.info("Connected {} to Google Contacts", account)
+                events.publishEvent(GoogleContactsConnected(by))
                 redirect(URI.create(HISTORY_PAGE))
             }
         }

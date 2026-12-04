@@ -22,7 +22,7 @@ class JdbcGoogleAccountStoreTest(
 ) {
     @BeforeEach
     fun forgetTheAccount() {
-        store.delete()
+        jdbcClient.sql("DELETE FROM google_contacts_account").update()
     }
 
     @Test
@@ -60,11 +60,21 @@ class JdbcGoogleAccountStoreTest(
 
     @Test
     fun `forgets the account`() {
-        store.save("ramonage@example.com", "1//refresh-token", by = "admin@example.com")
+        val account = store.save("ramonage@example.com", "1//refresh-token", by = "admin@example.com")
 
-        store.delete()
+        store.delete(account)
 
         assertNull(store.find())
+    }
+
+    @Test
+    fun `keeps a connection made after the account to forget`() {
+        val old = store.save("ramonage@example.com", "1//old", by = "admin@example.com")
+        store.save("ramonage@example.com", "1//new", by = "admin@example.com")
+
+        store.delete(old)
+
+        assertEquals("1//new", store.find()?.refreshToken)
     }
 
     companion object {

@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.validation.annotation.Validated
+import java.net.URI
+import java.time.Duration
 
 /** The Google account whose contacts receive the customers of this instance, and how its access is kept. */
 @ConfigurationProperties("ramonage.google-contacts")
@@ -14,4 +16,12 @@ data class GoogleContactsProperties(
     @field:NotBlank @field:Email val account: String,
     /** The key that encrypts the access kept in the database: 32 random bytes, in hexadecimal. */
     @field:Pattern(regexp = "[0-9a-f]{64}") val tokenKey: String,
-)
+    /** The Google People API, which manages the contacts. */
+    val peopleUrl: URI = URI.create("https://people.googleapis.com"),
+    /** How long to wait for Google: the sending happens in the background, nobody waits for it. */
+    val timeout: Duration = DEFAULT_TIMEOUT,
+) {
+    private companion object {
+        val DEFAULT_TIMEOUT: Duration = Duration.ofSeconds(10)
+    }
+}

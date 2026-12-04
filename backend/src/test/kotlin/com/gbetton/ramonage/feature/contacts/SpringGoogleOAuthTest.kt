@@ -10,7 +10,11 @@ import org.junit.jupiter.api.assertThrows
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException
+import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.util.UriComponentsBuilder
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 
 class SpringGoogleOAuthTest {
     private val google = FakeGoogle()
@@ -81,6 +85,37 @@ class SpringGoogleOAuthTest {
         val error = assertThrows<OAuth2AuthorizationException> { oauth.exchange(startConsent(), "code-1") }
 
         assertEquals("invalid_grant", error.error.errorCode)
+    }
+
+    @Test
+    fun `gets a new access token from the refresh token`() {
+        google.answer("/token", """{"access_token": "ya29.new", "token_type": "Bearer", "expires_in": 3599}""")
+
+        val now = Instant.parse("2026-12-04T10:00:00Z")
+        oauth.clock = Clock.fixed(now, ZoneOffset.UTC)
+
+        val token = oauth.refresh("1//refresh-token")
+
+        assertEquals("ya29.new", token.value)
+        assertEquals(now.plusSeconds(3599), token.expiresAt)
+        val sent = google.received.getValue("/token").single()
+        assertTrue(sent.contains("grant_type=refresh_token"), sent)
+        assertTrue(sent.contains("refresh_token=1%2F%2Frefresh-token"), sent)
+        assertTrue(sent.contains("client_id=test-client-id"), sent)
+    }
+
+    @Test
+    fun `tells when the access was withdrawn`() {
+        google.answer("/token", """{"error": "invalid_grant", "error_description": "Token has been revoked."}""", 400)
+
+        assertThrows<GoogleAccessRevokedException> { oauth.refresh("1//refresh-token") }
+    }
+
+    @Test
+    fun `lets other refusals through`() {
+        google.answer("/token", """{"error": "invalid_client"}""", 401)
+
+        assertThrows<HttpClientErrorException> { oauth.refresh("1//refresh-token") }
     }
 
     private companion object {

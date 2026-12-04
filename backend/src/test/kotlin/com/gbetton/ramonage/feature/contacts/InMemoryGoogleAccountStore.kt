@@ -16,8 +16,8 @@ class InMemoryGoogleAccountStore : GoogleAccountStore {
         by: String,
     ): ConnectedAccount = ConnectedAccount(email, refreshToken, by, Instant.now()).also { account = it }
 
-    override fun delete() {
-        account = null
+    override fun delete(account: ConnectedAccount) {
+        if (this.account == account) this.account = null
     }
 }
 
