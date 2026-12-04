@@ -23,6 +23,11 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    ignore:
+      # TypeScript stays on 5.x until openapi-typescript and typescript-eslint support newer versions
+      # (see docs/CONVENTIONS.md).
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       npm-minor:
         update-types: [minor, patch]
