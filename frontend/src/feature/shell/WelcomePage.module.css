@@ -1,0 +1,12 @@
+.title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.text {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--color-stone-600);
+}
