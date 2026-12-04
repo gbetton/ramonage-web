@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.auth
 
+import com.gbetton.ramonage.feature.admin.AdminDirectory
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService

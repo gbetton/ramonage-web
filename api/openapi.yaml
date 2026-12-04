@@ -16,6 +16,10 @@ tags:
     description: >-
       The signed-in administrator. Administrators sign in with their Google account only: the browser goes to
       /oauth2/authorization/google, outside this API, and comes back signed in with a session cookie.
+  - name: admins
+    description: >-
+      The Google accounts allowed to sign in: the primary administrator of the instance's configuration, and the
+      administrators added in the app. Every administrator can add and remove the others.
   - name: sign-out
     description: >-
       Signing out. Handled by Spring Security before any controller, so no back end interface implements it.
@@ -61,6 +65,92 @@ paths:
                 $ref: '#/components/schemas/CurrentAdmin'
         '401':
           description: Nobody is signed in.
+  /admins:
+    get:
+      tags: [admins]
+      operationId: listAdmins
+      summary: List the administrators
+      description: The primary administrator comes first, then the others in the order they were added.
+      responses:
+        '200':
+          description: Every administrator of the instance.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Admin'
+        '401':
+          description: Nobody is signed in.
+    post:
+      tags: [admins]
+      operationId: addAdmin
+      summary: Add an administrator
+      description: The account can sign in at once. Its address is stored in lower case.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewAdmin'
+      responses:
+        '201':
+          description: The administrator added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Admin'
+        '400':
+          description: The address or the name is not valid.
+        '401':
+          description: Nobody is signed in.
+        '409':
+          description: The account is already an administrator.
+  /admins/{email}:
+    patch:
+      tags: [admins]
+      operationId: renameAdmin
+      summary: Change the name shown for an administrator
+      description: Only for the administrators added in the app; the primary administrator's name is not stored.
+      parameters:
+        - $ref: '#/components/parameters/AdminEmail'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminNameChange'
+      responses:
+        '200':
+          description: The administrator, with the new name.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Admin'
+        '400':
+          description: The name is too long.
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: The account is not an administrator.
+        '409':
+          description: The primary administrator cannot be renamed.
+    delete:
+      tags: [admins]
+      operationId: removeAdmin
+      summary: Remove an administrator
+      description: The account can no longer sign in, and its open sessions end at their next request.
+      parameters:
+        - $ref: '#/components/parameters/AdminEmail'
+      responses:
+        '204':
+          description: Removed.
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: The account is not an administrator.
+        '409':
+          description: The primary administrator and the signed-in administrator cannot be removed.
   /logout:
     post:
       tags: [sign-out]
@@ -75,7 +165,45 @@ paths:
         '403':
           description: The X-XSRF-TOKEN header is missing or wrong.
 components:
+  parameters:
+    AdminEmail:
+      name: email
+      in: path
+      required: true
+      description: Address of the administrator's Google account, in any case.
+      schema:
+        type: string
+      example: secretariat@example.com
   schemas:
+    Admin:
+      type: object
+      required: [email, primary]
+      properties:
+        email:
+          type: string
+          format: email
+          description: Address of the administrator's Google account, in lower case.
+          example: secretariat@example.com
+        name:
+          type: string
+          description: Name shown in the app, when one was given.
+          example: Secrétariat
+        primary:
+          type: boolean
+          description: >-
+            Whether this is the primary administrator, set by the instance's configuration: it cannot be removed.
+        addedAt:
+          type: string
+          format: date-time
+          description: When the administrator was added; absent for the primary administrator.
+    AdminNameChange:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          description: The new name to show; absent or blank to show none.
+          example: Secrétariat
     CurrentAdmin:
       type: object
       required: [email]
@@ -99,6 +227,21 @@ components:
       type: string
       enum: [test, production]
       description: Identifier of the instance.
+    NewAdmin:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Address of the Google account, in any case.
+          example: secretariat@example.com
+        name:
+          type: string
+          maxLength: 120
+          description: Name to show in the app; optional.
+          example: Secrétariat
     Status:
       type: object
       required: [status, version]
