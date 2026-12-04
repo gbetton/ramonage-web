@@ -74,3 +74,15 @@
 .dangerOutline:hover {
   background: var(--color-danger-wash);
 }
+
+/* An action on the item shown, such as changing it. */
+.dark {
+  composes: button;
+  border: 0;
+  background: var(--color-soot);
+  color: var(--color-stone-50);
+}
+
+.dark:hover {
+  background: var(--color-soot-raised);
+}

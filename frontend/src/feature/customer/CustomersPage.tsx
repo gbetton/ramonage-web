@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { CustomerDetails } from './CustomerDetails';
+import { CustomerFormDialog } from './CustomerFormDialog';
 import { customerPath, CUSTOMERS_PATH } from './customerPaths';
+import buttons from '../../ui/Button.module.css';
 import dataTable from '../../ui/DataTable.module.css';
 import styles from './CustomersPage.module.css';
 import { fullName, matchesSearch, sortName } from './customerText';
-import { useCustomers, useDeleteCustomer } from './useCustomers';
+import { useCustomers, useDeleteCustomer, type Customer } from './useCustomers';
 
 /** The customers: a searchable table, and the details of the one selected (from the address) next to it. */
 export function CustomersPage() {
@@ -18,6 +20,8 @@ export function CustomersPage() {
   const deleteCustomer = useDeleteCustomer();
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState(false);
+  // The form shown: { customer: undefined } to add one, null for none.
+  const [form, setForm] = useState<{ customer: Customer | undefined } | null>(null);
 
   const all = customers.data ?? [];
   const shown = all.filter((customer) => matchesSearch(customer, search));
@@ -46,6 +50,15 @@ export function CustomersPage() {
               setSearch(event.target.value);
             }}
           />
+          <button
+            type="button"
+            className={buttons.primary}
+            onClick={() => {
+              setForm({ customer: undefined });
+            }}
+          >
+            {t('customers.new')}
+          </button>
         </div>
       </div>
       <div className={styles.columns}>
@@ -100,12 +113,27 @@ export function CustomersPage() {
         {selected !== undefined && (
           <CustomerDetails
             customer={selected}
+            onEdit={() => {
+              setForm({ customer: selected });
+            }}
             onDelete={() => {
               setDeleting(true);
             }}
           />
         )}
       </div>
+      {form !== null && (
+        <CustomerFormDialog
+          customer={form.customer}
+          onClose={() => {
+            setForm(null);
+          }}
+          onSaved={(saved) => {
+            setForm(null);
+            void navigate(customerPath(saved.id));
+          }}
+        />
+      )}
       <ConfirmDialog
         open={deleting && selected !== undefined}
         title={t('customers.deleteDialog.title')}
