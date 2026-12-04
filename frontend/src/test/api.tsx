@@ -4,14 +4,14 @@ import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-rout
 import { vi } from 'vitest';
 
 /** Fake back end answers, by "METHOD /path" of the API (without /api); any other request gets a 404. */
-export type ApiResponses = Record<string, () => Response>;
+export type ApiResponses = Record<string, (request: Request) => Response | Promise<Response>>;
 
 /** Replaces fetch with the given answers and returns the mock, to check the requests sent. */
 export function stubApi(responses: ApiResponses) {
   const fetchMock = vi.fn((request: Request) => {
     const path = new URL(request.url).pathname.replace(/^\/api/, '');
     const respond = responses[`${request.method} ${path}`];
-    return Promise.resolve(respond === undefined ? new Response(null, { status: 404 }) : respond());
+    return Promise.resolve(respond === undefined ? new Response(null, { status: 404 }) : respond(request));
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
