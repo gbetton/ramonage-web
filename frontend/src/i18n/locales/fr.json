@@ -6,5 +6,9 @@
     "loading": "Connexion au serveur…",
     "up": "Serveur disponible (version {{version}})",
     "error": "Le serveur ne répond pas."
+  },
+  "instance": {
+    "test": "Instance test",
+    "production": "Instance production"
   }
 }
