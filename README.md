@@ -51,9 +51,26 @@ An account that is not an administrator of the instance is refused.
 | --- | --- |
 | ![Sign-in screen with the Gmail button](docs/images/sign-in.png) | ![Sign-in screen with the "Accès refusé" alert](docs/images/sign-in-access-denied.png) |
 
-Once signed in, the sidebar shows the instance, the pages and your account. **Se déconnecter** ends the session.
+Once signed in, the app opens on the customers. The sidebar shows the instance, the pages and your account.
+**Se déconnecter** ends the session.
 
-![The app after signing in: the sidebar and the welcome page](docs/images/app-shell.png)
+![The app after signing in: the sidebar and the list of customers](docs/images/app-shell.png)
+
+### Customers
+
+**Clients** lists the customers by name, with their phone and address. The search box finds a customer by name,
+phone, e-mail or address. Clicking a customer shows its details next to the list: phone, e-mail, address and notes.
+
+![The customers page: the list and the details of the selected customer](docs/images/customers.png)
+
+**+ Nouveau client** adds a customer, and **Modifier** changes the one shown. The last name, the phone and the
+address are required. The phone is a French number, 06 12 34 56 78 or +33 6 12 34 56 78: type the digits, the spaces
+are added for you. The e-mail is written in lower case. Each field is checked while you type, with a message under it
+when something is wrong. While you type the address,
+addresses from the Base Adresse Nationale are suggested: pick one with a click, or with the arrows and **Entrée**.
+**Enregistrer** saves at once. **Supprimer** deletes the customer shown, after a confirmation.
+
+![The customer form, with address suggestions](docs/images/customer-form.png)
 
 ### Administrators
 
