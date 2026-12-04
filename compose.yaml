@@ -1,7 +1,7 @@
 # Local PostgreSQL for development, started automatically by `./gradlew :backend:bootRun`.
 services:
   postgres:
-    image: postgres:18
+    image: postgres:19
     environment:
       POSTGRES_DB: ramonage
       POSTGRES_USER: ramonage
