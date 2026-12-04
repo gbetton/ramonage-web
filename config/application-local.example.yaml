@@ -1,4 +1,6 @@
 # Local settings of the back end. Copy this file to config/application-local.yaml (ignored by Git), then fill in
-# the ID and secret of the Google OAuth client of your test instance. Never commit the real values.
+# the ID and secret of the Google OAuth client of your test instance, and a key of your own for the Google Contacts
+# access (openssl rand -hex 32). Never commit the real values.
 GOOGLE_CLIENT_ID: your-client-id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET: your-client-secret
+GOOGLE_CONTACTS_TOKEN_KEY: the-64-hexadecimal-characters-of-openssl-rand-hex-32

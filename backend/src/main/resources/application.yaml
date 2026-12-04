@@ -28,6 +28,10 @@ spring:
       lifecycle-management: start-only
 
 ramonage:
+  google-contacts:
+    # Encrypts the access to the contacts kept in the database: 64 hexadecimal characters (openssl rand -hex 32),
+    # one per instance, with no default.
+    token-key: ${GOOGLE_CONTACTS_TOKEN_KEY}
   address:
     # Address suggestions: the IGN Géoplateforme geocoding service, which replaced api-adresse.data.gouv.fr in 2026.
     search-url: https://data.geopf.fr/geocodage/search
