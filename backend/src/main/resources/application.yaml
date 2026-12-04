@@ -27,6 +27,11 @@ spring:
       file: compose.yaml
       lifecycle-management: start-only
 
+ramonage:
+  address:
+    # Address suggestions: the IGN Géoplateforme geocoding service, which replaced api-adresse.data.gouv.fr in 2026.
+    search-url: https://data.geopf.fr/geocodage/search
+
 server:
   servlet:
     session:

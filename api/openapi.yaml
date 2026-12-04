@@ -22,6 +22,10 @@ tags:
       administrators added in the app. Every administrator can add and remove the others.
   - name: customers
     description: The customers of the chimney-sweeping service and their contact details.
+  - name: addresses
+    description: >-
+      Suggestions of French postal addresses, from the Base Adresse Nationale (IGN Géoplateforme geocoding service),
+      asked by the back end so that the IGN never sees the users' IP addresses.
   - name: sign-out
     description: >-
       Signing out. Handled by Spring Security before any controller, so no back end interface implements it.
@@ -235,6 +239,36 @@ paths:
           description: Nobody is signed in.
         '404':
           description: There is no such customer.
+  /addresses:
+    get:
+      tags: [addresses]
+      operationId: suggestAddresses
+      summary: Suggest French addresses
+      description: >-
+        Addresses that start with or look like the text typed, best first. A text shorter than 3 characters gets no
+        suggestion.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: The beginning of the address, as typed.
+          schema:
+            type: string
+            maxLength: 200
+          example: 12 rue des lilas
+      responses:
+        '200':
+          description: At most 5 suggestions, possibly none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AddressSuggestion'
+        '401':
+          description: Nobody is signed in.
+        '502':
+          description: The address service did not answer.
   /logout:
     post:
       tags: [sign-out]
@@ -280,6 +314,24 @@ components:
           type: string
           format: date-time
           description: When the administrator was added; absent for the primary administrator.
+    AddressSuggestion:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+          description: The whole address, as it should be stored.
+          example: 12 Rue des Lilas 74000 Annecy
+        street:
+          type: string
+          description: House number and street, or the place.
+          example: 12 Rue des Lilas
+        postcode:
+          type: string
+          example: '74000'
+        city:
+          type: string
+          example: Annecy
     AdminNameChange:
       type: object
       properties:
