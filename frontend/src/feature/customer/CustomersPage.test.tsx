@@ -1,0 +1,155 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubApi, type ApiResponses } from '../../test/api';
+import { renderCustomersPage as renderPage } from './testing';
+import type { Customer } from './useCustomers';
+
+const camille: Customer = {
+  id: '11111111-1111-4111-8111-111111111111',
+  firstName: 'Camille',
+  lastName: 'Durand',
+  phone: '06 12 34 56 78',
+  email: 'camille.durand@example.com',
+  address: '12 Rue des Lilas 74000 Annecy',
+  notes: 'Accès par le portail arrière.',
+  createdAt: '2026-12-01T09:00:00Z',
+  updatedAt: '2026-12-01T09:00:00Z',
+};
+const paul: Customer = {
+  id: '22222222-2222-4222-8222-222222222222',
+  firstName: 'Paul',
+  lastName: 'Lefèvre',
+  phone: '04 50 11 22 33',
+  address: '3 Chemin du Lac 74600 Seynod',
+  createdAt: '2026-12-02T09:00:00Z',
+  updatedAt: '2026-12-02T09:00:00Z',
+};
+
+/** A back end with the given customers; the list follows the deletions. */
+function stubCustomers(initial: Customer[], overrides: ApiResponses = {}) {
+  let customers = initial;
+  return stubApi({
+    'GET /customers': () => Response.json(customers),
+    [`DELETE /customers/${camille.id}`]: () => {
+      customers = customers.filter((customer) => customer.id !== camille.id);
+      return new Response(null, { status: 204 });
+    },
+    ...overrides,
+  });
+}
+
+describe('CustomersPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('lists the customers, without details until one is selected', async () => {
+    stubCustomers([camille, paul]);
+    renderPage();
+
+    expect(screen.getByRole('heading', { name: /^Clients/ })).toBeInTheDocument();
+    await screen.findByText('Durand Camille');
+    const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveTextContent('Durand Camille');
+    expect(rows[1]).toHaveTextContent('06 12 34 56 78');
+    expect(rows[1]).toHaveTextContent('12 Rue des Lilas 74000 Annecy');
+    expect(rows[2]).toHaveTextContent('Lefèvre Paul');
+    expect(screen.getByRole('heading', { name: /^Clients/ })).toHaveTextContent('2');
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  });
+
+  it('shows the details of the customer clicked, and keeps them in the address', async () => {
+    stubCustomers([camille, paul]);
+    const router = renderPage();
+
+    await userEvent.click(await screen.findByText('06 12 34 56 78'));
+
+    const details = screen.getByRole('region', { name: 'Camille Durand' });
+    expect(details).toHaveTextContent('camille.durand@example.com');
+    expect(details).toHaveTextContent('12 Rue des Lilas 74000 Annecy');
+    expect(details).toHaveTextContent('Accès par le portail arrière.');
+    expect(router.state.location.pathname).toBe(`/clients/${camille.id}`);
+    expect(screen.getByRole('link', { name: 'Durand Camille' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('opens a customer from the address, as after a reload', async () => {
+    stubCustomers([camille, paul]);
+    renderPage(`/clients/${paul.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Paul Lefèvre' });
+    expect(details).toHaveTextContent('—');
+    expect(details).not.toHaveTextContent('Notes');
+  });
+
+  it('searches by name, phone or town', async () => {
+    stubCustomers([camille, paul]);
+    renderPage();
+    const search = await screen.findByRole('searchbox', { name: 'Rechercher un client' });
+    await screen.findByText('Durand Camille');
+
+    await userEvent.type(search, 'seynod');
+    expect(screen.queryByText('Durand Camille')).not.toBeInTheDocument();
+    expect(screen.getByText('Lefèvre Paul')).toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, '0612');
+    expect(screen.getByText('Durand Camille')).toBeInTheDocument();
+    expect(screen.queryByText('Lefèvre Paul')).not.toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, 'dupont');
+    expect(screen.getByText('Aucun client ne correspond à « dupont ».')).toBeInTheDocument();
+  });
+
+  it('tells when there is no customer yet', async () => {
+    stubCustomers([]);
+    renderPage();
+
+    expect(await screen.findByText('Aucun client pour le moment.')).toBeInTheDocument();
+  });
+
+  it('tells when the list could not be loaded', async () => {
+    stubApi({ 'GET /customers': () => new Response(null, { status: 500 }) });
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("La liste des clients n'a pas pu être chargée.");
+  });
+
+  it('deletes a customer after confirmation', async () => {
+    const fetchMock = stubCustomers([camille, paul]);
+    const router = renderPage(`/clients/${camille.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Camille Durand' });
+    await userEvent.click(within(details).getByRole('button', { name: 'Supprimer' }));
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer ce client ?' });
+    expect(dialog).toHaveTextContent('La fiche de Camille Durand sera supprimée définitivement.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
+
+    expect(await screen.findByText('Lefèvre Paul')).toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(screen.queryByText('Durand Camille')).not.toBeInTheDocument();
+    });
+    expect(router.state.location.pathname).toBe('/clients');
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([request]) => request.method)).toContain('DELETE');
+  });
+
+  it('keeps the customer when the deletion is cancelled or fails', async () => {
+    stubCustomers([camille], { [`DELETE /customers/${camille.id}`]: () => new Response(null, { status: 500 }) });
+    renderPage(`/clients/${camille.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Camille Durand' });
+    await userEvent.click(within(details).getByRole('button', { name: 'Supprimer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await userEvent.click(within(details).getByRole('button', { name: 'Supprimer' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(
+      "La suppression n'a pas abouti. Réessayez.",
+    );
+    expect(screen.getByText('Durand Camille')).toBeInTheDocument();
+  });
+});
