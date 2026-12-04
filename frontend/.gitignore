@@ -1,2 +1,4 @@
 # Generated from ../api/openapi.yaml by `npm run generate:api`
 src/api/schema.ts
+# Generated from each CSS module by `npm run generate:css`
+*.module.css.d.ts
