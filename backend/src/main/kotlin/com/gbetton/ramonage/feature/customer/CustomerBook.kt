@@ -1,0 +1,89 @@
+package com.gbetton.ramonage.feature.customer
+
+import com.gbetton.ramonage.common.EmailAddress
+import com.gbetton.ramonage.common.FrenchPhone
+import org.springframework.stereotype.Component
+import java.util.UUID
+
+/** The details of a customer, as typed. */
+data class CustomerInput(
+    val firstName: String?,
+    val lastName: String,
+    val phone: String,
+    val email: String?,
+    val address: String,
+    val notes: String?,
+)
+
+/** Manages the customers: checks their details before storing them. */
+@Component
+class CustomerBook(
+    private val store: CustomerStore,
+) {
+    fun list(): List<StoredCustomer> = store.findAll()
+
+    /** Adds a customer, on behalf of the signed-in administrator [by]. */
+    fun create(
+        input: CustomerInput,
+        by: String,
+    ): StoredCustomer = store.insert(validate(input), by)
+
+    /** Replaces the details of a customer, on behalf of the signed-in administrator [by]. */
+    fun update(
+        id: UUID,
+        input: CustomerInput,
+        by: String,
+    ): StoredCustomer = store.update(id, validate(input), by) ?: throw UnknownCustomerException(id)
+
+    fun delete(id: UUID) {
+        if (!store.delete(id)) {
+            throw UnknownCustomerException(id)
+        }
+    }
+
+    /**
+     * Trims every field and drops the empty optional ones. The phone and the e-mail must already be written in their
+     * usual form (`06 12 34 56 78`, an address in lower case): they are not rewritten.
+     */
+    fun validate(input: CustomerInput): CustomerFields {
+        val email = input.email.optional()
+        val fields =
+            CustomerFields(
+                firstName = input.firstName.optional(),
+                lastName = input.lastName.trim(),
+                phone = input.phone.trim(),
+                email = email,
+                address = input.address.trim(),
+                notes = input.notes.optional(),
+            )
+        val invalid =
+            listOfNotNull(
+                "firstName".takeIf { (fields.firstName?.length ?: 0) > MAX_NAME_LENGTH },
+                "lastName".takeIf { fields.lastName.isEmpty() || fields.lastName.length > MAX_NAME_LENGTH },
+                "phone".takeIf { !FrenchPhone.isValid(fields.phone) },
+                "email".takeIf { email != null && (email != email.lowercase() || !EmailAddress.isValid(email)) },
+                "address".takeIf { fields.address.isEmpty() || fields.address.length > MAX_ADDRESS_LENGTH },
+                "notes".takeIf { (fields.notes?.length ?: 0) > MAX_NOTES_LENGTH },
+            )
+        if (invalid.isNotEmpty()) {
+            throw InvalidCustomerException(invalid.joinToString())
+        }
+        return fields
+    }
+
+    private fun String?.optional(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
+
+    private companion object {
+        const val MAX_NAME_LENGTH = 100
+        const val MAX_ADDRESS_LENGTH = 300
+        const val MAX_NOTES_LENGTH = 2000
+    }
+}
+
+class InvalidCustomerException(
+    fields: String,
+) : RuntimeException("Not valid: $fields")
+
+class UnknownCustomerException(
+    id: UUID,
+) : RuntimeException("There is no customer $id")

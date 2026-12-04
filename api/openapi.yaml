@@ -20,6 +20,8 @@ tags:
     description: >-
       The Google accounts allowed to sign in: the primary administrator of the instance's configuration, and the
       administrators added in the app. Every administrator can add and remove the others.
+  - name: customers
+    description: The customers of the chimney-sweeping service and their contact details.
   - name: sign-out
     description: >-
       Signing out. Handled by Spring Security before any controller, so no back end interface implements it.
@@ -151,6 +153,88 @@ paths:
           description: The account is not an administrator.
         '409':
           description: The primary administrator and the signed-in administrator cannot be removed.
+  /customers:
+    get:
+      tags: [customers]
+      operationId: listCustomers
+      summary: List the customers
+      description: Sorted by last name, then first name, ignoring the case.
+      responses:
+        '200':
+          description: Every customer.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Customer'
+        '401':
+          description: Nobody is signed in.
+    post:
+      tags: [customers]
+      operationId: createCustomer
+      summary: Add a customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerDetails'
+      responses:
+        '201':
+          description: The customer added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '400':
+          description: A field is missing or not valid.
+        '401':
+          description: Nobody is signed in.
+  /customers/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifier of the customer.
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [customers]
+      operationId: updateCustomer
+      summary: Change a customer's details
+      description: Replaces every field; an empty optional field is removed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerDetails'
+      responses:
+        '200':
+          description: The customer, with the new details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '400':
+          description: A field is missing or not valid.
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: There is no such customer.
+    delete:
+      tags: [customers]
+      operationId: deleteCustomer
+      summary: Delete a customer
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: There is no such customer.
   /logout:
     post:
       tags: [sign-out]
@@ -217,6 +301,56 @@ components:
           type: string
           description: Name of the Google account, when Google gives one.
           example: Alex Bernard
+    Customer:
+      allOf:
+        - $ref: '#/components/schemas/CustomerDetails'
+        - type: object
+          required: [id, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+    CustomerDetails:
+      type: object
+      required: [lastName, phone, address]
+      properties:
+        firstName:
+          type: string
+          maxLength: 100
+          example: Camille
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Durand
+        phone:
+          type: string
+          maxLength: 30
+          description: >-
+            A French number in its usual form, and no other: 10 digits starting with 0, in pairs separated by spaces
+            (06 12 34 56 78), or +33 and the 9 digits after the 0 (+33 6 12 34 56 78).
+          example: 06 12 34 56 78
+        email:
+          type: string
+          maxLength: 254
+          description: In lower case; an address with capitals is refused.
+          example: camille.durand@example.com
+        address:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: The postal address on one line, usually picked from the address suggestions.
+          example: 12 Rue des Lilas 74000 Annecy
+        notes:
+          type: string
+          maxLength: 2000
+          example: Accès par le portail arrière, chien dans le jardin.
     Instance:
       type: object
       required: [id]
