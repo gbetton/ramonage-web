@@ -4,16 +4,35 @@
 spring:
   application:
     name: ramonage
+  config:
+    # Local settings ignored by Git, such as the Google OAuth client: see config/application-local.example.yaml.
+    import: optional:file:config/application-local.yaml
   profiles:
     # The instance is a Spring profile, test or production (see application-<instance>.yaml). Production must be
     # chosen explicitly, with SPRING_PROFILES_ACTIVE=production, so that a deployment never serves it by mistake.
     default: test
   flyway:
     locations: classpath:db/migration
+  security:
+    oauth2:
+      client:
+        registration:
+          # Administrators sign in with Google (scopes openid, profile and email). Each instance has its own OAuth
+          # client, with no default: the back end does not start without GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
   docker:
     compose:
       file: compose.yaml
       lifecycle-management: start-only
+
+server:
+  servlet:
+    session:
+      cookie:
+        # Sent on the redirect back from Google (a top-level navigation), never on requests from other sites.
+        same-site: lax
 
 management:
   endpoints:
