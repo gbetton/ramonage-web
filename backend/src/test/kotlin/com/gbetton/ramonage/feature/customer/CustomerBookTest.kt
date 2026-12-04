@@ -1,0 +1,109 @@
+package com.gbetton.ramonage.feature.customer
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.util.UUID
+
+class CustomerBookTest {
+    private val customers = CustomerBook(InMemoryCustomerStore())
+
+    private val camille =
+        CustomerInput(
+            firstName = " Camille ",
+            lastName = " Durand ",
+            phone = " 06 12 34 56 78 ",
+            email = " camille.durand@example.com ",
+            address = " 12 Rue des Lilas 74000 Annecy ",
+            notes = " Chien dans le jardin. ",
+        )
+
+    @Test
+    fun `trims the details before storing them`() {
+        val stored = customers.create(camille, by = "admin@example.com")
+
+        assertEquals(
+            CustomerFields(
+                firstName = "Camille",
+                lastName = "Durand",
+                phone = "06 12 34 56 78",
+                email = "camille.durand@example.com",
+                address = "12 Rue des Lilas 74000 Annecy",
+                notes = "Chien dans le jardin.",
+            ),
+            stored.fields,
+        )
+        assertEquals(listOf(stored), customers.list())
+    }
+
+    @Test
+    fun `drops the empty optional fields`() {
+        val stored =
+            customers.create(camille.copy(firstName = "  ", email = "", notes = null), by = "admin@example.com")
+
+        assertEquals(null, stored.fields.firstName)
+        assertEquals(null, stored.fields.email)
+        assertEquals(null, stored.fields.notes)
+    }
+
+    @Test
+    fun `keeps the international form of the phone`() {
+        assertEquals(
+            "+33 6 12 34 56 78",
+            customers.create(camille.copy(phone = "+33 6 12 34 56 78"), "admin@example.com").fields.phone,
+        )
+    }
+
+    @Test
+    fun `refuses missing or invalid details`() {
+        listOf(
+            camille.copy(lastName = "  "),
+            camille.copy(phone = "06 12 34 56"),
+            camille.copy(phone = "0612345678"),
+            camille.copy(phone = "06.12.34.56.78"),
+            camille.copy(phone = "+33612345678"),
+            camille.copy(email = "camille.durand"),
+            camille.copy(email = "Camille.Durand@example.com"),
+            camille.copy(address = " "),
+            camille.copy(firstName = "a".repeat(101)),
+            camille.copy(lastName = "a".repeat(101)),
+            camille.copy(address = "a".repeat(301)),
+            camille.copy(notes = "a".repeat(2001)),
+        ).forEach { input ->
+            assertThrows<InvalidCustomerException>(input.toString()) { customers.create(input, "admin@example.com") }
+        }
+        assertTrue(customers.list().isEmpty())
+    }
+
+    @Test
+    fun `changes the details of a customer`() {
+        val stored = customers.create(camille, by = "admin@example.com")
+
+        val updated =
+            customers.update(
+                stored.id,
+                camille.copy(phone = "04 50 11 22 33", notes = ""),
+                "admin@example.com",
+            )
+
+        assertEquals("04 50 11 22 33", updated.fields.phone)
+        assertEquals(null, updated.fields.notes)
+        assertEquals(listOf(updated), customers.list())
+    }
+
+    @Test
+    fun `deletes a customer`() {
+        val stored = customers.create(camille, by = "admin@example.com")
+
+        customers.delete(stored.id)
+
+        assertTrue(customers.list().isEmpty())
+    }
+
+    @Test
+    fun `tells when there is no such customer`() {
+        assertThrows<UnknownCustomerException> { customers.update(UUID.randomUUID(), camille, "admin@example.com") }
+        assertThrows<UnknownCustomerException> { customers.delete(UUID.randomUUID()) }
+    }
+}
