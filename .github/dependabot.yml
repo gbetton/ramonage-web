@@ -52,3 +52,7 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    ignore:
+      # PostgreSQL stays on 18 until Flyway is verified with PostgreSQL 19 (#14).
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
