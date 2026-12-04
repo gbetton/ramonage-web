@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import buttons from './Button.module.css';
 import styles from './ConfirmDialog.module.css';
 
 interface ConfirmDialogProps {
@@ -66,10 +67,10 @@ export function ConfirmDialog({
         </p>
       )}
       <div className={styles.actions}>
-        <button type="button" className={styles.cancel} disabled={pending} onClick={onCancel}>
+        <button type="button" className={buttons.secondary} disabled={pending} onClick={onCancel}>
           {t('dialog.cancel')}
         </button>
-        <button type="button" className={styles.confirm} disabled={pending} onClick={onConfirm}>
+        <button type="button" className={buttons.danger} disabled={pending} onClick={onConfirm}>
           {confirmLabel}
         </button>
       </div>
