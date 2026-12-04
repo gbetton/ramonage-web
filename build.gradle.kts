@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.openapi.generator) apply false
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kover) apply false
 }
 
 val ktlintVersion = libs.versions.ktlint.get()

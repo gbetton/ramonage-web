@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.spring.dependency.management)
     alias(libs.plugins.openapi.generator)
+    alias(libs.plugins.kover)
 }
 
 version = "0.1.0"
@@ -94,4 +95,26 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+// Test coverage, measured by Kover on every test run; `check` (and so `build`) fails below the minimum.
+kover {
+    reports {
+        filters {
+            excludes {
+                // Generated from the OpenAPI contract: its behavior is tested through the controllers.
+                packages("com.gbetton.ramonage.api", "com.gbetton.ramonage.api.model")
+            }
+        }
+        total {
+            html { onCheck = true }
+            xml { onCheck = true }
+            verify {
+                rule {
+                    // Minimum line coverage, in percent (see docs/CONVENTIONS.md).
+                    minBound(80)
+                }
+            }
+        }
+    }
 }
