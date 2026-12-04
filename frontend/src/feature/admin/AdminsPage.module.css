@@ -1,0 +1,268 @@
+.title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.intro {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--color-stone-600);
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  align-items: flex-start;
+}
+
+.tableCard {
+  /* Wide enough for the addresses on one line: below, the form goes under the table. */
+  flex: 3 1 640px;
+  min-width: 0;
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 12px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-stone-200);
+  background: var(--color-stone-50);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-stone-600);
+}
+
+.table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-stone-100);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.email {
+  font-weight: 600;
+}
+
+.address {
+  white-space: nowrap;
+}
+
+.primaryBadge,
+.selfBadge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.primaryBadge {
+  background: var(--color-soot);
+  color: var(--color-ember-light);
+}
+
+.selfBadge {
+  background: var(--color-ember-100);
+  color: var(--color-ember-dark);
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.edit {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-stone-500);
+  cursor: pointer;
+}
+
+.edit:hover {
+  background: var(--color-stone-100);
+  color: var(--color-soot);
+}
+
+.nameInput {
+  width: 100%;
+  min-width: 140px;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid var(--color-stone-300);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.nameInput[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.nameError {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-error);
+}
+
+.locked {
+  font-size: 13px;
+  color: var(--color-stone-500);
+  white-space: nowrap;
+}
+
+.remove {
+  min-height: var(--size-touch);
+  padding: 0 14px;
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-error);
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: var(--color-danger-wash);
+}
+
+.loadError {
+  margin: 0;
+  padding: 16px;
+  font-size: 14px;
+  color: var(--color-error);
+}
+
+.form {
+  flex: 2 1 320px;
+  min-width: 0;
+  max-width: 560px;
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #ffffff;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.formTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.input {
+  min-height: var(--size-touch);
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--color-stone-300);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: 400;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.submit {
+  min-height: var(--size-touch);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-ember);
+  font: inherit;
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.submit:hover {
+  background: var(--color-ember-dark);
+}
+
+.submit:disabled {
+  background: var(--color-stone-200);
+  color: var(--color-stone-500);
+  cursor: not-allowed;
+}
+
+.input:focus-visible,
+.nameInput:focus-visible,
+.edit:focus-visible,
+.submit:focus-visible,
+.remove:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
+.formError,
+.formSuccess {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.formError {
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-wash);
+  color: var(--color-error);
+}
+
+.formSuccess {
+  border: 1px solid var(--color-success-border);
+  background: var(--color-success-wash);
+  color: var(--color-success);
+}
+
+.help {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-stone-600);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
