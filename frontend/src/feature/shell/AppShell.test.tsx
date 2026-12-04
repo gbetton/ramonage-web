@@ -17,7 +17,10 @@ function renderShell() {
             <AppShell />
           </RequireAdmin>
         ),
-        children: [{ index: true, element: <WelcomePage /> }],
+        children: [
+          { index: true, element: <WelcomePage /> },
+          { path: 'administrateurs', element: <h1>Page des administrateurs</h1> },
+        ],
       },
     ],
     '/',
@@ -40,6 +43,22 @@ describe('AppShell', () => {
     const navigation = screen.getByRole('navigation', { name: 'Navigation principale' });
     expect(navigation).toHaveTextContent('admin@example.com');
     expect(await screen.findByText('Instance test')).toBeInTheDocument();
+  });
+
+  it('leads to the administrators page', async () => {
+    stubApi({
+      'GET /me': () => Response.json(signedInAdmin),
+      'GET /instance': () => Response.json({ id: 'test' }),
+    });
+    const router = renderShell();
+
+    const link = await screen.findByRole('link', { name: 'Administrateurs' });
+    expect(link).not.toHaveAttribute('aria-current');
+    await userEvent.click(link);
+
+    expect(await screen.findByRole('heading', { name: 'Page des administrateurs' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/administrateurs');
+    expect(screen.getByRole('link', { name: 'Administrateurs' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('signs out and goes back to the sign-in screen', async () => {

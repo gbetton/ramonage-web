@@ -34,6 +34,41 @@
   padding: 0 8px;
 }
 
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.link,
+.activeLink {
+  min-height: var(--size-touch);
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-stone-300);
+  text-decoration: none;
+}
+
+.link:hover {
+  background: var(--color-soot-raised);
+}
+
+.activeLink {
+  background: var(--color-soot-raised);
+  font-weight: 600;
+  color: var(--color-ember-light);
+}
+
+.link:focus-visible,
+.activeLink:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
 .account {
   margin-top: auto;
   padding: 0 8px;

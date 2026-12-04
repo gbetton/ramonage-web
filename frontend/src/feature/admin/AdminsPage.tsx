@@ -1,0 +1,127 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { components } from '../../api/schema';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { useCurrentAdmin } from '../auth/useCurrentAdmin';
+import { useInstance } from '../instance/useInstance';
+import { AddAdminForm } from './AddAdminForm';
+import { AdminNameCell } from './AdminNameCell';
+import { normalizeEmail } from './adminEmail';
+import styles from './AdminsPage.module.css';
+import { useAdmins, useRemoveAdmin } from './useAdmins';
+
+type Admin = components['schemas']['Admin'];
+
+export const ADMINS_PATH = '/administrateurs';
+
+const ADDED_ON_FORMAT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** The Google accounts allowed to sign in to the instance, and the form to add one. */
+export function AdminsPage() {
+  const { t } = useTranslation();
+  const { data: instance } = useInstance();
+  const { data: currentAdmin } = useCurrentAdmin();
+  const admins = useAdmins();
+  const removeAdmin = useRemoveAdmin();
+  const [toRemove, setToRemove] = useState<Admin | null>(null);
+
+  const isSelf = (admin: Admin) =>
+    currentAdmin !== null && currentAdmin !== undefined && normalizeEmail(currentAdmin.email) === admin.email;
+
+  function closeDialog() {
+    setToRemove(null);
+    removeAdmin.reset();
+  }
+
+  return (
+    <>
+      <div>
+        <h1 className={styles.title}>{t('admins.title')}</h1>
+        {instance !== undefined && <p className={styles.intro}>{t('admins.intro', { context: instance.id })}</p>}
+      </div>
+      <div className={styles.columns}>
+        <div className={styles.tableCard}>
+          {admins.isError ? (
+            <p role="alert" className={styles.loadError}>
+              {t('admins.loadError')}
+            </p>
+          ) : (
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">{t('admins.column.email')}</th>
+                  <th scope="col">{t('admins.column.name')}</th>
+                  <th scope="col">{t('admins.column.addedOn')}</th>
+                  <th scope="col">
+                    <span className={styles.visuallyHidden}>{t('admins.column.actions')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {admins.data?.map((admin) => (
+                  <tr key={admin.email}>
+                    <td className={styles.email}>
+                      <span className={styles.address}>{admin.email}</span>
+                      {admin.primary && <span className={styles.primaryBadge}>{t('admins.primary')}</span>}
+                      {isSelf(admin) && <span className={styles.selfBadge}>{t('admins.you')}</span>}
+                    </td>
+                    <td>
+                      {admin.primary ? (
+                        t('admins.primaryName')
+                      ) : (
+                        <AdminNameCell email={admin.email} name={admin.name} />
+                      )}
+                    </td>
+                    <td>
+                      {admin.addedAt === undefined
+                        ? t('admins.addedWithInstance')
+                        : ADDED_ON_FORMAT.format(new Date(admin.addedAt))}
+                    </td>
+                    <td>
+                      {admin.primary ? (
+                        <span className={styles.locked}>{t('admins.notRemovable')}</span>
+                      ) : isSelf(admin) ? (
+                        <span className={styles.locked}>{t('admins.signedIn')}</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className={styles.remove}
+                          aria-label={t('admins.removeAccount', { email: admin.email })}
+                          onClick={() => {
+                            setToRemove(admin);
+                          }}
+                        >
+                          {t('admins.remove')}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        <AddAdminForm />
+      </div>
+      <ConfirmDialog
+        open={toRemove !== null}
+        title={t('admins.removeDialog.title')}
+        confirmLabel={t('admins.remove')}
+        pending={removeAdmin.isPending}
+        error={removeAdmin.isError ? t('admins.removeDialog.error') : null}
+        onCancel={closeDialog}
+        onConfirm={() => {
+          if (toRemove !== null) {
+            removeAdmin.mutate(toRemove.email, { onSuccess: closeDialog });
+          }
+        }}
+      >
+        {toRemove !== null &&
+          t('admins.removeDialog.text', {
+            email: toRemove.email,
+            ...(instance === undefined ? {} : { context: instance.id }),
+          })}
+      </ConfirmDialog>
+    </>
+  );
+}

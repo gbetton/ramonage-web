@@ -24,10 +24,63 @@
   },
   "shell": {
     "navigation": "Navigation principale",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "links": {
+      "admins": "Administrateurs"
+    }
   },
   "welcome": {
     "title": "Bienvenue",
     "text": "Vous êtes connecté."
+  },
+  "dialog": {
+    "cancel": "Annuler"
+  },
+  "admins": {
+    "title": "Administrateurs",
+    "intro_test": "Seuls ces comptes Google peuvent se connecter à l'instance Test.",
+    "intro_production": "Seuls ces comptes Google peuvent se connecter à l'instance Production.",
+    "loadError": "La liste des administrateurs n'a pas pu être chargée. Rechargez la page.",
+    "column": {
+      "email": "Compte Google",
+      "name": "Nom",
+      "addedOn": "Ajouté le",
+      "actions": "Actions"
+    },
+    "primary": "Principal",
+    "primaryName": "Administrateur principal",
+    "you": "Vous",
+    "addedWithInstance": "Création de l'instance",
+    "notRemovable": "Non supprimable",
+    "signedIn": "Compte connecté",
+    "remove": "Retirer",
+    "removeAccount": "Retirer {{email}}",
+    "removeDialog": {
+      "title": "Retirer cet administrateur ?",
+      "text": "{{email}} ne pourra plus se connecter.",
+      "text_test": "{{email}} ne pourra plus se connecter à l'instance Test.",
+      "text_production": "{{email}} ne pourra plus se connecter à l'instance Production.",
+      "error": "Le retrait n'a pas abouti. Réessayez."
+    },
+    "add": {
+      "title": "Ajouter un administrateur",
+      "email": "Adresse Gmail *",
+      "emailPlaceholder": "prenom.nom@gmail.com",
+      "name": "Nom affiché",
+      "namePlaceholder": "Facultatif",
+      "submit": "Ajouter",
+      "success": "{{email}} peut maintenant se connecter.",
+      "error": {
+        "invalid": "Saisissez une adresse e-mail valide, par exemple prenom.nom@gmail.com.",
+        "already-admin": "Ce compte est déjà administrateur.",
+        "failed": "L'ajout n'a pas abouti. Réessayez."
+      },
+      "help": "Le compte pourra se connecter immédiatement avec le bouton Gmail. L'administrateur principal et votre propre compte ne peuvent pas être retirés."
+    },
+    "rename": {
+      "edit": "Modifier le nom de {{email}}",
+      "field": "Nom affiché de {{email}}",
+      "error": "Le nom n'a pas pu être enregistré. Réessayez."
+    }
   }
 }

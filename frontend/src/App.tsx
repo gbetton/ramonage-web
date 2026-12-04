@@ -1,4 +1,5 @@
 import { createBrowserRouter, RouterProvider } from 'react-router';
+import { AdminsPage, ADMINS_PATH } from './feature/admin/AdminsPage';
 import { RequireAdmin, SIGN_IN_PATH } from './feature/auth/RequireAdmin';
 import { SignInPage } from './feature/auth/SignInPage';
 import { AppShell } from './feature/shell/AppShell';
@@ -13,7 +14,10 @@ const router = createBrowserRouter([
         <AppShell />
       </RequireAdmin>
     ),
-    children: [{ index: true, element: <WelcomePage /> }],
+    children: [
+      { index: true, element: <WelcomePage /> },
+      { path: ADMINS_PATH, element: <AdminsPage /> },
+    ],
   },
 ]);
 
