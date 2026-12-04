@@ -1,0 +1,3 @@
+# Loaded on top of the main application.yaml in tests: a fake Google OAuth client, never called.
+GOOGLE_CLIENT_ID: test-client-id
+GOOGLE_CLIENT_SECRET: test-client-secret
