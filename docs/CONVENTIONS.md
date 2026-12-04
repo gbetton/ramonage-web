@@ -23,7 +23,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
 | Static analysis | detekt (Kotlin), ESLint (TypeScript), warnings as errors | Catches code smells early |
 | Tests | JUnit 5, MockK, Testcontainers; Vitest, Testing Library; Playwright | Replace most manual review |
-| Test coverage | Kover (Kotlin); the build fails below 80 % of the lines | Understands Kotlin; untested code is visible |
+| Test coverage | Kover (Kotlin), Vitest with its v8 provider (front end); the checks fail below 80 % of the lines | Understands Kotlin; built into Vitest; untested code is visible |
 | User-facing strings | react-i18next; `messages.properties` (Spring); `strings.xml` (Android) | Typed keys |
 | Dependency updates | Dependabot (Gradle, npm, GitHub Actions, Docker), weekly, grouped | Built into GitHub |
 | Secret detection | Gitleaks, run from its Docker image over the whole Git history and the staged changes | Widely used; same check locally and in CI |
@@ -44,10 +44,12 @@ Details:
 - **Tests:** JUnit 5 and MockK for Kotlin unit tests; Testcontainers runs integration tests against a real PostgreSQL,
   so Docker is needed locally and in CI; Vitest and Testing Library for React; Playwright for end-to-end tests of the
   key journeys (booking an appointment, creating a customer).
-- **Test coverage:** Kover measures the line coverage of the back end on every test run, without the code generated
-  from the OpenAPI contract; `./gradlew :backend:build` fails below 80 %, and the HTML report is in
-  `backend/build/reports/kover/html/` (published by CI with the other reports). Raise the minimum when the coverage
-  allows it; never lower it to let a change in.
+- **Test coverage:** measured on every test run, without the code generated from the OpenAPI contract. Kover for the
+  back end: `./gradlew :backend:build` fails below 80 % of the lines, and the HTML report is in
+  `backend/build/reports/kover/html/`. Vitest's v8 provider for the front end: `npm test` fails below 80 % of the
+  lines, and the HTML report is in `frontend/coverage/`; to run a single test file, add `--coverage.enabled=false`,
+  since one file alone does not reach the minimum. CI publishes both reports. Raise the minimum when the
+  coverage allows it; never lower it to let a change in.
 - **Styles:** each component has a `<Component>.module.css` file; `npm run generate` writes its `.d.ts` (ignored by
   Git), so TypeScript rejects a class that does not exist. Colors, fonts and sizes come from the CSS variables of
   `global.css` (style "Suie et braise"). The fonts (Space Grotesk, Inter) come from the Fontsource npm packages and are

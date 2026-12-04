@@ -19,5 +19,24 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['src/test/setup.ts'],
+    // Test coverage, measured on every test run; `npm test` fails below the minimum (see docs/CONVENTIONS.md).
+    coverage: {
+      enabled: true,
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/test/**',
+        'src/**/*.d.ts',
+        // Generated from the OpenAPI contract.
+        'src/api/schema.ts',
+        // Entry point: only mounts the app into the page.
+        'src/main.tsx',
+      ],
+      reporter: ['text-summary', 'html'],
+      thresholds: {
+        lines: 80,
+      },
+    },
   },
 });

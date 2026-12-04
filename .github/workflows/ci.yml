@@ -114,8 +114,15 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
-      - name: Unit tests (Vitest)
+      - name: Unit tests and coverage (Vitest)
         run: npm test
+
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
 
       - name: Build
         run: npm run build

@@ -1,4 +1,5 @@
 dist
+coverage
 src/api/schema.ts
 *.module.css.d.ts
 package-lock.json
