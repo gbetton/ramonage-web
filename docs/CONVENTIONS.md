@@ -18,6 +18,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Front end | React with TypeScript in strict mode, built with Vite; React Router for navigation, TanStack Query for API calls | Compile-time checks on the web too; the most common React setup |
 | Styles | CSS Modules, typed by typed-css-modules; design tokens in `frontend/src/styles/global.css`; fonts from Fontsource | Plain CSS scoped per component; an unknown class fails the type check |
 | Sign-in | Google account only (OpenID Connect) through Spring Security `oauth2Login`; session cookie on the server, CSRF token in the `XSRF-TOKEN` cookie | No password to store; administrators already have Google accounts |
+| Address suggestions | Base Adresse Nationale, through the IGN Géoplateforme geocoding service (`data.geopf.fr/geocodage`), asked by the back end (`GET /api/addresses`) | Free and official; the IGN never sees the users' IP addresses, and its URL lives in one place |
 | Instances | One deployment per instance (test, production) of the same app, each with its own PostgreSQL database; selected by the Spring profile | Test data can never reach production |
 | Android app (later) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
@@ -61,6 +62,9 @@ Details:
 - **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or
   is in the `admin` table, managed in the app. Addresses are stored and compared in lower case. Each request checks
   that the signed-in account is still an administrator, so a removed one is signed out at once.
+- **Address suggestions:** the back end asks `ramonage.address.search-url` (the IGN service, which replaced
+  `api-adresse.data.gouv.fr` in January 2026) for at most five addresses, and gives up after three seconds: the
+  address can always be typed in full. The front end waits for a pause in the typing before asking.
 - **Instances:** the `test` profile is the default; production must be chosen explicitly with
   `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id and its default administrator in
   `application-<profile>.yaml`. The database remembers the instance that first used it, and the back end refuses to
@@ -84,6 +88,7 @@ backend/             Spring Boot application (Gradle module :backend), package c
   src/main/resources/db/migration/   Flyway migrations, V<n>__<description>.sql
 frontend/            React application (npm), code organized by feature: src/feature/<name>/
   src/ui/            components shared by several features, such as the confirmation dialog
+  src/common/        logic shared by several features, such as the e-mail and French phone rules
 compose.yaml         local PostgreSQL, started by `./gradlew :backend:bootRun`
 config/detekt/       detekt rules on top of the defaults
 ```
