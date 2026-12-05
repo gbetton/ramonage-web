@@ -34,6 +34,10 @@ tags:
     description: >-
       Suggestions of French postal addresses, from the Base Adresse Nationale (IGN Géoplateforme geocoding service),
       asked by the back end so that the IGN never sees the users' IP addresses.
+  - name: distances
+    description: >-
+      The road distances and driving times between customers, by car, from the IGN Géoplateforme routing service,
+      asked by the back end. The customers' addresses are located in the background after each change.
   - name: contact-sync
     description: >-
       Every customer created, changed or deleted is sent to the Google Contacts of the instance's Google account, in
@@ -442,6 +446,46 @@ paths:
           description: Nobody is signed in.
         '404':
           description: There is no such customer.
+  /customers/{id}/distances:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [distances]
+      operationId: listCustomerDistances
+      summary: The road from a customer to others
+      description: >-
+        By car, from the address of the customer to the address of each other customer asked, in the order asked. The
+        distance and the time are missing when one of the two addresses is not located yet or could not be found, or
+        when the routing service did not answer.
+      parameters:
+        - name: to
+          in: query
+          required: true
+          description: The other customers, at most 50.
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              type: string
+              format: uuid
+      responses:
+        '200':
+          description: One entry per customer asked.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerDistance'
+        '400':
+          description: More than 50 customers, or one that is not a UUID.
+        '401':
+          description: Nobody is signed in.
   /customers/{id}/appointments:
     parameters:
       - name: id
@@ -539,6 +583,21 @@ components:
           type: string
           format: date-time
           description: When the administrator was added; absent for the primary administrator.
+    CustomerDistance:
+      type: object
+      required: [customerId]
+      properties:
+        customerId:
+          type: string
+          format: uuid
+        meters:
+          type: integer
+          minimum: 0
+          description: The length of the road, in meters.
+        seconds:
+          type: integer
+          minimum: 0
+          description: How long it takes to drive, in seconds.
     AddressSuggestion:
       type: object
       required: [label]
