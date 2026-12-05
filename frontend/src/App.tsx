@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { AdminsPage, ADMINS_PATH } from './feature/admin/AdminsPage';
 import { RequireAdmin, SIGN_IN_PATH } from './feature/auth/RequireAdmin';
 import { SignInPage } from './feature/auth/SignInPage';
+import { HISTORY_PATH } from './feature/contacts/contactSyncPaths';
+import { HistoryPage } from './feature/contacts/HistoryPage';
 import { CUSTOMERS_PATH } from './feature/customer/customerPaths';
 import { CustomersPage } from './feature/customer/CustomersPage';
 import { AppShell } from './feature/shell/AppShell';
@@ -20,6 +22,7 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate to={CUSTOMERS_PATH} replace /> },
       { path: CUSTOMERS_PATH, element: <CustomersPage /> },
       { path: `${CUSTOMERS_PATH}/:customerId`, element: <CustomersPage /> },
+      { path: HISTORY_PATH, element: <HistoryPage /> },
       { path: ADMINS_PATH, element: <AdminsPage /> },
     ],
   },

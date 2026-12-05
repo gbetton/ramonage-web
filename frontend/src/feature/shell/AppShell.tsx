@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 import { ADMINS_PATH } from '../admin/AdminsPage';
+import { HISTORY_PATH } from '../contacts/contactSyncPaths';
 import { CUSTOMERS_PATH } from '../customer/customerPaths';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
 import { useSignOut } from '../auth/useSignOut';
@@ -27,6 +28,9 @@ export function AppShell() {
         <div className={styles.links}>
           <NavLink to={CUSTOMERS_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
             {t('shell.links.customers')}
+          </NavLink>
+          <NavLink to={HISTORY_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
+            {t('shell.links.history')}
           </NavLink>
           <NavLink to={ADMINS_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
             {t('shell.links.admins')}
