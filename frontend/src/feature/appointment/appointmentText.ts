@@ -4,6 +4,12 @@ const weekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' });
 const longDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const dayOnly = new Intl.DateTimeFormat('fr-FR', { day: 'numeric' });
 const dayAndMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
+const shortDate = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
 const fullDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** "lun.": the day of a column of the agenda. */
@@ -15,6 +21,11 @@ export function shortWeekday(date: Date): string {
 export function dayTitle(date: Date): string {
   const text = longDay.format(date);
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "jeu. 10 déc. 2026, 9 h": the day and the start of an appointment. */
+export function dateAndTime(t: TFunction, date: Date): string {
+  return t('appointments.dateAndTime', { date: shortDate.format(date), time: timeText(t, date) });
 }
 
 /** "9 h", "9 h 05": a time of the agenda. */

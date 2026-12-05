@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import i18n from '../../i18n/i18n';
-import { dayTitle, durationText, hoursText, shortWeekday, timeText, townOf, weekText } from './appointmentText';
+import {
+  dateAndTime,
+  dayTitle,
+  durationText,
+  hoursText,
+  shortWeekday,
+  timeText,
+  townOf,
+  weekText,
+} from './appointmentText';
 
 const t = i18n.t.bind(i18n);
 
@@ -17,6 +26,7 @@ describe('appointmentText', () => {
     expect(durationText(t, 45)).toBe('45 min');
     expect(durationText(t, 60)).toBe('1 h');
     expect(durationText(t, 90)).toBe('1 h 30');
+    expect(dateAndTime(t, new Date(2026, 11, 10, 9))).toBe('jeu. 10 déc. 2026, 9 h');
   });
 
   it('writes the week, with the months and years only when they differ', () => {

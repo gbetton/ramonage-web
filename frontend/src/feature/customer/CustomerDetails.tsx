@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { CalendarIcon } from '../../ui/CalendarIcon';
+import { CustomerAppointmentDates } from '../appointment/CustomerAppointmentDates';
 import buttons from '../../ui/Button.module.css';
 import styles from './CustomersPage.module.css';
 import { HEATING_SYSTEMS, INSERT_TYPES } from './customerForm';
@@ -48,6 +49,7 @@ export function CustomerDetails({ customer, onSchedule, onEdit, onDelete }: Cust
           <dt>{t('customers.field.address')}</dt>
           <dd>{customer.address}</dd>
         </div>
+        <CustomerAppointmentDates customerId={customer.id} linkClassName={styles.appointmentLink} />
       </dl>
       <div className={styles.appliances}>
         <h3 className={styles.appliancesTitle}>{t('customers.field.appliances')}</h3>

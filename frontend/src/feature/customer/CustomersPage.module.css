@@ -149,6 +149,23 @@
   gap: 14px 20px;
 }
 
+/* The date of an appointment, a link to the agenda. */
+.appointmentLink {
+  color: var(--color-ember-dark);
+  text-decoration: underline;
+  text-decoration-color: var(--color-ember-light);
+}
+
+.appointmentLink:hover {
+  color: var(--color-ember);
+}
+
+.appointmentLink:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .wide {
   grid-column: 1 / -1;
 }

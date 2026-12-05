@@ -5,6 +5,7 @@ import { addDays, toIsoDate, toOffsetDateTime } from './week';
 
 export type Appointment = components['schemas']['Appointment'];
 export type AppointmentDetails = components['schemas']['AppointmentDetails'];
+export type AppointmentDate = components['schemas']['AppointmentDate'];
 
 const APPOINTMENTS_QUERY_KEY = ['appointments'];
 
@@ -18,6 +19,22 @@ export function useAppointments(monday: Date) {
       });
       if (!response.ok || data === undefined) {
         throw new Error(`Appointments request failed with HTTP ${String(response.status)}`);
+      }
+      return data;
+    },
+  });
+}
+
+/** The next and the most recent appointment of a customer; refreshed with the agenda, after each change. */
+export function useAppointmentDates(customerId: string) {
+  return useQuery({
+    queryKey: [...APPOINTMENTS_QUERY_KEY, 'dates', customerId],
+    queryFn: async () => {
+      const { data, response } = await apiClient.GET('/customers/{id}/appointment-dates', {
+        params: { path: { id: customerId } },
+      });
+      if (!response.ok || data === undefined) {
+        throw new Error(`Appointment dates request failed with HTTP ${String(response.status)}`);
       }
       return data;
     },
