@@ -1,3 +1,4 @@
+import { CUSTOMERS_PATH } from '../customer/customerPaths';
 import type { Appointment } from './useAppointments';
 import { mondayOf, toIsoDate } from './week';
 
@@ -14,6 +15,11 @@ export function appointmentsPath({ week, id }: { week?: string; id?: string } = 
   }
   const query = params.toString();
   return query === '' ? APPOINTMENTS_PATH : `${APPOINTMENTS_PATH}?${query}`;
+}
+
+/** The appointments of a customer, past and upcoming. */
+export function customerAppointmentsPath(customerId: string): string {
+  return `${CUSTOMERS_PATH}/${customerId}${APPOINTMENTS_PATH}`;
 }
 
 /** The agenda that shows a saved appointment: its week, with it selected. */

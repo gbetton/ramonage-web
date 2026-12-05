@@ -41,6 +41,33 @@ export function useAppointmentDates(customerId: string) {
   });
 }
 
+/** There is no such customer, or it was deleted. */
+export class UnknownCustomerError extends Error {
+  constructor() {
+    super('There is no such customer');
+    this.name = 'UnknownCustomerError';
+  }
+}
+
+/** The appointments of a customer, past and upcoming, the most recent first. */
+export function useCustomerAppointments(customerId: string) {
+  return useQuery({
+    queryKey: [...APPOINTMENTS_QUERY_KEY, 'customer', customerId],
+    queryFn: async () => {
+      const { data, response } = await apiClient.GET('/customers/{id}/appointments', {
+        params: { path: { id: customerId } },
+      });
+      if (response.status === 404) {
+        throw new UnknownCustomerError();
+      }
+      if (!response.ok || data === undefined) {
+        throw new Error(`Customer appointments request failed with HTTP ${String(response.status)}`);
+      }
+      return data;
+    },
+  });
+}
+
 /** The slot of the appointment is already taken by another one. */
 export class AppointmentConflictError extends Error {
   constructor() {

@@ -9,6 +9,7 @@ import { CustomerFormDialog } from './CustomerFormDialog';
 import { customerPath, CUSTOMERS_PATH } from './customerPaths';
 import buttons from '../../ui/Button.module.css';
 import dataTable from '../../ui/DataTable.module.css';
+import pageHeader from '../../ui/PageHeader.module.css';
 import styles from './CustomersPage.module.css';
 import { fullName, matchesSearch, sortName } from './customerText';
 import { useCustomers, useDeleteCustomer, type Customer } from './useCustomers';
@@ -38,9 +39,9 @@ export function CustomersPage() {
   return (
     <>
       <div className={styles.header}>
-        <h1 className={styles.title}>
+        <h1 className={pageHeader.title}>
           {t('customers.title')}
-          {customers.isSuccess && <span className={styles.count}>{all.length}</span>}
+          {customers.isSuccess && <span className={pageHeader.count}>{all.length}</span>}
         </h1>
         <div className={styles.tools}>
           <input
