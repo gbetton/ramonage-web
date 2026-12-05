@@ -80,6 +80,36 @@ class AppointmentControllerTest(
     }
 
     @Test
+    fun `lists the appointments of a customer, the most recent first`() {
+        val past =
+            appointments.create(visit.copy(startsAt = Instant.parse("2020-01-06T08:00:00Z")), "admin@example.com")
+        val upcoming =
+            appointments.create(visit.copy(startsAt = Instant.parse("2099-01-05T08:00:00Z")), "admin@example.com")
+
+        mockMvc.get("/api/customers/${camilleCustomer.id}/appointments") { with(admin) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[0].id") { value(upcoming.id.toString()) }
+            jsonPath("$[0].startsAt") { value("2099-01-05T08:00:00Z") }
+            jsonPath("$[0].durationMinutes") { value(60) }
+            jsonPath("$[0].customer.lastName") { value("Durand") }
+            jsonPath("$[1].id") { value(past.id.toString()) }
+        }
+    }
+
+    @Test
+    fun `lists no appointment for a customer without any, and 404 for no such customer`() {
+        mockMvc.get("/api/customers/${camilleCustomer.id}/appointments") { with(admin) }.andExpect {
+            status { isOk() }
+            content { json("[]", JsonCompareMode.STRICT) }
+        }
+        mockMvc
+            .get("/api/customers/${UUID.randomUUID()}/appointments") { with(admin) }
+            .andExpect { status { isNotFound() } }
+        mockMvc.get("/api/customers/${camilleCustomer.id}/appointments").andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
     fun `gives the next and the most recent appointment of a customer`() {
         val last =
             appointments.create(

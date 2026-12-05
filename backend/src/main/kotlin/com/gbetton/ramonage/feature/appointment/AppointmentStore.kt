@@ -48,6 +48,9 @@ interface AppointmentStore {
 
     fun customerExists(customerId: UUID): Boolean
 
+    /** The appointments of the customer, the most recent first. */
+    fun findByCustomer(customerId: UUID): List<StoredAppointment>
+
     /** The first appointment of the customer that starts from [at] on, and the last that started before. */
     fun datesOf(
         customerId: UUID,
