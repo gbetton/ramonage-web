@@ -20,6 +20,9 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Sign-in | Google account only (OpenID Connect) through Spring Security `oauth2Login`; session cookie on the server, CSRF token in the `XSRF-TOKEN` cookie | No password to store; administrators already have Google accounts |
 | Address suggestions | Base Adresse Nationale, through the IGN Géoplateforme geocoding service (`data.geopf.fr/geocodage`), asked by the back end (`GET /api/addresses`) | Free and official; the IGN never sees the users' IP addresses, and its URL lives in one place |
 | Google Contacts | Google People API, called by the back end with Spring's `RestClient`; access granted in the app by the instance's Google account, its refresh token stored in the database, encrypted (AES-GCM) with a key from the configuration; changes sent in the background | No extra library; the token never reaches the browser; saving a customer never waits for Google |
+| Agenda | A weekly grid written for the app (CSS grid), no calendar library | One view, the week; no dependency; same style as the other pages |
+| Dates (front end) | Native `Date` and `Intl.DateTimeFormat`, no date library | Enough for weeks and times; nothing to install |
+| Appointment times | Start stored as `TIMESTAMPTZ` with a duration in minutes; ISO 8601 date-times with an offset in the API; shown in the browser's time zone | One unambiguous instant, even at the clock changes; the end always follows the start |
 | Instances | One deployment per instance (test, production) of the same app, each with its own PostgreSQL database; selected by the Spring profile | Test data can never reach production |
 | Android app (later) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
@@ -78,6 +81,14 @@ Details:
   the history for 90 days, since they hold the names of customers who may have been deleted; a failure is not
   retried at once: the customer is sent again at its next change. A revoked access disconnects the account, unless it was
   connected again meanwhile.
+- **Appointments:** the agenda shows a week, Monday to Saturday from 8 h to 19 h, widened to Sunday and to the hours
+  of any appointment outside them. An appointment fills slots of 30 minutes, on the hour or the half hour, ends on the
+  day it starts (in the time of France, as the agenda shows it), and never overlaps another: the back end checks it after locking the `appointment` table for writing (`LOCK TABLE ... IN SHARE
+  ROW EXCLUSIVE MODE`), so two administrators cannot take the same slot at once, and answers 409 otherwise. The text of
+  each block gets smaller until it fits its slot, measured in the browser. The front end asks for the
+  appointments that start in the week (`GET /api/appointments?from=...&to=...`, at most 31 days), with the offset of
+  the browser's time zone, the one of the users (Paris); the front-end tests run with `TZ=Europe/Paris`, so they give
+  the same results on every machine. An appointment is deleted with its customer.
 - **Instances:** the `test` profile is the default; production must be chosen explicitly with
   `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id and its default administrator in
   `application-<profile>.yaml`. The database remembers the instance that first used it, and the back end refuses to
