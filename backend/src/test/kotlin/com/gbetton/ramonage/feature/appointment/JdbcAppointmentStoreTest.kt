@@ -1,0 +1,138 @@
+package com.gbetton.ramonage.feature.appointment
+
+import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
+import com.gbetton.ramonage.feature.customer.camilleFields
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.transaction.annotation.Transactional
+import org.testcontainers.junit.jupiter.Container
+import org.testcontainers.junit.jupiter.Testcontainers
+import org.testcontainers.postgresql.PostgreSQLContainer
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+// Skipped on machines without Docker; CI always runs it.
+@Testcontainers(disabledWithoutDocker = true)
+@SpringBootTest
+class JdbcAppointmentStoreTest(
+    @Autowired private val store: JdbcAppointmentStore,
+    @Autowired private val customers: JdbcCustomerStore,
+    @Autowired private val jdbcClient: JdbcClient,
+) {
+    private val monday: Instant = Instant.parse("2026-12-07T08:30:00Z")
+    private lateinit var customerId: UUID
+
+    private fun visit(startsAt: Instant = monday) = AppointmentFields(customerId, startsAt, 60, "Prévoir l'échelle.")
+
+    @BeforeEach
+    fun oneCustomer() {
+        jdbcClient.sql("DELETE FROM customer").update()
+        customerId = customers.insert(camilleFields.copy(firstName = null), by = "admin@example.com").id
+    }
+
+    @Test
+    fun `keeps every field, with the customer`() {
+        val stored = store.insert(visit(), by = "admin@example.com")
+
+        assertEquals(visit(), stored.fields)
+        assertEquals(
+            AppointmentCustomer(customerId, null, "Durand", "06 12 34 56 78", "12 Rue des Lilas 74000 Annecy"),
+            stored.customer,
+        )
+    }
+
+    @Test
+    fun `finds the appointments that start in the period, sorted by start`() {
+        val nextWeek = monday.plus(Duration.ofDays(7))
+        val later = store.insert(visit(monday.plus(Duration.ofHours(2))), by = "admin@example.com")
+        val first = store.insert(visit(), by = "admin@example.com")
+        store.insert(visit(nextWeek), by = "admin@example.com")
+        store.insert(visit(monday.minusSeconds(1)), by = "admin@example.com")
+
+        assertEquals(listOf(first, later), store.findBetween(monday, nextWeek))
+    }
+
+    @Test
+    fun `tells whether another appointment overlaps a period`() {
+        val stored = store.insert(visit(), by = "admin@example.com")
+        val end = monday.plusSeconds(3600)
+
+        assertTrue(store.overlaps(monday.minusSeconds(1800), monday.plusSeconds(60), except = null))
+        assertTrue(store.overlaps(monday.plusSeconds(1800), end.plusSeconds(1800), except = null))
+        assertFalse(store.overlaps(monday.minusSeconds(3600), monday, except = null))
+        assertFalse(store.overlaps(end, end.plusSeconds(3600), except = null))
+        assertFalse(store.overlaps(monday, end, except = stored.id))
+    }
+
+    @Test
+    @Transactional // The lock holds until the end of a transaction, and needs one.
+    fun `locks the appointments for changes`() {
+        store.lockForChanges()
+
+        val mode =
+            jdbcClient
+                .sql("SELECT mode FROM pg_locks WHERE relation = 'appointment'::regclass AND pid = pg_backend_pid()")
+                .query(String::class.java)
+                .list()
+        assertTrue(mode.contains("ShareRowExclusiveLock"), mode.toString())
+    }
+
+    @Test
+    fun `tells whether an appointment exists`() {
+        val stored = store.insert(visit(), by = "admin@example.com")
+
+        assertTrue(store.exists(stored.id))
+        assertFalse(store.exists(UUID.randomUUID()))
+    }
+
+    @Test
+    fun `tells whether a customer exists`() {
+        assertTrue(store.customerExists(customerId))
+        assertFalse(store.customerExists(UUID.randomUUID()))
+    }
+
+    @Test
+    fun `changes an appointment, and tells when there is none`() {
+        val stored = store.insert(visit(), by = "admin@example.com")
+        val changed = visit().copy(durationMinutes = 90, notes = null)
+
+        assertEquals(changed, store.update(stored.id, changed, by = "other@example.com")?.fields)
+        assertNull(store.update(UUID.randomUUID(), changed, by = "other@example.com"))
+    }
+
+    @Test
+    fun `deletes an appointment, and its customer's appointments with the customer`() {
+        val stored = store.insert(visit(), by = "admin@example.com")
+        store.insert(visit(monday.plusSeconds(60)), by = "admin@example.com")
+
+        assertTrue(store.delete(stored.id))
+        assertFalse(store.delete(stored.id))
+        customers.delete(customerId)
+        assertTrue(store.findBetween(monday, monday.plus(Duration.ofDays(1))).isEmpty())
+    }
+
+    @Test
+    fun `refuses an appointment of no customer`() {
+        assertThrows<DataIntegrityViolationException> {
+            store.insert(visit().copy(customerId = UUID.randomUUID()), by = "admin@example.com")
+        }
+    }
+
+    companion object {
+        @Container
+        @ServiceConnection
+        @JvmStatic
+        val postgres = PostgreSQLContainer("postgres:18")
+    }
+}

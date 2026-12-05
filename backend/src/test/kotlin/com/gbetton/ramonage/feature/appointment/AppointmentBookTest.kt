@@ -1,0 +1,157 @@
+package com.gbetton.ramonage.feature.appointment
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+class AppointmentBookTest {
+    private val appointments = AppointmentBook(InMemoryAppointmentStore(camilleCustomer))
+
+    private val monday: Instant = Instant.parse("2026-12-07T08:30:00Z")
+
+    private val visit =
+        AppointmentInput(
+            customerId = camilleCustomer.id,
+            startsAt = monday,
+            durationMinutes = 60,
+            notes = " Prévoir l'échelle. ",
+        )
+
+    @Test
+    fun `trims the notes before storing the appointment`() {
+        val stored = appointments.create(visit, by = "admin@example.com")
+
+        assertEquals(AppointmentFields(camilleCustomer.id, monday, 60, "Prévoir l'échelle."), stored.fields)
+        assertEquals(camilleCustomer, stored.customer)
+    }
+
+    @Test
+    fun `drops empty notes`() {
+        assertNull(appointments.create(visit.copy(notes = "  "), by = "admin@example.com").fields.notes)
+    }
+
+    @Test
+    fun `lists the appointments that start in the period`() {
+        val inside = appointments.create(visit, by = "admin@example.com")
+        appointments.create(visit.copy(startsAt = monday.plus(Duration.ofDays(7))), by = "admin@example.com")
+
+        assertEquals(listOf(inside), appointments.between(monday, monday.plus(Duration.ofDays(7))))
+    }
+
+    @Test
+    fun `refuses a period that is empty or longer than 31 days`() {
+        assertThrows<InvalidAppointmentException> { appointments.between(monday, monday) }
+        assertThrows<InvalidAppointmentException> { appointments.between(monday, monday.minusSeconds(1)) }
+        assertThrows<InvalidAppointmentException> {
+            appointments.between(monday, monday.plus(Duration.ofDays(31)).plusSeconds(1))
+        }
+        assertTrue(appointments.between(monday, monday.plus(Duration.ofDays(31))).isEmpty())
+    }
+
+    @Test
+    fun `refuses slots that are not of 30 minutes on the hour or the half hour`() {
+        listOf(
+            visit.copy(durationMinutes = 0),
+            visit.copy(durationMinutes = 45),
+            visit.copy(durationMinutes = 1470),
+            visit.copy(startsAt = monday.plusSeconds(15 * 60)),
+            visit.copy(startsAt = monday.plusSeconds(1)),
+            visit.copy(startsAt = monday.plusMillis(1)),
+        ).forEach { assertThrows<InvalidAppointmentException> { appointments.create(it, by = "admin@example.com") } }
+        appointments.create(visit.copy(durationMinutes = 30), by = "admin@example.com")
+    }
+
+    @Test
+    fun `refuses an appointment that ends another day, in the time of France`() {
+        // Tuesday 8 December, 0 h 00 in Paris.
+        val tuesday = Instant.parse("2026-12-07T23:00:00Z")
+        // 22 h 00 to 1 h 00, and 23 h 00 to midnight.
+        listOf(
+            visit.copy(startsAt = tuesday.minusSeconds(2 * 3600), durationMinutes = 180),
+            visit.copy(startsAt = tuesday.minusSeconds(3600)),
+        ).forEach { assertThrows<InvalidAppointmentException> { appointments.create(it, by = "admin@example.com") } }
+
+        // 0 h 00 to 23 h 30, and 22 h 30 to 23 h 30, though it is another day in UTC.
+        appointments.create(visit.copy(startsAt = tuesday, durationMinutes = 1410), by = "admin@example.com")
+        appointments.create(
+            visit.copy(startsAt = tuesday.minusSeconds(90 * 60), durationMinutes = 60),
+            by = "admin@example.com",
+        )
+    }
+
+    @Test
+    fun `refuses notes too long, or no such customer`() {
+        listOf(
+            visit.copy(notes = "a".repeat(2001)),
+            visit.copy(customerId = UUID.randomUUID()),
+        ).forEach { assertThrows<InvalidAppointmentException> { appointments.create(it, by = "admin@example.com") } }
+        appointments.create(visit.copy(notes = "a".repeat(2000)), by = "admin@example.com")
+    }
+
+    @Test
+    fun `refuses an appointment that overlaps another, but not one right before or after`() {
+        // 8 h 30 to 10 h 00, UTC.
+        appointments.create(visit.copy(durationMinutes = 90), by = "admin@example.com")
+
+        listOf(monday, monday.minusSeconds(30 * 60), monday.plusSeconds(60 * 60)).forEach {
+            assertThrows<AppointmentConflictException> {
+                appointments.create(visit.copy(startsAt = it), by = "admin@example.com")
+            }
+        }
+        assertThrows<AppointmentConflictException> {
+            appointments.create(
+                visit.copy(startsAt = monday.minusSeconds(60 * 60), durationMinutes = 180),
+                by = "admin@example.com",
+            )
+        }
+        appointments.create(visit.copy(startsAt = monday.minusSeconds(60 * 60)), by = "admin@example.com")
+        appointments.create(visit.copy(startsAt = monday.plusSeconds(90 * 60)), by = "admin@example.com")
+    }
+
+    @Test
+    fun `moves an appointment over its own slot, but not over another`() {
+        val stored = appointments.create(visit, by = "admin@example.com")
+        val other = appointments.create(visit.copy(startsAt = monday.plusSeconds(2 * 3600)), by = "admin@example.com")
+
+        appointments.update(stored.id, visit.copy(startsAt = monday.plusSeconds(30 * 60)), by = "admin@example.com")
+        assertThrows<AppointmentConflictException> {
+            appointments.update(other.id, visit.copy(startsAt = monday.plusSeconds(3600)), by = "admin@example.com")
+        }
+    }
+
+    @Test
+    fun `changes an appointment`() {
+        val stored = appointments.create(visit, by = "admin@example.com")
+
+        val updated = appointments.update(stored.id, visit.copy(durationMinutes = 90), by = "admin@example.com")
+
+        assertEquals(90, updated.fields.durationMinutes)
+        assertEquals(listOf(updated), appointments.between(monday, monday.plusSeconds(1)))
+    }
+
+    @Test
+    fun `deletes an appointment`() {
+        val stored = appointments.create(visit, by = "admin@example.com")
+
+        appointments.delete(stored.id)
+
+        assertTrue(appointments.between(monday, monday.plusSeconds(1)).isEmpty())
+    }
+
+    @Test
+    fun `tells when there is no such appointment, even over a slot already taken`() {
+        assertThrows<UnknownAppointmentException> {
+            appointments.update(UUID.randomUUID(), visit, by = "admin@example.com")
+        }
+        appointments.create(visit, by = "admin@example.com")
+        assertThrows<UnknownAppointmentException> {
+            appointments.update(UUID.randomUUID(), visit, by = "admin@example.com")
+        }
+        assertThrows<UnknownAppointmentException> { appointments.delete(UUID.randomUUID()) }
+    }
+}

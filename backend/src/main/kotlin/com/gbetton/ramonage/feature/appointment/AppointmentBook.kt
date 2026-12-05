@@ -1,0 +1,132 @@
+package com.gbetton.ramonage.feature.appointment
+
+import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.util.UUID
+
+/** The details of an appointment, as typed. */
+data class AppointmentInput(
+    val customerId: UUID,
+    val startsAt: Instant,
+    val durationMinutes: Int,
+    val notes: String?,
+)
+
+/** Manages the appointments: checks their details before storing them. */
+@Component
+class AppointmentBook(
+    private val store: AppointmentStore,
+) {
+    /** The appointments that start in the period, at most [MAX_PERIOD] long. */
+    fun between(
+        from: Instant,
+        to: Instant,
+    ): List<StoredAppointment> {
+        if (!from.isBefore(to) || Duration.between(from, to) > MAX_PERIOD) {
+            throw InvalidAppointmentException("period")
+        }
+        return store.findBetween(from, to)
+    }
+
+    /** Adds an appointment, on behalf of the signed-in administrator [by], if its slot is free. */
+    @Transactional
+    fun create(
+        input: AppointmentInput,
+        by: String,
+    ): StoredAppointment {
+        val fields = validate(input)
+        store.lockForChanges()
+        return store.insert(free(fields, except = null), by)
+    }
+
+    /** Replaces the details of an appointment, on behalf of the signed-in administrator [by], if its slot is free. */
+    @Transactional
+    fun update(
+        id: UUID,
+        input: AppointmentInput,
+        by: String,
+    ): StoredAppointment {
+        val fields = validate(input)
+        store.lockForChanges()
+        // An unknown appointment is told as such, whatever its new slot.
+        if (!store.exists(id)) throw UnknownAppointmentException(id)
+        return store.update(id, free(fields, except = id), by) ?: throw UnknownAppointmentException(id)
+    }
+
+    /** The fields, if no other appointment overlaps them; the store must be locked, so that it stays true. */
+    private fun free(
+        fields: AppointmentFields,
+        except: UUID?,
+    ): AppointmentFields {
+        val end = fields.startsAt.plus(Duration.ofMinutes(fields.durationMinutes.toLong()))
+        if (store.overlaps(fields.startsAt, end, except)) throw AppointmentConflictException()
+        return fields
+    }
+
+    fun delete(id: UUID) {
+        if (!store.delete(id)) throw UnknownAppointmentException(id)
+    }
+
+    /**
+     * Trims the notes and drops them when empty; the customer must exist. The appointment fills slots of 30 minutes,
+     * on the hour or the half hour, and ends on the day it starts, in the time of France, as the agenda shows it.
+     */
+    fun validate(input: AppointmentInput): AppointmentFields {
+        val fields =
+            AppointmentFields(
+                customerId = input.customerId,
+                startsAt = input.startsAt,
+                durationMinutes = input.durationMinutes,
+                notes = input.notes?.trim()?.takeIf { it.isNotEmpty() },
+            )
+        val invalid =
+            listOfNotNull(
+                "startsAt".takeIf { fields.startsAt.epochSecond % SLOT_SECONDS != 0L || fields.startsAt.nano != 0 },
+                "durationMinutes".takeIf {
+                    fields.durationMinutes !in SLOT_MINUTES..MAX_DURATION_MINUTES ||
+                        fields.durationMinutes % SLOT_MINUTES != 0 ||
+                        !endsTheSameDay(fields)
+                },
+                "notes".takeIf { (fields.notes?.length ?: 0) > MAX_NOTES_LENGTH },
+                "customerId".takeIf { !store.customerExists(fields.customerId) },
+            )
+        if (invalid.isNotEmpty()) {
+            throw InvalidAppointmentException(invalid.joinToString())
+        }
+        return fields
+    }
+
+    private fun endsTheSameDay(fields: AppointmentFields): Boolean {
+        val start = fields.startsAt.atZone(FRANCE)
+        return start.plusMinutes(fields.durationMinutes.toLong()).toLocalDate() == start.toLocalDate()
+    }
+
+    private companion object {
+        // From 0 h 00 to 23 h 30 at most, since an appointment ends the day it starts.
+        const val MAX_DURATION_MINUTES = 24 * 60 - 30
+
+        // The users' time zone, which decides what a day is.
+        val FRANCE: ZoneId = ZoneId.of("Europe/Paris")
+        const val SLOT_MINUTES = 30
+
+        // Every time zone in use in France is a whole number of hours from UTC: a slot in UTC is one in Paris too.
+        const val SLOT_SECONDS = SLOT_MINUTES * 60L
+        const val MAX_NOTES_LENGTH = 2000
+
+        // A month of weeks, as the agenda shows one week at a time.
+        val MAX_PERIOD: Duration = Duration.ofDays(31)
+    }
+}
+
+class InvalidAppointmentException(
+    fields: String,
+) : RuntimeException("Not valid: $fields")
+
+class AppointmentConflictException : RuntimeException("The appointment overlaps another one")
+
+class UnknownAppointmentException(
+    id: UUID,
+) : RuntimeException("There is no appointment $id")

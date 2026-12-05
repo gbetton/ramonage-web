@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.admin
 
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
+import com.gbetton.ramonage.testing.withXsrfToken
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -30,20 +31,6 @@ class AdminControllerTest(
 
     private fun signedIn(email: String) = oidcLogin().idToken { it.claim("email", email) }
 
-    // Like the front end: read the XSRF-TOKEN cookie, then send it back in the X-XSRF-TOKEN header.
-    private fun MockHttpServletRequestDsl.withXsrfToken() {
-        val token: Cookie =
-            checkNotNull(
-                mockMvc
-                    .get("/api/instance")
-                    .andReturn()
-                    .response
-                    .getCookie("XSRF-TOKEN"),
-            )
-        cookie(token)
-        header("X-XSRF-TOKEN", token.value)
-    }
-
     @Test
     fun `lists the administrators`() {
         admins.add("secretariat@example.com", "Secrétariat", addedBy = PRIMARY)
@@ -66,7 +53,7 @@ class AdminControllerTest(
         mockMvc
             .post("/api/admins") {
                 with(primary)
-                withXsrfToken()
+                withXsrfToken(mockMvc)
                 contentType = MediaType.APPLICATION_JSON
                 content = """{"email": "Secretariat@Example.com", "name": "Secrétariat"}"""
             }.andExpect {
@@ -84,7 +71,7 @@ class AdminControllerTest(
             mockMvc
                 .post("/api/admins") {
                     with(primary)
-                    withXsrfToken()
+                    withXsrfToken(mockMvc)
                     contentType = MediaType.APPLICATION_JSON
                     content = body
                 }.andExpect { status { isBadRequest() } }
@@ -96,7 +83,7 @@ class AdminControllerTest(
         mockMvc
             .post("/api/admins") {
                 with(primary)
-                withXsrfToken()
+                withXsrfToken(mockMvc)
                 contentType = MediaType.APPLICATION_JSON
                 content = """{"email": "$PRIMARY"}"""
             }.andExpect { status { isConflict() } }
@@ -109,7 +96,7 @@ class AdminControllerTest(
         mockMvc
             .patch("/api/admins/{email}", "secretariat@example.com") {
                 with(primary)
-                withXsrfToken()
+                withXsrfToken(mockMvc)
                 contentType = MediaType.APPLICATION_JSON
                 content = """{"name": "Accueil"}"""
             }.andExpect {
@@ -120,7 +107,7 @@ class AdminControllerTest(
         mockMvc
             .patch("/api/admins/{email}", "secretariat@example.com") {
                 with(primary)
-                withXsrfToken()
+                withXsrfToken(mockMvc)
                 contentType = MediaType.APPLICATION_JSON
                 content = "{}"
             }.andExpect {
@@ -140,7 +127,7 @@ class AdminControllerTest(
             mockMvc
                 .patch("/api/admins/{email}", email) {
                     with(primary)
-                    withXsrfToken()
+                    withXsrfToken(mockMvc)
                     contentType = MediaType.APPLICATION_JSON
                     content = body
                 }.andExpect { status { isEqualTo(expected) } }
@@ -154,7 +141,7 @@ class AdminControllerTest(
         mockMvc
             .delete("/api/admins/{email}", "secretariat+test@example.com") {
                 with(primary)
-                withXsrfToken()
+                withXsrfToken(mockMvc)
             }.andExpect { status { isNoContent() } }
         check(!admins.isAdmin("secretariat+test@example.com"))
     }
@@ -166,12 +153,12 @@ class AdminControllerTest(
         mockMvc
             .delete("/api/admins/{email}", PRIMARY) {
                 with(signedIn("secretariat@example.com"))
-                withXsrfToken()
+                withXsrfToken(mockMvc)
             }.andExpect { status { isConflict() } }
         mockMvc
             .delete("/api/admins/{email}", "secretariat@example.com") {
                 with(signedIn("secretariat@example.com"))
-                withXsrfToken()
+                withXsrfToken(mockMvc)
             }.andExpect { status { isConflict() } }
     }
 
@@ -180,7 +167,7 @@ class AdminControllerTest(
         mockMvc
             .delete("/api/admins/{email}", "guest@example.com") {
                 with(primary)
-                withXsrfToken()
+                withXsrfToken(mockMvc)
             }.andExpect { status { isNotFound() } }
     }
 
@@ -189,12 +176,12 @@ class AdminControllerTest(
         mockMvc.get("/api/admins").andExpect { status { isUnauthorized() } }
         mockMvc
             .post("/api/admins") {
-                withXsrfToken()
+                withXsrfToken(mockMvc)
                 contentType = MediaType.APPLICATION_JSON
                 content = """{"email": "intruder@example.com"}"""
             }.andExpect { status { isUnauthorized() } }
         mockMvc
-            .delete("/api/admins/{email}", PRIMARY) { withXsrfToken() }
+            .delete("/api/admins/{email}", PRIMARY) { withXsrfToken(mockMvc) }
             .andExpect { status { isUnauthorized() } }
         check(!admins.isAdmin("intruder@example.com"))
     }
