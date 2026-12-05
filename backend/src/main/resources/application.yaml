@@ -41,6 +41,9 @@ ramonage:
   location:
     # Locates the customers' addresses in the background with the same service, to measure the road between them.
     locate-addresses: true
+  routes:
+    # The road between customers, by car: the IGN Géoplateforme routing service.
+    url: https://data.geopf.fr/navigation/itineraire
 
 server:
   servlet:
