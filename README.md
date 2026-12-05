@@ -76,7 +76,8 @@ Once signed in, the app opens on the customers. The sidebar shows the instance, 
 ### Customers
 
 **Clients** lists the customers by name, with their phone and address. The search box finds a customer by name,
-phone, e-mail or address. Clicking a customer shows its details next to the list: phone, e-mail, address and notes.
+phone, e-mail or address. Clicking a customer shows its details next to the list: phone, e-mail, address, appliances
+and notes.
 
 ![The customers page: the list and the details of the selected customer](docs/images/customers.png)
 
@@ -88,6 +89,18 @@ addresses from the Base Adresse Nationale are suggested: pick one with a click, 
 **Enregistrer** saves at once. **Supprimer** deletes the customer shown, after a confirmation.
 
 ![The customer form, with address suggestions](docs/images/customer-form.png)
+
+Below the address, the form records the customer's appliances, as buttons highlighted in orange when selected:
+
+- **Inserts**: Bois, Gaz and Mazout; touch one to select it, and again to deselect it; at least one;
+- **Tuyau de raccordement**: Oui or Non, "Non" for a new customer;
+- **Systèmes de chauffage**: Poêle à bois, Insert, Cheminée ouverte, Poêle à mazout, Chaudière à mazout, Fourneau and
+  CESA system, selected like the inserts; at least one.
+
+The details of the customer show them under **Appareils**. A customer added before they were recorded shows "—" until
+its appliances are chosen, which is asked at its next change.
+
+![The appliances in the customer form: inserts, flue pipe and heating systems](docs/images/customer-appliances.png)
 
 ### History
 
