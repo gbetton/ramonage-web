@@ -30,6 +30,29 @@ class JdbcAppointmentStore(
             .query(Boolean::class.java)
             .single()
 
+    override fun datesOf(
+        customerId: UUID,
+        at: Instant,
+    ): AppointmentDates {
+        val first = { condition: String ->
+            jdbcClient
+                .sql("SELECT id, starts_at FROM appointment WHERE customer_id = :customerId AND $condition LIMIT 1")
+                .param("customerId", customerId)
+                .param("at", at.atUtc())
+                .query { rs, _ ->
+                    AppointmentDate(
+                        rs.getObject("id", UUID::class.java),
+                        rs.getObject("starts_at", OffsetDateTime::class.java).toInstant(),
+                    )
+                }.optional()
+                .orElse(null)
+        }
+        return AppointmentDates(
+            next = first("starts_at >= :at ORDER BY starts_at"),
+            last = first("starts_at < :at ORDER BY starts_at DESC"),
+        )
+    }
+
     override fun lockForChanges() {
         // Reading stays possible; another writer waits for this transaction to end.
         jdbcClient.sql("LOCK TABLE appointment IN SHARE ROW EXCLUSIVE MODE").update()
@@ -111,12 +134,6 @@ class JdbcAppointmentStore(
             .optional()
             .orElse(null)
 
-    private fun JdbcClient.StatementSpec.fields(fields: AppointmentFields) =
-        param("customerId", fields.customerId)
-            .param("startsAt", fields.startsAt.atUtc())
-            .param("durationMinutes", fields.durationMinutes)
-            .param("notes", fields.notes)
-
     private companion object {
         const val SELECT =
             "SELECT a.id, a.customer_id, a.starts_at, a.duration_minutes, a.notes, " +
@@ -148,3 +165,9 @@ private fun ResultSet.toStoredAppointment(): StoredAppointment {
             ),
     )
 }
+
+private fun JdbcClient.StatementSpec.fields(fields: AppointmentFields) =
+    param("customerId", fields.customerId)
+        .param("startsAt", fields.startsAt.atUtc())
+        .param("durationMinutes", fields.durationMinutes)
+        .param("notes", fields.notes)

@@ -1,7 +1,9 @@
 package com.gbetton.ramonage.feature.appointment
 
+import com.gbetton.ramonage.feature.customer.UnknownCustomerException
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -20,6 +22,15 @@ data class AppointmentInput(
 class AppointmentBook(
     private val store: AppointmentStore,
 ) {
+    // Replaced by the tests, to fix the time.
+    internal var clock: Clock = Clock.systemUTC()
+
+    /** The next appointment of the customer and its most recent one, the one in progress included. */
+    fun datesOf(customerId: UUID): AppointmentDates {
+        if (!store.customerExists(customerId)) throw UnknownCustomerException(customerId)
+        return store.datesOf(customerId, clock.instant())
+    }
+
     /** The appointments that start in the period, at most [MAX_PERIOD] long. */
     fun between(
         from: Instant,

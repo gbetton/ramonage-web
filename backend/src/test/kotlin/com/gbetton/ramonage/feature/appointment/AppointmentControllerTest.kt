@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.annotation.DirtiesContext
+import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockHttpServletRequestDsl
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
@@ -76,6 +77,41 @@ class AppointmentControllerTest(
                 jsonPath("$[0].customer.phone") { value("06 12 34 56 78") }
                 jsonPath("$[0].customer.address") { value("12 Rue des Lilas 74000 Annecy") }
             }
+    }
+
+    @Test
+    fun `gives the next and the most recent appointment of a customer`() {
+        val last =
+            appointments.create(
+                visit.copy(startsAt = Instant.parse("2020-01-06T08:00:00Z")),
+                "admin@example.com",
+            )
+        val next =
+            appointments.create(
+                visit.copy(startsAt = Instant.parse("2099-01-05T08:00:00Z")),
+                "admin@example.com",
+            )
+
+        mockMvc.get("/api/customers/${camilleCustomer.id}/appointment-dates") { with(admin) }.andExpect {
+            status { isOk() }
+            jsonPath("$.next.id") { value(next.id.toString()) }
+            jsonPath("$.next.startsAt") { value("2099-01-05T08:00:00Z") }
+            jsonPath("$.last.id") { value(last.id.toString()) }
+            jsonPath("$.last.startsAt") { value("2020-01-06T08:00:00Z") }
+        }
+    }
+
+    @Test
+    fun `gives no appointment dates for a customer without any, and 404 for no such customer`() {
+        mockMvc.get("/api/customers/${camilleCustomer.id}/appointment-dates") { with(admin) }.andExpect {
+            status { isOk() }
+            // Left out rather than null.
+            content { json("{}", JsonCompareMode.STRICT) }
+        }
+        mockMvc
+            .get("/api/customers/${UUID.randomUUID()}/appointment-dates") { with(admin) }
+            .andExpect { status { isNotFound() } }
+        mockMvc.get("/api/customers/${camilleCustomer.id}/appointment-dates").andExpect { status { isUnauthorized() } }
     }
 
     @Test
