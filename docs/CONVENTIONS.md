@@ -23,6 +23,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Agenda | A weekly grid written for the app (CSS grid), no calendar library | One view, the week; no dependency; same style as the other pages |
 | Dates (front end) | Native `Date` and `Intl.DateTimeFormat`, no date library | Enough for weeks and times; nothing to install |
 | Appointment times | Start stored as `TIMESTAMPTZ` with a duration in minutes; ISO 8601 date-times with an offset in the API; shown in the browser's time zone | One unambiguous instant, even at the clock changes; the end always follows the start |
+| Empty fields (API) | An empty optional field is left out of the JSON, never `null` (`spring.jackson.default-property-inclusion: non_null`) | As `api/openapi.yaml` and the generated TypeScript types describe it |
 | Instances | One deployment per instance (test, production) of the same app, each with its own PostgreSQL database; selected by the Spring profile | Test data can never reach production |
 | Android app (later) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |

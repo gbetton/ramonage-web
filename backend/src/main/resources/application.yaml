@@ -11,6 +11,9 @@ spring:
     # The instance is a Spring profile, test or production (see application-<instance>.yaml). Production must be
     # chosen explicitly, with SPRING_PROFILES_ACTIVE=production, so that a deployment never serves it by mistake.
     default: test
+  jackson:
+    # An empty optional field is left out of the responses, never null, as api/openapi.yaml describes it.
+    default-property-inclusion: non_null
   flyway:
     locations: classpath:db/migration
   security:
