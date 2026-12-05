@@ -123,21 +123,23 @@ address and notes.
 
 ![The agenda of a week, with the details of the selected appointment](docs/images/appointments.png)
 
-**+ Nouveau rendez-vous** adds an appointment, and **Modifier** changes the one shown. Type a name, a phone or a town
-in **Client** and pick the customer in the suggestions, with a click or with the arrows and **Entrée**: the field then
-shows the customer's name and town, such as "Durand Camille - Annecy". Then choose the day in the calendar, which
-opens on the month of the day proposed: **‹** and **›** change month. Under each day, a bar for its
-morning and one for its afternoon tell how busy it is: green when free, orange when it already has appointments,
-gray when it has no free time left; a day with no free time left at all is circled in gray. Sundays cannot be chosen. Then choose the start and the end, in slots
-of 30 minutes within the morning or the afternoon of the working hours, so that an appointment never spans the
-break: the end is proposed an hour after the start, and the duration is shown
-under it. **Enregistrer** saves at once and shows the appointment in its week. Two
-appointments can never overlap: one over an appointment already there is refused, with a message, and another time
-must be chosen. **Supprimer** deletes the appointment shown,
-after a confirmation. **Planifier**, in the details of a customer, opens the same form with that customer already
-chosen. An appointment is deleted with its customer.
+**+ Nouveau rendez-vous** adds an appointment, and **Modifier** changes the one shown. Type a name, a phone or a town in
+**Client** and pick the customer in the suggestions, with a click or with the arrows and **Entrée**: the field then
+shows the customer's name and town, such as "Durand Camille - Annecy". Then choose the day in the calendar, which opens
+on the month of the day proposed: **‹** and **›** change month. Under each day, a bar for its morning and one for its
+afternoon tell how busy it is: green when free, orange when it already has appointments, gray when it has no free time
+left; a day with no free time left at all is circled in gray. Sundays cannot be chosen. Under the calendar, the chosen
+day is shown as a column, like a day of the agenda: each free slot of 30 minutes is green, each appointment is an orange
+block with its customer and town, and the break and the times outside the working hours are gray. A click on a free slot
+chooses it as the start. The start and the end can also be chosen in **Début** and **Fin**, in slots of 30 minutes
+within the morning or the afternoon of the working hours, so that an appointment never spans the break: the end is
+proposed an hour after the start, and the duration is shown under it. **Enregistrer** saves at once and shows the
+appointment in its week. Two appointments can never overlap: one over an appointment already there is refused, with a
+message, and another time must be chosen. **Supprimer** deletes the appointment shown, after a confirmation.
+**Planifier**, in the details of a customer, opens the same form with that customer already chosen. An appointment is
+deleted with its customer.
 
-![The appointment form: the customers suggested while typing, and the availability calendar](docs/images/appointment-form.png)
+![The appointment form: the availability calendar, and the chosen day with its free slots and its appointments](docs/images/appointment-form.png)
 
 ### History
 
