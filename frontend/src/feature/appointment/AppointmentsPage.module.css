@@ -117,6 +117,30 @@
   border-top: 1px solid var(--color-stone-100);
 }
 
+/* A free half hour, lit when pointed at, to add an appointment there. */
+.freeSlot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.freeSlot:hover {
+  background: var(--color-ember-100);
+}
+
+/* The half hours being chosen, while the pointer is held: lit like one pointed at, under the pointer. */
+.selection {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--color-ember-100);
+  pointer-events: none;
+}
+
 /* The break between the morning and the afternoon, shaded under the appointments. */
 .pause {
   position: absolute;

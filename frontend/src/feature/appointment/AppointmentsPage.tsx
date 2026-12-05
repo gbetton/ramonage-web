@@ -12,7 +12,8 @@ import { appointmentsPath, savedAppointmentPath } from './appointmentPaths';
 import { dayTitle, weekText } from './appointmentText';
 import styles from './AppointmentsPage.module.css';
 import { useAppointments, useDeleteAppointment, type Appointment } from './useAppointments';
-import { addDays, mondayOf, parseIsoDate, sameDay, toIsoDate } from './week';
+import { fromMinutes } from '../workinghours/workingHours';
+import { addDays, minutesOfDay, mondayOf, parseIsoDate, sameDay, toIsoDate } from './week';
 import { WeekGrid } from './WeekGrid';
 
 /**
@@ -30,8 +31,8 @@ export function AppointmentsPage() {
   const { data: workingHours } = useWorkingHours();
   const deleteAppointment = useDeleteAppointment();
   const [deleting, setDeleting] = useState(false);
-  // The form shown: { appointment: undefined } to add one, null for none.
-  const [form, setForm] = useState<{ appointment: Appointment | undefined } | null>(null);
+  // The form shown: { appointment: undefined } to add one, with the start chosen in the grid if any; null for none.
+  const [form, setForm] = useState<{ appointment: Appointment | undefined; start?: Date; end?: Date } | null>(null);
 
   const all = appointments.data ?? [];
   const selected = all.find((appointment) => appointment.id === selectedId);
@@ -111,6 +112,9 @@ export function AppointmentsPage() {
             onSelect={(appointment) => {
               void navigate(appointmentsPath({ week, id: appointment.id }));
             }}
+            onPickSlot={(start, end) => {
+              setForm({ appointment: undefined, start, end });
+            }}
           />
         </div>
         {selected !== undefined && (
@@ -128,8 +132,10 @@ export function AppointmentsPage() {
       {form !== null && (
         <AppointmentFormDialog
           appointment={form.appointment}
-          // A new appointment is today in the current week, and on Monday in another.
-          day={sameDay(mondayOf(today), monday) ? today : monday}
+          // A new appointment is on the slot chosen, or else today in the current week, and on Monday in another.
+          day={form.start ?? (sameDay(mondayOf(today), monday) ? today : monday)}
+          start={form.start && fromMinutes(minutesOfDay(form.start))}
+          end={form.end && fromMinutes(minutesOfDay(form.end))}
           onClose={() => {
             setForm(null);
           }}

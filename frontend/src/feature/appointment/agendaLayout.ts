@@ -24,6 +24,9 @@ const LAST_HOUR = 18;
 
 const DAY_MINUTES = 24 * 60;
 
+/** The shortest appointment, and the step of its start and end, in minutes. */
+export const HALF_HOUR = 30;
+
 /**
  * Places the appointments of the week in their day columns, Monday to Saturday, and Sunday too when one starts that
  * day. The hours shown are the whole hours of the working day, from the start of the morning to the end of the
@@ -60,6 +63,16 @@ export function layOut<T extends Placeable>(monday: Date, appointments: readonly
     return { day, placed: inLanes(items) };
   });
   return { days, columns, firstHour, lastHour, pause };
+}
+
+/**
+ * The half hours of a column, from [firstHour] to [lastHour], in minutes of the day, that none of its appointments
+ * takes: those where a new appointment can start.
+ */
+export function freeHalfHours(placed: readonly { start: number; end: number }[], firstHour: number, lastHour: number) {
+  return Array.from({ length: (lastHour - firstHour) * 2 }, (_, index) => firstHour * 60 + index * HALF_HOUR).filter(
+    (start) => !placed.some((item) => item.start < start + HALF_HOUR && item.end > start),
+  );
 }
 
 /** Gives each appointment the first free lane of its group of overlapping appointments. */
