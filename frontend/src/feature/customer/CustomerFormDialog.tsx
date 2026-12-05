@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
+import { useDiscardConfirmation } from '../../ui/useDiscardConfirmation';
 import { caretAfterFormat, formatPhoneInput } from '../../common/frenchPhone';
 import { AddressInput } from '../address/AddressInput';
 import { ChoiceGroup } from './ChoiceGroup';
@@ -63,7 +64,6 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
   const [submitted, setSubmitted] = useState(false);
   // The fields typed in: each one is checked at every key, before the form is sent.
   const [edited, setEdited] = useState<ReadonlySet<keyof CustomerFormValues>>(new Set());
-  const [confirmingClose, setConfirmingClose] = useState(false);
   const saveCustomer = useSaveCustomer();
 
   // A field shows its error as soon as it is typed in, and every field does once the form was sent.
@@ -71,19 +71,11 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
   const errors: CustomerFormErrors = Object.fromEntries(
     FIELD_ORDER.filter((name) => submitted || edited.has(name)).map((name) => [name, found[name]]),
   );
-  const changed = isChanged(values, initial);
+  const { close, confirmation } = useDiscardConfirmation(isChanged(values, initial), onClose);
 
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-
-  function close() {
-    if (changed) {
-      setConfirmingClose(true);
-    } else {
-      onClose();
-    }
-  }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -166,8 +158,8 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
         <h2 id={`${formId}-title`} className={styles.title}>
           {customer === undefined ? t('customers.form.newTitle') : t('customers.form.editTitle')}
         </h2>
-        <button type="button" className={styles.close} aria-label={t('customers.form.close')} onClick={close}>
-          <span aria-hidden="true">{t('customers.form.closeSymbol')}</span>
+        <button type="button" className={styles.close} aria-label={t('dialog.close')} onClick={close}>
+          <span aria-hidden="true">{t('dialog.closeSymbol')}</span>
         </button>
       </div>
       <form className={styles.form} noValidate onSubmit={submit}>
@@ -275,18 +267,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
           </div>
         </div>
       </form>
-      <ConfirmDialog
-        open={confirmingClose}
-        title={t('customers.form.discard.title')}
-        confirmLabel={t('customers.form.discard.confirm')}
-        cancelLabel={t('customers.form.discard.cancel')}
-        onConfirm={onClose}
-        onCancel={() => {
-          setConfirmingClose(false);
-        }}
-      >
-        {t('customers.form.discard.text')}
-      </ConfirmDialog>
+      <DiscardChangesDialog {...confirmation} />
     </dialog>
   );
 }

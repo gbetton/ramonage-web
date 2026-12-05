@@ -19,6 +19,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['src/test/setup.ts'],
+    // The agenda shows times in the browser's time zone: the tests run in the one of the users, whatever the machine.
+    env: { TZ: 'Europe/Paris' },
     // Test coverage, measured on every test run; `npm test` fails below the minimum (see docs/CONVENTIONS.md).
     coverage: {
       enabled: true,

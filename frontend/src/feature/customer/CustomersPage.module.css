@@ -111,10 +111,9 @@
 
 .detailsHeader {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 14px;
 }
 
 .detailsTitle {
@@ -126,6 +125,15 @@
 
 .detailsActions {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Schedules an appointment for the customer: the main action, with a calendar. */
+.schedule {
+  composes: primary from '../../ui/Button.module.css';
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
 }
 
@@ -135,23 +143,10 @@
 }
 
 .fields {
-  margin: 0;
-  display: grid;
+  composes: fields from '../../ui/FieldList.module.css';
   /* Two columns when the panel is wide enough, one otherwise, so that an e-mail address is not cut. */
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 14px 20px;
-  font-size: 14px;
-}
-
-.fields dt {
-  font-size: 12px;
-  color: var(--color-stone-500);
-}
-
-.fields dd {
-  margin: 2px 0 0;
-  font-weight: 600;
-  overflow-wrap: break-word;
 }
 
 .wide {

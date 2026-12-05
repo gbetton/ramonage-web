@@ -27,12 +27,21 @@
     "signOut": "Se déconnecter",
     "links": {
       "customers": "Clients",
+      "appointments": "Rendez-vous",
       "history": "Historique",
       "admins": "Administrateurs"
     }
   },
   "dialog": {
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "closeSymbol": "×",
+    "discard": {
+      "title": "Abandonner les modifications ?",
+      "text": "Les informations saisies ne seront pas enregistrées.",
+      "confirm": "Abandonner",
+      "cancel": "Continuer la saisie"
+    }
   },
   "admins": {
     "title": "Administrateurs",
@@ -115,8 +124,6 @@
     "form": {
       "newTitle": "Nouveau client",
       "editTitle": "Modifier le client",
-      "close": "Fermer",
-      "closeSymbol": "×",
       "contact": "Coordonnées",
       "firstName": "Prénom",
       "lastName": "Nom *",
@@ -138,12 +145,6 @@
         "addressMissing": "Saisissez l'adresse du client.",
         "insertsMissing": "Sélectionnez au moins un insert.",
         "heatingSystemsMissing": "Sélectionnez au moins un système de chauffage."
-      },
-      "discard": {
-        "title": "Abandonner les modifications ?",
-        "text": "Les informations saisies ne seront pas enregistrées.",
-        "confirm": "Abandonner",
-        "cancel": "Continuer la saisie"
       }
     },
     "appliance": {
@@ -165,6 +166,62 @@
         "range-cooker": "Fourneau",
         "cesa": "CESA system"
       }
+    },
+    "schedule": "Planifier"
+  },
+  "appointments": {
+    "title": "Rendez-vous",
+    "previousWeek": "Semaine précédente",
+    "previousSymbol": "‹",
+    "nextWeek": "Semaine suivante",
+    "nextSymbol": "›",
+    "week": "Semaine du {{first}} au {{last}}",
+    "today": "Aujourd'hui",
+    "new": "+ Nouveau rendez-vous",
+    "loadError": "Les rendez-vous n'ont pas pu être chargés. Rechargez la page.",
+    "timeRange": "{{start}} – {{end}}",
+    "when": "{{day}} · {{time}}",
+    "time": {
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}}",
+      "minutes": "{{minutes}} min"
+    },
+    "field": {
+      "duration": "Durée",
+      "phone": "Téléphone",
+      "address": "Adresse",
+      "notes": "Notes"
+    },
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteDialog": {
+      "title": "Supprimer ce rendez-vous ?",
+      "text": "Le rendez-vous de {{name}} du {{day}} sera supprimé définitivement.",
+      "error": "La suppression n'a pas abouti. Réessayez."
+    },
+    "form": {
+      "newTitle": "Nouveau rendez-vous",
+      "editTitle": "Modifier le rendez-vous",
+      "customer": "Client *",
+      "customerPlaceholder": "Rechercher un nom, un téléphone, une ville",
+      "customerSuggestions": "Clients correspondants",
+      "date": "Date *",
+      "start": "Début *",
+      "end": "Fin *",
+      "duration": "Durée : {{duration}}",
+      "notes": "Notes",
+      "save": "Enregistrer",
+      "saveError": "L'enregistrement n'a pas abouti. Réessayez.",
+      "error": {
+        "customerMissing": "Choisissez un client dans la liste.",
+        "dateMissing": "Saisissez la date du rendez-vous.",
+        "startMissing": "Choisissez l'heure de début.",
+        "endMissing": "Choisissez l'heure de fin.",
+        "endNotAfterStart": "La fin doit être après le début."
+      },
+      "chooseTime": "Choisir",
+      "conflict": "Ce créneau est déjà pris par un autre rendez-vous. Choisissez un autre horaire.",
+      "customerChosen": "{{name}} - {{town}}"
     }
   },
   "address": {

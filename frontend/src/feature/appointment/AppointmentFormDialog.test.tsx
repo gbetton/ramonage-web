@@ -1,0 +1,174 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderRoutes, stubApi } from '../../test/api';
+import type { Customer } from '../customer/useCustomers';
+import { AppointmentFormDialog } from './AppointmentFormDialog';
+import { camille } from '../customer/customerFixtures';
+
+const elise: Customer = {
+  ...camille,
+  id: '33333333-3333-4333-8333-333333333333',
+  firstName: 'Élise',
+  lastName: 'Martin',
+  address: "8 Place de l'Église 74150 Rumilly",
+};
+
+function renderDialog(onClose = vi.fn(), customer?: Customer) {
+  renderRoutes(
+    [
+      {
+        path: '/',
+        element: (
+          <AppointmentFormDialog
+            appointment={undefined}
+            day={new Date(2026, 11, 7)}
+            customer={customer}
+            onSaved={vi.fn()}
+            onClose={onClose}
+          />
+        ),
+      },
+    ],
+    '/',
+  );
+  return screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
+}
+
+describe('AppointmentFormDialog', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('tells which fields are missing, and goes to the first one', async () => {
+    stubApi({ 'GET /customers': () => Response.json([camille]) });
+    const dialog = renderDialog();
+
+    await userEvent.clear(within(dialog).getByLabelText('Date *'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    expect(dialog).toHaveTextContent('Choisissez un client dans la liste.');
+    expect(dialog).toHaveTextContent('Saisissez la date du rendez-vous.');
+    expect(dialog).toHaveTextContent("Choisissez l'heure de début.");
+    expect(dialog).toHaveTextContent("Choisissez l'heure de fin.");
+    expect(within(dialog).getByRole('combobox', { name: 'Client *' })).toHaveFocus();
+  });
+
+  it('wants a customer from the list', async () => {
+    stubApi({ 'GET /customers': () => Response.json([camille]) });
+    const dialog = renderDialog();
+
+    await userEvent.type(within(dialog).getByRole('combobox', { name: 'Client *' }), 'Inconnu');
+
+    expect(within(dialog).queryByRole('listbox')).not.toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent('Choisissez un client dans la liste.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    expect(dialog).toHaveTextContent('Choisissez un client dans la liste.');
+  });
+
+  it('offers slots of 30 minutes from 8 h to 19 h, the end after the start', async () => {
+    stubApi({ 'GET /customers': () => Response.json([camille]) });
+    const dialog = renderDialog();
+    const start = within(dialog).getByRole('combobox', { name: 'Début *' });
+    const end = within(dialog).getByRole('combobox', { name: 'Fin *' });
+
+    expect(end).toBeDisabled();
+    const startTimes = within(start)
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(startTimes.slice(0, 4)).toEqual(['Choisir', '8 h 00', '8 h 30', '9 h 00']);
+    expect(startTimes.at(-1)).toBe('18 h 30');
+    expect(startTimes).toHaveLength(23);
+
+    await userEvent.selectOptions(start, '18:00');
+    expect(end).toHaveValue('19:00');
+    expect(
+      within(end)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Choisir', '18 h 30', '19 h 00']);
+    await userEvent.selectOptions(end, '18:30');
+    expect(dialog).toHaveTextContent('Durée : 30 min');
+
+    // An end chosen stays while it is after the start, and another is proposed otherwise.
+    await userEvent.selectOptions(start, '17:00');
+    expect(end).toHaveValue('18:30');
+    await userEvent.selectOptions(start, '18:30');
+    expect(end).toHaveValue('19:00');
+  });
+
+  it('picks a customer with the keyboard, among those that match', async () => {
+    stubApi({ 'GET /customers': () => Response.json([camille, elise]) });
+    const dialog = renderDialog();
+    const field = within(dialog).getByRole('combobox', { name: 'Client *' });
+
+    await userEvent.type(field, '74');
+    expect(within(await within(dialog).findByRole('listbox')).getAllByRole('option')).toHaveLength(2);
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}{ArrowUp}{Enter}');
+    expect(field).toHaveValue('Martin Élise - Rumilly');
+
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Rumilly');
+    expect(within(await within(dialog).findByRole('listbox')).getByRole('option')).toHaveTextContent('Martin Élise');
+    await userEvent.keyboard('{Escape}');
+    expect(within(dialog).queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Nouveau rendez-vous' })).toBeInTheDocument();
+  });
+
+  it('starts with the customer given', () => {
+    stubApi({ 'GET /customers': () => Response.json([camille]) });
+    const dialog = renderDialog(vi.fn(), camille);
+
+    expect(within(dialog).getByRole('combobox', { name: 'Client *' })).toHaveValue('Durand Camille - Annecy');
+  });
+
+  it('closes at once without change, and after a confirmation with one', async () => {
+    stubApi({ 'GET /customers': () => Response.json([camille]) });
+    const onClose = vi.fn();
+    const dialog = renderDialog(onClose);
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Fermer' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await userEvent.type(within(dialog).getByLabelText('Notes'), 'Chien.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    const confirm = screen.getByRole('dialog', { name: 'Abandonner les modifications ?' });
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Continuer la saisie' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog', { name: 'Abandonner les modifications ?' })).getByRole('button', {
+        name: 'Abandonner',
+      }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells when saving failed', async () => {
+    stubApi({
+      'GET /customers': () => Response.json([camille]),
+      'POST /appointments': () => new Response(null, { status: 500 }),
+    });
+    const dialog = renderDialog(vi.fn(), camille);
+
+    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Début *' }), '09:00');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("L'enregistrement n'a pas abouti. Réessayez.");
+  });
+
+  it('tells when the slot is already taken', async () => {
+    stubApi({
+      'GET /customers': () => Response.json([camille]),
+      'POST /appointments': () => new Response(null, { status: 409 }),
+    });
+    const dialog = renderDialog(vi.fn(), camille);
+
+    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Début *' }), '09:00');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Ce créneau est déjà pris par un autre rendez-vous. Choisissez un autre horaire.',
+    );
+  });
+});

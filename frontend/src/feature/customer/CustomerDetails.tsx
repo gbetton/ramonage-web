@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { CalendarIcon } from '../../ui/CalendarIcon';
 import buttons from '../../ui/Button.module.css';
 import styles from './CustomersPage.module.css';
 import { HEATING_SYSTEMS, INSERT_TYPES } from './customerForm';
@@ -7,20 +8,22 @@ import type { Customer } from './useCustomers';
 
 interface CustomerDetailsProps {
   customer: Customer;
+  onSchedule: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }
 
 /** The details of the selected customer, next to the list. */
-export function CustomerDetails({ customer, onEdit, onDelete }: CustomerDetailsProps) {
+export function CustomerDetails({ customer, onSchedule, onEdit, onDelete }: CustomerDetailsProps) {
   const { t } = useTranslation();
   return (
     <section className={styles.details} aria-labelledby="customer-details-title">
       <div className={styles.detailsHeader}>
-        <h2 id="customer-details-title" className={styles.detailsTitle}>
-          {fullName(customer)}
-        </h2>
         <div className={styles.detailsActions}>
+          <button type="button" className={styles.schedule} onClick={onSchedule}>
+            <CalendarIcon />
+            {t('customers.schedule')}
+          </button>
           <button type="button" className={buttons.dark} onClick={onEdit}>
             {t('customers.edit')}
           </button>
@@ -28,6 +31,9 @@ export function CustomerDetails({ customer, onEdit, onDelete }: CustomerDetailsP
             {t('customers.delete')}
           </button>
         </div>
+        <h2 id="customer-details-title" className={styles.detailsTitle}>
+          {fullName(customer)}
+        </h2>
       </div>
       <dl className={styles.fields}>
         <div>

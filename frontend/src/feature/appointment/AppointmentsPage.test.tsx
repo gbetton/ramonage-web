@@ -1,0 +1,235 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
+import type { Customer } from '../customer/useCustomers';
+import { AppointmentsPage } from './AppointmentsPage';
+import type { Appointment, AppointmentDetails } from './useAppointments';
+import { camille } from '../customer/customerFixtures';
+
+const paul: Customer = {
+  ...camille,
+  id: '22222222-2222-4222-8222-222222222222',
+  firstName: 'Paul',
+  lastName: 'Lefèvre',
+  phone: '04 50 11 22 33',
+  address: '3 Chemin du Lac 74600 Seynod',
+};
+
+const camilleVisit: Appointment = {
+  id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  customer: {
+    id: camille.id,
+    firstName: 'Camille',
+    lastName: 'Durand',
+    phone: camille.phone,
+    address: camille.address,
+  },
+  // Monday 7 December, 9 h to 10 h in Paris.
+  startsAt: '2026-12-07T08:00:00Z',
+  durationMinutes: 60,
+};
+const paulVisit: Appointment = {
+  id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  customer: { id: paul.id, firstName: 'Paul', lastName: 'Lefèvre', phone: paul.phone, address: paul.address },
+  // Tuesday 8 December, 14 h to 15 h 30 in Paris.
+  startsAt: '2026-12-08T13:00:00Z',
+  durationMinutes: 90,
+  notes: 'Chaudière à mazout, prévoir le hérisson de 150.',
+};
+
+/** A back end with the given appointments, whatever the week asked; the list follows the changes. */
+function stubAgenda(initial: Appointment[], overrides: ApiResponses = {}) {
+  let appointments = initial;
+  return stubApi({
+    'GET /appointments': () => Response.json(appointments),
+    'GET /customers': () => Response.json([camille, paul]),
+    'POST /appointments': async (request) => {
+      const details = (await request.clone().json()) as AppointmentDetails;
+      const created: Appointment = { ...camilleVisit, id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', ...details };
+      appointments = [...appointments, created];
+      return Response.json(created, { status: 201 });
+    },
+    [`DELETE /appointments/${paulVisit.id}`]: () => {
+      appointments = appointments.filter((appointment) => appointment.id !== paulVisit.id);
+      return new Response(null, { status: 204 });
+    },
+    ...overrides,
+  });
+}
+
+function renderPage(url = '/rendez-vous') {
+  return renderRoutes(
+    [
+      { path: '/rendez-vous', element: <AppointmentsPage /> },
+      { path: '/clients/:customerId', element: <h1>Page du client</h1> },
+    ],
+    url,
+  );
+}
+
+describe('AppointmentsPage', () => {
+  beforeEach(() => {
+    // Tuesday 8 December 2026, 10 h in Paris; only the date is faked, so that the timers of the tests still run.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-08T09:00:00Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the appointments of the current week on their days and hours', async () => {
+    const fetchMock = stubAgenda([camilleVisit, paulVisit]);
+    renderPage();
+
+    expect(screen.getByRole('heading', { name: 'Rendez-vous' })).toBeInTheDocument();
+    expect(screen.getByText('Semaine du 7 au 12 décembre 2026')).toBeInTheDocument();
+    const camilleBlock = await screen.findByRole('button', { name: /Durand Camille/ });
+    expect(camilleBlock).toHaveTextContent('9 h – 10 h');
+    expect(camilleBlock).toHaveTextContent('Annecy');
+    expect(screen.getByRole('button', { name: /Lefèvre Paul/ })).toHaveTextContent('14 h – 15 h 30');
+    expect(screen.getByText('sam.')).toBeInTheDocument();
+    expect(screen.queryByText('dim.')).not.toBeInTheDocument();
+    const url = new URL(fetchMock.mock.calls[0]?.[0].url ?? '');
+    expect(url.searchParams.get('from')).toBe('2026-12-07T00:00:00+01:00');
+    expect(url.searchParams.get('to')).toBe('2026-12-14T00:00:00+01:00');
+  });
+
+  it('shows the appointment clicked next to the agenda, and keeps it in the address', async () => {
+    stubAgenda([camilleVisit, paulVisit]);
+    const router = renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: /Lefèvre Paul/ }));
+
+    const details = screen.getByRole('region', { name: 'Paul Lefèvre' });
+    expect(details).toHaveTextContent('Mardi 8 décembre · 14 h – 15 h 30');
+    expect(details).toHaveTextContent('1 h 30');
+    expect(details).toHaveTextContent('04 50 11 22 33');
+    expect(details).toHaveTextContent('3 Chemin du Lac 74600 Seynod');
+    expect(details).toHaveTextContent('Chaudière à mazout, prévoir le hérisson de 150.');
+    expect(screen.getByRole('button', { name: /Lefèvre Paul/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(router.state.location.search).toBe(`?semaine=2026-12-07&rdv=${paulVisit.id}`);
+
+    await userEvent.click(within(details).getByRole('link', { name: 'Paul Lefèvre' }));
+    expect(await screen.findByRole('heading', { name: 'Page du client' })).toBeInTheDocument();
+  });
+
+  it('changes week, and comes back to the current one', async () => {
+    stubAgenda([]);
+    const router = renderPage();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Semaine suivante' }));
+    expect(screen.getByText('Semaine du 14 au 19 décembre 2026')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?semaine=2026-12-14');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Semaine précédente' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Semaine précédente' }));
+    expect(screen.getByText('Semaine du 30 novembre au 5 décembre 2026')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: "Aujourd'hui" }));
+    expect(screen.getByText('Semaine du 7 au 12 décembre 2026')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('opens the week of the address, with Sunday when an appointment is that day', async () => {
+    stubAgenda([{ ...camilleVisit, startsAt: '2026-12-20T09:00:00Z' }]);
+    renderPage('/rendez-vous?semaine=2026-12-16');
+
+    expect(await screen.findByText('dim.')).toBeInTheDocument();
+    expect(screen.getByText('Semaine du 14 au 20 décembre 2026')).toBeInTheDocument();
+  });
+
+  it('tells when the appointments could not be loaded', async () => {
+    stubAgenda([], { 'GET /appointments': () => new Response(null, { status: 500 }) });
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Les rendez-vous n'ont pas pu être chargés.");
+  });
+
+  it('adds an appointment with a customer found by name, and selects it', async () => {
+    const fetchMock = stubAgenda([]);
+    const router = renderPage();
+
+    await userEvent.click(screen.getByRole('button', { name: '+ Nouveau rendez-vous' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
+    expect(within(dialog).getByLabelText('Date *')).toHaveValue('2026-12-08');
+    await userEvent.type(within(dialog).getByRole('combobox', { name: 'Client *' }), 'durand');
+    await userEvent.click(await within(dialog).findByRole('option', { name: /Durand Camille/ }));
+    expect(within(dialog).getByRole('combobox', { name: 'Client *' })).toHaveValue('Durand Camille - Annecy');
+    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Début *' }), '09:30');
+    expect(within(dialog).getByRole('combobox', { name: 'Fin *' })).toHaveValue('10:30');
+    expect(dialog).toHaveTextContent('Durée : 1 h');
+    await userEvent.type(within(dialog).getByLabelText('Notes'), 'Chien.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByRole('region', { name: 'Camille Durand' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const post = fetchMock.mock.calls.find(([request]) => request.method === 'POST')?.[0];
+    expect(await post?.json()).toEqual({
+      customerId: camille.id,
+      startsAt: '2026-12-08T08:30:00.000Z',
+      durationMinutes: 60,
+      notes: 'Chien.',
+    });
+    expect(router.state.location.search).toBe('?semaine=2026-12-07&rdv=cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+  });
+
+  it('changes the appointment selected', async () => {
+    const fetchMock = stubAgenda([paulVisit], {
+      [`PUT /appointments/${paulVisit.id}`]: async (request) =>
+        Response.json({ ...paulVisit, ...((await request.clone().json()) as AppointmentDetails) }),
+    });
+    renderPage(`/rendez-vous?semaine=2026-12-07&rdv=${paulVisit.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Paul Lefèvre' });
+    await userEvent.click(within(details).getByRole('button', { name: 'Modifier' }));
+    const dialog = screen.getByRole('dialog', { name: 'Modifier le rendez-vous' });
+    expect(within(dialog).getByRole('combobox', { name: 'Client *' })).toHaveValue('Lefèvre Paul - Seynod');
+    expect(within(dialog).getByRole('combobox', { name: 'Début *' })).toHaveValue('14:00');
+    expect(within(dialog).getByRole('combobox', { name: 'Fin *' })).toHaveValue('15:30');
+    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Fin *' }), '16:00');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    const put = fetchMock.mock.calls.find(([request]) => request.method === 'PUT')?.[0];
+    expect(await put?.json()).toMatchObject({ customerId: paul.id, durationMinutes: 120 });
+  });
+
+  it('deletes an appointment after confirmation', async () => {
+    stubAgenda([camilleVisit, paulVisit]);
+    const router = renderPage(`/rendez-vous?semaine=2026-12-07&rdv=${paulVisit.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Paul Lefèvre' });
+    await userEvent.click(within(details).getByRole('button', { name: 'Supprimer' }));
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer ce rendez-vous ?' });
+    expect(dialog).toHaveTextContent(
+      'Le rendez-vous de Paul Lefèvre du mardi 8 décembre sera supprimé définitivement.',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
+
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('button', { name: /Lefèvre Paul/ })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: /Durand Camille/ })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?semaine=2026-12-07');
+  });
+
+  it('keeps the appointment when the deletion fails', async () => {
+    stubAgenda([paulVisit], { [`DELETE /appointments/${paulVisit.id}`]: () => new Response(null, { status: 500 }) });
+    renderPage(`/rendez-vous?semaine=2026-12-07&rdv=${paulVisit.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Paul Lefèvre' });
+    await userEvent.click(within(details).getByRole('button', { name: 'Supprimer' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
+
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(
+      "La suppression n'a pas abouti. Réessayez.",
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(screen.getByRole('region', { name: 'Paul Lefèvre' })).toBeInTheDocument();
+  });
+});
