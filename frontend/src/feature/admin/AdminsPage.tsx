@@ -9,6 +9,7 @@ import { AdminNameCell } from './AdminNameCell';
 import { normalizeEmail } from './adminEmail';
 import buttons from '../../ui/Button.module.css';
 import dataTable from '../../ui/DataTable.module.css';
+import pageHeader from '../../ui/PageHeader.module.css';
 import styles from './AdminsPage.module.css';
 import { useAdmins, useRemoveAdmin } from './useAdmins';
 
@@ -38,8 +39,8 @@ export function AdminsPage() {
   return (
     <>
       <div>
-        <h1 className={styles.title}>{t('admins.title')}</h1>
-        {instance !== undefined && <p className={styles.intro}>{t('admins.intro', { context: instance.id })}</p>}
+        <h1 className={pageHeader.title}>{t('admins.title')}</h1>
+        {instance !== undefined && <p className={pageHeader.intro}>{t('admins.intro', { context: instance.id })}</p>}
       </div>
       <div className={styles.columns}>
         <div className={`${dataTable.card} ${styles.tableCard}`}>

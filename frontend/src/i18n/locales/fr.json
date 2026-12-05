@@ -27,6 +27,7 @@
     "signOut": "Se déconnecter",
     "links": {
       "customers": "Clients",
+      "history": "Historique",
       "admins": "Administrateurs"
     }
   },
@@ -139,5 +140,61 @@
   "address": {
     "suggestions": "Suggestions d'adresse",
     "source": "Suggestions de la Base Adresse Nationale"
+  },
+  "history": {
+    "title": "Historique",
+    "intro": "Chaque fiche créée, modifiée ou supprimée est répercutée dans Google Contacts.",
+    "loadError": "L'historique n'a pas pu être chargé. Rechargez la page.",
+    "connection": {
+      "otherAccount": "Choisissez le compte {{expected}} : {{account}} ne peut pas être connecté.",
+      "otherAccountUnnamed": "Choisissez le compte {{expected}} : un autre compte ne peut pas être connecté.",
+      "failed": "La connexion au compte Google a échoué. Réessayez."
+    },
+    "account": {
+      "label": "Compte Google synchronisé",
+      "connected": "Connecté",
+      "notConnected": "Non connecté",
+      "connect": "Connecter",
+      "reconnect": "Reconnecter"
+    },
+    "last": {
+      "label": "Dernière synchronisation",
+      "none": "Aucune pour le moment",
+      "today": "Aujourd'hui à {{time}}",
+      "yesterday": "Hier à {{time}}",
+      "date": "Le {{date}} à {{time}}"
+    },
+    "failures": {
+      "label": "Échecs sur 7 jours",
+      "count_one": "{{count}} fiche",
+      "count_other": "{{count}} fiches",
+      "one": "{{name}} à vérifier",
+      "many_one": "{{name}} et {{count}} autre à vérifier",
+      "many_other": "{{name}} et {{count}} autres à vérifier"
+    },
+    "operations": {
+      "title": "Dernières opérations",
+      "empty": "Aucune opération pour le moment.",
+      "column": {
+        "date": "Date",
+        "customer": "Client",
+        "action": "Action",
+        "result": "Résultat",
+        "by": "Par"
+      },
+      "action": {
+        "create": "Création",
+        "update": "Modification",
+        "delete": "Suppression"
+      },
+      "success": "Réussie",
+      "failure": "Échec",
+      "reason": {
+        "not-connected": "Compte Google non connecté.",
+        "access-revoked": "Accès au compte Google retiré : reconnectez-le.",
+        "google-unavailable": "Google Contacts ne répond pas : la fiche partira à sa prochaine modification.",
+        "google-refused": "Google Contacts a refusé la fiche."
+      }
+    }
   }
 }
