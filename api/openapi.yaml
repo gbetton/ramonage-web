@@ -26,6 +26,10 @@ tags:
     description: >-
       The appointments of the customers: chimney-sweeping visits, shown in a weekly agenda. An appointment belongs to
       one customer and is deleted with it.
+  - name: working-hours
+    description: >-
+      The working hours of the instance, a morning and an afternoon, set by the administrators: the appointments are
+      scheduled within them.
   - name: addresses
     description: >-
       Suggestions of French postal addresses, from the Base Adresse Nationale (IGN Géoplateforme geocoding service),
@@ -438,6 +442,45 @@ paths:
           description: Nobody is signed in.
         '404':
           description: There is no such customer.
+  /working-hours:
+    get:
+      tags: [working-hours]
+      operationId: getWorkingHours
+      summary: Get the working hours
+      description: 8:00 to 12:00 and 13:00 to 18:00 until an administrator changes them.
+      responses:
+        '200':
+          description: The working hours.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkingHours'
+        '401':
+          description: Nobody is signed in.
+    put:
+      tags: [working-hours]
+      operationId: changeWorkingHours
+      summary: Change the working hours
+      description: The appointments already scheduled stay, even outside the new hours.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkingHours'
+      responses:
+        '200':
+          description: The working hours, as saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkingHours'
+        '400':
+          description: >-
+            A time is not on the hour or the half hour, or is outside 06:00 to 22:00; a period does not end after it
+            starts; or the morning ends after the afternoon starts.
+        '401':
+          description: Nobody is signed in.
 components:
   parameters:
     AdminEmail:
@@ -780,3 +823,26 @@ components:
           type: string
           description: Version of the back end.
           example: 0.1.0
+    WorkingHours:
+      type: object
+      description: The morning comes before the afternoon; the time between them is the break.
+      required: [morning, afternoon]
+      properties:
+        morning:
+          $ref: '#/components/schemas/WorkPeriod'
+        afternoon:
+          $ref: '#/components/schemas/WorkPeriod'
+    WorkPeriod:
+      type: object
+      description: A period of work, which ends after it starts.
+      required: [start, end]
+      properties:
+        start:
+          $ref: '#/components/schemas/WorkTime'
+        end:
+          $ref: '#/components/schemas/WorkTime'
+    WorkTime:
+      type: string
+      description: A time of day in France, on the hour or the half hour, from 06:00 to 22:00.
+      pattern: '^([01][0-9]|2[0-3]):[03]0$'
+      example: '08:00'
