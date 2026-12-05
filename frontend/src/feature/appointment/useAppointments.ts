@@ -1,0 +1,68 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '../../api/client';
+import type { components } from '../../api/schema';
+import { addDays, toIsoDate, toOffsetDateTime } from './week';
+
+export type Appointment = components['schemas']['Appointment'];
+export type AppointmentDetails = components['schemas']['AppointmentDetails'];
+
+const APPOINTMENTS_QUERY_KEY = ['appointments'];
+
+/** The appointments of the week that starts on the given Monday, Sunday included, sorted by start. */
+export function useAppointments(monday: Date) {
+  return useQuery({
+    queryKey: [...APPOINTMENTS_QUERY_KEY, toIsoDate(monday)],
+    queryFn: async () => {
+      const { data, response } = await apiClient.GET('/appointments', {
+        params: { query: { from: toOffsetDateTime(monday), to: toOffsetDateTime(addDays(monday, 7)) } },
+      });
+      if (!response.ok || data === undefined) {
+        throw new Error(`Appointments request failed with HTTP ${String(response.status)}`);
+      }
+      return data;
+    },
+  });
+}
+
+/** The slot of the appointment is already taken by another one. */
+export class AppointmentConflictError extends Error {
+  constructor() {
+    super('The appointment overlaps another one');
+    this.name = 'AppointmentConflictError';
+  }
+}
+
+/** Adds an appointment, or changes the one with the given id, and returns it once the agenda is up to date. */
+export function useSaveAppointment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, details }: { id: string | undefined; details: AppointmentDetails }) => {
+      const { data, response } =
+        id === undefined
+          ? await apiClient.POST('/appointments', { body: details })
+          : await apiClient.PUT('/appointments/{id}', { params: { path: { id } }, body: details });
+      if (response.status === 409) {
+        throw new AppointmentConflictError();
+      }
+      if (!response.ok || data === undefined) {
+        throw new Error(`Saving an appointment failed with HTTP ${String(response.status)}`);
+      }
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: APPOINTMENTS_QUERY_KEY }),
+  });
+}
+
+export function useDeleteAppointment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { response } = await apiClient.DELETE('/appointments/{id}', { params: { path: { id } } });
+      // 404: somebody else deleted it already, which is what was asked.
+      if (!response.ok && response.status !== 404) {
+        throw new Error(`Deleting an appointment failed with HTTP ${String(response.status)}`);
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: APPOINTMENTS_QUERY_KEY }),
+  });
+}

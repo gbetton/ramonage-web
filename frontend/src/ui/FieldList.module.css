@@ -1,0 +1,17 @@
+/* A list of labels and values (<dl>), such as the details of a customer; each feature sets its columns and gaps. */
+.fields {
+  margin: 0;
+  display: grid;
+  font-size: 14px;
+}
+
+.fields dt {
+  font-size: 12px;
+  color: var(--color-stone-500);
+}
+
+.fields dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { AppointmentFormDialog } from '../appointment/AppointmentFormDialog';
+import { savedAppointmentPath } from '../appointment/appointmentPaths';
 import { CustomerDetails } from './CustomerDetails';
 import { CustomerFormDialog } from './CustomerFormDialog';
 import { customerPath, CUSTOMERS_PATH } from './customerPaths';
@@ -20,6 +22,7 @@ export function CustomersPage() {
   const deleteCustomer = useDeleteCustomer();
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
   // The form shown: { customer: undefined } to add one, null for none.
   const [form, setForm] = useState<{ customer: Customer | undefined } | null>(null);
 
@@ -113,6 +116,9 @@ export function CustomersPage() {
         {selected !== undefined && (
           <CustomerDetails
             customer={selected}
+            onSchedule={() => {
+              setScheduling(true);
+            }}
             onEdit={() => {
               setForm({ customer: selected });
             }}
@@ -131,6 +137,19 @@ export function CustomersPage() {
           onSaved={(saved) => {
             setForm(null);
             void navigate(customerPath(saved.id));
+          }}
+        />
+      )}
+      {scheduling && selected !== undefined && (
+        <AppointmentFormDialog
+          appointment={undefined}
+          customer={selected}
+          onClose={() => {
+            setScheduling(false);
+          }}
+          onSaved={(saved) => {
+            setScheduling(false);
+            void navigate(savedAppointmentPath(saved));
           }}
         />
       )}

@@ -1,0 +1,17 @@
+/* The fields of the form, in two columns: the customer, the date and the notes take the whole width. */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* Composed with the shared text field. */
+.select {
+  background: #ffffff;
+}
+
+.duration {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-stone-600);
+}

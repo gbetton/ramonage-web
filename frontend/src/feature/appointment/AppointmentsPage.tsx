@@ -1,0 +1,165 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate, useSearchParams } from 'react-router';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import buttons from '../../ui/Button.module.css';
+import pageHeader from '../../ui/PageHeader.module.css';
+import { fullName } from '../customer/customerText';
+import { AppointmentDetails } from './AppointmentDetails';
+import { AppointmentFormDialog } from './AppointmentFormDialog';
+import { appointmentsPath, savedAppointmentPath } from './appointmentPaths';
+import { dayTitle, weekText } from './appointmentText';
+import styles from './AppointmentsPage.module.css';
+import { useAppointments, useDeleteAppointment, type Appointment } from './useAppointments';
+import { addDays, mondayOf, parseIsoDate, sameDay, toIsoDate } from './week';
+import { WeekGrid } from './WeekGrid';
+
+/**
+ * The appointments of a week, Monday to Saturday, as a grid, with the details of the one selected next to it. The week
+ * and the appointment selected are in the address: `?semaine=2026-12-07&rdv=<id>`.
+ */
+export function AppointmentsPage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const today = new Date();
+  const monday = mondayOf(parseIsoDate(params.get('semaine')) ?? today);
+  const selectedId = params.get('rdv') ?? undefined;
+  const appointments = useAppointments(monday);
+  const deleteAppointment = useDeleteAppointment();
+  const [deleting, setDeleting] = useState(false);
+  // The form shown: { appointment: undefined } to add one, null for none.
+  const [form, setForm] = useState<{ appointment: Appointment | undefined } | null>(null);
+
+  const all = appointments.data ?? [];
+  const selected = all.find((appointment) => appointment.id === selectedId);
+  const hasSunday = all.some((appointment) => sameDay(new Date(appointment.startsAt), addDays(monday, 6)));
+  const week = toIsoDate(monday);
+
+  function showWeek(other: Date) {
+    void navigate(appointmentsPath({ week: toIsoDate(other) }));
+  }
+
+  function closeDeleteDialog() {
+    setDeleting(false);
+    deleteAppointment.reset();
+  }
+
+  return (
+    <>
+      <div className={styles.header}>
+        <h1 className={pageHeader.title}>{t('appointments.title')}</h1>
+        <div className={styles.tools}>
+          <button
+            type="button"
+            className={styles.arrow}
+            aria-label={t('appointments.previousWeek')}
+            onClick={() => {
+              showWeek(addDays(monday, -7));
+            }}
+          >
+            <span aria-hidden="true">{t('appointments.previousSymbol')}</span>
+          </button>
+          <span className={styles.weekLabel} aria-live="polite">
+            {weekText(t, monday, addDays(monday, hasSunday ? 6 : 5))}
+          </span>
+          <button
+            type="button"
+            className={styles.arrow}
+            aria-label={t('appointments.nextWeek')}
+            onClick={() => {
+              showWeek(addDays(monday, 7));
+            }}
+          >
+            <span aria-hidden="true">{t('appointments.nextSymbol')}</span>
+          </button>
+          <button
+            type="button"
+            className={buttons.secondary}
+            onClick={() => {
+              void navigate(appointmentsPath());
+            }}
+          >
+            {t('appointments.today')}
+          </button>
+          <button
+            type="button"
+            className={buttons.primary}
+            onClick={() => {
+              setForm({ appointment: undefined });
+            }}
+          >
+            {t('appointments.new')}
+          </button>
+        </div>
+      </div>
+      <div className={styles.columns}>
+        <div className={styles.agenda}>
+          {appointments.isError && (
+            <p role="alert" className={styles.message}>
+              {t('appointments.loadError')}
+            </p>
+          )}
+          <WeekGrid
+            monday={monday}
+            today={today}
+            appointments={all}
+            selectedId={selectedId}
+            onSelect={(appointment) => {
+              void navigate(appointmentsPath({ week, id: appointment.id }));
+            }}
+          />
+        </div>
+        {selected !== undefined && (
+          <AppointmentDetails
+            appointment={selected}
+            onEdit={() => {
+              setForm({ appointment: selected });
+            }}
+            onDelete={() => {
+              setDeleting(true);
+            }}
+          />
+        )}
+      </div>
+      {form !== null && (
+        <AppointmentFormDialog
+          appointment={form.appointment}
+          // A new appointment is today in the current week, and on Monday in another.
+          day={sameDay(mondayOf(today), monday) ? today : monday}
+          onClose={() => {
+            setForm(null);
+          }}
+          onSaved={(saved) => {
+            setForm(null);
+            void navigate(savedAppointmentPath(saved));
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={deleting && selected !== undefined}
+        title={t('appointments.deleteDialog.title')}
+        confirmLabel={t('appointments.delete')}
+        pending={deleteAppointment.isPending}
+        error={deleteAppointment.isError ? t('appointments.deleteDialog.error') : null}
+        onCancel={closeDeleteDialog}
+        onConfirm={() => {
+          if (selected !== undefined) {
+            deleteAppointment.mutate(selected.id, {
+              onSuccess: () => {
+                closeDeleteDialog();
+                void navigate(appointmentsPath({ week }));
+              },
+            });
+          }
+        }}
+      >
+        {selected !== undefined &&
+          t('appointments.deleteDialog.text', {
+            name: fullName(selected.customer),
+            day: dayTitle(new Date(selected.startsAt)).toLowerCase(),
+          })}
+      </ConfirmDialog>
+    </>
+  );
+}

@@ -1,0 +1,63 @@
+import type { TFunction } from 'i18next';
+
+const weekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' });
+const longDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const dayOnly = new Intl.DateTimeFormat('fr-FR', { day: 'numeric' });
+const dayAndMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
+const fullDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** "lun.": the day of a column of the agenda. */
+export function shortWeekday(date: Date): string {
+  return weekday.format(date);
+}
+
+/** "Lundi 7 décembre": the day of an appointment. */
+export function dayTitle(date: Date): string {
+  const text = longDay.format(date);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "9 h", "9 h 05": a time of the agenda. */
+export function timeText(t: TFunction, date: Date): string {
+  return hoursText(t, date.getHours(), date.getMinutes());
+}
+
+/** "8 h": an hour of the agenda, or "9 h 30" with minutes. */
+export function hoursText(t: TFunction, hours: number, minutes = 0): string {
+  return minutes === 0
+    ? t('appointments.time.hours', { hours })
+    : t('appointments.time.hoursMinutes', { hours, minutes: String(minutes).padStart(2, '0') });
+}
+
+/** "8 h 00", "14 h 30": a slot ("08:00") in the list of times. */
+export function slotText(t: TFunction, time: string): string {
+  const [hours = '', minutes = ''] = time.split(':');
+  return t('appointments.time.hoursMinutes', { hours: Number(hours), minutes });
+}
+
+/** "45 min", "1 h", "1 h 30": how long an appointment lasts. */
+export function durationText(t: TFunction, totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) {
+    return t('appointments.time.minutes', { minutes });
+  }
+  return hoursText(t, hours, minutes);
+}
+
+/** "Semaine du 7 au 12 décembre 2026", or with both months, and both years, when they differ. */
+export function weekText(t: TFunction, first: Date, last: Date): string {
+  const format =
+    first.getFullYear() !== last.getFullYear()
+      ? fullDate
+      : first.getMonth() !== last.getMonth()
+        ? dayAndMonth
+        : dayOnly;
+  return t('appointments.week', { first: format.format(first), last: fullDate.format(last) });
+}
+
+/** "Annecy": the town of a French address, after its postcode, or the whole address without one. */
+export function townOf(address: string): string {
+  const match = /\b\d{5}\s+(.+)$/.exec(address.trim());
+  return match?.[1] ?? address;
+}

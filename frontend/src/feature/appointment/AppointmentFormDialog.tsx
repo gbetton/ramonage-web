@@ -1,0 +1,258 @@
+import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
+import { useDiscardConfirmation } from '../../ui/useDiscardConfirmation';
+import buttons from '../../ui/Button.module.css';
+import textField from '../../ui/TextField.module.css';
+import dialogStyles from '../customer/CustomerFormDialog.module.css';
+import { sortName } from '../customer/customerText';
+import {
+  appointmentDetails,
+  durationMinutes,
+  emptyForm,
+  endAfter,
+  endOptions,
+  formValues,
+  isChanged,
+  MAX_NOTES_LENGTH,
+  startOptions,
+  validateAppointment,
+  type AppointmentFormErrors,
+  type AppointmentFormValues,
+} from './appointmentForm';
+import { durationText, slotText, townOf } from './appointmentText';
+import { CustomerPicker } from './CustomerPicker';
+import styles from './AppointmentFormDialog.module.css';
+import { AppointmentConflictError, useSaveAppointment, type Appointment } from './useAppointments';
+
+interface AppointmentFormDialogProps {
+  /** The appointment to change, or undefined to add one. */
+  appointment: Appointment | undefined;
+  /** For a new appointment: its day, and its customer if already known. */
+  day?: Date | undefined;
+  customer?: CustomerOfForm | undefined;
+  onSaved: (appointment: Appointment) => void;
+  onClose: () => void;
+}
+
+/** What the form shows of a customer. */
+interface CustomerOfForm {
+  id: string;
+  firstName?: string;
+  lastName: string;
+  address: string;
+}
+
+type Field = keyof AppointmentFormErrors;
+
+/** The order of the fields, to put the focus on the first one in error. */
+const FIELD_ORDER: Field[] = ['customer', 'date', 'start', 'end'];
+
+/**
+ * Adds or changes an appointment, in a modal dialog: the customer, searched as it is typed, the day, the start and the
+ * end, then notes. Saving asks no confirmation; closing after a change does.
+ */
+export function AppointmentFormDialog({ appointment, day, customer, onSaved, onClose }: AppointmentFormDialogProps) {
+  const { t } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const formId = useId();
+  // "Durand Camille - Annecy": the customer chosen.
+  const label = (chosen: CustomerOfForm) =>
+    t('appointments.form.customerChosen', { name: sortName(chosen), town: townOf(chosen.address) });
+  const [initial] = useState(() =>
+    appointment === undefined
+      ? emptyForm(day ?? new Date(), customer && { id: customer.id, label: label(customer) })
+      : formValues(appointment, label(appointment.customer)),
+  );
+  const [values, setValues] = useState(initial);
+  const [submitted, setSubmitted] = useState(false);
+  const [edited, setEdited] = useState<ReadonlySet<Field>>(new Set());
+  const saveAppointment = useSaveAppointment();
+
+  const found = validateAppointment(values);
+  const errors: AppointmentFormErrors = Object.fromEntries(
+    FIELD_ORDER.filter((name) => submitted || edited.has(name)).map((name) => [name, found[name]]),
+  );
+  const duration = durationMinutes(values);
+  const { close, confirmation } = useDiscardConfirmation(isChanged(values, initial), onClose);
+
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  function change(changes: Partial<AppointmentFormValues>, field?: Field) {
+    setValues({ ...values, ...changes });
+    if (field !== undefined) {
+      setEdited(new Set(edited).add(field));
+    }
+  }
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitted(true);
+    const firstInvalid = FIELD_ORDER.find((field) => found[field] !== undefined);
+    if (firstInvalid !== undefined) {
+      document.getElementById(`${formId}-${firstInvalid}`)?.focus();
+      return;
+    }
+    saveAppointment.mutate({ id: appointment?.id, details: appointmentDetails(values) }, { onSuccess: onSaved });
+  }
+
+  function described(name: Field) {
+    return {
+      id: `${formId}-${name}`,
+      'aria-invalid': errors[name] !== undefined,
+      'aria-describedby': errors[name] === undefined ? undefined : `${formId}-${name}-error`,
+    };
+  }
+
+  function errorMessage(name: Field) {
+    const error = errors[name];
+    return (
+      error !== undefined && (
+        <span id={`${formId}-${name}-error`} className={dialogStyles.error}>
+          {t(`appointments.form.error.${error}`)}
+        </span>
+      )
+    );
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className={dialogStyles.dialog}
+      aria-labelledby={`${formId}-title`}
+      onCancel={(event) => {
+        // Escape goes through the same check as the close button.
+        event.preventDefault();
+        close();
+      }}
+    >
+      <div className={dialogStyles.header}>
+        <h2 id={`${formId}-title`} className={dialogStyles.title}>
+          {appointment === undefined ? t('appointments.form.newTitle') : t('appointments.form.editTitle')}
+        </h2>
+        <button type="button" className={dialogStyles.close} aria-label={t('dialog.close')} onClick={close}>
+          <span aria-hidden="true">{t('dialog.closeSymbol')}</span>
+        </button>
+      </div>
+      <form className={dialogStyles.form} noValidate onSubmit={submit}>
+        <div className={styles.fields}>
+          <div className={`${dialogStyles.field} ${dialogStyles.wide}`}>
+            <label htmlFor={`${formId}-customer`}>{t('appointments.form.customer')}</label>
+            <CustomerPicker
+              id={`${formId}-customer`}
+              value={values.customerSearch}
+              invalid={errors.customer !== undefined}
+              describedBy={errors.customer === undefined ? undefined : `${formId}-customer-error`}
+              onType={(text) => {
+                // No error while searching: the customer is only missing once the form is sent.
+                change({ customerSearch: text, customerId: undefined });
+              }}
+              onPick={(picked) => {
+                change({ customerSearch: label(picked), customerId: picked.id }, 'customer');
+              }}
+            />
+            {errorMessage('customer')}
+          </div>
+          <div className={`${dialogStyles.field} ${dialogStyles.wide}`}>
+            <label htmlFor={`${formId}-date`}>{t('appointments.form.date')}</label>
+            <input
+              type="date"
+              className={textField.input}
+              required
+              value={values.date}
+              onChange={(event) => {
+                change({ date: event.target.value }, 'date');
+              }}
+              {...described('date')}
+            />
+            {errorMessage('date')}
+          </div>
+          <div className={dialogStyles.field}>
+            <label htmlFor={`${formId}-start`}>{t('appointments.form.start')}</label>
+            <select
+              className={`${textField.input} ${styles.select}`}
+              required
+              value={values.start}
+              onChange={(event) => {
+                const start = event.target.value;
+                change({ start, end: endAfter(start, values.end, edited.has('end')) }, 'start');
+              }}
+              {...described('start')}
+            >
+              <option value="" disabled>
+                {t('appointments.form.chooseTime')}
+              </option>
+              {startOptions(values.start).map((time) => (
+                <option key={time} value={time}>
+                  {slotText(t, time)}
+                </option>
+              ))}
+            </select>
+            {errorMessage('start')}
+          </div>
+          <div className={dialogStyles.field}>
+            <label htmlFor={`${formId}-end`}>{t('appointments.form.end')}</label>
+            <select
+              className={`${textField.input} ${styles.select}`}
+              required
+              disabled={values.start === ''}
+              value={values.end}
+              onChange={(event) => {
+                change({ end: event.target.value }, 'end');
+              }}
+              {...described('end')}
+            >
+              <option value="" disabled>
+                {t('appointments.form.chooseTime')}
+              </option>
+              {endOptions(values.start, values.end).map((time) => (
+                <option key={time} value={time}>
+                  {slotText(t, time)}
+                </option>
+              ))}
+            </select>
+            {errorMessage('end') ||
+              (duration !== null && (
+                <span className={styles.duration}>
+                  {t('appointments.form.duration', { duration: durationText(t, duration) })}
+                </span>
+              ))}
+          </div>
+          <div className={`${dialogStyles.field} ${dialogStyles.wide}`}>
+            <label htmlFor={`${formId}-notes`}>{t('appointments.form.notes')}</label>
+            <textarea
+              id={`${formId}-notes`}
+              className={dialogStyles.textarea}
+              rows={3}
+              maxLength={MAX_NOTES_LENGTH}
+              value={values.notes}
+              onChange={(event) => {
+                change({ notes: event.target.value });
+              }}
+            />
+          </div>
+        </div>
+        <div className={`${dialogStyles.footer} ${dialogStyles.section}`}>
+          {saveAppointment.isError && (
+            <p role="alert" className={dialogStyles.saveError}>
+              {saveAppointment.error instanceof AppointmentConflictError
+                ? t('appointments.form.conflict')
+                : t('appointments.form.saveError')}
+            </p>
+          )}
+          <div className={dialogStyles.buttons}>
+            <button type="button" className={buttons.secondary} onClick={close}>
+              {t('dialog.cancel')}
+            </button>
+            <button type="submit" className={buttons.primary} disabled={saveAppointment.isPending}>
+              {t('appointments.form.save')}
+            </button>
+          </div>
+        </div>
+      </form>
+      <DiscardChangesDialog {...confirmation} />
+    </dialog>
+  );
+}
