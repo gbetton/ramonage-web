@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layOut } from './agendaLayout';
+import { freeHalfHours, layOut } from './agendaLayout';
 
 const monday = new Date(2026, 11, 7);
 
@@ -59,5 +59,22 @@ describe('layOut', () => {
       ['third', 1, 2],
       ['alone', 0, 1],
     ]);
+  });
+});
+
+describe('freeHalfHours', () => {
+  it('lists the half hours of the column that no appointment takes', () => {
+    // 9 h to 10 h 30, and 11 h 30 to 12 h, from 8 h to 13 h.
+    expect(
+      freeHalfHours(
+        [
+          { start: 540, end: 630 },
+          { start: 690, end: 720 },
+        ],
+        8,
+        13,
+      ),
+    ).toEqual([480, 510, 630, 660, 720, 750]);
+    expect(freeHalfHours([], 8, 9)).toEqual([480, 510]);
   });
 });

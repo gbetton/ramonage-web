@@ -16,6 +16,7 @@ import {
   formValues,
   isChanged,
   MAX_NOTES_LENGTH,
+  proposedEnd,
   startOptions,
   validateAppointment,
   type AppointmentFormErrors,
@@ -32,8 +33,11 @@ import { parseIsoDate } from './week';
 interface AppointmentFormDialogProps {
   /** The appointment to change, or undefined to add one. */
   appointment: Appointment | undefined;
-  /** For a new appointment: its day, and its customer if already known. */
+  /** For a new appointment: its day, its start ("09:30"), its end and its customer, if already known. */
   day?: Date | undefined;
+  start?: string | undefined;
+  /** Proposed an hour after the start when not given. */
+  end?: string | undefined;
   customer?: CustomerOfForm | undefined;
   onSaved: (appointment: Appointment) => void;
   onClose: () => void;
@@ -56,23 +60,37 @@ const FIELD_ORDER: Field[] = ['customer', 'date', 'start', 'end'];
  * Adds or changes an appointment, in a modal dialog: the customer, searched as it is typed, the day, the start and the
  * end, then notes. Saving asks no confirmation; closing after a change does.
  */
-export function AppointmentFormDialog({ appointment, day, customer, onSaved, onClose }: AppointmentFormDialogProps) {
+export function AppointmentFormDialog({
+  appointment,
+  day,
+  start,
+  end,
+  customer,
+  onSaved,
+  onClose,
+}: AppointmentFormDialogProps) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const formId = useId();
   // "Durand Camille - Annecy": the customer chosen.
   const label = (chosen: CustomerOfForm) =>
     t('appointments.form.customerChosen', { name: sortName(chosen), town: townOf(chosen.address) });
+  const { data: workingHours } = useWorkingHours();
+  // A start already chosen comes with its end, or else the end proposed, as when the start is chosen in the form.
   const [initial] = useState(() =>
     appointment === undefined
-      ? emptyForm(day ?? new Date(), customer && { id: customer.id, label: label(customer) })
+      ? emptyForm(
+          day ?? new Date(),
+          customer && { id: customer.id, label: label(customer) },
+          start,
+          end ?? (start && proposedEnd(workingHours, start)),
+        )
       : formValues(appointment, label(appointment.customer)),
   );
   const [values, setValues] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
   const [edited, setEdited] = useState<ReadonlySet<Field>>(new Set());
   const saveAppointment = useSaveAppointment();
-  const { data: workingHours } = useWorkingHours();
 
   const found = validateAppointment(values);
   const errors: AppointmentFormErrors = Object.fromEntries(
@@ -94,8 +112,8 @@ export function AppointmentFormDialog({ appointment, day, customer, onSaved, onC
   }
 
   /** Sets the start, from the menu or the day's slots, and moves the end with it unless it was chosen. */
-  function chooseStart(start: string) {
-    change({ start, end: endAfter(workingHours, start, values.end, edited.has('end')) }, 'start');
+  function chooseStart(time: string) {
+    change({ start: time, end: endAfter(workingHours, time, values.end, edited.has('end')) }, 'start');
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
