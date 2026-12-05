@@ -1,0 +1,30 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.periods {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px 10px;
+  align-items: center;
+}
+
+/* Each period is a row of the grid: its name, its start, "à" and its end. */
+.period {
+  display: contents;
+}
+
+.periodName {
+  font-weight: 600;
+  padding-right: 8px;
+}
+
+.to {
+  color: var(--color-stone-600);
+}
+
+.submit {
+  align-self: flex-start;
+}

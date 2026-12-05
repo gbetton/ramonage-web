@@ -289,5 +289,29 @@
         "google-refused": "Google Contacts a refusé la fiche."
       }
     }
+  },
+  "workingHours": {
+    "title": "Horaires de travail",
+    "help": "Les rendez-vous se planifient le matin ou l'après-midi, jamais pendant la pause entre les deux.",
+    "loadError": "Les horaires n'ont pas pu être chargés. Rechargez la page.",
+    "morning": {
+      "name": "Matin",
+      "start": "Début du matin",
+      "end": "Fin du matin"
+    },
+    "afternoon": {
+      "name": "Après-midi",
+      "start": "Début de l'après-midi",
+      "end": "Fin de l'après-midi"
+    },
+    "to": "à",
+    "submit": "Enregistrer",
+    "saved": "Horaires enregistrés.",
+    "error": {
+      "period": "Chaque période doit finir après son début.",
+      "overlap": "Le matin doit finir avant le début de l'après-midi.",
+      "refused": "Ces horaires n'ont pas été acceptés. Vérifiez-les.",
+      "failed": "L'enregistrement n'a pas abouti. Réessayez."
+    }
   }
 }
