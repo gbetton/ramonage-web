@@ -117,6 +117,21 @@
   border-top: 1px solid var(--color-stone-100);
 }
 
+/* The break between the morning and the afternoon, shaded under the appointments. */
+.pause {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-stone-100),
+    var(--color-stone-100) 4px,
+    transparent 4px,
+    transparent 10px
+  );
+  pointer-events: none;
+}
+
 .block,
 .selectedBlock {
   position: absolute;

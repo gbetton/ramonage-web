@@ -1,4 +1,5 @@
-import { FIRST_HOUR, LAST_HOUR } from './agendaLayout';
+import type { WorkingHours } from '../workinghours/useWorkingHours';
+import { fromMinutes, halfHours, periodsOf, toMinutes } from '../workinghours/workingHours';
 import type { Appointment, AppointmentDetails } from './useAppointments';
 import { addMinutes, atTime, toIsoDate, toIsoTime } from './week';
 
@@ -20,26 +21,40 @@ export const MAX_NOTES_LENGTH = 2000;
 
 const SLOT_MINUTES = 30;
 
-/** The times that can be chosen, every 30 minutes of the agenda's hours: "08:00", "08:30"… "19:00". */
-export const SLOTS: readonly string[] = Array.from({ length: (LAST_HOUR - FIRST_HOUR) * 2 + 1 }, (_, index) =>
-  toIsoTime(new Date(2000, 0, 1, FIRST_HOUR, index * SLOT_MINUTES)),
-);
+/** The latest end of an appointment that starts outside the working hours: it ends on the day it starts. */
+const LAST_END_OF_DAY = '23:30';
 
-const LAST_SLOT = SLOTS[SLOTS.length - 1] ?? '';
-
-/** The times a start can be: every slot but the last, and the current one, so that an older time stays shown. */
-export function startOptions(current: string): string[] {
-  return withCurrent(SLOTS.slice(0, -1), current);
+/**
+ * The times a start can be: every half hour of the morning and of the afternoon but their ends, and the current one,
+ * so that an older time stays shown. None until the working hours are known.
+ */
+export function startOptions(hours: WorkingHours | undefined, current: string): string[] {
+  const starts =
+    hours === undefined
+      ? []
+      : periodsOf(hours).flatMap((period) =>
+          halfHours(fromMinutes(period.start), fromMinutes(period.end)).slice(0, -1),
+        );
+  return withCurrent(starts, current);
 }
 
-/** The times an end can be: the slots after the start, and the current one. */
-export function endOptions(start: string, current: string): string[] {
-  return start === ''
-    ? []
-    : withCurrent(
-        SLOTS.filter((time) => time > start),
-        current,
-      );
+/** The times an end can be: those after the start, within its period, and the current one. */
+export function endOptions(hours: WorkingHours | undefined, start: string, current: string): string[] {
+  return start === '' ? [] : withCurrent(endsAfter(hours, start), current);
+}
+
+/**
+ * The ends after the start, until the end of its period, so that an appointment never spans the break; until the end of
+ * the day for a start outside the working hours, such as an appointment scheduled before they changed.
+ */
+function endsAfter(hours: WorkingHours | undefined, start: string): string[] {
+  if (atTime('2000-01-01', start) === null) {
+    return [];
+  }
+  const minutes = toMinutes(start);
+  const period =
+    hours === undefined ? undefined : periodsOf(hours).find(({ start: from, end }) => minutes >= from && minutes < end);
+  return halfHours(start, period === undefined ? LAST_END_OF_DAY : fromMinutes(period.end)).slice(1);
 }
 
 function withCurrent(times: string[], current: string): string[] {
@@ -88,21 +103,20 @@ export function durationMinutes(values: Pick<AppointmentFormValues, 'date' | 'st
   return minutes > 0 ? minutes : null;
 }
 
-/** The end proposed once the start is chosen: an hour later, the usual length of a visit, or the last slot. */
-export function proposedEnd(start: string): string {
-  const startsAt = atTime('2000-01-01', start);
-  if (startsAt === null) {
-    return '';
-  }
-  const end = [60, SLOT_MINUTES]
-    .map((minutes) => addMinutes(startsAt, minutes))
-    .find((endsAt) => endsAt.getDate() === startsAt.getDate() && toIsoTime(endsAt) <= LAST_SLOT);
-  return end === undefined ? '' : toIsoTime(end);
+/**
+ * The end proposed once the start is chosen: an hour later, the usual length of a visit, or half an hour later at the
+ * end of a period.
+ */
+export function proposedEnd(hours: WorkingHours | undefined, start: string): string {
+  const ends = endsAfter(hours, start);
+  return (
+    [60, SLOT_MINUTES].map((minutes) => fromMinutes(toMinutes(start) + minutes)).find((end) => ends.includes(end)) ?? ''
+  );
 }
 
-/** The end once the start changes: the one chosen if still after the start, or the one proposed. */
-export function endAfter(start: string, end: string, endChosen: boolean): string {
-  return endChosen && end > start ? end : proposedEnd(start);
+/** The end once the start changes: the one chosen if it still can end the appointment, or the one proposed. */
+export function endAfter(hours: WorkingHours | undefined, start: string, end: string, endChosen: boolean): string {
+  return endChosen && endsAfter(hours, start).includes(end) ? end : proposedEnd(hours, start);
 }
 
 export function validateAppointment(values: AppointmentFormValues): AppointmentFormErrors {
