@@ -160,6 +160,18 @@ describe('CustomersPage', () => {
     expect(router.state.location.search).toBe('?semaine=2026-12-07&rdv=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
   });
 
+  it('opens the history of the appointments of the customer, from the bottom of the details', async () => {
+    stubCustomers([camille, paul]);
+    const router = renderPage(`/clients/${camille.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Camille Durand' });
+    const history = within(details).getByRole('link', { name: 'Historique des rendez-vous' });
+    expect(details.lastElementChild).toBe(history);
+    await userEvent.click(history);
+
+    expect(router.state.location.pathname).toBe(`/clients/${camille.id}/rendez-vous`);
+  });
+
   it('schedules an appointment for the customer shown, then opens it in the agenda', async () => {
     stubCustomers([camille, paul], {
       'POST /appointments': async (request) => {

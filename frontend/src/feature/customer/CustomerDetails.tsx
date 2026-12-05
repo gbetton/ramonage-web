@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { CalendarIcon } from '../../ui/CalendarIcon';
+import { customerAppointmentsPath } from '../appointment/appointmentPaths';
 import { CustomerAppointmentDates } from '../appointment/CustomerAppointmentDates';
 import buttons from '../../ui/Button.module.css';
 import styles from './CustomersPage.module.css';
@@ -80,6 +82,10 @@ export function CustomerDetails({ customer, onSchedule, onEdit, onDelete }: Cust
           {customer.notes}
         </div>
       )}
+      <Link to={customerAppointmentsPath(customer.id)} className={styles.history}>
+        <CalendarIcon />
+        {t('appointments.customerHistory.open')}
+      </Link>
     </section>
   );
 }
