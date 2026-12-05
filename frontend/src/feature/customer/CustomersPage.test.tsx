@@ -129,6 +129,35 @@ describe('CustomersPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("La liste des clients n'a pas pu être chargée.");
   });
 
+  it('shows the next and the most recent appointment of the customer, as links to the agenda', async () => {
+    stubCustomers([camille, paul], {
+      [`GET /customers/${camille.id}/appointment-dates`]: () =>
+        Response.json({
+          next: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', startsAt: '2026-12-10T08:00:00Z' },
+          last: { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', startsAt: '2025-11-03T13:00:00Z' },
+        }),
+      [`GET /customers/${paul.id}/appointment-dates`]: () => Response.json({}),
+    });
+    const router = renderPage(`/clients/${camille.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Camille Durand' });
+    const next = await within(details).findByRole('link', { name: 'jeu. 10 déc. 2026, 9 h' });
+    expect(next.closest('div')).toHaveTextContent('Prochain rendez-vous');
+    const last = within(details).getByRole('link', { name: 'lun. 3 nov. 2025, 14 h' });
+    expect(last.closest('div')).toHaveTextContent('Dernier rendez-vous');
+
+    await userEvent.click(screen.getByText('Lefèvre Paul'));
+    const paulDetails = await screen.findByRole('region', { name: 'Paul Lefèvre' });
+    await vi.waitFor(() => {
+      expect(within(paulDetails).getAllByText('Aucun')).toHaveLength(2);
+    });
+
+    await userEvent.click(screen.getByText('Durand Camille'));
+    await userEvent.click(await screen.findByRole('link', { name: 'jeu. 10 déc. 2026, 9 h' }));
+    expect(router.state.location.pathname).toBe('/rendez-vous');
+    expect(router.state.location.search).toBe('?semaine=2026-12-07&rdv=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  });
+
   it('schedules an appointment for the customer shown, then opens it in the agenda', async () => {
     stubCustomers([camille, paul], {
       'POST /appointments': async (request) => {
