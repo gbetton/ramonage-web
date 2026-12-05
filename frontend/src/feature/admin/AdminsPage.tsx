@@ -4,6 +4,7 @@ import type { components } from '../../api/schema';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
 import { useInstance } from '../instance/useInstance';
+import { WorkingHoursForm } from '../workinghours/WorkingHoursForm';
 import { AddAdminForm } from './AddAdminForm';
 import { AdminNameCell } from './AdminNameCell';
 import { normalizeEmail } from './adminEmail';
@@ -43,66 +44,69 @@ export function AdminsPage() {
         {instance !== undefined && <p className={pageHeader.intro}>{t('admins.intro', { context: instance.id })}</p>}
       </div>
       <div className={styles.columns}>
-        <div className={`${dataTable.card} ${styles.tableCard}`}>
-          {admins.isError ? (
-            <p role="alert" className={dataTable.loadError}>
-              {t('admins.loadError')}
-            </p>
-          ) : (
-            <table className={dataTable.table}>
-              <thead>
-                <tr>
-                  <th scope="col">{t('admins.column.email')}</th>
-                  <th scope="col">{t('admins.column.name')}</th>
-                  <th scope="col">{t('admins.column.addedOn')}</th>
-                  <th scope="col">
-                    <span className={styles.visuallyHidden}>{t('admins.column.actions')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {admins.data?.map((admin) => (
-                  <tr key={admin.email}>
-                    <td className={styles.email}>
-                      <span className={styles.address}>{admin.email}</span>
-                      {admin.primary && <span className={styles.primaryBadge}>{t('admins.primary')}</span>}
-                      {isSelf(admin) && <span className={styles.selfBadge}>{t('admins.you')}</span>}
-                    </td>
-                    <td>
-                      {admin.primary ? (
-                        t('admins.primaryName')
-                      ) : (
-                        <AdminNameCell email={admin.email} name={admin.name} />
-                      )}
-                    </td>
-                    <td>
-                      {admin.addedAt === undefined
-                        ? t('admins.addedWithInstance')
-                        : ADDED_ON_FORMAT.format(new Date(admin.addedAt))}
-                    </td>
-                    <td>
-                      {admin.primary ? (
-                        <span className={styles.locked}>{t('admins.notRemovable')}</span>
-                      ) : isSelf(admin) ? (
-                        <span className={styles.locked}>{t('admins.signedIn')}</span>
-                      ) : (
-                        <button
-                          type="button"
-                          className={buttons.dangerOutline}
-                          aria-label={t('admins.removeAccount', { email: admin.email })}
-                          onClick={() => {
-                            setToRemove(admin);
-                          }}
-                        >
-                          {t('admins.remove')}
-                        </button>
-                      )}
-                    </td>
+        <div className={styles.mainColumn}>
+          <div className={dataTable.card}>
+            {admins.isError ? (
+              <p role="alert" className={dataTable.loadError}>
+                {t('admins.loadError')}
+              </p>
+            ) : (
+              <table className={dataTable.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('admins.column.email')}</th>
+                    <th scope="col">{t('admins.column.name')}</th>
+                    <th scope="col">{t('admins.column.addedOn')}</th>
+                    <th scope="col">
+                      <span className={styles.visuallyHidden}>{t('admins.column.actions')}</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+                </thead>
+                <tbody>
+                  {admins.data?.map((admin) => (
+                    <tr key={admin.email}>
+                      <td className={styles.email}>
+                        <span className={styles.address}>{admin.email}</span>
+                        {admin.primary && <span className={styles.primaryBadge}>{t('admins.primary')}</span>}
+                        {isSelf(admin) && <span className={styles.selfBadge}>{t('admins.you')}</span>}
+                      </td>
+                      <td>
+                        {admin.primary ? (
+                          t('admins.primaryName')
+                        ) : (
+                          <AdminNameCell email={admin.email} name={admin.name} />
+                        )}
+                      </td>
+                      <td>
+                        {admin.addedAt === undefined
+                          ? t('admins.addedWithInstance')
+                          : ADDED_ON_FORMAT.format(new Date(admin.addedAt))}
+                      </td>
+                      <td>
+                        {admin.primary ? (
+                          <span className={styles.locked}>{t('admins.notRemovable')}</span>
+                        ) : isSelf(admin) ? (
+                          <span className={styles.locked}>{t('admins.signedIn')}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className={buttons.dangerOutline}
+                            aria-label={t('admins.removeAccount', { email: admin.email })}
+                            onClick={() => {
+                              setToRemove(admin);
+                            }}
+                          >
+                            {t('admins.remove')}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+          <WorkingHoursForm />
         </div>
         <AddAdminForm />
       </div>

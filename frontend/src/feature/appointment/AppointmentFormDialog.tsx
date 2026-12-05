@@ -172,7 +172,7 @@ export function AppointmentFormDialog({ appointment, day, customer, onSaved, onC
           <div className={dialogStyles.field}>
             <label htmlFor={`${formId}-start`}>{t('appointments.form.start')}</label>
             <select
-              className={`${textField.input} ${styles.select}`}
+              className={`${textField.input} ${textField.select}`}
               required
               value={values.start}
               onChange={(event) => {
@@ -195,7 +195,7 @@ export function AppointmentFormDialog({ appointment, day, customer, onSaved, onC
           <div className={dialogStyles.field}>
             <label htmlFor={`${formId}-end`}>{t('appointments.form.end')}</label>
             <select
-              className={`${textField.input} ${styles.select}`}
+              className={`${textField.input} ${textField.select}`}
               required
               disabled={values.start === ''}
               value={values.end}

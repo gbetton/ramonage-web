@@ -1,0 +1,46 @@
+/* A form in a white card of a page, with its title, its help and its messages. */
+.card {
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #ffffff;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.help {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-stone-600);
+}
+
+.error,
+.success {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-wash);
+  color: var(--color-error);
+}
+
+.success {
+  border: 1px solid var(--color-success-border);
+  background: var(--color-success-wash);
+  color: var(--color-success);
+}

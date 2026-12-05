@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isValidAdminEmail, MAX_EMAIL_LENGTH, MAX_NAME_LENGTH, normalizeEmail } from './adminEmail';
 import buttons from '../../ui/Button.module.css';
+import formCard from '../../ui/FormCard.module.css';
 import textField from '../../ui/TextField.module.css';
 import styles from './AdminsPage.module.css';
 import { AddAdminFailure, useAddAdmin, type AddAdminError } from './useAdmins';
@@ -40,8 +41,8 @@ export function AddAdminForm() {
   }
 
   return (
-    <form className={styles.form} aria-labelledby="add-admin-title" noValidate onSubmit={submit}>
-      <h2 id="add-admin-title" className={styles.formTitle}>
+    <form className={`${formCard.card} ${styles.form}`} aria-labelledby="add-admin-title" noValidate onSubmit={submit}>
+      <h2 id="add-admin-title" className={formCard.title}>
         {t('admins.add.title')}
       </h2>
       <label className={styles.field}>
@@ -79,16 +80,16 @@ export function AddAdminForm() {
         {t('admins.add.submit')}
       </button>
       {error !== null && (
-        <p role="alert" className={styles.formError}>
+        <p role="alert" className={formCard.error}>
           {t(`admins.add.error.${error}`)}
         </p>
       )}
       {added !== null && (
-        <p role="status" className={styles.formSuccess}>
+        <p role="status" className={formCard.success}>
           {t('admins.add.success', { email: added })}
         </p>
       )}
-      <p className={styles.help}>{t('admins.add.help')}</p>
+      <p className={formCard.help}>{t('admins.add.help')}</p>
     </form>
   );
 }
