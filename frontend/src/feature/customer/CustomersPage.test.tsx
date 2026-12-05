@@ -37,6 +37,7 @@ function stubCustomers(initial: Customer[], overrides: ApiResponses = {}) {
 
 describe('CustomersPage', () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -173,6 +174,9 @@ describe('CustomersPage', () => {
   });
 
   it('schedules an appointment for the customer shown, then opens it in the agenda', async () => {
+    // Tuesday 8 December 2026: the calendar opens on that month. Only the date is faked, so that the timers still run.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-08T09:00:00Z'));
     stubCustomers([camille, paul], {
       'POST /appointments': async (request) => {
         const details = (await request.clone().json()) as { startsAt: string; durationMinutes: number };
@@ -194,8 +198,7 @@ describe('CustomersPage', () => {
     await userEvent.click(within(details).getByRole('button', { name: 'Planifier' }));
     const dialog = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
     expect(within(dialog).getByRole('combobox', { name: 'Client *' })).toHaveValue('Durand Camille - Annecy');
-    await userEvent.clear(within(dialog).getByLabelText('Date *'));
-    await userEvent.type(within(dialog).getByLabelText('Date *'), '2026-12-10');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^jeudi 10 décembre 2026/ }));
     await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Début *' }), '09:00');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 

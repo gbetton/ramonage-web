@@ -25,6 +25,23 @@ export function useAppointments(monday: Date) {
   });
 }
 
+/** The appointments of the month that starts on the given first day, sorted by start. */
+export function useAppointmentsOfMonth(firstDay: Date) {
+  return useQuery({
+    queryKey: [...APPOINTMENTS_QUERY_KEY, 'month', toIsoDate(firstDay)],
+    queryFn: async () => {
+      const nextMonth = new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 1);
+      const { data, response } = await apiClient.GET('/appointments', {
+        params: { query: { from: toOffsetDateTime(firstDay), to: toOffsetDateTime(nextMonth) } },
+      });
+      if (!response.ok || data === undefined) {
+        throw new Error(`Appointments request failed with HTTP ${String(response.status)}`);
+      }
+      return data;
+    },
+  });
+}
+
 /** The next and the most recent appointment of a customer; refreshed with the agenda, after each change. */
 export function useAppointmentDates(customerId: string) {
   return useQuery({

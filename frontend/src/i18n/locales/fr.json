@@ -242,6 +242,25 @@
       "empty": "Aucun rendez-vous pour ce client.",
       "loadError": "Les rendez-vous n'ont pas pu être chargés. Rechargez la page.",
       "unknownCustomer": "Ce client n'existe pas ou a été supprimé."
+    },
+    "calendar": {
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "previousSymbol": "‹",
+      "nextSymbol": "›",
+      "periods": "{{morning}}, {{afternoon}}",
+      "morning": {
+        "free": "matin libre",
+        "busy": "matin avec des rendez-vous",
+        "full": "matin complet"
+      },
+      "afternoon": {
+        "free": "après-midi libre",
+        "busy": "après-midi avec des rendez-vous",
+        "full": "après-midi complet"
+      },
+      "full": "complet",
+      "closed": "{{date}} : fermé"
     }
   },
   "address": {

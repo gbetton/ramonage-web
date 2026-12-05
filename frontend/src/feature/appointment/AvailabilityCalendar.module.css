@@ -1,0 +1,134 @@
+.calendar,
+.invalidCalendar {
+  padding: 8px 12px 10px;
+  border: 1px solid var(--color-stone-300);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+}
+
+.invalidCalendar {
+  border: 2px solid var(--color-error);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+
+.month {
+  font-weight: 700;
+}
+
+.monthButton {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-stone-300);
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.monthButton:hover {
+  background: var(--color-stone-100);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.weekday {
+  padding: 2px 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-stone-500);
+}
+
+.day {
+  height: 38px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-soot);
+  cursor: pointer;
+}
+
+.day:hover:not(:disabled) {
+  background: var(--color-stone-100);
+}
+
+.day:disabled {
+  color: var(--color-stone-300);
+  cursor: not-allowed;
+}
+
+.today .number {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* No free time left: the number circled in gray. */
+.full .number {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-stone-400);
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: var(--color-stone-500);
+}
+
+.chosen,
+.chosen:hover:not(:disabled) {
+  border-color: var(--color-ember);
+  background: var(--color-ember-wash);
+}
+
+.bars {
+  display: flex;
+  gap: 3px;
+}
+
+.freeBar,
+.busyBar,
+.fullBar {
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.freeBar {
+  background: var(--color-success);
+}
+
+.busyBar {
+  background: var(--color-ember-bright);
+}
+
+/* No free time left in the period. */
+.fullBar {
+  background: var(--color-stone-400);
+}
+
+.monthButton:focus-visible,
+.day:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}

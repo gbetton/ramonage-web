@@ -22,6 +22,7 @@ import {
   type AppointmentFormValues,
 } from './appointmentForm';
 import { durationText, slotText, townOf } from './appointmentText';
+import { AvailabilityCalendar } from './AvailabilityCalendar';
 import { CustomerPicker } from './CustomerPicker';
 import styles from './AppointmentFormDialog.module.css';
 import { AppointmentConflictError, useSaveAppointment, type Appointment } from './useAppointments';
@@ -158,16 +159,18 @@ export function AppointmentFormDialog({ appointment, day, customer, onSaved, onC
             {errorMessage('customer')}
           </div>
           <div className={`${dialogStyles.field} ${dialogStyles.wide}`}>
-            <label htmlFor={`${formId}-date`}>{t('appointments.form.date')}</label>
-            <input
-              type="date"
-              className={textField.input}
-              required
+            <span id={`${formId}-date-label`}>{t('appointments.form.date')}</span>
+            <AvailabilityCalendar
+              id={`${formId}-date`}
+              labelledBy={`${formId}-date-label`}
+              describedBy={errors.date === undefined ? undefined : `${formId}-date-error`}
+              invalid={errors.date !== undefined}
               value={values.date}
-              onChange={(event) => {
-                change({ date: event.target.value }, 'date');
+              onChange={(date) => {
+                change({ date }, 'date');
               }}
-              {...described('date')}
+              workingHours={workingHours}
+              exceptId={appointment?.id}
             />
             {errorMessage('date')}
           </div>
