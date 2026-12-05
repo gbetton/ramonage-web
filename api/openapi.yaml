@@ -22,6 +22,10 @@ tags:
       administrators added in the app. Every administrator can add and remove the others.
   - name: customers
     description: The customers of the chimney-sweeping service and their contact details.
+  - name: appointments
+    description: >-
+      The appointments of the customers: chimney-sweeping visits, shown in a weekly agenda. An appointment belongs to
+      one customer and is deleted with it.
   - name: addresses
     description: >-
       Suggestions of French postal addresses, from the Base Adresse Nationale (IGN Géoplateforme geocoding service),
@@ -244,6 +248,111 @@ paths:
           description: Nobody is signed in.
         '404':
           description: There is no such customer.
+  /appointments:
+    get:
+      tags: [appointments]
+      operationId: listAppointments
+      summary: List the appointments of a period
+      description: The appointments that start in the period, sorted by start.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Start of the period, included.
+          schema:
+            type: string
+            format: date-time
+          example: '2026-12-07T00:00:00+01:00'
+        - name: to
+          in: query
+          required: true
+          description: End of the period, excluded; at most 31 days after its start.
+          schema:
+            type: string
+            format: date-time
+          example: '2026-12-14T00:00:00+01:00'
+      responses:
+        '200':
+          description: The appointments of the period.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Appointment'
+        '400':
+          description: The period is not valid.
+        '401':
+          description: Nobody is signed in.
+    post:
+      tags: [appointments]
+      operationId: createAppointment
+      summary: Add an appointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentDetails'
+      responses:
+        '201':
+          description: The appointment added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '400':
+          description: A field is missing or not valid, or there is no such customer.
+        '401':
+          description: Nobody is signed in.
+        '409':
+          description: The appointment would overlap another one.
+  /appointments/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifier of the appointment.
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [appointments]
+      operationId: updateAppointment
+      summary: Change an appointment
+      description: Replaces every field; empty notes are removed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentDetails'
+      responses:
+        '200':
+          description: The appointment, changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '400':
+          description: A field is missing or not valid, or there is no such customer.
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: There is no such appointment.
+        '409':
+          description: The appointment would overlap another one.
+    delete:
+      tags: [appointments]
+      operationId: deleteAppointment
+      summary: Delete an appointment
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: There is no such appointment.
   /addresses:
     get:
       tags: [addresses]
@@ -361,6 +470,71 @@ components:
           maxLength: 120
           description: The new name to show; absent or blank to show none.
           example: Secrétariat
+    Appointment:
+      type: object
+      required: [id, customer, startsAt, durationMinutes]
+      properties:
+        id:
+          type: string
+          format: uuid
+        customer:
+          $ref: '#/components/schemas/AppointmentCustomer'
+        startsAt:
+          type: string
+          format: date-time
+          example: '2026-12-07T14:00:00+01:00'
+        durationMinutes:
+          type: integer
+          example: 90
+        notes:
+          type: string
+          example: Chaudière à mazout, prévoir le hérisson de 150.
+    AppointmentCustomer:
+      type: object
+      description: The customer of an appointment, with what the agenda shows of it.
+      required: [id, lastName, phone, address]
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+          example: Paul
+        lastName:
+          type: string
+          example: Lefèvre
+        phone:
+          type: string
+          example: 04 50 11 22 33
+        address:
+          type: string
+          example: 3 Chemin du Lac 74600 Seynod
+    AppointmentDetails:
+      type: object
+      required: [customerId, startsAt, durationMinutes]
+      properties:
+        customerId:
+          type: string
+          format: uuid
+          description: The customer of the appointment, who must exist.
+        startsAt:
+          type: string
+          format: date-time
+          description: When the appointment starts, with its offset, on the hour or the half hour.
+          example: '2026-12-07T14:00:00+01:00'
+        durationMinutes:
+          type: integer
+          minimum: 30
+          maximum: 1410
+          multipleOf: 30
+          description: >-
+            How long it lasts, in minutes: slots of 30 minutes. It ends on the day it starts, in the time of France,
+            and must not overlap another appointment.
+          example: 90
+        notes:
+          type: string
+          maxLength: 2000
+          example: Chaudière à mazout, prévoir le hérisson de 150.
     ContactSync:
       type: object
       required: [account, connected, operations, failingCustomers]

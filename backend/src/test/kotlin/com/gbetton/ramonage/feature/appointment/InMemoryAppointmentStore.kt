@@ -1,0 +1,69 @@
+package com.gbetton.ramonage.feature.appointment
+
+import java.time.Instant
+import java.util.UUID
+
+/** An [AppointmentStore] in memory, with the customers it knows. */
+class InMemoryAppointmentStore(
+    vararg customers: AppointmentCustomer,
+) : AppointmentStore {
+    private val customers = customers.associateBy { it.id }
+    private val appointments = linkedMapOf<UUID, StoredAppointment>()
+
+    override fun findBetween(
+        from: Instant,
+        to: Instant,
+    ): List<StoredAppointment> =
+        appointments.values
+            .filter { !it.fields.startsAt.isBefore(from) && it.fields.startsAt.isBefore(to) }
+            .sortedBy { it.fields.startsAt }
+
+    override fun customerExists(customerId: UUID): Boolean = customerId in customers
+
+    override fun lockForChanges() {
+        // A single thread uses it: nothing to lock.
+    }
+
+    override fun exists(id: UUID): Boolean = id in appointments
+
+    override fun overlaps(
+        from: Instant,
+        to: Instant,
+        except: UUID?,
+    ): Boolean =
+        appointments.values.any {
+            it.id != except &&
+                it.fields.startsAt.isBefore(to) &&
+                it.fields.startsAt
+                    .plusSeconds(it.fields.durationMinutes * 60L)
+                    .isAfter(from)
+        }
+
+    override fun insert(
+        fields: AppointmentFields,
+        by: String,
+    ): StoredAppointment = stored(UUID.randomUUID(), fields)
+
+    override fun update(
+        id: UUID,
+        fields: AppointmentFields,
+        by: String,
+    ): StoredAppointment? = if (id in appointments) stored(id, fields) else null
+
+    override fun delete(id: UUID): Boolean = appointments.remove(id) != null
+
+    private fun stored(
+        id: UUID,
+        fields: AppointmentFields,
+    ) = StoredAppointment(id, fields, customers.getValue(fields.customerId)).also { appointments[id] = it }
+}
+
+/** A made-up customer, as an appointment shows it. */
+val camilleCustomer =
+    AppointmentCustomer(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000001"),
+        firstName = "Camille",
+        lastName = "Durand",
+        phone = "06 12 34 56 78",
+        address = "12 Rue des Lilas 74000 Annecy",
+    )
