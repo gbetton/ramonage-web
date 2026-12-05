@@ -9,6 +9,9 @@ const elise: Customer = {
   phone: '06 98 76 54 32',
   email: 'elise.martin@example.com',
   address: "8 Place de l'Église 74150 Rumilly",
+  inserts: ['gas'],
+  fluePipe: false,
+  heatingSystems: ['oil-boiler'],
   createdAt: '2026-12-01T09:00:00Z',
   updatedAt: '2026-12-01T09:00:00Z',
 };

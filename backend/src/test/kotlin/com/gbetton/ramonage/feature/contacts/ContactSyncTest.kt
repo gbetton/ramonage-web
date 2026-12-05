@@ -4,7 +4,10 @@ import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerChanged
 import com.gbetton.ramonage.feature.customer.CustomerChanged.Change
 import com.gbetton.ramonage.feature.customer.CustomerFields
+import com.gbetton.ramonage.feature.customer.HeatingSystem
+import com.gbetton.ramonage.feature.customer.Insert
 import com.gbetton.ramonage.feature.customer.StoredCustomer
+import com.gbetton.ramonage.feature.customer.camilleFields
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -29,15 +32,7 @@ class ContactSyncTest {
     private val camille =
         StoredCustomer(
             id = UUID.randomUUID(),
-            fields =
-                CustomerFields(
-                    firstName = "Camille",
-                    lastName = "Durand",
-                    phone = "06 12 34 56 78",
-                    email = "camille.durand@example.com",
-                    address = "12 Rue des Lilas 74000 Annecy",
-                    notes = null,
-                ),
+            fields = camilleFields.copy(notes = null),
             createdAt = Instant.now(),
             updatedAt = Instant.now(),
         )

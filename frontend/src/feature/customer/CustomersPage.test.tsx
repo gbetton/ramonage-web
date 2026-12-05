@@ -13,6 +13,9 @@ const camille: Customer = {
   email: 'camille.durand@example.com',
   address: '12 Rue des Lilas 74000 Annecy',
   notes: 'Accès par le portail arrière.',
+  inserts: ['wood', 'gas'],
+  fluePipe: true,
+  heatingSystems: ['wood-stove', 'insert'],
   createdAt: '2026-12-01T09:00:00Z',
   updatedAt: '2026-12-01T09:00:00Z',
 };
@@ -22,6 +25,10 @@ const paul: Customer = {
   lastName: 'Lefèvre',
   phone: '04 50 11 22 33',
   address: '3 Chemin du Lac 74600 Seynod',
+  // Added before the appliances were recorded.
+  inserts: [],
+  fluePipe: false,
+  heatingSystems: [],
   createdAt: '2026-12-02T09:00:00Z',
   updatedAt: '2026-12-02T09:00:00Z',
 };
@@ -70,6 +77,21 @@ describe('CustomersPage', () => {
     expect(details).toHaveTextContent('camille.durand@example.com');
     expect(details).toHaveTextContent('12 Rue des Lilas 74000 Annecy');
     expect(details).toHaveTextContent('Accès par le portail arrière.');
+    expect(within(details).getByRole('heading', { name: 'Appareils' })).toBeInTheDocument();
+    // The insert types, then the heating systems.
+    expect(
+      within(details)
+        .getAllByRole('list')
+        .map((list) =>
+          within(list)
+            .getAllByRole('listitem')
+            .map((tag) => tag.textContent),
+        ),
+    ).toEqual([
+      ['Bois', 'Gaz'],
+      ['Poêle à bois', 'Insert'],
+    ]);
+    expect(details).toHaveTextContent('Tuyau de raccordement : Oui');
     expect(router.state.location.pathname).toBe(`/clients/${camille.id}`);
     expect(screen.getByRole('link', { name: 'Durand Camille' })).toHaveAttribute('aria-current', 'page');
   });
@@ -81,6 +103,9 @@ describe('CustomersPage', () => {
     const details = await screen.findByRole('region', { name: 'Paul Lefèvre' });
     expect(details).toHaveTextContent('—');
     expect(details).not.toHaveTextContent('Notes');
+    // Nothing recorded yet about its appliances.
+    expect(within(details).queryByRole('list')).not.toBeInTheDocument();
+    expect(details).toHaveTextContent('Tuyau de raccordement : Non');
   });
 
   it('searches by name, phone or town', async () => {

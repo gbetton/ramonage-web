@@ -18,23 +18,16 @@ class CustomerBookTest {
             email = " camille.durand@example.com ",
             address = " 12 Rue des Lilas 74000 Annecy ",
             notes = " Chien dans le jardin. ",
+            inserts = setOf(Insert.WOOD),
+            fluePipe = true,
+            heatingSystems = setOf(HeatingSystem.WOOD_STOVE, HeatingSystem.INSERT),
         )
 
     @Test
     fun `trims the details before storing them`() {
         val stored = customers.create(camille, by = "admin@example.com")
 
-        assertEquals(
-            CustomerFields(
-                firstName = "Camille",
-                lastName = "Durand",
-                phone = "06 12 34 56 78",
-                email = "camille.durand@example.com",
-                address = "12 Rue des Lilas 74000 Annecy",
-                notes = "Chien dans le jardin.",
-            ),
-            stored.fields,
-        )
+        assertEquals(camilleFields, stored.fields)
         assertEquals(listOf(stored), customers.list())
     }
 
@@ -71,6 +64,8 @@ class CustomerBookTest {
             camille.copy(lastName = "a".repeat(101)),
             camille.copy(address = "a".repeat(301)),
             camille.copy(notes = "a".repeat(2001)),
+            camille.copy(inserts = emptySet()),
+            camille.copy(heatingSystems = emptySet()),
         ).forEach { input ->
             assertThrows<InvalidCustomerException>(input.toString()) { customers.create(input, "admin@example.com") }
         }

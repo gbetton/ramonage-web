@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import buttons from '../../ui/Button.module.css';
 import styles from './CustomersPage.module.css';
+import { HEATING_SYSTEMS, INSERT_TYPES } from './customerForm';
 import { fullName } from './customerText';
 import type { Customer } from './useCustomers';
 
@@ -42,6 +43,29 @@ export function CustomerDetails({ customer, onEdit, onDelete }: CustomerDetailsP
           <dd>{customer.address}</dd>
         </div>
       </dl>
+      <div className={styles.appliances}>
+        <h3 className={styles.appliancesTitle}>{t('customers.field.appliances')}</h3>
+        <div className={styles.applianceLabel}>{t('customers.field.inserts')}</div>
+        <Tags
+          className={styles.insertTag}
+          labels={INSERT_TYPES.filter((type) => customer.inserts.includes(type)).map((type) =>
+            t(`customers.appliance.insert.${type}`),
+          )}
+        />
+        <div className={styles.applianceLabel}>{t('customers.field.heatingSystems')}</div>
+        <Tags
+          className={styles.heatingTag}
+          labels={HEATING_SYSTEMS.filter((system) => customer.heatingSystems.includes(system)).map((system) =>
+            t(`customers.appliance.heatingSystem.${system}`),
+          )}
+        />
+        <div className={styles.fluePipe}>
+          <span className={styles.applianceLabel}>{t('customers.field.fluePipe')}</span>{' '}
+          <strong>
+            {customer.fluePipe ? t('customers.appliance.fluePipe.yes') : t('customers.appliance.fluePipe.no')}
+          </strong>
+        </div>
+      </div>
       {customer.notes !== undefined && (
         <div className={styles.notes}>
           <span className={styles.notesLabel}>{t('customers.field.notes')}</span>
@@ -49,5 +73,22 @@ export function CustomerDetails({ customer, onEdit, onDelete }: CustomerDetailsP
         </div>
       )}
     </section>
+  );
+}
+
+/** The appliances chosen, as tags, or a dash for the customers added before they were recorded. */
+function Tags({ labels, className }: { labels: string[]; className: string | undefined }) {
+  const { t } = useTranslation();
+  if (labels.length === 0) {
+    return <span className={styles.noAppliance}>{t('customers.field.missing')}</span>;
+  }
+  return (
+    <ul className={styles.tags}>
+      {labels.map((label) => (
+        <li key={label} className={className}>
+          {label}
+        </li>
+      ))}
+    </ul>
   );
 }

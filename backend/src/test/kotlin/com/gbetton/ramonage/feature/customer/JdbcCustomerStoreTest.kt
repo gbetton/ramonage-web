@@ -6,9 +6,11 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import org.testcontainers.junit.jupiter.Container
@@ -26,14 +28,7 @@ class JdbcCustomerStoreTest(
     private fun customer(
         firstName: String?,
         lastName: String,
-    ) = CustomerFields(
-        firstName = firstName,
-        lastName = lastName,
-        phone = "06 12 34 56 78",
-        email = null,
-        address = "12 Rue des Lilas 74000 Annecy",
-        notes = null,
-    )
+    ) = camilleFields.copy(firstName = firstName, lastName = lastName, email = null, notes = null)
 
     @BeforeEach
     fun emptyTheTable() {
@@ -58,20 +53,66 @@ class JdbcCustomerStoreTest(
 
     @Test
     fun `keeps every field`() {
-        val fields =
-            CustomerFields(
-                firstName = "Camille",
-                lastName = "Durand",
-                phone = "+33 6 12 34 56 78",
-                email = "camille.durand@example.com",
-                address = "12 Rue des Lilas 74000 Annecy",
-                notes = "Accès par le portail arrière.",
-            )
+        val fields = camilleFields.copy(phone = "+33 6 12 34 56 78")
 
         val stored = store.insert(fields, by = "admin@example.com")
 
         assertEquals(fields, stored.fields)
         assertEquals(listOf(stored), store.findAll())
+    }
+
+    @Test
+    fun `keeps every appliance, and changes them`() {
+        val all =
+            customer("Camille", "Durand").copy(
+                inserts = Insert.entries.toSet(),
+                fluePipe = false,
+                heatingSystems = HeatingSystem.entries.toSet(),
+            )
+        val stored = store.insert(all, by = "admin@example.com")
+        assertEquals(all, stored.fields)
+
+        val updated =
+            store.update(
+                stored.id,
+                all.copy(inserts = setOf(Insert.OIL), fluePipe = true, heatingSystems = setOf(HeatingSystem.CESA)),
+                by = "admin@example.com",
+            )
+
+        assertEquals(setOf(Insert.OIL), updated?.fields?.inserts)
+        assertEquals(true, updated?.fields?.fluePipe)
+        assertEquals(setOf(HeatingSystem.CESA), updated?.fields?.heatingSystems)
+    }
+
+    @Test
+    fun `reads a customer added before the appliances were recorded`() {
+        jdbcClient
+            .sql(
+                """
+                INSERT INTO customer (id, last_name, phone, address, created_by, updated_by)
+                VALUES (:id, 'Durand', '06 12 34 56 78', 'Annecy', 'admin@example.com', 'admin@example.com')
+                """.trimIndent(),
+            ).param("id", UUID.randomUUID())
+            .update()
+
+        val fields = store.findAll().single().fields
+        assertEquals(emptySet<Insert>(), fields.inserts)
+        assertEquals(false, fields.fluePipe)
+        assertEquals(emptySet<HeatingSystem>(), fields.heatingSystems)
+    }
+
+    @Test
+    fun `refuses an unknown appliance`() {
+        assertThrows<DataIntegrityViolationException> {
+            jdbcClient
+                .sql(
+                    """
+                    INSERT INTO customer (id, last_name, phone, address, inserts, created_by, updated_by)
+                    VALUES (:id, 'Durand', '06 12 34 56 78', 'Annecy', '{coal}', 'admin@example.com', 'admin@example.com')
+                    """.trimIndent(),
+                ).param("id", UUID.randomUUID())
+                .update()
+        }
     }
 
     @Test
