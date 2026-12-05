@@ -134,15 +134,17 @@ afternoon tell how busy it is: green when free, orange when it already has appoi
 left; a day with no free time left at all is circled in gray. Sundays cannot be chosen. Under the calendar, the chosen
 day is shown as a column, like a day of the agenda: each free slot of 30 minutes is green, each appointment is an orange
 block with its customer and town, and the break and the times outside the working hours are gray. A click on a free slot
-chooses it as the start. The start and the end can also be chosen in **Début** and **Fin**, in slots of 30 minutes
-within the morning or the afternoon of the working hours, so that an appointment never spans the break: the end is
-proposed an hour after the start, and the duration is shown under it. **Enregistrer** saves at once and shows the
-appointment in its week. Two appointments can never overlap: one over an appointment already there is refused, with a
-message, and another time must be chosen. **Supprimer** deletes the appointment shown, after a confirmation.
-**Planifier**, in the details of a customer, opens the same form with that customer already chosen. An appointment is
-deleted with its customer.
+chooses it as the start. Once the customer is chosen, each appointment of another customer also shows the length of the
+road by car to it, such as "12 km", to group nearby visits: the customers' addresses are located a few seconds after
+they are saved, and a road is missing while an address is not located or cannot be found. The start and the end can also
+be chosen in **Début** and **Fin**, in slots of 30 minutes within the morning or the afternoon of the working hours, so
+that an appointment never spans the break: the end is proposed an hour after the start, and the duration is shown under
+it. **Enregistrer** saves at once and shows the appointment in its week. Two appointments can never overlap: one over an
+appointment already there is refused, with a message, and another time must be chosen. **Supprimer** deletes the
+appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens the same form with that
+customer already chosen. An appointment is deleted with its customer.
 
-![The appointment form: the availability calendar, and the chosen day with its free slots and its appointments](docs/images/appointment-form.png)
+![The appointment form: the availability calendar, and the chosen day with its free slots, its appointments and the road to each](docs/images/appointment-form.png)
 
 ### History
 
