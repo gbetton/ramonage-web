@@ -222,6 +222,12 @@
       "chooseTime": "Choisir",
       "conflict": "Ce créneau est déjà pris par un autre rendez-vous. Choisissez un autre horaire.",
       "customerChosen": "{{name}} - {{town}}"
+    },
+    "dateAndTime": "{{date}}, {{time}}",
+    "customerDates": {
+      "next": "Prochain rendez-vous",
+      "last": "Dernier rendez-vous",
+      "none": "Aucun"
     }
   },
   "address": {
