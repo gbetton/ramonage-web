@@ -23,9 +23,14 @@ export function dayTitle(date: Date): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** "jeu. 10 déc. 2026": the day of an appointment, in a list. */
+export function shortDateText(date: Date): string {
+  return shortDate.format(date);
+}
+
 /** "jeu. 10 déc. 2026, 9 h": the day and the start of an appointment. */
 export function dateAndTime(t: TFunction, date: Date): string {
-  return t('appointments.dateAndTime', { date: shortDate.format(date), time: timeText(t, date) });
+  return t('appointments.dateAndTime', { date: shortDateText(date), time: timeText(t, date) });
 }
 
 /** "9 h", "9 h 05": a time of the agenda. */

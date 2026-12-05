@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appointmentsPath, savedAppointmentPath } from './appointmentPaths';
+import { appointmentsPath, customerAppointmentsPath, savedAppointmentPath } from './appointmentPaths';
 
 describe('appointmentPaths', () => {
   it('puts the week and the appointment in the address', () => {
@@ -9,5 +9,9 @@ describe('appointmentPaths', () => {
     expect(savedAppointmentPath({ id: 'a1', startsAt: '2026-12-10T13:00:00Z' })).toBe(
       '/rendez-vous?semaine=2026-12-07&rdv=a1',
     );
+  });
+
+  it('gives the page of the appointments of a customer', () => {
+    expect(customerAppointmentsPath('c1')).toBe('/clients/c1/rendez-vous');
   });
 });

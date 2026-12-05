@@ -228,6 +228,20 @@
       "next": "Prochain rendez-vous",
       "last": "Dernier rendez-vous",
       "none": "Aucun"
+    },
+    "customerHistory": {
+      "open": "Historique des rendez-vous",
+      "back": "‹ Retour au client",
+      "title": "Rendez-vous de {{name}}",
+      "titleWithoutName": "Rendez-vous du client",
+      "column": {
+        "date": "Date",
+        "time": "Horaire",
+        "notes": "Notes"
+      },
+      "empty": "Aucun rendez-vous pour ce client.",
+      "loadError": "Les rendez-vous n'ont pas pu être chargés. Rechargez la page.",
+      "unknownCustomer": "Ce client n'existe pas ou a été supprimé."
     }
   },
   "address": {

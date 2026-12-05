@@ -5,6 +5,7 @@ import {
   dayTitle,
   durationText,
   hoursText,
+  shortDateText,
   shortWeekday,
   timeText,
   townOf,
@@ -27,6 +28,7 @@ describe('appointmentText', () => {
     expect(durationText(t, 60)).toBe('1 h');
     expect(durationText(t, 90)).toBe('1 h 30');
     expect(dateAndTime(t, new Date(2026, 11, 10, 9))).toBe('jeu. 10 déc. 2026, 9 h');
+    expect(shortDateText(new Date(2026, 11, 10, 9))).toBe('jeu. 10 déc. 2026');
   });
 
   it('writes the week, with the months and years only when they differ', () => {
