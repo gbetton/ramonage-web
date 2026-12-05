@@ -113,13 +113,16 @@ its appliances are chosen, which is asked at its next change.
 
 ### Appointments
 
-**Rendez-vous**, in the sidebar, shows the appointments of a week, Monday to Saturday, during the
-[working hours](#administrators), at the time of the device; the break between the morning and the afternoon is
-shaded. Each appointment is a block on its time slot, with its times, its customer and the town, always in full: the
-text of a short appointment gets smaller to fit. Sunday and earlier or later hours are added when an appointment falls
-there. **‹** and **›** change the week, and **Aujourd'hui** comes back to the current one. Clicking an appointment highlights it
-and shows its details next to the agenda: day and times, the customer (a link to their details), duration, phone,
-address and notes.
+**Rendez-vous**, in the sidebar, shows the appointments of a week, Monday to Saturday, during the [working
+hours](#administrators), at the time of the device; the break between the morning and the afternoon is shaded. Each
+appointment is a block on its time slot, with its times, its customer and the town, always in full: the text of a short
+appointment gets smaller to fit. Sunday and earlier or later hours are added when an appointment falls there. **‹** and
+**›** change the week, and **Aujourd'hui** comes back to the current one. Clicking an appointment highlights it and
+shows its details next to the agenda: day and times, the customer (a link to their details), duration, phone, address
+and notes. A free half hour of the grid, the break and the hours outside the working hours included, is lit when pointed
+at: a click on it opens the form of a new appointment of 30 minutes there. Holding the button down and moving over the
+next free half hours of the day makes it longer: they are lit as they are covered, and the form opens on release with
+that start and end.
 
 ![The agenda of a week, with the details of the selected appointment](docs/images/appointments.png)
 
