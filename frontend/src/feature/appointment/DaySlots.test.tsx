@@ -13,7 +13,7 @@ function visit(hours: number, minutes: number, durationMinutes: number, id = 'a1
   return { id, customer, startsAt: new Date(2026, 11, 10, hours, minutes).toISOString(), durationMinutes };
 }
 
-function renderDay(start: string, onPick = vi.fn(), exceptId?: string) {
+function renderDay(start: string, onPick = vi.fn(), exceptId?: string, customerId?: string) {
   renderRoutes(
     [
       {
@@ -25,6 +25,7 @@ function renderDay(start: string, onPick = vi.fn(), exceptId?: string) {
             start={start}
             onPick={onPick}
             exceptId={exceptId}
+            customerId={customerId}
           />
         ),
       },
@@ -76,5 +77,35 @@ describe('DaySlots', () => {
 
     expect(await screen.findByRole('button', { name: 'Commencer à 8 h' })).toBeInTheDocument();
     expect(screen.getByText('hors horaires')).toBeInTheDocument();
+  });
+
+  it('shows the road from the customer chosen to the customer of each other appointment', async () => {
+    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
+    const ines = { id: 'c3', lastName: 'Roux', phone: '04 50 44 55 66', address: '8 Place Avet 74230 Thônes' };
+    const fetchMock = stubApi({
+      'GET /appointments': () =>
+        Response.json([
+          visit(8, 0, 30, 'own'),
+          { ...visit(9, 0, 60, 'a2'), customer: paul },
+          { ...visit(14, 0, 60, 'a3'), customer: ines },
+        ]),
+      'GET /customers/c1/distances': () =>
+        Response.json([{ customerId: 'c2', meters: 9363, seconds: 1724 }, { customerId: 'c3' }]),
+    });
+    renderDay('', vi.fn(), undefined, 'c1');
+
+    expect(await screen.findByText('· 9,4 km')).toBeInTheDocument();
+    // The customer chosen's own appointment, and one whose road is not known, show none.
+    expect(screen.getAllByText(/ km$/)).toHaveLength(1);
+    const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/distances'))?.[0];
+    expect(new URL(request?.url ?? '').searchParams.getAll('to')).toEqual(['c2', 'c3']);
+  });
+
+  it('asks no road without a customer chosen', async () => {
+    const fetchMock = stubApi({ 'GET /appointments': () => Response.json([visit(9, 0, 60)]) });
+    renderDay('');
+
+    await screen.findByText('Durand – Annecy');
+    expect(fetchMock.mock.calls.some(([request]) => request.url.includes('/distances'))).toBe(false);
   });
 });
