@@ -20,6 +20,9 @@ class InMemoryAppointmentStore(
 
     override fun customerExists(customerId: UUID): Boolean = customerId in customers
 
+    override fun findByCustomer(customerId: UUID): List<StoredAppointment> =
+        appointments.values.filter { it.fields.customerId == customerId }.sortedByDescending { it.fields.startsAt }
+
     override fun datesOf(
         customerId: UUID,
         at: Instant,

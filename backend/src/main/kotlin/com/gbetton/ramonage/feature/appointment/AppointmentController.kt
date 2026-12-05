@@ -29,6 +29,9 @@ class AppointmentController(
     ): ResponseEntity<List<Appointment>> =
         ResponseEntity.ok(appointments.between(from.toInstant(), to.toInstant()).map { it.toApi() })
 
+    override fun listCustomerAppointments(id: UUID): ResponseEntity<List<Appointment>> =
+        ResponseEntity.ok(appointments.ofCustomer(id).map { it.toApi() })
+
     override fun getCustomerAppointmentDates(id: UUID): ResponseEntity<CustomerAppointmentDates> {
         val dates = appointments.datesOf(id)
         return ResponseEntity.ok(CustomerAppointmentDates(next = dates.next?.toApi(), last = dates.last?.toApi()))

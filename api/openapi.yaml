@@ -442,6 +442,32 @@ paths:
           description: Nobody is signed in.
         '404':
           description: There is no such customer.
+  /customers/{id}/appointments:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [appointments]
+      operationId: listCustomerAppointments
+      summary: The appointments of a customer
+      description: Past and upcoming, the most recent first.
+      responses:
+        '200':
+          description: The appointments, empty when there is none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Appointment'
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: There is no such customer.
   /working-hours:
     get:
       tags: [working-hours]

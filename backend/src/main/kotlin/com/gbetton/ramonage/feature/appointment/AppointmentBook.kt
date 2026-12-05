@@ -31,6 +31,12 @@ class AppointmentBook(
         return store.datesOf(customerId, clock.instant())
     }
 
+    /** The appointments of the customer, past and upcoming, the most recent first. */
+    fun ofCustomer(customerId: UUID): List<StoredAppointment> {
+        if (!store.customerExists(customerId)) throw UnknownCustomerException(customerId)
+        return store.findByCustomer(customerId)
+    }
+
     /** The appointments that start in the period, at most [MAX_PERIOD] long. */
     fun between(
         from: Instant,

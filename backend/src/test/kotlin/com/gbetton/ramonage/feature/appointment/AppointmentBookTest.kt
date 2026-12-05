@@ -52,6 +52,15 @@ class AppointmentBookTest {
     }
 
     @Test
+    fun `lists the appointments of a customer, the most recent first`() {
+        val past = appointments.create(visit.copy(startsAt = monday.minus(Duration.ofDays(30))), "admin@example.com")
+        val upcoming = appointments.create(visit.copy(startsAt = monday.plus(Duration.ofDays(7))), "admin@example.com")
+
+        assertEquals(listOf(upcoming, past), appointments.ofCustomer(camilleCustomer.id))
+        assertThrows<UnknownCustomerException> { appointments.ofCustomer(UUID.randomUUID()) }
+    }
+
+    @Test
     fun `trims the notes before storing the appointment`() {
         val stored = appointments.create(visit, by = "admin@example.com")
 
