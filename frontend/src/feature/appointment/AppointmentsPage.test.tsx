@@ -172,7 +172,7 @@ describe('AppointmentsPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '+ Nouveau rendez-vous' }));
     const dialog = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
-    expect(within(dialog).getByLabelText('Date *')).toHaveValue('2026-12-08');
+    expect(within(dialog).getByRole('button', { name: /^mardi 8 décembre 2026/, pressed: true })).toBeInTheDocument();
     await userEvent.type(within(dialog).getByRole('combobox', { name: 'Client *' }), 'durand');
     await userEvent.click(await within(dialog).findByRole('option', { name: /Durand Camille/ }));
     expect(within(dialog).getByRole('combobox', { name: 'Client *' })).toHaveValue('Durand Camille - Annecy');
