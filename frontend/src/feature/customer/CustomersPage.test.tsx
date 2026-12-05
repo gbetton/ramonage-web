@@ -4,21 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubApi, type ApiResponses } from '../../test/api';
 import { renderCustomersPage as renderPage } from './testing';
 import type { Customer } from './useCustomers';
+import { camille } from './customerFixtures';
 
-const camille: Customer = {
-  id: '11111111-1111-4111-8111-111111111111',
-  firstName: 'Camille',
-  lastName: 'Durand',
-  phone: '06 12 34 56 78',
-  email: 'camille.durand@example.com',
-  address: '12 Rue des Lilas 74000 Annecy',
-  notes: 'Accès par le portail arrière.',
-  inserts: ['wood', 'gas'],
-  fluePipe: true,
-  heatingSystems: ['wood-stove', 'insert'],
-  createdAt: '2026-12-01T09:00:00Z',
-  updatedAt: '2026-12-01T09:00:00Z',
-};
 const paul: Customer = {
   id: '22222222-2222-4222-8222-222222222222',
   firstName: 'Paul',
@@ -140,6 +127,50 @@ describe('CustomersPage', () => {
     renderPage();
 
     expect(await screen.findByRole('alert')).toHaveTextContent("La liste des clients n'a pas pu être chargée.");
+  });
+
+  it('schedules an appointment for the customer shown, then opens it in the agenda', async () => {
+    stubCustomers([camille, paul], {
+      'POST /appointments': async (request) => {
+        const details = (await request.clone().json()) as { startsAt: string; durationMinutes: number };
+        return Response.json(
+          { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', customer: camille, ...details },
+          { status: 201 },
+        );
+      },
+    });
+    const router = renderPage(`/clients/${camille.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Camille Durand' });
+    // The actions are above the name.
+    expect(
+      within(details)
+        .getByRole('button', { name: 'Planifier' })
+        .compareDocumentPosition(within(details).getByRole('heading', { name: 'Camille Durand' })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await userEvent.click(within(details).getByRole('button', { name: 'Planifier' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
+    expect(within(dialog).getByRole('combobox', { name: 'Client *' })).toHaveValue('Durand Camille - Annecy');
+    await userEvent.clear(within(dialog).getByLabelText('Date *'));
+    await userEvent.type(within(dialog).getByLabelText('Date *'), '2026-12-10');
+    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Début *' }), '09:00');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    await vi.waitFor(() => {
+      expect(router.state.location.pathname).toBe('/rendez-vous');
+    });
+    expect(router.state.location.search).toBe('?semaine=2026-12-07&rdv=cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+  });
+
+  it('closes the appointment form without scheduling', async () => {
+    stubCustomers([camille]);
+    renderPage(`/clients/${camille.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Camille Durand' });
+    await userEvent.click(within(details).getByRole('button', { name: 'Planifier' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('deletes a customer after confirmation', async () => {

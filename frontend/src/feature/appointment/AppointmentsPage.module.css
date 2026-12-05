@@ -1,0 +1,263 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.arrow {
+  composes: secondary from '../../ui/Button.module.css';
+  width: var(--size-touch);
+  padding: 0;
+  font-size: 18px;
+}
+
+.weekLabel {
+  min-width: 250px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  align-items: flex-start;
+}
+
+.agenda {
+  flex: 3 1 560px;
+  min-width: 0;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 12px;
+}
+
+.message {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--color-error);
+  border-bottom: 1px solid var(--color-stone-200);
+}
+
+.days,
+.body {
+  display: grid;
+  grid-template-columns: 56px repeat(var(--day-count), minmax(0, 1fr));
+}
+
+.days {
+  border-bottom: 1px solid var(--color-stone-200);
+  background: var(--color-stone-50);
+}
+
+.day,
+.today {
+  padding: 10px 8px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-stone-600);
+  border-left: 1px solid var(--color-stone-200);
+}
+
+.today {
+  font-weight: 700;
+  color: var(--color-ember-dark);
+}
+
+.dayNumber,
+.todayNumber {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--color-soot);
+}
+
+.todayNumber {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-ember);
+  color: #ffffff;
+}
+
+.body {
+  padding-top: 8px;
+}
+
+.hour {
+  height: var(--hour-height);
+  box-sizing: border-box;
+  padding-right: 8px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--color-stone-500);
+  /* The label sits on the line of its hour. */
+  transform: translateY(-7px);
+}
+
+.column {
+  position: relative;
+  border-left: 1px solid var(--color-stone-200);
+}
+
+.slot {
+  height: var(--hour-height);
+  box-sizing: border-box;
+  border-top: 1px solid var(--color-stone-100);
+}
+
+.block,
+.selectedBlock {
+  position: absolute;
+  box-sizing: border-box;
+  /* The text gets smaller (--scale, set by AppointmentBlock) to fit the slot, rather than going past it. */
+  padding: calc(3px * var(--scale, 1)) 6px;
+  overflow: hidden;
+  border-radius: 8px;
+  text-align: left;
+  font: inherit;
+  /* Also the height of each line when the details run on. */
+  font-size: calc(12px * var(--scale, 1));
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.block {
+  border: 1px solid var(--color-ember-light);
+  background: var(--color-ember-wash);
+  color: var(--color-soot);
+}
+
+.block:hover {
+  background: var(--color-ember-100);
+}
+
+.selectedBlock {
+  border: 2px solid var(--color-ember-dark);
+  background: var(--color-ember);
+  color: #ffffff;
+}
+
+.block:focus-visible,
+.selectedBlock:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
+.blockTime,
+.blockName,
+.blockTown {
+  display: block;
+}
+
+/* Shown only when the details run on, on short slots. */
+.separator {
+  display: none;
+  font-size: calc(12px * var(--scale, 1));
+}
+
+/* The details run on: the least room around them, for the shortest slots. */
+.block[data-run-on='true'],
+.selectedBlock[data-run-on='true'] {
+  padding: 1px 4px;
+  line-height: 1.1;
+}
+
+.block[data-run-on='true'] .blockTime,
+.block[data-run-on='true'] .blockName,
+.block[data-run-on='true'] .blockTown,
+.block[data-run-on='true'] .separator,
+.selectedBlock[data-run-on='true'] .blockTime,
+.selectedBlock[data-run-on='true'] .blockName,
+.selectedBlock[data-run-on='true'] .blockTown,
+.selectedBlock[data-run-on='true'] .separator {
+  display: inline;
+}
+
+.blockTime {
+  font-size: calc(12px * var(--scale, 1));
+  font-weight: 600;
+  color: var(--color-ember-dark);
+}
+
+.blockName {
+  font-size: calc(13px * var(--scale, 1));
+  font-weight: 600;
+}
+
+.blockTown {
+  font-size: calc(12px * var(--scale, 1));
+  color: var(--color-stone-600);
+}
+
+.selectedBlock .blockTime,
+.selectedBlock .blockTown {
+  color: var(--color-ember-100);
+}
+
+.details {
+  flex: 1 1 300px;
+  max-width: 340px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #ffffff;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 14px;
+}
+
+.when {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ember-dark);
+}
+
+.detailsTitle {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.customerLink {
+  color: var(--color-soot);
+  text-decoration: underline;
+  text-decoration-color: var(--color-ember-light);
+}
+
+.customerLink:hover {
+  color: var(--color-ember-dark);
+}
+
+.fields {
+  composes: fields from '../../ui/FieldList.module.css';
+  gap: 12px;
+}
+
+/* More specific than the values of FieldList, which are bold. */
+.fields .notes {
+  font-weight: 400;
+  color: var(--color-stone-700);
+  white-space: pre-line;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}

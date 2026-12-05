@@ -1,3 +1,4 @@
+/* A text field with suggestions under it (an ARIA combobox), shared by the features. */
 .combobox {
   position: relative;
 }
@@ -51,10 +52,12 @@
   background: var(--color-ember-wash);
 }
 
+/* The less important part of a suggestion, such as the town of an address. */
 .place {
   color: var(--color-stone-600);
 }
 
+/* A line under the suggestions, such as where they come from. */
 .source {
   padding: 0 12px;
   font-size: 12px;
