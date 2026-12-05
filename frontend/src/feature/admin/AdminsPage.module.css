@@ -5,9 +5,13 @@
   align-items: flex-start;
 }
 
-.tableCard {
-  /* Wide enough for the addresses on one line: below, the form goes under the table. */
+.mainColumn {
+  /* Wide enough for the addresses on one line: below, the form goes under the table and the working hours. */
   flex: 3 1 640px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
 
 .email {
@@ -96,21 +100,6 @@
   flex: 2 1 320px;
   min-width: 0;
   max-width: 560px;
-  box-sizing: border-box;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  background: #ffffff;
-  border: 1px solid var(--color-stone-200);
-  border-radius: 14px;
-  font-size: 14px;
-}
-
-.formTitle {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
 }
 
 .field {
@@ -124,34 +113,6 @@
 .edit:focus-visible {
   outline: 3px solid var(--color-ember-light);
   outline-offset: 2px;
-}
-
-.formError,
-.formSuccess {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.formError {
-  border: 1px solid var(--color-danger-border);
-  background: var(--color-danger-wash);
-  color: var(--color-error);
-}
-
-.formSuccess {
-  border: 1px solid var(--color-success-border);
-  background: var(--color-success-wash);
-  color: var(--color-success);
-}
-
-.help {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--color-stone-600);
 }
 
 .visuallyHidden {

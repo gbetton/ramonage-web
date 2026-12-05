@@ -13,6 +13,11 @@
   border: 2px solid var(--color-error);
 }
 
+/* The dropdowns: with .input. */
+.select {
+  background: #ffffff;
+}
+
 .input:focus-visible {
   outline: 3px solid var(--color-ember-light);
   outline-offset: 2px;
