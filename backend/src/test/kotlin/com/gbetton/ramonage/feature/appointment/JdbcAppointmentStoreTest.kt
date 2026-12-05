@@ -89,6 +89,18 @@ class JdbcAppointmentStoreTest(
     }
 
     @Test
+    fun `finds the appointments of a customer, the most recent first`() {
+        val past = store.insert(visit(monday.minus(Duration.ofDays(30))), by = "admin@example.com")
+        val upcoming = store.insert(visit(monday.plus(Duration.ofDays(7))), by = "admin@example.com")
+        val today = store.insert(visit(), by = "admin@example.com")
+        val otherId = customers.insert(camilleFields.copy(lastName = "Martin"), by = "admin@example.com").id
+        store.insert(visit(monday.plus(Duration.ofDays(1))).copy(customerId = otherId), by = "admin@example.com")
+
+        assertEquals(listOf(upcoming, today, past), store.findByCustomer(customerId))
+        assertEquals(emptyList<StoredAppointment>(), store.findByCustomer(UUID.randomUUID()))
+    }
+
+    @Test
     fun `finds the next and the most recent appointment of a customer`() {
         val before = store.insert(visit(monday.minus(Duration.ofDays(7))), by = "admin@example.com")
         val last = store.insert(visit(monday.minusSeconds(3600)), by = "admin@example.com")

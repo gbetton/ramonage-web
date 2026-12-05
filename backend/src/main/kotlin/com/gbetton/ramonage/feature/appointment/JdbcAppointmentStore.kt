@@ -23,6 +23,13 @@ class JdbcAppointmentStore(
             .query { rs, _ -> rs.toStoredAppointment() }
             .list()
 
+    override fun findByCustomer(customerId: UUID): List<StoredAppointment> =
+        jdbcClient
+            .sql("$SELECT WHERE a.customer_id = :customerId ORDER BY a.starts_at DESC, a.id")
+            .param("customerId", customerId)
+            .query { rs, _ -> rs.toStoredAppointment() }
+            .list()
+
     override fun customerExists(customerId: UUID): Boolean =
         jdbcClient
             .sql("SELECT EXISTS (SELECT 1 FROM customer WHERE id = :id)")
@@ -100,7 +107,7 @@ class JdbcAppointmentStore(
             .fields(fields)
             .param("by", by)
             .update()
-        return checkNotNull(find(id))
+        return checkNotNull(jdbcClient.findAppointment(id))
     }
 
     override fun update(
@@ -120,27 +127,24 @@ class JdbcAppointmentStore(
                 .fields(fields)
                 .param("by", by)
                 .update()
-        return if (updated == 0) null else find(id)
+        return if (updated == 0) null else jdbcClient.findAppointment(id)
     }
 
     override fun delete(id: UUID): Boolean =
         jdbcClient.sql("DELETE FROM appointment WHERE id = :id").param("id", id).update() > 0
-
-    private fun find(id: UUID): StoredAppointment? =
-        jdbcClient
-            .sql("$SELECT WHERE a.id = :id")
-            .param("id", id)
-            .query { rs, _ -> rs.toStoredAppointment() }
-            .optional()
-            .orElse(null)
-
-    private companion object {
-        const val SELECT =
-            "SELECT a.id, a.customer_id, a.starts_at, a.duration_minutes, a.notes, " +
-                "c.first_name, c.last_name, c.phone, c.address " +
-                "FROM appointment a JOIN customer c ON c.id = a.customer_id"
-    }
 }
+
+private const val SELECT =
+    "SELECT a.id, a.customer_id, a.starts_at, a.duration_minutes, a.notes, " +
+        "c.first_name, c.last_name, c.phone, c.address " +
+        "FROM appointment a JOIN customer c ON c.id = a.customer_id"
+
+private fun JdbcClient.findAppointment(id: UUID): StoredAppointment? =
+    sql("$SELECT WHERE a.id = :id")
+        .param("id", id)
+        .query { rs, _ -> rs.toStoredAppointment() }
+        .optional()
+        .orElse(null)
 
 private fun Instant.atUtc() = OffsetDateTime.ofInstant(this, ZoneOffset.UTC)
 
