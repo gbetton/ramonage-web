@@ -1,12 +1,15 @@
 package com.gbetton.ramonage.feature.appointment
 
+import com.gbetton.ramonage.feature.customer.UnknownCustomerException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.UUID
 
 class AppointmentBookTest {
@@ -21,6 +24,32 @@ class AppointmentBookTest {
             durationMinutes = 60,
             notes = " Prévoir l'échelle. ",
         )
+
+    @Test
+    fun `finds the next and the most recent appointment of a customer, the one in progress being the most recent`() {
+        // 8 h 30 to 9 h 30 UTC, on Monday; then a week later, and a week before.
+        val inProgress = appointments.create(visit, by = "admin@example.com")
+        val next = appointments.create(visit.copy(startsAt = monday.plus(Duration.ofDays(7))), by = "admin@example.com")
+        appointments.create(visit.copy(startsAt = monday.minus(Duration.ofDays(7))), by = "admin@example.com")
+        appointments.clock = Clock.fixed(monday.plusSeconds(30 * 60), ZoneOffset.UTC)
+
+        assertEquals(
+            AppointmentDates(
+                next = AppointmentDate(next.id, next.fields.startsAt),
+                last = AppointmentDate(inProgress.id, monday),
+            ),
+            appointments.datesOf(camilleCustomer.id),
+        )
+        // At its very start, an appointment is the next one.
+        appointments.clock = Clock.fixed(monday, ZoneOffset.UTC)
+        assertEquals(AppointmentDate(inProgress.id, monday), appointments.datesOf(camilleCustomer.id).next)
+    }
+
+    @Test
+    fun `tells when a customer has no appointment, or does not exist`() {
+        assertEquals(AppointmentDates(next = null, last = null), appointments.datesOf(camilleCustomer.id))
+        assertThrows<UnknownCustomerException> { appointments.datesOf(UUID.randomUUID()) }
+    }
 
     @Test
     fun `trims the notes before storing the appointment`() {

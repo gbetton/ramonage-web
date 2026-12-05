@@ -26,6 +26,18 @@ data class StoredAppointment(
     val customer: AppointmentCustomer,
 )
 
+/** When an appointment starts, and which one it is. */
+data class AppointmentDate(
+    val id: UUID,
+    val startsAt: Instant,
+)
+
+/** The next appointment of a customer and its most recent one, each null when there is none. */
+data class AppointmentDates(
+    val next: AppointmentDate?,
+    val last: AppointmentDate?,
+)
+
 /** Where the appointments are kept. */
 interface AppointmentStore {
     /** The appointments that start from [from], included, to [to], excluded, sorted by start. */
@@ -35,6 +47,12 @@ interface AppointmentStore {
     ): List<StoredAppointment>
 
     fun customerExists(customerId: UUID): Boolean
+
+    /** The first appointment of the customer that starts from [at] on, and the last that started before. */
+    fun datesOf(
+        customerId: UUID,
+        at: Instant,
+    ): AppointmentDates
 
     /**
      * Keeps the other writers out until the end of the transaction, so that two appointments checked at the same time
