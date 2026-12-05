@@ -6,6 +6,7 @@ import type { Customer } from '../customer/useCustomers';
 import { AppointmentsPage } from './AppointmentsPage';
 import type { Appointment, AppointmentDetails } from './useAppointments';
 import { camille } from '../customer/customerFixtures';
+import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
 
 const paul: Customer = {
   ...camille,
@@ -44,6 +45,7 @@ function stubAgenda(initial: Appointment[], overrides: ApiResponses = {}) {
   return stubApi({
     'GET /appointments': () => Response.json(appointments),
     'GET /customers': () => Response.json([camille, paul]),
+    'GET /working-hours': () => Response.json(defaultWorkingHours),
     'POST /appointments': async (request) => {
       const details = (await request.clone().json()) as AppointmentDetails;
       const created: Appointment = { ...camilleVisit, id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', ...details };
@@ -78,6 +80,22 @@ describe('AppointmentsPage', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it('shows the working hours, with the break shaded in every day', async () => {
+    stubAgenda([], {
+      'GET /working-hours': () =>
+        Response.json({ morning: { start: '07:30', end: '12:00' }, afternoon: { start: '13:30', end: '17:00' } }),
+    });
+    renderPage();
+
+    expect(await screen.findByText('7 h')).toBeInTheDocument();
+    expect(screen.getByText('16 h')).toBeInTheDocument();
+    expect(screen.queryByText('17 h')).not.toBeInTheDocument();
+    const pauses = screen.getAllByTestId('pause');
+    expect(pauses).toHaveLength(6);
+    // From 12 h to 13 h 30, on a grid that starts at 7 h, 52 px per hour.
+    expect(pauses[0]).toHaveStyle({ top: '260px', height: '78px' });
   });
 
   it('shows the appointments of the current week on their days and hours', async () => {

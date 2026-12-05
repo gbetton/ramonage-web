@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { defaultWorkingHours as hours } from '../workinghours/workingHoursFixtures';
 import {
   appointmentDetails,
   durationMinutes,
@@ -8,7 +9,6 @@ import {
   endAfter,
   endOptions,
   proposedEnd,
-  SLOTS,
   startOptions,
   validateAppointment,
   type AppointmentFormValues,
@@ -56,25 +56,45 @@ describe('appointmentForm', () => {
     expect(durationMinutes({ ...filled, start: '' })).toBeNull();
   });
 
-  it('proposes an end an hour after the start, the same day', () => {
-    expect(proposedEnd('09:30')).toBe('10:30');
-    expect(proposedEnd('18:30')).toBe('19:00');
-    expect(proposedEnd('19:00')).toBe('');
-    expect(proposedEnd('')).toBe('');
-    expect(endAfter('09:00', '11:00', true)).toBe('11:00');
-    expect(endAfter('11:00', '11:00', true)).toBe('12:00');
-    expect(endAfter('09:00', '11:00', false)).toBe('10:00');
+  it('proposes an end an hour after the start, within its period', () => {
+    expect(proposedEnd(hours, '09:30')).toBe('10:30');
+    expect(proposedEnd(hours, '11:30')).toBe('12:00');
+    expect(proposedEnd(hours, '17:30')).toBe('18:00');
+    expect(proposedEnd(hours, '')).toBe('');
+    // Outside the working hours, until the end of the day.
+    expect(proposedEnd(hours, '22:30')).toBe('23:30');
+    expect(proposedEnd(hours, '23:30')).toBe('');
+    expect(proposedEnd(undefined, '09:00')).toBe('10:00');
   });
 
-  it('offers the slots of 30 minutes from 8 h to 19 h, and keeps an older time', () => {
-    expect(SLOTS[0]).toBe('08:00');
-    expect(SLOTS[1]).toBe('08:30');
-    expect(SLOTS.at(-1)).toBe('19:00');
-    expect(startOptions('')).toEqual(SLOTS.slice(0, -1));
-    expect(startOptions('07:15')[0]).toBe('07:15');
-    expect(endOptions('', '')).toEqual([]);
-    expect(endOptions('18:00', '')).toEqual(['18:30', '19:00']);
-    expect(endOptions('18:00', '20:00')).toEqual(['18:30', '19:00', '20:00']);
+  it('keeps the end chosen while it can still end the appointment', () => {
+    expect(endAfter(hours, '09:00', '11:00', true)).toBe('11:00');
+    expect(endAfter(hours, '11:00', '11:00', true)).toBe('12:00');
+    expect(endAfter(hours, '09:00', '11:00', false)).toBe('10:00');
+    // Never across the break.
+    expect(endAfter(hours, '10:00', '14:00', true)).toBe('11:00');
+  });
+
+  it('offers the starts of the morning and of the afternoon, every 30 minutes, and keeps an older time', () => {
+    const starts = startOptions(hours, '');
+    expect(starts.slice(0, 3)).toEqual(['08:00', '08:30', '09:00']);
+    expect(starts).toContain('11:30');
+    expect(starts).not.toContain('12:00');
+    expect(starts).not.toContain('12:30');
+    expect(starts).toContain('13:00');
+    expect(starts.at(-1)).toBe('17:30');
+    expect(starts).toHaveLength(18);
+    expect(startOptions(hours, '19:00').at(-1)).toBe('19:00');
+    expect(startOptions(undefined, '')).toEqual([]);
+  });
+
+  it('offers the ends after the start, within its period, and keeps an older time', () => {
+    expect(endOptions(hours, '', '')).toEqual([]);
+    expect(endOptions(hours, '10:30', '')).toEqual(['11:00', '11:30', '12:00']);
+    expect(endOptions(hours, '17:00', '')).toEqual(['17:30', '18:00']);
+    expect(endOptions(hours, '17:00', '19:00')).toEqual(['17:30', '18:00', '19:00']);
+    // An appointment scheduled outside the working hours ends on its day.
+    expect(endOptions(hours, '22:00', '')).toEqual(['22:30', '23:00', '23:30']);
   });
 
   it('finds the missing or wrong fields', () => {

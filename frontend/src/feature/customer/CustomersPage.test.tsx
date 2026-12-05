@@ -5,6 +5,7 @@ import { stubApi, type ApiResponses } from '../../test/api';
 import { renderCustomersPage as renderPage } from './testing';
 import type { Customer } from './useCustomers';
 import { camille } from './customerFixtures';
+import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
 
 const paul: Customer = {
   id: '22222222-2222-4222-8222-222222222222',
@@ -25,6 +26,7 @@ function stubCustomers(initial: Customer[], overrides: ApiResponses = {}) {
   let customers = initial;
   return stubApi({
     'GET /customers': () => Response.json(customers),
+    'GET /working-hours': () => Response.json(defaultWorkingHours),
     [`DELETE /customers/${camille.id}`]: () => {
       customers = customers.filter((customer) => customer.id !== camille.id);
       return new Response(null, { status: 204 });

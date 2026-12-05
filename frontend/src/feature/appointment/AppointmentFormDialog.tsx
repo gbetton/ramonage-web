@@ -6,6 +6,7 @@ import buttons from '../../ui/Button.module.css';
 import textField from '../../ui/TextField.module.css';
 import dialogStyles from '../customer/CustomerFormDialog.module.css';
 import { sortName } from '../customer/customerText';
+import { useWorkingHours } from '../workinghours/useWorkingHours';
 import {
   appointmentDetails,
   durationMinutes,
@@ -68,6 +69,7 @@ export function AppointmentFormDialog({ appointment, day, customer, onSaved, onC
   const [submitted, setSubmitted] = useState(false);
   const [edited, setEdited] = useState<ReadonlySet<Field>>(new Set());
   const saveAppointment = useSaveAppointment();
+  const { data: workingHours } = useWorkingHours();
 
   const found = validateAppointment(values);
   const errors: AppointmentFormErrors = Object.fromEntries(
@@ -177,14 +179,14 @@ export function AppointmentFormDialog({ appointment, day, customer, onSaved, onC
               value={values.start}
               onChange={(event) => {
                 const start = event.target.value;
-                change({ start, end: endAfter(start, values.end, edited.has('end')) }, 'start');
+                change({ start, end: endAfter(workingHours, start, values.end, edited.has('end')) }, 'start');
               }}
               {...described('start')}
             >
               <option value="" disabled>
                 {t('appointments.form.chooseTime')}
               </option>
-              {startOptions(values.start).map((time) => (
+              {startOptions(workingHours, values.start).map((time) => (
                 <option key={time} value={time}>
                   {slotText(t, time)}
                 </option>
@@ -207,7 +209,7 @@ export function AppointmentFormDialog({ appointment, day, customer, onSaved, onC
               <option value="" disabled>
                 {t('appointments.form.chooseTime')}
               </option>
-              {endOptions(values.start, values.end).map((time) => (
+              {endOptions(workingHours, values.start, values.end).map((time) => (
                 <option key={time} value={time}>
                   {slotText(t, time)}
                 </option>

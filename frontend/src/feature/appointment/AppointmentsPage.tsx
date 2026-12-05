@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import buttons from '../../ui/Button.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
 import { fullName } from '../customer/customerText';
+import { useWorkingHours } from '../workinghours/useWorkingHours';
 import { AppointmentDetails } from './AppointmentDetails';
 import { AppointmentFormDialog } from './AppointmentFormDialog';
 import { appointmentsPath, savedAppointmentPath } from './appointmentPaths';
@@ -26,6 +27,7 @@ export function AppointmentsPage() {
   const monday = mondayOf(parseIsoDate(params.get('semaine')) ?? today);
   const selectedId = params.get('rdv') ?? undefined;
   const appointments = useAppointments(monday);
+  const { data: workingHours } = useWorkingHours();
   const deleteAppointment = useDeleteAppointment();
   const [deleting, setDeleting] = useState(false);
   // The form shown: { appointment: undefined } to add one, null for none.
@@ -104,6 +106,7 @@ export function AppointmentsPage() {
             monday={monday}
             today={today}
             appointments={all}
+            workingHours={workingHours}
             selectedId={selectedId}
             onSelect={(appointment) => {
               void navigate(appointmentsPath({ week, id: appointment.id }));
