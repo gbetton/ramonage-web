@@ -106,11 +106,11 @@ its appliances are chosen, which is asked at its next change.
 
 ### Appointments
 
-**Rendez-vous**, in the sidebar, shows the appointments of a week, Monday to Saturday from 8 h to 19 h, at the time
-of the device: each one is a block on its time slot, with its times, its customer and the town, always in full: the
+**Rendez-vous**, in the sidebar, shows the appointments of a week, Monday to Saturday, during the
+[working hours](#administrators), at the time of the device; the break between the morning and the afternoon is
+shaded. Each appointment is a block on its time slot, with its times, its customer and the town, always in full: the
 text of a short appointment gets smaller to fit. Sunday and earlier or later hours are added when an appointment falls
-there. **‹**
-and **›** change the week, and **Aujourd'hui** comes back to the current one. Clicking an appointment highlights it
+there. **‹** and **›** change the week, and **Aujourd'hui** comes back to the current one. Clicking an appointment highlights it
 and shows its details next to the agenda: day and times, the customer (a link to their details), duration, phone,
 address and notes.
 
@@ -119,8 +119,9 @@ address and notes.
 **+ Nouveau rendez-vous** adds an appointment, and **Modifier** changes the one shown. Type a name, a phone or a town
 in **Client** and pick the customer in the suggestions, with a click or with the arrows and **Entrée**: the field then
 shows the customer's name and town, such as "Durand Camille - Annecy". Then choose
-the date, the start and the end, in slots of 30 minutes from 8 h 00 to 19 h 00: the end is proposed an hour after the
-start, and the duration is shown under it. **Enregistrer** saves at once and shows the appointment in its week. Two
+the date, the start and the end, in slots of 30 minutes within the morning or the afternoon of the working hours, so
+that an appointment never spans the break: the end is proposed an hour after the start, and the duration is shown
+under it. **Enregistrer** saves at once and shows the appointment in its week. Two
 appointments can never overlap: one over an appointment already there is refused, with a message, and another time
 must be chosen. **Supprimer** deletes the appointment shown,
 after a confirmation. **Planifier**, in the details of a customer, opens the same form with that customer already
@@ -152,7 +153,12 @@ next to a name changes it in place: **Entrée** saves it, **Échap** cancels. **
 after a confirmation, removes an account; if it is signed in, its session ends at its next action. The primary
 administrator of the instance ("Principal") and your own account ("Vous") cannot be removed.
 
-![The administrators page: the table of accounts and the form to add one](docs/images/admins.png)
+Under the accounts, **Horaires de travail** sets the morning and the afternoon in which appointments are scheduled,
+8 h 00 to 12 h 00 and 13 h 00 to 18 h 00 for a new instance: choose the start and the end of each, every half hour
+from 6 h 00 to 22 h 00, then **Enregistrer**. Each period must end after it starts, and the morning before the
+afternoon starts. Appointments already scheduled outside the new hours stay, and are still shown.
+
+![The administrators page: the table of accounts, the working hours and the form to add an account](docs/images/admins.png)
 
 ### Instance
 
