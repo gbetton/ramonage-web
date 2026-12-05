@@ -19,6 +19,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Styles | CSS Modules, typed by typed-css-modules; design tokens in `frontend/src/styles/global.css`; fonts from Fontsource | Plain CSS scoped per component; an unknown class fails the type check |
 | Sign-in | Google account only (OpenID Connect) through Spring Security `oauth2Login`; session cookie on the server, CSRF token in the `XSRF-TOKEN` cookie | No password to store; administrators already have Google accounts |
 | Address suggestions | Base Adresse Nationale, through the IGN Géoplateforme geocoding service (`data.geopf.fr/geocodage`), asked by the back end (`GET /api/addresses`) | Free and official; the IGN never sees the users' IP addresses, and its URL lives in one place |
+| Road distances | Customers' addresses located by the same IGN geocoding service, in the background, and kept in `customer_location`; the road by car between two customers measured by the IGN Géoplateforme routing service (`data.geopf.fr/navigation/itineraire`, `bdtopo-osrm`), asked by the back end (`GET /api/customers/{id}/distances`) | Free, official and without a key, like the addresses; gives the driving time too; the IGN never sees the users' IP addresses |
 | Google Contacts | Google People API, called by the back end with Spring's `RestClient`; access granted in the app by the instance's Google account, its refresh token stored in the database, encrypted (AES-GCM) with a key from the configuration; changes sent in the background | No extra library; the token never reaches the browser; saving a customer never waits for Google |
 | Agenda | A weekly grid written for the app (CSS grid), no calendar library | One view, the week; no dependency; same style as the other pages |
 | Dates (front end) | Native `Date` and `Intl.DateTimeFormat`, no date library | Enough for weeks and times; nothing to install |
@@ -70,6 +71,11 @@ Details:
 - **Address suggestions:** the back end asks `ramonage.address.search-url` (the IGN service, which replaced
   `api-adresse.data.gouv.fr` in January 2026) for at most five addresses, and gives up after three seconds: the
   address can always be typed in full. The front end waits for a pause in the typing before asking.
+- **Road distances:** each customer change, and each start, queues the location of the addresses not located yet,
+  or changed since, on a single background thread, one address at a time; an address the service is not sure of
+  (score under 0.5) is kept as not found. The roads are asked at the same time, on virtual threads, with a five-second
+  timeout each, and kept in memory; a road the service does not give is left out. Neither the addresses nor the
+  locations are logged. The tests turn the background location off (`ramonage.location.locate-addresses`).
 - **Google Contacts:** an administrator connects the account of `ramonage.google-contacts.account` from the
   history page (`/oauth2/google-contacts`, with PKCE and offline access); another account is refused. The refresh
   token is encrypted with the JDK's AES/GCM and `GOOGLE_CONTACTS_TOKEN_KEY` (Spring Security's `Encryptors` are
