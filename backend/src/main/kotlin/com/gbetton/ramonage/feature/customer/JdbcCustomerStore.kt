@@ -23,8 +23,10 @@ class JdbcCustomerStore(
         jdbcClient
             .sql(
                 """
-                INSERT INTO customer (id, first_name, last_name, phone, email, address, notes, created_by, updated_by)
-                VALUES (:id, :firstName, :lastName, :phone, :email, :address, :notes, :by, :by)
+                INSERT INTO customer (id, first_name, last_name, phone, email, address, notes, inserts, flue_pipe,
+                    heating_systems, created_by, updated_by)
+                VALUES (:id, :firstName, :lastName, :phone, :email, :address, :notes, :inserts, :fluePipe,
+                    :heatingSystems, :by, :by)
                 RETURNING $COLUMNS
                 """.trimIndent(),
             ).param("id", UUID.randomUUID())
@@ -42,7 +44,8 @@ class JdbcCustomerStore(
             .sql(
                 """
                 UPDATE customer SET first_name = :firstName, last_name = :lastName, phone = :phone, email = :email,
-                    address = :address, notes = :notes, updated_by = :by, updated_at = now()
+                    address = :address, notes = :notes, inserts = :inserts, flue_pipe = :fluePipe,
+                    heating_systems = :heatingSystems, updated_by = :by, updated_at = now()
                 WHERE id = :id
                 RETURNING $COLUMNS
                 """.trimIndent(),
@@ -68,6 +71,21 @@ class JdbcCustomerStore(
             .param("email", fields.email)
             .param("address", fields.address)
             .param("notes", fields.notes)
+            // In the order of the enums, so that the same choice is always stored the same way.
+            .param(
+                "inserts",
+                fields.inserts
+                    .sorted()
+                    .map { it.value }
+                    .toTypedArray(),
+            ).param("fluePipe", fields.fluePipe)
+            .param(
+                "heatingSystems",
+                fields.heatingSystems
+                    .sorted()
+                    .map { it.value }
+                    .toTypedArray(),
+            )
 
     private fun ResultSet.toStoredCustomer() =
         StoredCustomer(
@@ -80,13 +98,21 @@ class JdbcCustomerStore(
                     email = getString("email"),
                     address = getString("address"),
                     notes = getString("notes"),
+                    inserts = values("inserts").mapTo(sortedSetOf(), Insert::of),
+                    fluePipe = getBoolean("flue_pipe"),
+                    heatingSystems = values("heating_systems").mapTo(sortedSetOf(), HeatingSystem::of),
                 ),
             createdAt = getObject("created_at", OffsetDateTime::class.java).toInstant(),
             updatedAt = getObject("updated_at", OffsetDateTime::class.java).toInstant(),
         )
 
+    @Suppress("UNCHECKED_CAST") // A TEXT[] column is read as an array of strings.
+    private fun ResultSet.values(column: String): List<String> = (getArray(column).array as Array<String>).toList()
+
     internal companion object {
-        const val COLUMNS = "id, first_name, last_name, phone, email, address, notes, created_at, updated_at"
+        const val COLUMNS =
+            "id, first_name, last_name, phone, email, address, notes, inserts, flue_pipe, heating_systems, " +
+                "created_at, updated_at"
 
         // In the order of the customer_list_order index, so that the list is read from it without sorting.
         const val FIND_ALL =

@@ -2,7 +2,10 @@ package com.gbetton.ramonage.feature.contacts
 
 import com.gbetton.ramonage.feature.customer.CustomerChanged
 import com.gbetton.ramonage.feature.customer.CustomerFields
+import com.gbetton.ramonage.feature.customer.HeatingSystem
+import com.gbetton.ramonage.feature.customer.Insert
 import com.gbetton.ramonage.feature.customer.StoredCustomer
+import com.gbetton.ramonage.feature.customer.camilleFields
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
@@ -25,7 +28,7 @@ class ContactSyncQueueTest {
         CustomerChanged(
             StoredCustomer(
                 UUID.randomUUID(),
-                CustomerFields(null, lastName, "06 12 34 56 78", null, "12 Rue des Lilas 74000 Annecy", null),
+                camilleFields.copy(lastName = lastName),
                 Instant.now(),
                 Instant.now(),
             ),
