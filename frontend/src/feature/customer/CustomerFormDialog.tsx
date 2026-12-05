@@ -3,14 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { caretAfterFormat, formatPhoneInput } from '../../common/frenchPhone';
 import { AddressInput } from '../address/AddressInput';
+import { ChoiceGroup } from './ChoiceGroup';
 import {
   customerDetails,
   EMPTY_FORM,
   formValues,
+  HEATING_SYSTEMS,
+  INSERT_TYPES,
+  isChanged,
   MAX_LENGTH,
+  toggled,
   validateCustomer,
   type CustomerFormErrors,
   type CustomerFormValues,
+  type TextField,
 } from './customerForm';
 import buttons from '../../ui/Button.module.css';
 import textField from '../../ui/TextField.module.css';
@@ -26,10 +32,23 @@ interface CustomerFormDialogProps {
 }
 
 /** The order of the fields, to put the focus on the first one in error. */
-const FIELD_ORDER: (keyof CustomerFormValues)[] = ['firstName', 'lastName', 'phone', 'email', 'address', 'notes'];
+const FIELD_ORDER: (keyof CustomerFormValues)[] = [
+  'firstName',
+  'lastName',
+  'phone',
+  'email',
+  'address',
+  'inserts',
+  'fluePipe',
+  'heatingSystems',
+  'notes',
+];
+
+/** The answers about the flue pipe, as toggle buttons. */
+const FLUE_PIPE_CHOICES = ['yes', 'no'] as const;
 
 /**
- * Adds or changes a customer, in a modal dialog over the list: contact details, then notes. Saving asks no
+ * Adds or changes a customer, in a modal dialog over the list: contact details, appliances, then notes. Saving asks no
  * confirmation; closing after a change does.
  */
 export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormDialogProps) {
@@ -52,7 +71,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
   const errors: CustomerFormErrors = Object.fromEntries(
     FIELD_ORDER.filter((name) => submitted || edited.has(name)).map((name) => [name, found[name]]),
   );
-  const changed = FIELD_ORDER.some((field) => values[field] !== initial[field]);
+  const changed = isChanged(values, initial);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -77,7 +96,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
     saveCustomer.mutate({ id: customer?.id, details: customerDetails(values) }, { onSuccess: onSaved });
   }
 
-  function change(name: keyof CustomerFormValues, value: string) {
+  function change<K extends keyof CustomerFormValues>(name: K, value: CustomerFormValues[K]) {
     setValues({ ...values, [name]: value });
     setEdited(new Set(edited).add(name));
   }
@@ -96,7 +115,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
     }
   }, [phoneCaret]);
 
-  function field(name: keyof CustomerFormValues) {
+  function field(name: TextField) {
     const error = errors[name];
     return {
       id: `${formId}-${name}`,
@@ -114,7 +133,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
     };
   }
 
-  function errorMessage(name: keyof CustomerFormValues) {
+  function errorMessage(name: TextField) {
     const error = errors[name];
     return (
       error !== undefined && (
@@ -123,6 +142,13 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
         </span>
       )
     );
+  }
+
+  function choiceError(name: 'inserts' | 'heatingSystems') {
+    const error = errors[name];
+    return error === undefined
+      ? undefined
+      : { id: `${formId}-${name}-error`, message: t(`customers.form.error.${error}`) };
   }
 
   return (
@@ -188,6 +214,45 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
             {errorMessage('address')}
           </div>
         </fieldset>
+        <div className={`${styles.appliances} ${styles.section}`}>
+          <ChoiceGroup
+            id={`${formId}-inserts`}
+            legend={t('customers.form.inserts')}
+            hint={t('customers.form.insertsHint')}
+            choices={INSERT_TYPES.map((type) => ({ value: type, label: t(`customers.appliance.insert.${type}`) }))}
+            selected={values.inserts}
+            onToggle={(type) => {
+              change('inserts', toggled(INSERT_TYPES, values.inserts, type));
+            }}
+            error={choiceError('inserts')}
+          />
+          <ChoiceGroup
+            id={`${formId}-fluePipe`}
+            legend={t('customers.form.fluePipe')}
+            choices={FLUE_PIPE_CHOICES.map((answer) => ({
+              value: answer,
+              label: t(`customers.appliance.fluePipe.${answer}`),
+            }))}
+            selected={[values.fluePipe ? 'yes' : 'no']}
+            onToggle={(answer) => {
+              // One answer at a time, always given.
+              change('fluePipe', answer === 'yes');
+            }}
+          />
+          <ChoiceGroup
+            id={`${formId}-heatingSystems`}
+            legend={t('customers.form.heatingSystems')}
+            choices={HEATING_SYSTEMS.map((system) => ({
+              value: system,
+              label: t(`customers.appliance.heatingSystem.${system}`),
+            }))}
+            selected={values.heatingSystems}
+            onToggle={(system) => {
+              change('heatingSystems', toggled(HEATING_SYSTEMS, values.heatingSystems, system));
+            }}
+            error={choiceError('heatingSystems')}
+          />
+        </div>
         <div className={`${styles.field} ${styles.section}`}>
           <label htmlFor={`${formId}-notes`} className={styles.legend}>
             {t('customers.form.notes')}

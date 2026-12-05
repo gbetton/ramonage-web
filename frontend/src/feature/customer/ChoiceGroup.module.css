@@ -1,0 +1,63 @@
+.group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.legend {
+  float: left;
+  margin-bottom: 4px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--color-stone-600);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.choice {
+  min-height: var(--size-touch);
+  padding: 0 16px;
+  border: 1px solid var(--color-stone-300);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-soot);
+  cursor: pointer;
+}
+
+.choice:hover {
+  border-color: var(--color-stone-400);
+}
+
+/* Highlighted in ember, with a thicker border and the same size. */
+.choice[aria-pressed='true'] {
+  padding: 0 15px;
+  border: 2px solid var(--color-ember);
+  background: var(--color-ember-wash);
+  color: var(--color-ember-dark);
+}
+
+.choice:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
+.error {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-error);
+}

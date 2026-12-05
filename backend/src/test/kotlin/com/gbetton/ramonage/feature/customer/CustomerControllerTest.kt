@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.customer
 
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
+import org.hamcrest.Matchers.contains
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
@@ -37,7 +38,20 @@ class CustomerControllerTest(
     private val admin = oidcLogin().idToken { it.claim("email", "admin@example.com") }
 
     private val camille =
-        CustomerInput("Camille", "Durand", "06 12 34 56 78", null, "12 Rue des Lilas 74000 Annecy", null)
+        CustomerInput(
+            firstName = "Camille",
+            lastName = "Durand",
+            phone = "06 12 34 56 78",
+            email = null,
+            address = "12 Rue des Lilas 74000 Annecy",
+            notes = null,
+            inserts = setOf(Insert.WOOD, Insert.GAS),
+            fluePipe = true,
+            heatingSystems = setOf(HeatingSystem.CESA, HeatingSystem.WOOD_STOVE),
+        )
+
+    // The appliances of a valid customer, in a JSON body.
+    private val appliances = """"inserts": ["oil"], "fluePipe": false, "heatingSystems": ["oil-boiler"]"""
 
     // Like the front end: read the XSRF-TOKEN cookie, then send it back in the X-XSRF-TOKEN header.
     private fun MockHttpServletRequestDsl.withXsrfToken() {
@@ -75,6 +89,9 @@ class CustomerControllerTest(
             jsonPath("$[0].email") { value("camille.durand@example.com") }
             jsonPath("$[0].address") { value("12 Rue des Lilas 74000 Annecy") }
             jsonPath("$[0].notes") { value("Chien.") }
+            jsonPath("$[0].inserts") { value(contains("wood", "gas")) }
+            jsonPath("$[0].fluePipe") { value(true) }
+            jsonPath("$[0].heatingSystems") { value(contains("wood-stove", "cesa")) }
             jsonPath("$[0].createdAt") { exists() }
             jsonPath("$[1].lastName") { value("Martin") }
             jsonPath("$[1].firstName") { doesNotExist() }
@@ -88,13 +105,17 @@ class CustomerControllerTest(
                 json(
                     """
                     {"firstName": "Camille", "lastName": "Durand", "phone": "+33 6 12 34 56 78",
-                     "email": "camille.durand@example.com", "address": "12 Rue des Lilas 74000 Annecy"}
+                     "email": "camille.durand@example.com", "address": "12 Rue des Lilas 74000 Annecy",
+                     "inserts": ["wood", "oil"], "fluePipe": false, "heatingSystems": ["insert"]}
                     """.trimIndent(),
                 )
             }.andExpect {
                 status { isCreated() }
                 jsonPath("$.phone") { value("+33 6 12 34 56 78") }
                 jsonPath("$.email") { value("camille.durand@example.com") }
+                jsonPath("$.inserts") { value(contains("wood", "oil")) }
+                jsonPath("$.fluePipe") { value(false) }
+                jsonPath("$.heatingSystems") { value(contains("insert")) }
             }
         check(
             customers
@@ -106,14 +127,22 @@ class CustomerControllerTest(
 
     @Test
     fun `refuses missing or invalid details`() {
+        // The name, phone and address of a valid customer, in a JSON body.
+        val contact = """"lastName": "Durand", "phone": "06 12 34 56 78", "address": "Annecy""""
         listOf(
-            """{"lastName": "Durand", "phone": "06 12 34 56", "address": "Annecy"}""",
-            """{"lastName": "Durand", "phone": "0612345678", "address": "Annecy"}""",
-            """{"lastName": "Durand", "phone": "06 12 34 56 78", "address": " "}""",
-            """{"lastName": "", "phone": "06 12 34 56 78", "address": "Annecy"}""",
-            """{"phone": "06 12 34 56 78", "address": "Annecy"}""",
-            """{"lastName": "Durand", "phone": "06 12 34 56 78", "address": "Annecy", "email": "durand"}""",
-            """{"lastName": "Durand", "phone": "06 12 34 56 78", "address": "Annecy", "email": "Durand@example.com"}""",
+            """{"lastName": "Durand", "phone": "06 12 34 56", "address": "Annecy", $appliances}""",
+            """{"lastName": "Durand", "phone": "0612345678", "address": "Annecy", $appliances}""",
+            """{"lastName": "Durand", "phone": "06 12 34 56 78", "address": " ", $appliances}""",
+            """{"lastName": "", "phone": "06 12 34 56 78", "address": "Annecy", $appliances}""",
+            """{"phone": "06 12 34 56 78", "address": "Annecy", $appliances}""",
+            """{$contact, "email": "durand", $appliances}""",
+            """{$contact, "email": "Durand@example.com", $appliances}""",
+            """{$contact, "fluePipe": true, "heatingSystems": ["insert"]}""",
+            """{$contact, "inserts": ["gas"], "fluePipe": true}""",
+            """{$contact, "inserts": ["gas"], "heatingSystems": ["insert"]}""",
+            """{$contact, "inserts": [], "fluePipe": true, "heatingSystems": ["insert"]}""",
+            """{$contact, "inserts": ["gas"], "fluePipe": true, "heatingSystems": []}""",
+            """{$contact, "inserts": ["coal"], "fluePipe": true, "heatingSystems": ["insert"]}""",
         ).forEach { body ->
             mockMvc.post("/api/customers") { json(body) }.andExpect { status { isBadRequest() } }
         }
@@ -126,13 +155,21 @@ class CustomerControllerTest(
 
         mockMvc
             .put("/api/customers/{id}", stored.id) {
-                json("""{"lastName": "Durand", "phone": "04 50 11 22 33", "address": "Annecy", "notes": "Chien."}""")
+                json(
+                    """
+                    {"lastName": "Durand", "phone": "04 50 11 22 33", "address": "Annecy", "notes": "Chien.",
+                     "inserts": ["gas"], "fluePipe": true, "heatingSystems": ["range-cooker", "open-fireplace"]}
+                    """.trimIndent(),
+                )
             }.andExpect {
                 status { isOk() }
                 jsonPath("$.id") { value(stored.id.toString()) }
                 jsonPath("$.phone") { value("04 50 11 22 33") }
                 jsonPath("$.firstName") { doesNotExist() }
                 jsonPath("$.notes") { value("Chien.") }
+                jsonPath("$.inserts") { value(contains("gas")) }
+                jsonPath("$.fluePipe") { value(true) }
+                jsonPath("$.heatingSystems") { value(contains("open-fireplace", "range-cooker")) }
             }
     }
 
@@ -152,7 +189,7 @@ class CustomerControllerTest(
     fun `tells when there is no such customer`() {
         mockMvc
             .put("/api/customers/{id}", UUID.randomUUID()) {
-                json("""{"lastName": "Durand", "phone": "06 12 34 56 78", "address": "Annecy"}""")
+                json("""{"lastName": "Durand", "phone": "06 12 34 56 78", "address": "Annecy", $appliances}""")
             }.andExpect { status { isNotFound() } }
         mockMvc
             .delete("/api/customers/{id}", UUID.randomUUID()) {

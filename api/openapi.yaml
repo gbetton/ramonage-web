@@ -460,7 +460,7 @@ components:
               format: date-time
     CustomerDetails:
       type: object
-      required: [lastName, phone, address]
+      required: [lastName, phone, address, inserts, fluePipe, heatingSystems]
       properties:
         firstName:
           type: string
@@ -493,6 +493,38 @@ components:
           type: string
           maxLength: 2000
           example: Accès par le portail arrière, chien dans le jardin.
+        inserts:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/InsertType'
+          description: >-
+            The insert types of the customer: at least one to save it. Customers added before they were recorded may
+            have none.
+          example: [wood]
+        fluePipe:
+          type: boolean
+          description: Whether a connecting flue pipe is present; no for the customers added before it was recorded.
+          example: true
+        heatingSystems:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/HeatingSystemType'
+          description: >-
+            The heating systems of the customer: at least one to save it. Customers added before they were recorded
+            may have none.
+          example: [wood-stove, insert]
+    HeatingSystemType:
+      type: string
+      enum: [wood-stove, insert, open-fireplace, oil-stove, oil-boiler, range-cooker, cesa]
+      description: >-
+        A heating system: wood-burning stove, insert, open fireplace, oil-burning stove, oil boiler, range cooker or
+        CESA system.
+    InsertType:
+      type: string
+      enum: [wood, gas, oil]
+      description: An insert type, by its fuel.
     Instance:
       type: object
       required: [id]

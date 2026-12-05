@@ -1,6 +1,9 @@
 package com.gbetton.ramonage.feature.contacts
 
 import com.gbetton.ramonage.feature.customer.CustomerFields
+import com.gbetton.ramonage.feature.customer.HeatingSystem
+import com.gbetton.ramonage.feature.customer.Insert
+import com.gbetton.ramonage.feature.customer.camilleFields
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -22,15 +25,7 @@ class PeopleApiTest {
             ),
         )
 
-    private val camille =
-        CustomerFields(
-            firstName = "Camille",
-            lastName = "Durand",
-            phone = "06 12 34 56 78",
-            email = "camille.durand@example.com",
-            address = "12 Rue des Lilas 74000 Annecy",
-            notes = "Chien dans le jardin.",
-        )
+    private val camille = camilleFields
 
     @AfterEach
     fun stopGoogle() {

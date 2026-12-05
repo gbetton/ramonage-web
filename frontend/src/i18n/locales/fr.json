@@ -98,7 +98,11 @@
       "phone": "Téléphone",
       "email": "E-mail",
       "address": "Adresse",
-      "notes": "Notes"
+      "notes": "Notes",
+      "appliances": "Appareils",
+      "inserts": "Inserts",
+      "heatingSystems": "Systèmes de chauffage",
+      "fluePipe": "Tuyau de raccordement :"
     },
     "delete": "Supprimer",
     "deleteDialog": {
@@ -119,6 +123,10 @@
       "phone": "Téléphone *",
       "email": "E-mail",
       "address": "Adresse *",
+      "inserts": "Inserts *",
+      "insertsHint": "Touchez pour sélectionner, une ou plusieurs.",
+      "fluePipe": "Tuyau de raccordement",
+      "heatingSystems": "Systèmes de chauffage *",
       "notes": "Notes",
       "save": "Enregistrer",
       "saveError": "L'enregistrement n'a pas abouti. Réessayez.",
@@ -127,13 +135,35 @@
         "phoneMissing": "Saisissez le numéro de téléphone.",
         "phoneInvalid": "Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.",
         "emailInvalid": "Saisissez une adresse e-mail valide, en minuscules (ex. camille.durand@exemple.fr).",
-        "addressMissing": "Saisissez l'adresse du client."
+        "addressMissing": "Saisissez l'adresse du client.",
+        "insertsMissing": "Sélectionnez au moins un insert.",
+        "heatingSystemsMissing": "Sélectionnez au moins un système de chauffage."
       },
       "discard": {
         "title": "Abandonner les modifications ?",
         "text": "Les informations saisies ne seront pas enregistrées.",
         "confirm": "Abandonner",
         "cancel": "Continuer la saisie"
+      }
+    },
+    "appliance": {
+      "insert": {
+        "wood": "Bois",
+        "gas": "Gaz",
+        "oil": "Mazout"
+      },
+      "fluePipe": {
+        "yes": "Oui",
+        "no": "Non"
+      },
+      "heatingSystem": {
+        "wood-stove": "Poêle à bois",
+        "insert": "Insert",
+        "open-fireplace": "Cheminée ouverte",
+        "oil-stove": "Poêle à mazout",
+        "oil-boiler": "Chaudière à mazout",
+        "range-cooker": "Fourneau",
+        "cesa": "CESA system"
       }
     }
   },
