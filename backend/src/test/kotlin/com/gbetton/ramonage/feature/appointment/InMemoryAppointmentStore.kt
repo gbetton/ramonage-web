@@ -20,6 +20,21 @@ class InMemoryAppointmentStore(
 
     override fun customerExists(customerId: UUID): Boolean = customerId in customers
 
+    override fun datesOf(
+        customerId: UUID,
+        at: Instant,
+    ): AppointmentDates {
+        val starts =
+            appointments.values
+                .filter { it.fields.customerId == customerId }
+                .map { AppointmentDate(it.id, it.fields.startsAt) }
+                .sortedBy { it.startsAt }
+        return AppointmentDates(
+            next = starts.firstOrNull { !it.startsAt.isBefore(at) },
+            last = starts.lastOrNull { it.startsAt.isBefore(at) },
+        )
+    }
+
     override fun lockForChanges() {
         // A single thread uses it: nothing to lock.
     }

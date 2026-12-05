@@ -412,6 +412,32 @@ paths:
           description: Signed out.
         '403':
           description: The X-XSRF-TOKEN header is missing or wrong.
+  /customers/{id}/appointment-dates:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [appointments]
+      operationId: getCustomerAppointmentDates
+      summary: The next and the most recent appointment of a customer
+      description: >-
+        The next appointment is the first that starts from now on; the most recent is the last that started before
+        now, including one in progress.
+      responses:
+        '200':
+          description: The appointments, each missing when there is none.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAppointmentDates'
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: There is no such customer.
 components:
   parameters:
     AdminEmail:
@@ -535,6 +561,24 @@ components:
           type: string
           maxLength: 2000
           example: Chaudière à mazout, prévoir le hérisson de 150.
+    CustomerAppointmentDates:
+      type: object
+      properties:
+        next:
+          $ref: '#/components/schemas/AppointmentDate'
+        last:
+          $ref: '#/components/schemas/AppointmentDate'
+    AppointmentDate:
+      type: object
+      required: [id, startsAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+          example: '2026-12-10T09:00:00+01:00'
     ContactSync:
       type: object
       required: [account, connected, operations, failingCustomers]

@@ -3,7 +3,9 @@ package com.gbetton.ramonage.feature.appointment
 import com.gbetton.ramonage.api.AppointmentsApi
 import com.gbetton.ramonage.api.model.Appointment
 import com.gbetton.ramonage.api.model.AppointmentDetails
+import com.gbetton.ramonage.api.model.CustomerAppointmentDates
 import com.gbetton.ramonage.feature.auth.signedInAdmin
+import com.gbetton.ramonage.feature.customer.UnknownCustomerException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -14,6 +16,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
 import com.gbetton.ramonage.api.model.AppointmentCustomer as ApiCustomer
+import com.gbetton.ramonage.api.model.AppointmentDate as ApiDate
 
 @RestController
 @RequestMapping("/api")
@@ -25,6 +28,11 @@ class AppointmentController(
         to: OffsetDateTime,
     ): ResponseEntity<List<Appointment>> =
         ResponseEntity.ok(appointments.between(from.toInstant(), to.toInstant()).map { it.toApi() })
+
+    override fun getCustomerAppointmentDates(id: UUID): ResponseEntity<CustomerAppointmentDates> {
+        val dates = appointments.datesOf(id)
+        return ResponseEntity.ok(CustomerAppointmentDates(next = dates.next?.toApi(), last = dates.last?.toApi()))
+    }
 
     override fun createAppointment(appointmentDetails: AppointmentDetails): ResponseEntity<Appointment> =
         ResponseEntity
@@ -49,33 +57,35 @@ class AppointmentController(
     @ExceptionHandler(AppointmentConflictException::class)
     fun conflict(): ResponseEntity<Unit> = ResponseEntity.status(HttpStatus.CONFLICT).build()
 
-    @ExceptionHandler(UnknownAppointmentException::class)
+    @ExceptionHandler(UnknownAppointmentException::class, UnknownCustomerException::class)
     fun notFound(): ResponseEntity<Unit> = ResponseEntity.notFound().build()
 
     // Every request that reaches this controller is signed in, checked by SecurityConfig.
     private fun currentEmail(): String = checkNotNull(signedInAdmin()?.email)
-
-    private fun AppointmentDetails.toInput() =
-        AppointmentInput(
-            customerId = customerId,
-            startsAt = startsAt.toInstant(),
-            durationMinutes = durationMinutes,
-            notes = notes,
-        )
-
-    private fun StoredAppointment.toApi() =
-        Appointment(
-            id = id,
-            customer =
-                ApiCustomer(
-                    id = customer.id,
-                    firstName = customer.firstName,
-                    lastName = customer.lastName,
-                    phone = customer.phone,
-                    address = customer.address,
-                ),
-            startsAt = fields.startsAt.atOffset(ZoneOffset.UTC),
-            durationMinutes = fields.durationMinutes,
-            notes = fields.notes,
-        )
 }
+
+private fun AppointmentDetails.toInput() =
+    AppointmentInput(
+        customerId = customerId,
+        startsAt = startsAt.toInstant(),
+        durationMinutes = durationMinutes,
+        notes = notes,
+    )
+
+private fun AppointmentDate.toApi() = ApiDate(id = id, startsAt = startsAt.atOffset(ZoneOffset.UTC))
+
+private fun StoredAppointment.toApi() =
+    Appointment(
+        id = id,
+        customer =
+            ApiCustomer(
+                id = customer.id,
+                firstName = customer.firstName,
+                lastName = customer.lastName,
+                phone = customer.phone,
+                address = customer.address,
+            ),
+        startsAt = fields.startsAt.atOffset(ZoneOffset.UTC),
+        durationMinutes = fields.durationMinutes,
+        notes = fields.notes,
+    )
