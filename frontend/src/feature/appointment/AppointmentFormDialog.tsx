@@ -24,8 +24,10 @@ import {
 import { durationText, slotText, townOf } from './appointmentText';
 import { AvailabilityCalendar } from './AvailabilityCalendar';
 import { CustomerPicker } from './CustomerPicker';
+import { DaySlots } from './DaySlots';
 import styles from './AppointmentFormDialog.module.css';
 import { AppointmentConflictError, useSaveAppointment, type Appointment } from './useAppointments';
+import { parseIsoDate } from './week';
 
 interface AppointmentFormDialogProps {
   /** The appointment to change, or undefined to add one. */
@@ -77,6 +79,7 @@ export function AppointmentFormDialog({ appointment, day, customer, onSaved, onC
     FIELD_ORDER.filter((name) => submitted || edited.has(name)).map((name) => [name, found[name]]),
   );
   const duration = durationMinutes(values);
+  const chosenDay = parseIsoDate(values.date);
   const { close, confirmation } = useDiscardConfirmation(isChanged(values, initial), onClose);
 
   useEffect(() => {
@@ -88,6 +91,11 @@ export function AppointmentFormDialog({ appointment, day, customer, onSaved, onC
     if (field !== undefined) {
       setEdited(new Set(edited).add(field));
     }
+  }
+
+  /** Sets the start, from the menu or the day's slots, and moves the end with it unless it was chosen. */
+  function chooseStart(start: string) {
+    change({ start, end: endAfter(workingHours, start, values.end, edited.has('end')) }, 'start');
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -174,56 +182,68 @@ export function AppointmentFormDialog({ appointment, day, customer, onSaved, onC
             />
             {errorMessage('date')}
           </div>
-          <div className={dialogStyles.field}>
-            <label htmlFor={`${formId}-start`}>{t('appointments.form.start')}</label>
-            <select
-              className={`${textField.input} ${textField.select}`}
-              required
-              value={values.start}
-              onChange={(event) => {
-                const start = event.target.value;
-                change({ start, end: endAfter(workingHours, start, values.end, edited.has('end')) }, 'start');
-              }}
-              {...described('start')}
-            >
-              <option value="" disabled>
-                {t('appointments.form.chooseTime')}
-              </option>
-              {startOptions(workingHours, values.start).map((time) => (
-                <option key={time} value={time}>
-                  {slotText(t, time)}
-                </option>
-              ))}
-            </select>
-            {errorMessage('start')}
-          </div>
-          <div className={dialogStyles.field}>
-            <label htmlFor={`${formId}-end`}>{t('appointments.form.end')}</label>
-            <select
-              className={`${textField.input} ${textField.select}`}
-              required
-              disabled={values.start === ''}
-              value={values.end}
-              onChange={(event) => {
-                change({ end: event.target.value }, 'end');
-              }}
-              {...described('end')}
-            >
-              <option value="" disabled>
-                {t('appointments.form.chooseTime')}
-              </option>
-              {endOptions(workingHours, values.start, values.end).map((time) => (
-                <option key={time} value={time}>
-                  {slotText(t, time)}
-                </option>
-              ))}
-            </select>
-            {errorMessage('end') ||
-              (duration !== null && (
-                <span className={styles.duration}>
-                  {t('appointments.form.duration', { duration: durationText(t, duration) })}
-                </span>
-              ))}
+          <div className={styles.slots}>
+            {workingHours !== undefined && chosenDay !== null && (
+              <DaySlots
+                day={chosenDay}
+                workingHours={workingHours}
+                start={values.start}
+                onPick={chooseStart}
+                exceptId={appointment?.id}
+              />
+            )}
+            <div className={styles.times}>
+              <div className={dialogStyles.field}>
+                <label htmlFor={`${formId}-start`}>{t('appointments.form.start')}</label>
+                <select
+                  className={`${textField.input} ${textField.select}`}
+                  required
+                  value={values.start}
+                  onChange={(event) => {
+                    chooseStart(event.target.value);
+                  }}
+                  {...described('start')}
+                >
+                  <option value="" disabled>
+                    {t('appointments.form.chooseTime')}
+                  </option>
+                  {startOptions(workingHours, values.start).map((time) => (
+                    <option key={time} value={time}>
+                      {slotText(t, time)}
+                    </option>
+                  ))}
+                </select>
+                {errorMessage('start')}
+              </div>
+              <div className={dialogStyles.field}>
+                <label htmlFor={`${formId}-end`}>{t('appointments.form.end')}</label>
+                <select
+                  className={`${textField.input} ${textField.select}`}
+                  required
+                  disabled={values.start === ''}
+                  value={values.end}
+                  onChange={(event) => {
+                    change({ end: event.target.value }, 'end');
+                  }}
+                  {...described('end')}
+                >
+                  <option value="" disabled>
+                    {t('appointments.form.chooseTime')}
+                  </option>
+                  {endOptions(workingHours, values.start, values.end).map((time) => (
+                    <option key={time} value={time}>
+                      {slotText(t, time)}
+                    </option>
+                  ))}
+                </select>
+                {errorMessage('end') ||
+                  (duration !== null && (
+                    <span className={styles.duration}>
+                      {t('appointments.form.duration', { duration: durationText(t, duration) })}
+                    </span>
+                  ))}
+              </div>
+            </div>
           </div>
           <div className={`${dialogStyles.field} ${dialogStyles.wide}`}>
             <label htmlFor={`${formId}-notes`}>{t('appointments.form.notes')}</label>

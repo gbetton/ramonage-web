@@ -261,6 +261,13 @@
       },
       "full": "complet",
       "closed": "{{date}} : fermé"
+    },
+    "daySlots": {
+      "free": "libre",
+      "pick": "Commencer à {{time}}",
+      "busy": "{{name}} – {{town}}",
+      "break": "pause",
+      "outside": "hors horaires"
     }
   },
   "address": {
