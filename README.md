@@ -83,6 +83,13 @@ that opens it in the agenda, or reads "Aucun" when there is none; an appointment
 
 ![The customers page: the list and the details of the selected customer](docs/images/customers.png)
 
+**Historique des rendez-vous**, at the bottom of the details, opens a page with all the appointments of the
+customer, the most recent first: the upcoming ones at the top, then the past ones. Each shows its day, its times and
+its notes; clicking its day opens it in the agenda. A customer without appointments shows "Aucun rendez-vous pour ce
+client.", and **‹ Retour au client** comes back to the details.
+
+![The appointments of a customer, the most recent first](docs/images/customer-appointments.png)
+
 **+ Nouveau client** adds a customer, and **Modifier** changes the one shown. The last name, the phone and the
 address are required. The phone is a French number, 06 12 34 56 78 or +33 6 12 34 56 78: type the digits, the spaces
 are added for you. The e-mail is written in lower case. Each field is checked while you type, with a message under it
