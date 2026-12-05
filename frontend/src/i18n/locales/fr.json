@@ -268,7 +268,8 @@
       "pick": "Commencer à {{time}}",
       "busy": "{{name}} – {{town}}",
       "break": "pause",
-      "outside": "hors horaires"
+      "outside": "hors horaires",
+      "distance": " · {{distance}}"
     }
   },
   "address": {
@@ -354,5 +355,9 @@
       "refused": "Ces horaires n'ont pas été acceptés. Vérifiez-les.",
       "failed": "L'enregistrement n'a pas abouti. Réessayez."
     }
+  },
+  "location": {
+    "meters": "{{meters}} m",
+    "kilometers": "{{kilometers}} km"
   }
 }

@@ -78,6 +78,26 @@
   color: var(--color-ember-dark);
 }
 
+/* The first line of an appointment: its customer and town, shortened when too long, then the road, always shown. */
+.busyLine {
+  display: flex;
+  min-width: 0;
+}
+
+.busyName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.distance {
+  flex: none;
+  font-weight: 500;
+  /* Keeps the space before the middle dot, which a flex item would drop. */
+  white-space: pre;
+}
+
 .busyTime {
   display: block;
   font-weight: 500;
