@@ -1,0 +1,80 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderRoutes, stubApi } from '../../test/api';
+import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
+import { DaySlots } from './DaySlots';
+import type { Appointment } from './useAppointments';
+
+const customer = { id: 'c1', lastName: 'Durand', phone: '06 12 34 56 78', address: '12 Rue des Lilas 74000 Annecy' };
+
+/** An appointment of Thursday 10 December 2026, at the given time in Paris. */
+function visit(hours: number, minutes: number, durationMinutes: number, id = 'a1'): Appointment {
+  return { id, customer, startsAt: new Date(2026, 11, 10, hours, minutes).toISOString(), durationMinutes };
+}
+
+function renderDay(start: string, onPick = vi.fn(), exceptId?: string) {
+  renderRoutes(
+    [
+      {
+        path: '/',
+        element: (
+          <DaySlots
+            day={new Date(2026, 11, 10)}
+            workingHours={defaultWorkingHours}
+            start={start}
+            onPick={onPick}
+            exceptId={exceptId}
+          />
+        ),
+      },
+    ],
+    '/',
+  );
+  return onPick;
+}
+
+describe('DaySlots', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the day with its free slots, its appointments and its break', async () => {
+    const fetchMock = stubApi({
+      'GET /appointments': () => Response.json([visit(9, 0, 90), visit(14, 0, 30, 'a2')]),
+    });
+    renderDay('08:30');
+
+    expect(screen.getByRole('heading', { name: 'Jeudi 10 décembre' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Commencer à 8 h' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Commencer à 8 h 30' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Commencer à 9 h' })).not.toBeInTheDocument();
+    const busy = screen.getAllByRole('listitem')[2];
+    expect(busy).toContainElement(screen.getAllByText('Durand – Annecy')[0] ?? null);
+    expect(busy).toContainElement(screen.getByText('9 h – 10 h 30'));
+    expect(screen.getByText('pause')).toBeInTheDocument();
+    // A single slot shows no times.
+    expect(screen.queryByText('14 h – 14 h 30')).not.toBeInTheDocument();
+    const url = new URL(fetchMock.mock.calls[0]?.[0].url ?? '');
+    expect(url.searchParams.get('from')).toBe('2026-12-01T00:00:00+01:00');
+  });
+
+  it('chooses the start of a free slot', async () => {
+    stubApi({ 'GET /appointments': () => Response.json([]) });
+    const onPick = renderDay('');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Commencer à 14 h 30' }));
+
+    expect(onPick).toHaveBeenCalledWith('14:30');
+  });
+
+  it('frees the slot of the appointment being changed, and shows the times outside the working hours', async () => {
+    stubApi({
+      'GET /appointments': () => Response.json([visit(8, 0, 60, 'changed'), visit(19, 0, 60, 'late')]),
+    });
+    renderDay('08:00', vi.fn(), 'changed');
+
+    expect(await screen.findByRole('button', { name: 'Commencer à 8 h' })).toBeInTheDocument();
+    expect(screen.getByText('hors horaires')).toBeInTheDocument();
+  });
+});

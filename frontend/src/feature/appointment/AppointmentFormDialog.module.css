@@ -5,6 +5,21 @@
   gap: 18px;
 }
 
+/* The column of the chosen day, with the start and the end beside it: the whole width. */
+.slots {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.times {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
 .duration {
   font-size: 13px;
   font-weight: 500;
