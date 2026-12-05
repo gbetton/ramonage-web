@@ -77,7 +77,8 @@ Once signed in, the app opens on the customers. The sidebar shows the instance, 
 
 **Clients** lists the customers by name, with their phone and address. The search box finds a customer by name,
 phone, e-mail or address. Clicking a customer shows its details next to the list: phone, e-mail, address, appliances
-and notes.
+and notes. **Planifier**, in the details, schedules an appointment for the customer (see
+[Appointments](#appointments)).
 
 ![The customers page: the list and the details of the selected customer](docs/images/customers.png)
 
@@ -101,6 +102,30 @@ The details of the customer show them under **Appareils**. A customer added befo
 its appliances are chosen, which is asked at its next change.
 
 ![The appliances in the customer form: inserts, flue pipe and heating systems](docs/images/customer-appliances.png)
+
+### Appointments
+
+**Rendez-vous**, in the sidebar, shows the appointments of a week, Monday to Saturday from 8 h to 19 h, at the time
+of the device: each one is a block on its time slot, with its times, its customer and the town, always in full: the
+text of a short appointment gets smaller to fit. Sunday and earlier or later hours are added when an appointment falls
+there. **‹**
+and **›** change the week, and **Aujourd'hui** comes back to the current one. Clicking an appointment highlights it
+and shows its details next to the agenda: day and times, the customer (a link to their details), duration, phone,
+address and notes.
+
+![The agenda of a week, with the details of the selected appointment](docs/images/appointments.png)
+
+**+ Nouveau rendez-vous** adds an appointment, and **Modifier** changes the one shown. Type a name, a phone or a town
+in **Client** and pick the customer in the suggestions, with a click or with the arrows and **Entrée**: the field then
+shows the customer's name and town, such as "Durand Camille - Annecy". Then choose
+the date, the start and the end, in slots of 30 minutes from 8 h 00 to 19 h 00: the end is proposed an hour after the
+start, and the duration is shown under it. **Enregistrer** saves at once and shows the appointment in its week. Two
+appointments can never overlap: one over an appointment already there is refused, with a message, and another time
+must be chosen. **Supprimer** deletes the appointment shown,
+after a confirmation. **Planifier**, in the details of a customer, opens the same form with that customer already
+chosen. An appointment is deleted with its customer.
+
+![The appointment form, with the customers suggested while typing](docs/images/appointment-form.png)
 
 ### History
 
