@@ -38,6 +38,9 @@ ramonage:
   address:
     # Address suggestions: the IGN Géoplateforme geocoding service, which replaced api-adresse.data.gouv.fr in 2026.
     search-url: https://data.geopf.fr/geocodage/search
+  location:
+    # Locates the customers' addresses in the background with the same service, to measure the road between them.
+    locate-addresses: true
 
 server:
   servlet:
