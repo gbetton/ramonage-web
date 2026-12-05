@@ -23,6 +23,20 @@ export function dayTitle(date: Date): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+const longDate = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const monthAndYear = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
+
+/** "jeudi 10 décembre 2026": a day of the calendar, read out in full. */
+export function longDateText(date: Date): string {
+  return longDate.format(date);
+}
+
+/** "Décembre 2026": the month of the calendar. */
+export function monthText(date: Date): string {
+  const text = monthAndYear.format(date);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** "jeu. 10 déc. 2026": the day of an appointment, in a list. */
 export function shortDateText(date: Date): string {
   return shortDate.format(date);

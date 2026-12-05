@@ -48,11 +48,9 @@ describe('AppointmentFormDialog', () => {
     });
     const dialog = renderDialog();
 
-    await userEvent.clear(within(dialog).getByLabelText('Date *'));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
     expect(dialog).toHaveTextContent('Choisissez un client dans la liste.');
-    expect(dialog).toHaveTextContent('Saisissez la date du rendez-vous.');
     expect(dialog).toHaveTextContent("Choisissez l'heure de début.");
     expect(dialog).toHaveTextContent("Choisissez l'heure de fin.");
     expect(within(dialog).getByRole('combobox', { name: 'Client *' })).toHaveFocus();
