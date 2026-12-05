@@ -178,6 +178,7 @@
     "week": "Semaine du {{first}} au {{last}}",
     "today": "Aujourd'hui",
     "new": "+ Nouveau rendez-vous",
+    "newAt": "Nouveau rendez-vous le {{day}} à {{time}}",
     "loadError": "Les rendez-vous n'ont pas pu être chargés. Rechargez la page.",
     "timeRange": "{{start}} – {{end}}",
     "when": "{{day}} · {{time}}",

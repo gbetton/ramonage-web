@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
@@ -192,6 +192,73 @@ describe('AppointmentsPage', () => {
       notes: 'Chien.',
     });
     expect(router.state.location.search).toBe('?semaine=2026-12-07&rdv=cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+  });
+
+  it('adds an appointment of 30 minutes on the free half hour of the grid clicked', async () => {
+    const fetchMock = stubAgenda([camilleVisit]);
+    renderPage();
+
+    await screen.findByRole('button', { name: /Durand Camille/ });
+    // Camille's appointment takes 9 h to 10 h on Monday: no free half hour there.
+    expect(
+      screen.queryByRole('button', { name: 'Nouveau rendez-vous le lundi 7 décembre 2026 à 9 h 30' }),
+    ).not.toBeInTheDocument();
+    // The break and the past can be chosen too.
+    expect(
+      screen.getByRole('button', { name: 'Nouveau rendez-vous le lundi 7 décembre 2026 à 12 h' }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Nouveau rendez-vous le jeudi 10 décembre 2026 à 14 h 30' }),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
+    expect(within(dialog).getByRole('button', { name: /^jeudi 10 décembre 2026/, pressed: true })).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox', { name: 'Début *' })).toHaveValue('14:30');
+    expect(within(dialog).getByRole('combobox', { name: 'Fin *' })).toHaveValue('15:00');
+    await userEvent.type(within(dialog).getByRole('combobox', { name: 'Client *' }), 'durand');
+    await userEvent.click(await within(dialog).findByRole('option', { name: /Durand Camille/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByRole('region', { name: 'Camille Durand' })).toBeInTheDocument();
+    const post = fetchMock.mock.calls.find(([request]) => request.method === 'POST')?.[0];
+    expect(await post?.json()).toMatchObject({ startsAt: '2026-12-10T13:30:00.000Z', durationMinutes: 30 });
+  });
+
+  it('chooses the duration by holding the pointer down over the next free half hours, up to an appointment', async () => {
+    stubAgenda([camilleVisit]);
+    renderPage();
+    const user = userEvent.setup();
+    const slot = (time: string) =>
+      screen.getByRole('button', { name: `Nouveau rendez-vous le lundi 7 décembre 2026 à ${time}` });
+
+    await screen.findByRole('button', { name: /Durand Camille/ });
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: slot('10 h') },
+      { target: slot('10 h 30') },
+      { target: slot('11 h 30') },
+    ]);
+    expect(screen.getByTestId('selection')).toHaveStyle({ top: '104px', height: '104px' });
+    // Back above the start, over Camille's appointment from 9 h to 10 h: the choice stays where it was.
+    await user.pointer({ target: slot('8 h 30') });
+    await user.pointer({ keys: '[/MouseLeft]', target: slot('8 h 30') });
+
+    const dialog = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
+    expect(within(dialog).getByRole('combobox', { name: 'Début *' })).toHaveValue('10:00');
+    expect(within(dialog).getByRole('combobox', { name: 'Fin *' })).toHaveValue('12:00');
+    expect(screen.queryByTestId('selection')).not.toBeInTheDocument();
+  });
+
+  it('chooses nothing when the browser takes the gesture over, such as a touch that scrolls', async () => {
+    stubAgenda([]);
+    renderPage();
+
+    const slot = await screen.findByRole('button', { name: 'Nouveau rendez-vous le lundi 7 décembre 2026 à 10 h' });
+    fireEvent.pointerDown(slot, { button: 0, pointerId: 1 });
+    expect(screen.getByTestId('selection')).toBeInTheDocument();
+    fireEvent.pointerCancel(window, { pointerId: 1 });
+    fireEvent.pointerUp(window, { pointerId: 1 });
+
+    expect(screen.queryByTestId('selection')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Nouveau rendez-vous' })).not.toBeInTheDocument();
   });
 
   it('changes the appointment selected', async () => {

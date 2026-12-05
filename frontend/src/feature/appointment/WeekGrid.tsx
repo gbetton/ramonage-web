@@ -1,10 +1,10 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sortName } from '../customer/customerText';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { AppointmentBlock } from './AppointmentBlock';
-import { layOut } from './agendaLayout';
-import { hoursText, shortWeekday, timeText, townOf } from './appointmentText';
+import { freeHalfHours, HALF_HOUR, layOut } from './agendaLayout';
+import { hoursText, longDateText, shortWeekday, timeText, townOf } from './appointmentText';
 import styles from './AppointmentsPage.module.css';
 import type { Appointment } from './useAppointments';
 import { addMinutes, sameDay } from './week';
@@ -20,15 +20,78 @@ interface WeekGridProps {
   workingHours: WorkingHours | undefined;
   selectedId: string | undefined;
   onSelect: (appointment: Appointment) => void;
+  /** Free half hours chosen, one or several in a row, to add an appointment over them. */
+  onPickSlot: (start: Date, end: Date) => void;
 }
 
-/** The week as a grid: a column per day, an hour per row, each appointment as a block on its time slot. */
-export function WeekGrid({ monday, today, appointments, workingHours, selectedId, onSelect }: WeekGridProps) {
+/** The half hours being chosen, while the pointer is held: in minutes of the day, from the first one pressed. */
+interface Selection {
+  day: Date;
+  free: readonly number[];
+  anchor: number;
+  current: number;
+}
+
+/**
+ * The week as a grid: a column per day, an hour per row, each appointment as a block on its time slot. Each free half
+ * hour, lit when pointed at, adds an appointment of 30 minutes there when clicked; holding the pointer down and moving
+ * it over the next free half hours of the day makes it longer.
+ */
+export function WeekGrid({
+  monday,
+  today,
+  appointments,
+  workingHours,
+  selectedId,
+  onSelect,
+  onPickSlot,
+}: WeekGridProps) {
   const { t } = useTranslation();
   const { days, columns, firstHour, lastHour, pause } = layOut(monday, appointments, workingHours);
   const top = (minutes: number) => ((minutes - firstHour * 60) / 60) * HOUR_HEIGHT;
   const hours = Array.from({ length: lastHour - firstHour }, (_, index) => firstHour + index);
   const gridStyle = { '--day-count': days.length, '--hour-height': `${String(HOUR_HEIGHT)}px` } as CSSProperties;
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const range = selection && {
+    first: Math.min(selection.anchor, selection.current),
+    last: Math.max(selection.anchor, selection.current),
+  };
+
+  // The pointer released anywhere, even off the grid, ends the choice.
+  useEffect(() => {
+    if (selection === null) {
+      return undefined;
+    }
+    const { day, anchor, current } = selection;
+    function release() {
+      setSelection(null);
+      onPickSlot(addMinutes(day, Math.min(anchor, current)), addMinutes(day, Math.max(anchor, current) + HALF_HOUR));
+    }
+    // A gesture the browser takes over, such as a touch that scrolls the page, chooses nothing.
+    function cancel() {
+      setSelection(null);
+    }
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', cancel);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', cancel);
+    };
+  }, [selection, onPickSlot]);
+
+  /** Moves the choice to the half hour pointed at, if every half hour from the first one pressed is free. */
+  function extend(day: Date, start: number) {
+    if (selection === null || !sameDay(selection.day, day)) {
+      return;
+    }
+    const from = Math.min(selection.anchor, start);
+    const to = Math.max(selection.anchor, start);
+    const free = selection.free;
+    const halfHours = Array.from({ length: (to - from) / HALF_HOUR + 1 }, (_, index) => from + index * HALF_HOUR);
+    if (halfHours.every((halfHour) => free.includes(halfHour))) {
+      setSelection({ ...selection, current: start });
+    }
+  }
 
   return (
     <div style={gridStyle}>
@@ -62,6 +125,47 @@ export function WeekGrid({ monday, today, appointments, workingHours, selectedId
                 className={styles.pause}
                 data-testid="pause"
                 style={{ top: top(pause.start), height: ((pause.end - pause.start) / 60) * HOUR_HEIGHT }}
+              />
+            )}
+            {freeHalfHours(placed, firstHour, lastHour).map((start, _, free) => (
+              <button
+                key={start}
+                type="button"
+                className={styles.freeSlot}
+                // A tab stop for every half hour of the week would be too many: the keyboard adds an appointment
+                // with "+ Nouveau rendez-vous" instead.
+                tabIndex={-1}
+                aria-label={t('appointments.newAt', {
+                  day: longDateText(day),
+                  time: hoursText(t, Math.floor(start / 60), start % 60),
+                })}
+                style={{ top: top(start), height: HOUR_HEIGHT / 2 }}
+                onPointerDown={(event) => {
+                  if (event.button !== 0) {
+                    return;
+                  }
+                  // A touch keeps sending its moves to the element first touched: let them reach the next half hours.
+                  if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                    event.currentTarget.releasePointerCapture(event.pointerId);
+                  }
+                  setSelection({ day, free, anchor: start, current: start });
+                }}
+                onPointerEnter={() => {
+                  extend(day, start);
+                }}
+                onClick={(event) => {
+                  // A click without a pointer, from assistive technologies: the pointer has already chosen otherwise.
+                  if (event.detail === 0) {
+                    onPickSlot(addMinutes(day, start), addMinutes(day, start + HALF_HOUR));
+                  }
+                }}
+              />
+            ))}
+            {selection !== null && range !== null && sameDay(selection.day, day) && (
+              <div
+                className={styles.selection}
+                data-testid="selection"
+                style={{ top: top(range.first), height: ((range.last - range.first + HALF_HOUR) / 60) * HOUR_HEIGHT }}
               />
             )}
             {placed.map(({ appointment, start, end, lane, lanes }) => {

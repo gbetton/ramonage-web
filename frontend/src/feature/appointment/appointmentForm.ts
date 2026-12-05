@@ -68,13 +68,18 @@ export type AppointmentFieldError =
 export type AppointmentFormErrors = Partial<Record<'customer' | 'date' | 'start' | 'end', AppointmentFieldError>>;
 
 /** An empty form, on the given day, with the customer chosen if given. */
-export function emptyForm(date: Date, customer?: { id: string; label: string }): AppointmentFormValues {
+export function emptyForm(
+  date: Date,
+  customer?: { id: string; label: string },
+  start = '',
+  end = '',
+): AppointmentFormValues {
   return {
     customerId: customer?.id,
     customerSearch: customer?.label ?? '',
     date: toIsoDate(date),
-    start: '',
-    end: '',
+    start,
+    end,
     notes: '',
   };
 }
