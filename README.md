@@ -38,6 +38,23 @@ The back end does not start without the client ID and secret. Locally, copy
 `GOOGLE_CLIENT_SECRET`. The first to sign in is the primary administrator of the instance
 (`ramonage.instance.default-admin-email` in `application-<instance>.yaml`), who can then add the others in the app.
 
+### Google Contacts
+
+Each change to a customer is sent to the contacts of one Google account per instance
+(`ramonage.google-contacts.account` in `application-<instance>.yaml`), connected from the **Historique** page. In
+the Google Cloud project of the instance's OAuth client:
+
+1. enable the [People API](https://console.cloud.google.com/apis/library/people.googleapis.com);
+2. in "Google Auth Platform", "Data access", add the scope `https://www.googleapis.com/auth/contacts`;
+3. while the app is in "Testing", add the instance's account to the test users in "Audience": Google then ends the
+   connection after 7 days, and it must be renewed with **Reconnecter**;
+4. add the authorized redirect URI `<address of the app>/oauth2/google-contacts/callback` to the OAuth client:
+   `http://localhost:5173/oauth2/google-contacts/callback` locally.
+
+The access to the contacts is kept in the database, encrypted with a key of 64 hexadecimal characters, one per
+instance (`openssl rand -hex 32`): `GOOGLE_CONTACTS_TOKEN_KEY` in `config/application-local.yaml` locally, as an
+environment variable elsewhere. The back end does not start without it; with a new key, connect the account again.
+
 ## User guide
 
 The main features are described here, with screenshots and made-up data, as they are added.
@@ -71,6 +88,22 @@ addresses from the Base Adresse Nationale are suggested: pick one with a click, 
 **Enregistrer** saves at once. **Supprimer** deletes the customer shown, after a confirmation.
 
 ![The customer form, with address suggestions](docs/images/customer-form.png)
+
+### History
+
+Each customer added, changed or deleted is copied a few seconds later to the contacts of the instance's Google
+account. Once the account is connected, the customers already in the app are copied too, one every few seconds. A
+contact with the same e-mail or phone is updated instead of duplicated, unless it is already the contact of another
+customer.
+
+**Historique**, in the sidebar, shows the Google account and whether it is connected, the last synchronization and
+the customers whose last synchronization of the past 7 days failed. Below, the table lists the latest operations,
+with the reason of each failure and what to do. **Connecter**, or **Reconnecter**, asks Google for access to the
+contacts of the account: sign in with the account shown on the page. A customer whose synchronization failed is sent
+again at its next change, or at the next connection if it has no contact yet. The contact of a customer deleted while
+Google could not be reached is deleted at the next connection or start of the app. Operations are kept for 90 days.
+
+![The history page: the Google account, the last synchronization, the failures and the latest operations](docs/images/history.png)
 
 ### Administrators
 

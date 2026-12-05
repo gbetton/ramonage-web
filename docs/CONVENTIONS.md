@@ -19,6 +19,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Styles | CSS Modules, typed by typed-css-modules; design tokens in `frontend/src/styles/global.css`; fonts from Fontsource | Plain CSS scoped per component; an unknown class fails the type check |
 | Sign-in | Google account only (OpenID Connect) through Spring Security `oauth2Login`; session cookie on the server, CSRF token in the `XSRF-TOKEN` cookie | No password to store; administrators already have Google accounts |
 | Address suggestions | Base Adresse Nationale, through the IGN Géoplateforme geocoding service (`data.geopf.fr/geocodage`), asked by the back end (`GET /api/addresses`) | Free and official; the IGN never sees the users' IP addresses, and its URL lives in one place |
+| Google Contacts | Google People API, called by the back end with Spring's `RestClient`; access granted in the app by the instance's Google account, its refresh token stored in the database, encrypted (AES-GCM) with a key from the configuration; changes sent in the background | No extra library; the token never reaches the browser; saving a customer never waits for Google |
 | Instances | One deployment per instance (test, production) of the same app, each with its own PostgreSQL database; selected by the Spring profile | Test data can never reach production |
 | Android app (later) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
@@ -65,6 +66,18 @@ Details:
 - **Address suggestions:** the back end asks `ramonage.address.search-url` (the IGN service, which replaced
   `api-adresse.data.gouv.fr` in January 2026) for at most five addresses, and gives up after three seconds: the
   address can always be typed in full. The front end waits for a pause in the typing before asking.
+- **Google Contacts:** an administrator connects the account of `ramonage.google-contacts.account` from the
+  history page (`/oauth2/google-contacts`, with PKCE and offline access); another account is refused. The refresh
+  token is encrypted with the JDK's AES/GCM and `GOOGLE_CONTACTS_TOKEN_KEY` (Spring Security's `Encryptors` are
+  deprecated). Each customer change is published as an event and sent by a single background thread, in order. At
+  each connection, the same thread then deletes the contacts of the customers deleted while Google could not be
+  reached (also at each start of the back end), and sends the customers without a contact yet, one every 3 seconds
+  to stay within Google's per-minute quotas; it stops if the account cannot be reached. A customer is linked to the contact
+  it created, or to an existing contact with the same e-mail or phone that no other customer is linked to, so nothing
+  is duplicated and deleting a customer never deletes another's contact. Each operation and its failure are kept in
+  the history for 90 days, since they hold the names of customers who may have been deleted; a failure is not
+  retried at once: the customer is sent again at its next change. A revoked access disconnects the account, unless it was
+  connected again meanwhile.
 - **Instances:** the `test` profile is the default; production must be chosen explicitly with
   `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id and its default administrator in
   `application-<profile>.yaml`. The database remembers the instance that first used it, and the back end refuses to
