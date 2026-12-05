@@ -4,6 +4,8 @@ import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.testing.json
 import com.gbetton.ramonage.testing.withXsrfToken
 import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.hasKey
+import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
@@ -75,7 +77,8 @@ class CustomerControllerTest(
             jsonPath("$[0].heatingSystems") { value(contains("wood-stove", "cesa")) }
             jsonPath("$[0].createdAt") { exists() }
             jsonPath("$[1].lastName") { value("Martin") }
-            jsonPath("$[1].firstName") { doesNotExist() }
+            // Left out rather than null: doesNotExist() would also accept a null.
+            jsonPath("$[1]") { value(not(hasKey("firstName"))) }
         }
     }
 
