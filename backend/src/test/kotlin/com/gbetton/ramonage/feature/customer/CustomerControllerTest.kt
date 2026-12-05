@@ -1,6 +1,8 @@
 package com.gbetton.ramonage.feature.customer
 
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
+import com.gbetton.ramonage.testing.json
+import com.gbetton.ramonage.testing.withXsrfToken
 import org.hamcrest.Matchers.contains
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -53,27 +55,6 @@ class CustomerControllerTest(
     // The appliances of a valid customer, in a JSON body.
     private val appliances = """"inserts": ["oil"], "fluePipe": false, "heatingSystems": ["oil-boiler"]"""
 
-    // Like the front end: read the XSRF-TOKEN cookie, then send it back in the X-XSRF-TOKEN header.
-    private fun MockHttpServletRequestDsl.withXsrfToken() {
-        val token =
-            checkNotNull(
-                mockMvc
-                    .get("/api/instance")
-                    .andReturn()
-                    .response
-                    .getCookie("XSRF-TOKEN"),
-            )
-        cookie(token)
-        header("X-XSRF-TOKEN", token.value)
-    }
-
-    private fun MockHttpServletRequestDsl.json(body: String) {
-        with(admin)
-        withXsrfToken()
-        contentType = MediaType.APPLICATION_JSON
-        content = body
-    }
-
     @Test
     fun `lists the customers`() {
         customers.create(camille.copy(email = "camille.durand@example.com", notes = "Chien."), "admin@example.com")
@@ -103,6 +84,8 @@ class CustomerControllerTest(
         mockMvc
             .post("/api/customers") {
                 json(
+                    mockMvc,
+                    admin,
                     """
                     {"firstName": "Camille", "lastName": "Durand", "phone": "+33 6 12 34 56 78",
                      "email": "camille.durand@example.com", "address": "12 Rue des Lilas 74000 Annecy",
@@ -144,7 +127,7 @@ class CustomerControllerTest(
             """{$contact, "inserts": ["gas"], "fluePipe": true, "heatingSystems": []}""",
             """{$contact, "inserts": ["coal"], "fluePipe": true, "heatingSystems": ["insert"]}""",
         ).forEach { body ->
-            mockMvc.post("/api/customers") { json(body) }.andExpect { status { isBadRequest() } }
+            mockMvc.post("/api/customers") { json(mockMvc, admin, body) }.andExpect { status { isBadRequest() } }
         }
         check(customers.list().isEmpty())
     }
@@ -156,6 +139,8 @@ class CustomerControllerTest(
         mockMvc
             .put("/api/customers/{id}", stored.id) {
                 json(
+                    mockMvc,
+                    admin,
                     """
                     {"lastName": "Durand", "phone": "04 50 11 22 33", "address": "Annecy", "notes": "Chien.",
                      "inserts": ["gas"], "fluePipe": true, "heatingSystems": ["range-cooker", "open-fireplace"]}
@@ -180,7 +165,7 @@ class CustomerControllerTest(
         mockMvc
             .delete("/api/customers/{id}", stored.id) {
                 with(admin)
-                withXsrfToken()
+                withXsrfToken(mockMvc)
             }.andExpect { status { isNoContent() } }
         check(customers.list().isEmpty())
     }
@@ -189,12 +174,16 @@ class CustomerControllerTest(
     fun `tells when there is no such customer`() {
         mockMvc
             .put("/api/customers/{id}", UUID.randomUUID()) {
-                json("""{"lastName": "Durand", "phone": "06 12 34 56 78", "address": "Annecy", $appliances}""")
+                json(
+                    mockMvc,
+                    admin,
+                    """{"lastName": "Durand", "phone": "06 12 34 56 78", "address": "Annecy", $appliances}""",
+                )
             }.andExpect { status { isNotFound() } }
         mockMvc
             .delete("/api/customers/{id}", UUID.randomUUID()) {
                 with(admin)
-                withXsrfToken()
+                withXsrfToken(mockMvc)
             }.andExpect { status { isNotFound() } }
     }
 
@@ -203,7 +192,7 @@ class CustomerControllerTest(
         mockMvc.get("/api/customers").andExpect { status { isUnauthorized() } }
         mockMvc
             .post("/api/customers") {
-                withXsrfToken()
+                withXsrfToken(mockMvc)
                 contentType = MediaType.APPLICATION_JSON
                 content = """{"lastName": "Durand", "phone": "06 12 34 56 78", "address": "Annecy"}"""
             }.andExpect { status { isUnauthorized() } }
