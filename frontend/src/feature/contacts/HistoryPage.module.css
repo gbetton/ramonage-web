@@ -1,0 +1,165 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.alert {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-wash);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-error);
+  overflow-wrap: anywhere;
+}
+
+.cards {
+  display: grid;
+  /* Three cards side by side, or under each other when the page is narrow. */
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.card,
+.failuresCard,
+.accountCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.failuresCard {
+  border-color: var(--color-danger-border);
+}
+
+.accountCard {
+  border-color: var(--color-soot);
+  background: var(--color-soot);
+  color: var(--color-stone-50);
+}
+
+.cardLabel {
+  font-size: 13px;
+  color: var(--color-stone-600);
+}
+
+.accountCard .cardLabel {
+  color: var(--color-stone-400);
+}
+
+.cardValue {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.accountState {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.connected,
+.notConnected {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.connected {
+  color: var(--color-success-on-dark);
+}
+
+.notConnected {
+  color: var(--color-ember-light);
+}
+
+.connect {
+  margin-top: 4px;
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-ember);
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.connect:hover {
+  background: var(--color-ember-dark);
+}
+
+.reconnect {
+  font-size: 13px;
+  color: var(--color-stone-300);
+}
+
+.reconnect:hover {
+  color: var(--color-ember-light);
+}
+
+.connect:focus-visible,
+.reconnect:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
+.succeeded,
+.failed {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.succeeded {
+  color: var(--color-success);
+}
+
+.failed {
+  color: var(--color-error);
+}
+
+.sectionTitle {
+  margin: 0;
+  padding: 16px 16px 12px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.empty {
+  margin: 0;
+  padding: 0 16px 16px;
+  font-size: 14px;
+  color: var(--color-stone-600);
+}
+
+.failedRow {
+  background: var(--color-danger-wash);
+}
+
+.date {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.customer {
+  font-weight: 600;
+}
+
+.resultTitle {
+  display: block;
+}
+
+.reason {
+  font-size: 13px;
+  font-weight: 400;
+}

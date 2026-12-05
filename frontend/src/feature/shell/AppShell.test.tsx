@@ -19,6 +19,7 @@ function renderShell() {
         children: [
           { index: true, element: <h1>Page d'accueil</h1> },
           { path: 'clients', element: <h1>Page des clients</h1> },
+          { path: 'historique', element: <h1>Page de l'historique</h1> },
           { path: 'administrateurs', element: <h1>Page des administrateurs</h1> },
         ],
       },
@@ -57,6 +58,19 @@ describe('AppShell', () => {
     expect(await screen.findByRole('heading', { name: 'Page des clients' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/clients');
     expect(screen.getByRole('link', { name: 'Clients' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('leads to the history page', async () => {
+    stubApi({
+      'GET /me': () => Response.json(signedInAdmin),
+      'GET /instance': () => Response.json({ id: 'test' }),
+    });
+    const router = renderShell();
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Historique' }));
+
+    expect(await screen.findByRole('heading', { name: "Page de l'historique" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/historique');
   });
 
   it('leads to the administrators page', async () => {
