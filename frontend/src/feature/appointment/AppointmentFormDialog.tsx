@@ -208,6 +208,7 @@ export function AppointmentFormDialog({
                 start={values.start}
                 onPick={chooseStart}
                 exceptId={appointment?.id}
+                customerId={values.customerId}
               />
             )}
             <div className={styles.times}>

@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sortName } from '../customer/customerText';
+import { distanceText } from '../location/distanceText';
+import { useDistances } from '../location/useDistances';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { dayTitle, hoursText, townOf } from './appointmentText';
 import styles from './DaySlots.module.css';
@@ -18,16 +20,23 @@ interface DaySlotsProps {
   onPick: (time: string) => void;
   /** The appointment being changed, which does not take its own slot. */
   exceptId: string | undefined;
+  /** The customer chosen, if any: each appointment of another customer shows the road to it. */
+  customerId: string | undefined;
 }
 
 /**
  * The chosen day as a column, like a day of the agenda: each free slot of 30 minutes, in green, sets the start when
- * clicked; each appointment is an orange block with its customer and town; the times outside the working hours are
- * gray.
+ * clicked; each appointment is an orange block with its customer and town, and the road to the customer chosen; the
+ * times outside the working hours are gray.
  */
-export function DaySlots({ day, workingHours, start, onPick, exceptId }: DaySlotsProps) {
+export function DaySlots({ day, workingHours, start, onPick, exceptId, customerId }: DaySlotsProps) {
   const { t } = useTranslation();
   const appointments = useAppointmentsOfMonth(new Date(day.getFullYear(), day.getMonth(), 1));
+  const segments = appointments.isSuccess ? daySegments(day, workingHours, appointments.data, exceptId) : [];
+  const distances = useDistances(
+    customerId,
+    segments.flatMap((segment) => (segment.kind === 'appointment' ? [segment.appointment.customer.id] : [])),
+  );
   const time = (minutes: number) => hoursText(t, Math.floor(minutes / 60), minutes % 60);
 
   function cell(segment: DaySegment) {
@@ -46,14 +55,22 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId }: DaySlot
             {t('appointments.daySlots.free')}
           </button>
         );
-      case 'appointment':
+      case 'appointment': {
+        const meters = distances.data?.get(segment.appointment.customer.id);
         return (
           <div className={styles.busy}>
-            <span>
-              {t('appointments.daySlots.busy', {
-                name: sortName(segment.appointment.customer),
-                town: townOf(segment.appointment.customer.address),
-              })}
+            <span className={styles.busyLine}>
+              <span className={styles.busyName}>
+                {t('appointments.daySlots.busy', {
+                  name: sortName(segment.appointment.customer),
+                  town: townOf(segment.appointment.customer.address),
+                })}
+              </span>
+              {meters !== undefined && (
+                <span className={styles.distance}>
+                  {t('appointments.daySlots.distance', { distance: distanceText(t, meters) })}
+                </span>
+              )}
             </span>
             {segment.end - segment.start > 30 && (
               <span className={styles.busyTime}>
@@ -62,6 +79,7 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId }: DaySlot
             )}
           </div>
         );
+      }
       default:
         return <div className={styles.off}>{t(`appointments.daySlots.${segment.kind}`)}</div>;
     }
@@ -72,7 +90,7 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId }: DaySlot
       <h3 className={styles.title}>{dayTitle(day)}</h3>
       {appointments.isSuccess && (
         <ul className={styles.segments}>
-          {daySegments(day, workingHours, appointments.data, exceptId).map((segment) => (
+          {segments.map((segment) => (
             <li
               key={segment.start}
               className={styles.segment}
