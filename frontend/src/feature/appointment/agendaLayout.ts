@@ -1,3 +1,5 @@
+import type { WorkingHours } from '../workinghours/useWorkingHours';
+import { periodsOf, type MinutesPeriod } from '../workinghours/workingHours';
 import { addDays, addMinutes, minutesOfDay, sameDay } from './week';
 
 /** What the layout needs of an appointment. */
@@ -16,23 +18,30 @@ export interface Placed<T extends Placeable> {
   lanes: number;
 }
 
-/** The hours shown by default: the working day. */
-export const FIRST_HOUR = 8;
-export const LAST_HOUR = 19;
+/** The hours shown until the working hours are known: those of a new instance. */
+const FIRST_HOUR = 8;
+const LAST_HOUR = 18;
 
 const DAY_MINUTES = 24 * 60;
 
 /**
  * Places the appointments of the week in their day columns, Monday to Saturday, and Sunday too when one starts that
- * day. The hours shown are 8 h to 19 h, widened to show every appointment. An appointment that goes past midnight is
- * cut at the end of its day. Appointments that overlap share their column side by side.
+ * day. The hours shown are the whole hours of the working day, from the start of the morning to the end of the
+ * afternoon, widened to show every appointment; the break between them is given in minutes of the day, when there is
+ * one. An appointment that goes past midnight is cut at the end of its day. Appointments that overlap share their
+ * column side by side.
  */
-export function layOut<T extends Placeable>(monday: Date, appointments: readonly T[]) {
+export function layOut<T extends Placeable>(monday: Date, appointments: readonly T[], hours?: WorkingHours) {
   const sunday = addDays(monday, 6);
   const dayCount = appointments.some((appointment) => sameDay(new Date(appointment.startsAt), sunday)) ? 7 : 6;
   const days = Array.from({ length: dayCount }, (_, index) => addDays(monday, index));
-  let firstHour = FIRST_HOUR;
-  let lastHour = LAST_HOUR;
+  const periods = hours === undefined ? undefined : periodsOf(hours);
+  let firstHour = periods === undefined ? FIRST_HOUR : Math.floor(periods[0].start / 60);
+  let lastHour = periods === undefined ? LAST_HOUR : Math.ceil(periods[1].end / 60);
+  const pause: MinutesPeriod | null =
+    periods !== undefined && periods[0].end < periods[1].start
+      ? { start: periods[0].end, end: periods[1].start }
+      : null;
   const columns = days.map((day) => {
     const items = appointments
       .map((appointment) => {
@@ -50,7 +59,7 @@ export function layOut<T extends Placeable>(monday: Date, appointments: readonly
     }
     return { day, placed: inLanes(items) };
   });
-  return { days, columns, firstHour, lastHour };
+  return { days, columns, firstHour, lastHour, pause };
 }
 
 /** Gives each appointment the first free lane of its group of overlapping appointments. */

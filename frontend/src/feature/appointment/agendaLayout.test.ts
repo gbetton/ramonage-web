@@ -8,16 +8,27 @@ function at(day: number, hours: number, minutes = 0, durationMinutes = 60, id = 
 }
 
 describe('layOut', () => {
-  it('shows Monday to Saturday from 8 h to 19 h, each appointment in its day', () => {
-    const { days, columns, firstHour, lastHour } = layOut(monday, [at(7, 9), at(8, 14, 30, 90)]);
+  it('shows Monday to Saturday, each appointment in its day, from 8 h to 18 h until the working hours are known', () => {
+    const { days, columns, firstHour, lastHour, pause } = layOut(monday, [at(7, 9), at(8, 14, 30, 90)]);
 
     expect(days).toHaveLength(6);
-    expect([firstHour, lastHour]).toEqual([8, 19]);
+    expect([firstHour, lastHour]).toEqual([8, 18]);
+    expect(pause).toBeNull();
     expect(columns[0]?.placed.map(({ start, end, lane, lanes }) => ({ start, end, lane, lanes }))).toEqual([
       { start: 540, end: 600, lane: 0, lanes: 1 },
     ]);
     expect(columns[1]?.placed[0]).toMatchObject({ start: 870, end: 960 });
     expect(columns[2]?.placed).toEqual([]);
+  });
+
+  it('shows the whole hours of the working day, and its break', () => {
+    const hours = { morning: { start: '07:30', end: '12:00' }, afternoon: { start: '13:30', end: '17:30' } };
+
+    expect(layOut(monday, [], hours)).toMatchObject({ firstHour: 7, lastHour: 18, pause: { start: 720, end: 810 } });
+    // No break when the afternoon starts as the morning ends.
+    expect(layOut(monday, [], { ...hours, afternoon: { start: '12:00', end: '17:30' } }).pause).toBeNull();
+    // Widened for an appointment outside the working hours.
+    expect(layOut(monday, [at(7, 19)], hours)).toMatchObject({ firstHour: 7, lastHour: 20 });
   });
 
   it('adds Sunday and widens the hours to show every appointment', () => {

@@ -5,6 +5,7 @@ import { renderRoutes, stubApi } from '../../test/api';
 import type { Customer } from '../customer/useCustomers';
 import { AppointmentFormDialog } from './AppointmentFormDialog';
 import { camille } from '../customer/customerFixtures';
+import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
 
 const elise: Customer = {
   ...camille,
@@ -41,7 +42,10 @@ describe('AppointmentFormDialog', () => {
   });
 
   it('tells which fields are missing, and goes to the first one', async () => {
-    stubApi({ 'GET /customers': () => Response.json([camille]) });
+    stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /customers': () => Response.json([camille]),
+    });
     const dialog = renderDialog();
 
     await userEvent.clear(within(dialog).getByLabelText('Date *'));
@@ -55,7 +59,10 @@ describe('AppointmentFormDialog', () => {
   });
 
   it('wants a customer from the list', async () => {
-    stubApi({ 'GET /customers': () => Response.json([camille]) });
+    stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /customers': () => Response.json([camille]),
+    });
     const dialog = renderDialog();
 
     await userEvent.type(within(dialog).getByRole('combobox', { name: 'Client *' }), 'Inconnu');
@@ -66,39 +73,50 @@ describe('AppointmentFormDialog', () => {
     expect(dialog).toHaveTextContent('Choisissez un client dans la liste.');
   });
 
-  it('offers slots of 30 minutes from 8 h to 19 h, the end after the start', async () => {
-    stubApi({ 'GET /customers': () => Response.json([camille]) });
+  it('offers slots of 30 minutes within the working hours, the end after the start, never across the break', async () => {
+    stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /customers': () => Response.json([camille]),
+    });
     const dialog = renderDialog();
     const start = within(dialog).getByRole('combobox', { name: 'Début *' });
     const end = within(dialog).getByRole('combobox', { name: 'Fin *' });
 
     expect(end).toBeDisabled();
+    await within(start).findByRole('option', { name: '8 h 00' });
     const startTimes = within(start)
       .getAllByRole('option')
       .map((option) => option.textContent);
     expect(startTimes.slice(0, 4)).toEqual(['Choisir', '8 h 00', '8 h 30', '9 h 00']);
-    expect(startTimes.at(-1)).toBe('18 h 30');
-    expect(startTimes).toHaveLength(23);
+    expect(startTimes).toContain('11 h 30');
+    expect(startTimes).not.toContain('12 h 00');
+    expect(startTimes).not.toContain('12 h 30');
+    expect(startTimes).toContain('13 h 00');
+    expect(startTimes.at(-1)).toBe('17 h 30');
+    expect(startTimes).toHaveLength(19);
 
-    await userEvent.selectOptions(start, '18:00');
-    expect(end).toHaveValue('19:00');
+    await userEvent.selectOptions(start, '10:30');
+    expect(end).toHaveValue('11:30');
     expect(
       within(end)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['Choisir', '18 h 30', '19 h 00']);
-    await userEvent.selectOptions(end, '18:30');
+    ).toEqual(['Choisir', '11 h 00', '11 h 30', '12 h 00']);
+    await userEvent.selectOptions(end, '11:00');
     expect(dialog).toHaveTextContent('Durée : 30 min');
 
-    // An end chosen stays while it is after the start, and another is proposed otherwise.
-    await userEvent.selectOptions(start, '17:00');
-    expect(end).toHaveValue('18:30');
-    await userEvent.selectOptions(start, '18:30');
-    expect(end).toHaveValue('19:00');
+    // An end chosen stays while it can end the appointment, and another is proposed otherwise.
+    await userEvent.selectOptions(start, '09:00');
+    expect(end).toHaveValue('11:00');
+    await userEvent.selectOptions(start, '17:30');
+    expect(end).toHaveValue('18:00');
   });
 
   it('picks a customer with the keyboard, among those that match', async () => {
-    stubApi({ 'GET /customers': () => Response.json([camille, elise]) });
+    stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /customers': () => Response.json([camille, elise]),
+    });
     const dialog = renderDialog();
     const field = within(dialog).getByRole('combobox', { name: 'Client *' });
 
@@ -116,14 +134,20 @@ describe('AppointmentFormDialog', () => {
   });
 
   it('starts with the customer given', () => {
-    stubApi({ 'GET /customers': () => Response.json([camille]) });
+    stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /customers': () => Response.json([camille]),
+    });
     const dialog = renderDialog(vi.fn(), camille);
 
     expect(within(dialog).getByRole('combobox', { name: 'Client *' })).toHaveValue('Durand Camille - Annecy');
   });
 
   it('closes at once without change, and after a confirmation with one', async () => {
-    stubApi({ 'GET /customers': () => Response.json([camille]) });
+    stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /customers': () => Response.json([camille]),
+    });
     const onClose = vi.fn();
     const dialog = renderDialog(onClose);
 
@@ -146,11 +170,13 @@ describe('AppointmentFormDialog', () => {
 
   it('tells when saving failed', async () => {
     stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
       'GET /customers': () => Response.json([camille]),
       'POST /appointments': () => new Response(null, { status: 500 }),
     });
     const dialog = renderDialog(vi.fn(), camille);
 
+    await within(dialog).findByRole('option', { name: '9 h 00' });
     await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Début *' }), '09:00');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
@@ -159,11 +185,13 @@ describe('AppointmentFormDialog', () => {
 
   it('tells when the slot is already taken', async () => {
     stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
       'GET /customers': () => Response.json([camille]),
       'POST /appointments': () => new Response(null, { status: 409 }),
     });
     const dialog = renderDialog(vi.fn(), camille);
 
+    await within(dialog).findByRole('option', { name: '9 h 00' });
     await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Début *' }), '09:00');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
