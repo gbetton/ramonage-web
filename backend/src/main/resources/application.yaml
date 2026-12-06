@@ -31,7 +31,13 @@ spring:
       lifecycle-management: start-only
 
 ramonage:
+  instance:
+    # The administrator who can always sign in, set per instance with no default and kept out of the code, so that
+    # the published repository does not tell which account controls the app.
+    default-admin-email: ${DEFAULT_ADMIN_EMAIL}
   google-contacts:
+    # The Google account whose contacts receive the customers of this instance: the default administrator's.
+    account: ${DEFAULT_ADMIN_EMAIL}
     # Encrypts the access to the contacts kept in the database: 64 hexadecimal characters (openssl rand -hex 32),
     # one per instance, with no default.
     token-key: ${GOOGLE_CONTACTS_TOKEN_KEY}

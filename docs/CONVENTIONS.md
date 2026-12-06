@@ -76,7 +76,7 @@ Details:
   (score under 0.5) is kept as not found. The roads are asked at the same time, on virtual threads, with a five-second
   timeout each, and kept in memory; a road the service does not give is left out. Neither the addresses nor the
   locations are logged. The tests turn the background location off (`ramonage.location.locate-addresses`).
-- **Google Contacts:** an administrator connects the account of `ramonage.google-contacts.account` from the
+- **Google Contacts:** an administrator connects the account of `DEFAULT_ADMIN_EMAIL` from the
   history page (`/oauth2/google-contacts`, with PKCE and offline access); another account is refused. The refresh
   token is encrypted with the JDK's AES/GCM and `GOOGLE_CONTACTS_TOKEN_KEY` (Spring Security's `Encryptors` are
   deprecated). Each customer change is published as an event and sent by a single background thread, in order. At
@@ -97,9 +97,11 @@ Details:
   the browser's time zone, the one of the users (Paris); the front-end tests run with `TZ=Europe/Paris`, so they give
   the same results on every machine. An appointment is deleted with its customer.
 - **Instances:** the `test` profile is the default; production must be chosen explicitly with
-  `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id and its default administrator in
-  `application-<profile>.yaml`. The database remembers the instance that first used it, and the back end refuses to
-  start on the database of the other instance.
+  `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id in `application-<profile>.yaml`;
+  the account of the instance (`DEFAULT_ADMIN_EMAIL`: its primary administrator, whose contacts receive the
+  customers) is set outside the code, like its secrets, so that the public repository does not tell which account
+  controls the app. The database remembers the instance that first used it, and the back end refuses to start on the
+  database of the other instance.
 - **User-facing strings:** react-i18next keeps one JSON file per language, with typed keys so a missing key fails the
   TypeScript build.
 - **Secret detection:** [`scripts/check-secrets.sh`](../scripts/check-secrets.sh) runs Gitleaks from its Docker
@@ -192,3 +194,5 @@ with made-up data (`GET /api/me`, `GET /api/instance`...).
 - Never commit credentials, tokens, `.env` files or private keys. Provide a `.env.example` without real values.
 - Validate every input received by the API; never trust the front end.
 - Personal data of customers is never used in tests, fixtures, screenshots or the user guide: use made-up data.
+- No real e-mail address of an account in the code, the tests or the documentation: the account of an instance is a
+  setting, and the tests use `example.com` addresses.
