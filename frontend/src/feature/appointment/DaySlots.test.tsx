@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi } from '../../test/api';
+import { defaultPlanningSettings } from '../planning/planningFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
 import { DaySlots } from './DaySlots';
 import type { Appointment } from './useAppointments';
@@ -26,6 +27,7 @@ function renderDay(start: string, onPick = vi.fn(), exceptId?: string, customerI
             onPick={onPick}
             exceptId={exceptId}
             customerId={customerId}
+            nearness={10}
           />
         ),
       },
@@ -109,12 +111,53 @@ describe('DaySlots', () => {
     expect(fetchMock.mock.calls.some(([request]) => request.url.includes('/distances'))).toBe(false);
   });
 
+  it('shows the free slots near an appointment in green, and the others in pale orange', async () => {
+    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
+    const marie = { id: 'c3', lastName: 'Morel', phone: '04 50 44 55 66', address: '8 Route de Lyon 73000 Chambéry' };
+    stubApi({
+      'GET /appointments': () =>
+        Response.json([
+          { ...visit(9, 0, 60, 'a2'), customer: paul },
+          { ...visit(14, 0, 60, 'a3'), customer: marie },
+        ]),
+      'GET /customers/c1/distances': () =>
+        Response.json([
+          { customerId: 'c2', meters: 9_500, seconds: 500 },
+          { customerId: 'c3', meters: 45_000, seconds: 2400 },
+        ]),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    });
+    renderDay('10:00', vi.fn(), undefined, 'c1');
+
+    const near = await screen.findByRole('button', { name: "Commencer à 8 h, près d'un rendez-vous" });
+    expect(near.className).toMatch(/free/);
+    const chosen = screen.getByRole('button', { name: "Commencer à 10 h, près d'un rendez-vous", pressed: true });
+    expect(chosen.className).toMatch(/chosen/);
+    const far = screen.getByRole('button', { name: 'Commencer à 15 h' });
+    expect(far.className).toMatch(/far/);
+  });
+
+  it('measures the proximity in driving time when the planning settings ask for it', async () => {
+    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
+    stubApi({
+      'GET /appointments': () => Response.json([{ ...visit(9, 0, 60, 'a2'), customer: paul }]),
+      'GET /customers/c1/distances': () => Response.json([{ customerId: 'c2', meters: 9000, seconds: 1500 }]),
+      'GET /planning-settings': () => Response.json({ ...defaultPlanningSettings, travel: 'time' }),
+    });
+    renderDay('', vi.fn(), undefined, 'c1');
+
+    // 25 minutes away, beyond 10 minutes, though only 9 km away.
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Commencer à 8 h' }).className).toMatch(/far/);
+    });
+  });
+
   it('shows the driving time instead when the planning settings ask for it', async () => {
     const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     stubApi({
       'GET /appointments': () => Response.json([{ ...visit(9, 0, 60, 'a2'), customer: paul }]),
       'GET /customers/c1/distances': () => Response.json([{ customerId: 'c2', meters: 9363, seconds: 1724 }]),
-      'GET /planning-settings': () => Response.json({ travel: 'time' }),
+      'GET /planning-settings': () => Response.json({ ...defaultPlanningSettings, travel: 'time' }),
     });
     renderDay('', vi.fn(), undefined, 'c1');
 

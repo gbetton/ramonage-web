@@ -26,6 +26,7 @@ import { durationText, slotText, townOf } from './appointmentText';
 import { AvailabilityCalendar } from './AvailabilityCalendar';
 import { CustomerPicker } from './CustomerPicker';
 import { DaySlots } from './DaySlots';
+import { DEFAULT_NEARNESS, NearnessSlider } from './NearnessSlider';
 import styles from './AppointmentFormDialog.module.css';
 import { AppointmentConflictError, useSaveAppointment, type Appointment } from './useAppointments';
 import { parseIsoDate } from './week';
@@ -76,6 +77,8 @@ export function AppointmentFormDialog({
   const label = (chosen: CustomerOfForm) =>
     t('appointments.form.customerChosen', { name: sortName(chosen), town: townOf(chosen.address) });
   const { data: workingHours } = useWorkingHours();
+  // Back to the default at each opening of the form.
+  const [nearness, setNearness] = useState(DEFAULT_NEARNESS);
   // A start already chosen comes with its end, or else the end proposed, as when the start is chosen in the form.
   const [initial] = useState(() =>
     appointment === undefined
@@ -184,6 +187,9 @@ export function AppointmentFormDialog({
             />
             {errorMessage('customer')}
           </div>
+          <div className={dialogStyles.wide}>
+            <NearnessSlider id={`${formId}-nearness`} value={nearness} onChange={setNearness} />
+          </div>
           <div className={`${dialogStyles.field} ${dialogStyles.wide}`}>
             <span id={`${formId}-date-label`}>{t('appointments.form.date')}</span>
             <AvailabilityCalendar
@@ -197,6 +203,8 @@ export function AppointmentFormDialog({
               }}
               workingHours={workingHours}
               exceptId={appointment?.id}
+              customerId={values.customerId}
+              nearness={nearness}
             />
             {errorMessage('date')}
           </div>
@@ -209,6 +217,7 @@ export function AppointmentFormDialog({
                 onPick={chooseStart}
                 exceptId={appointment?.id}
                 customerId={values.customerId}
+                nearness={nearness}
               />
             )}
             <div className={styles.times}>

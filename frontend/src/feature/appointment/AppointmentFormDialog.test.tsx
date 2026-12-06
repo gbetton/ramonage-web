@@ -1,10 +1,11 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi } from '../../test/api';
 import type { Customer } from '../customer/useCustomers';
 import { AppointmentFormDialog } from './AppointmentFormDialog';
 import { camille } from '../customer/customerFixtures';
+import { defaultPlanningSettings } from '../planning/planningFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
 
 const elise: Customer = {
@@ -129,6 +130,30 @@ describe('AppointmentFormDialog', () => {
     await userEvent.keyboard('{Escape}');
     expect(within(dialog).queryByRole('listbox')).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Nouveau rendez-vous' })).toBeInTheDocument();
+  });
+
+  it('colors the slots near another appointment, up to 10 km at each opening, or as far as chosen', async () => {
+    stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /appointments': () =>
+        Response.json([
+          { id: 'a1', customer: elise, startsAt: new Date(2026, 11, 7, 9).toISOString(), durationMinutes: 60 },
+        ]),
+      [`GET /customers/${camille.id}/distances`]: () =>
+        Response.json([{ customerId: elise.id, meters: 25_000, seconds: 1300 }]),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    });
+    const dialog = renderDialog(vi.fn(), camille);
+
+    const slider = within(dialog).getByRole('slider', { name: "Proche jusqu'à" });
+    expect(slider).toHaveAttribute('aria-valuetext', '10 km');
+    await vi.waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Commencer à 8 h' }).className).toMatch(/far/);
+    });
+    fireEvent.change(slider, { target: { value: '30' } });
+
+    expect(within(dialog).getByText('30 km')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: "Commencer à 8 h, près d'un rendez-vous" })).toBeInTheDocument();
   });
 
   it('starts with the customer given', () => {

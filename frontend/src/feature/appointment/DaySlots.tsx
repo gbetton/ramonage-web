@@ -8,7 +8,9 @@ import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { dayTitle, hoursText, townOf, travelTimeText } from './appointmentText';
 import styles from './DaySlots.module.css';
 import { daySegments, type DaySegment } from './daySegments';
+import { nearSlots } from './proximity';
 import { useAppointmentsOfMonth } from './useAppointments';
+import { useNearness } from './useNearness';
 
 /** The height of 30 minutes, in pixels. */
 const SLOT_HEIGHT = 26;
@@ -23,34 +25,46 @@ interface DaySlotsProps {
   exceptId: string | undefined;
   /** The customer chosen, if any: each appointment of another customer shows the road to it. */
   customerId: string | undefined;
+  /** Up to how many kilometers or minutes another appointment is near. */
+  nearness: number;
 }
 
 /**
- * The chosen day as a column, like a day of the agenda: each free slot of 30 minutes, in green, sets the start when
- * clicked; each appointment is an orange block with its customer and town, and the road to the customer chosen; the
+ * The chosen day as a column, like a day of the agenda: each free slot of 30 minutes sets the start when clicked; it
+ * is green, or once a customer is chosen, green only when near another appointment of its half-day and pale orange
+ * otherwise. Each appointment is an orange block with its customer and town, and the road to the customer chosen; the
  * times outside the working hours are gray.
  */
-export function DaySlots({ day, workingHours, start, onPick, exceptId, customerId }: DaySlotsProps) {
+export function DaySlots({ day, workingHours, start, onPick, exceptId, customerId, nearness }: DaySlotsProps) {
   const { t } = useTranslation();
   const appointments = useAppointmentsOfMonth(new Date(day.getFullYear(), day.getMonth(), 1));
   const segments = appointments.isSuccess ? daySegments(day, workingHours, appointments.data, exceptId) : [];
-  const distances = useDistances(
-    customerId,
-    segments.flatMap((segment) => (segment.kind === 'appointment' ? [segment.appointment.customer.id] : [])),
+  const others = segments.flatMap((segment) =>
+    segment.kind === 'appointment' ? [segment.appointment.customer.id] : [],
   );
+  const distances = useDistances(customerId, others);
+  const isNear = useNearness(customerId, others, nearness);
+  // Without proximity, every free slot is shown as near: green, as before a customer is chosen.
+  const near = isNear === undefined ? undefined : nearSlots(segments, workingHours, isNear);
   // The distance until the settings are known, as on a new instance.
   const travel = usePlanningSettings().data?.travel ?? 'distance';
   const time = (minutes: number) => hoursText(t, Math.floor(minutes / 60), minutes % 60);
 
   function cell(segment: DaySegment) {
     switch (segment.kind) {
-      case 'free':
+      case 'free': {
+        const isFar = near !== undefined && !near.has(segment.start);
         return (
           <button
             type="button"
-            className={segment.time === start ? styles.chosen : styles.free}
+            className={`${isFar ? styles.far : styles.free} ${segment.time === start ? styles.chosen : ''}`}
             aria-pressed={segment.time === start}
-            aria-label={t('appointments.daySlots.pick', { time: time(segment.start) })}
+            aria-label={t(
+              isFar || near === undefined ? 'appointments.daySlots.pick' : 'appointments.daySlots.pickNear',
+              {
+                time: time(segment.start),
+              },
+            )}
             onClick={() => {
               onPick(segment.time);
             }}
@@ -58,6 +72,7 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
             {t('appointments.daySlots.free')}
           </button>
         );
+      }
       case 'appointment': {
         const road = distances.data?.get(segment.appointment.customer.id);
         return (

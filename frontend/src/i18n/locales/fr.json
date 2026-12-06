@@ -253,19 +253,29 @@
       "morning": {
         "free": "matin libre",
         "busy": "matin avec des rendez-vous",
-        "full": "matin complet"
+        "full": "matin complet",
+        "near": "matin avec un créneau proche",
+        "far": "matin sans créneau proche"
       },
       "afternoon": {
         "free": "après-midi libre",
         "busy": "après-midi avec des rendez-vous",
-        "full": "après-midi complet"
+        "full": "après-midi complet",
+        "near": "après-midi avec un créneau proche",
+        "far": "après-midi sans créneau proche"
       },
       "full": "complet",
       "closed": "{{date}} : fermé"
     },
+    "nearness": {
+      "label": "Proche jusqu'à",
+      "distance": "{{count}} km",
+      "time": "{{count}} min"
+    },
     "daySlots": {
       "free": "libre",
       "pick": "Commencer à {{time}}",
+      "pickNear": "Commencer à {{time}}, près d'un rendez-vous",
       "busy": "{{name}} – {{town}}",
       "break": "pause",
       "outside": "hors horaires",

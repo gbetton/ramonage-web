@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi } from '../../test/api';
+import { defaultPlanningSettings } from '../planning/planningFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
 import { AvailabilityCalendar } from './AvailabilityCalendar';
 import type { Appointment } from './useAppointments';
@@ -18,7 +19,7 @@ function visit(
   return { id, customer, startsAt: new Date(2026, 11, day, hours).toISOString(), durationMinutes };
 }
 
-function renderCalendar(value: string, onChange = vi.fn(), exceptId?: string) {
+function renderCalendar(value: string, onChange = vi.fn(), exceptId?: string, customerId?: string) {
   renderRoutes(
     [
       {
@@ -35,6 +36,8 @@ function renderCalendar(value: string, onChange = vi.fn(), exceptId?: string) {
               onChange={onChange}
               workingHours={defaultWorkingHours}
               exceptId={exceptId}
+              customerId={customerId}
+              nearness={10}
             />
           </>
         ),
@@ -102,6 +105,49 @@ describe('AvailabilityCalendar', () => {
       expect.stringMatching(/freeBar/),
       expect.stringMatching(/freeBar/),
     ]);
+  });
+
+  it('once a customer is chosen, shows in green the half-days with a free slot near another appointment', async () => {
+    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
+    const fetchMock = stubApi({
+      'GET /appointments': () =>
+        Response.json([
+          { ...visit(8, 9, 60), customer: paul },
+          visit(8, 14, 60),
+          visit(9, 9, 60),
+          visit(9, 14, 60),
+          visit(10, 13, 300),
+        ]),
+      'GET /customers/c2/distances': () => Response.json([{ customerId: 'c1', meters: 35_000, seconds: 2000 }]),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    });
+    const calendar = renderCalendar('2026-12-08', vi.fn(), undefined, 'c2');
+
+    const near = await within(calendar).findByRole('button', {
+      name: 'mardi 8 décembre 2026 : matin avec un créneau proche, après-midi sans créneau proche',
+    });
+    expect(near.className).toMatch(/near/);
+    expect([...near.querySelectorAll('[aria-hidden="true"] > span')].map((bar) => bar.className)).toEqual([
+      expect.stringMatching(/nearBar/),
+      expect.stringMatching(/farBar/),
+    ]);
+    // Durand is 35 km away, beyond 10 km.
+    const far = within(calendar).getByRole('button', {
+      name: 'mercredi 9 décembre 2026 : matin sans créneau proche, après-midi sans créneau proche',
+    });
+    expect(far.className).not.toMatch(/near/);
+    expect(
+      within(calendar).getByRole('button', {
+        name: 'jeudi 10 décembre 2026 : matin avec un créneau proche, après-midi complet',
+      }),
+    ).toBeInTheDocument();
+    // A half-day without any appointment, and so a day, is free for the visit: green.
+    const empty = within(calendar).getByRole('button', {
+      name: 'vendredi 11 décembre 2026 : matin avec un créneau proche, après-midi avec un créneau proche',
+    });
+    expect(empty.className).toMatch(/near/);
+    const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/distances'))?.[0];
+    expect(new URL(request?.url ?? '').searchParams.getAll('to')).toEqual(['c1']);
   });
 
   it('chooses a day, but never a Sunday', async () => {
