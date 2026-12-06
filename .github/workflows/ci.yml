@@ -51,6 +51,10 @@ jobs:
       - name: Check for secrets
         run: scripts/check-secrets.sh
 
+      # The local check script (scripts/check.sh) is not run in CI, which runs every check; its choice of checks is.
+      - name: Test the local check script
+        run: scripts/check-test.sh
+
   backend:
     name: Back end (format, static analysis, tests, build)
     runs-on: ubuntu-latest

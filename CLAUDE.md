@@ -20,13 +20,8 @@ tests) may be made without an issue: skip the issue-related steps below.
    [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as detailed in CONTRIBUTING.md:
    `<type>[(<scope>)][!]: <description>` (`feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`...),
    and with an issue, its summary line ends with `(#<n>)`.
-4. Before each commit, run the formatter, then the checks for the parts you changed, as listed in
-   [docs/CONVENTIONS.md](docs/CONVENTIONS.md#local-checks):
-   ```sh
-   scripts/check-secrets.sh
-   ./gradlew spotlessApply && ./gradlew spotlessCheck detekt :backend:build
-   cd frontend && npm run format && npm run format:check && npm run typecheck && npm run lint && npm test && npm run build
-   ```
+4. Before each commit, run `scripts/check.sh --format`: it formats, then runs only the checks of the parts you
+   changed, as listed in [docs/CONVENTIONS.md](docs/CONVENTIONS.md#local-checks).
    An API change starts with `api/openapi.yaml`: the back end and front end code is generated from it.
 5. Before opening a pull request that changes the app, have the user test it: start the app locally (or reuse the
    running one), then ask the user to test the change and say what to check. Open the pull request only once the
@@ -35,7 +30,8 @@ tests) may be made without an issue: skip the issue-related steps below.
    `.github/pull_request_template.md`: `Closes #<n>` (or `None` without an issue), what changed, and how to test it.
 7. Review comments (read them with `gh api`, including pending reviews): never add new commits for them.
    Fold each change into the commit it belongs to (`git commit --fixup=<sha>` + `git rebase -i --autosquash
-   origin/main`, or `edit` in an interactive rebase), rerun the checks on every rewritten commit, then
+   origin/main`, or `edit` in an interactive rebase), rerun the checks on every rewritten commit
+   (`git rebase --exec 'scripts/check.sh HEAD~1' origin/main`), then
    `git push --force-with-lease`.
 8. Never merge a pull request yourself: the user merges it with "Rebase and merge" (never squash or merge
    commit) once CI passes and it has been reviewed, possibly by its author. After a base pull request is merged,
