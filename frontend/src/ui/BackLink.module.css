@@ -1,0 +1,20 @@
+/* The link back to the page a page was opened from, above its title. */
+.back {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-stone-600);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--color-soot);
+  text-decoration: underline;
+}
+
+.back:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

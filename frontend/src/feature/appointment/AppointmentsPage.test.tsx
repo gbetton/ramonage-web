@@ -115,6 +115,24 @@ describe('AppointmentsPage', () => {
     expect(url.searchParams.get('to')).toBe('2026-12-14T00:00:00+01:00');
   });
 
+  it('links each day with appointments to its route', async () => {
+    stubAgenda([camilleVisit, paulVisit]);
+    const router = renderRoutes(
+      [
+        { path: '/rendez-vous', element: <AppointmentsPage /> },
+        { path: '/rendez-vous/tournee/:day', element: <h1>Tournée</h1> },
+      ],
+      '/rendez-vous?semaine=2026-12-07',
+    );
+
+    const monday = await screen.findByRole('link', { name: 'Voir la tournée du lundi 7 décembre 2026' });
+    expect(screen.getByRole('link', { name: 'Voir la tournée du mardi 8 décembre 2026' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /mercredi 9 décembre/ })).not.toBeInTheDocument();
+    await userEvent.click(monday);
+
+    expect(router.state.location.pathname).toBe('/rendez-vous/tournee/2026-12-07');
+  });
+
   it('shows the appointment clicked next to the agenda, and keeps it in the address', async () => {
     stubAgenda([camilleVisit, paulVisit]);
     const router = renderPage();

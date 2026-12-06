@@ -1,13 +1,16 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { MapIcon } from '../../ui/MapIcon';
 import { sortName } from '../customer/customerText';
+import { routePath } from '../route/routePaths';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { AppointmentBlock } from './AppointmentBlock';
 import { freeHalfHours, HALF_HOUR, layOut } from './agendaLayout';
 import { hoursText, longDateText, shortWeekday, timeText, townOf } from './appointmentText';
 import styles from './AppointmentsPage.module.css';
 import type { Appointment } from './useAppointments';
-import { addMinutes, sameDay } from './week';
+import { addMinutes, sameDay, toIsoDate } from './week';
 
 /** The height of an hour of the grid, in pixels. */
 const HOUR_HEIGHT = 52;
@@ -99,10 +102,21 @@ export function WeekGrid({
         <div />
         {days.map((day) => {
           const isToday = sameDay(day, today);
+          const busy = columns.some((column) => sameDay(column.day, day) && column.placed.length > 0);
           return (
             <div key={day.getTime()} className={isToday ? styles.today : styles.day}>
               {shortWeekday(day)}{' '}
               <span className={isToday ? styles.todayNumber : styles.dayNumber}>{day.getDate()}</span>
+              {busy && (
+                <Link
+                  to={routePath(toIsoDate(day))}
+                  className={styles.routeLink}
+                  aria-label={t('route.open', { date: longDateText(day) })}
+                  title={t('route.openTitle')}
+                >
+                  <MapIcon />
+                </Link>
+              )}
             </div>
           );
         })}

@@ -382,5 +382,37 @@
     "submit": "Enregistrer",
     "saved": "Planification enregistrée.",
     "failed": "L'enregistrement n'a pas abouti. Réessayez."
+  },
+  "route": {
+    "homeSymbol": "⌂",
+    "open": "Voir la tournée du {{date}}",
+    "openTitle": "Voir la tournée",
+    "back": "‹ Agenda",
+    "title": "Tournée du {{day}}",
+    "previousDay": "Jour précédent",
+    "nextDay": "Jour suivant",
+    "total": "{{distance}} · {{time}} de route",
+    "departure": "Départ",
+    "return": "Retour",
+    "notLocated": "Adresse introuvable sur la carte",
+    "empty": "Aucun rendez-vous ce jour.",
+    "noDeparture": "Ajoutez votre adresse de départ pour voir la tournée :",
+    "noDepartureLink": "Administrateurs, Tournée",
+    "departureNotLocated": "Votre adresse de départ est introuvable sur la carte.",
+    "noRoad": "La route n'a pas pu être calculée. Rechargez la page dans un instant.",
+    "loadError": "La tournée n'a pas pu être chargée. Rechargez la page.",
+    "invalidDay": "Ce jour n'existe pas.",
+    "mapLabel": "Carte de la tournée",
+    "attribution": "Plan IGN © IGN Géoplateforme",
+    "settings": {
+      "title": "Tournée",
+      "loadError": "Les réglages de tournée n'ont pas pu être chargés. Rechargez la page.",
+      "address": "Adresse de départ et de retour",
+      "addressHint": "Le point de départ et d'arrivée de la tournée du jour, sur la carte.",
+      "submit": "Enregistrer",
+      "saved": "Adresse de départ enregistrée.",
+      "failed": "L'enregistrement n'a pas abouti. Réessayez.",
+      "unavailable": "Le service d'adresses ne répond pas. Réessayez dans un instant."
+    }
   }
 }

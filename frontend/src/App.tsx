@@ -9,6 +9,8 @@ import { HISTORY_PATH } from './feature/contacts/contactSyncPaths';
 import { HistoryPage } from './feature/contacts/HistoryPage';
 import { CUSTOMERS_PATH } from './feature/customer/customerPaths';
 import { CustomersPage } from './feature/customer/CustomersPage';
+import { ROUTE_PATH } from './feature/route/routePaths';
+import { RoutePage } from './feature/route/RoutePage';
 import { AppShell } from './feature/shell/AppShell';
 
 const router = createBrowserRouter([
@@ -27,6 +29,7 @@ const router = createBrowserRouter([
       { path: `${CUSTOMERS_PATH}/:customerId`, element: <CustomersPage /> },
       { path: `${CUSTOMERS_PATH}/:customerId${APPOINTMENTS_PATH}`, element: <CustomerAppointmentsPage /> },
       { path: APPOINTMENTS_PATH, element: <AppointmentsPage /> },
+      { path: ROUTE_PATH, element: <RoutePage /> },
       { path: HISTORY_PATH, element: <HistoryPage /> },
       { path: ADMINS_PATH, element: <AdminsPage /> },
     ],
