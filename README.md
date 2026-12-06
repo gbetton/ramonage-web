@@ -149,20 +149,20 @@ free, orange when it already has appointments, gray when it has no free time lef
 is circled in gray. Once the customer is chosen, the colors also tell where a visit would be near another one: a bar is
 green when the half-day has a free slot next to an appointment of that customer or of a customer near it, and orange
 when it has free slots but none near; a morning or an afternoon without any appointment is green, free for the visit,
-and a day with a green bar is circled in green. Sundays cannot be chosen. Under the calendar, the chosen day is shown as
-a column, like a day of the agenda: each free slot of 30 minutes is green, or once the customer is chosen, green only
-when the appointment before or after it in its half-day is near, and pale orange with a dashed border otherwise; each
-appointment is an orange block with its customer and town, and the break and the times outside the working hours are
-gray. A click on a free slot chooses it as the start. Once the customer is chosen, each appointment of another customer
-also shows the road by car to it, its length such as "12 km" or its driving time such as "25 min" as chosen in
-[Planification](#administrators), to group nearby visits: the customers' addresses are located a few seconds after they
-are saved, and a road is missing while an address is not located or cannot be found. The start and the end can also be
-chosen in **Début** and **Fin**, in slots of 30 minutes within the morning or the afternoon of the working hours, so
-that an appointment never spans the break: the end is proposed an hour after the start, and the duration is shown under
-it. **Enregistrer** saves at once and shows the appointment in its week. Two appointments can never overlap: one over an
-appointment already there is refused, with a message, and another time must be chosen. **Supprimer** deletes the
-appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens the same form with that
-customer already chosen. An appointment is deleted with its customer.
+and a day with a green bar is circled in green. The days gone by show no bars. Sundays cannot be chosen. Under the
+calendar, the chosen day is shown as a column, like a day of the agenda: each free slot of 30 minutes is green, or once
+the customer is chosen, green only when the appointment before or after it in its half-day is near, and pale orange with
+a dashed border otherwise; each appointment is an orange block with its customer and town, and the break and the times
+outside the working hours are gray. A click on a free slot chooses it as the start. Once the customer is chosen, each
+appointment of another customer also shows the road by car to it, its length such as "12 km" or its driving time such as
+"25 min" as chosen in [Planification](#administrators), to group nearby visits: the customers' addresses are located a
+few seconds after they are saved, and a road is missing while an address is not located or cannot be found. The start
+and the end can also be chosen in **Début** and **Fin**, in slots of 30 minutes within the morning or the afternoon of
+the working hours, so that an appointment never spans the break: the end is proposed an hour after the start, and the
+duration is shown under it. **Enregistrer** saves at once and shows the appointment in its week. Two appointments can
+never overlap: one over an appointment already there is refused, with a message, and another time must be chosen.
+**Supprimer** deletes the appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens
+the same form with that customer already chosen. An appointment is deleted with its customer.
 
 ![The appointment form: the availability calendar colored by proximity, and the chosen day with its free slots, near or not, its appointments and the road to each](docs/images/appointment-form.png)
 

@@ -5,7 +5,7 @@ import { longDateText, monthText, shortWeekday } from './appointmentText';
 import styles from './AvailabilityCalendar.module.css';
 import { dayAvailability, type PeriodAvailability } from './availability';
 import { daySegments } from './daySegments';
-import { periodsProximity, type PeriodProximity } from './proximity';
+import { customersBesideFreeSlots, periodsProximity, type PeriodProximity } from './proximity';
 import { useAppointmentsOfMonth } from './useAppointments';
 import { useNearness } from './useNearness';
 import { addDays, mondayOf, parseIsoDate, sameDay, toIsoDate } from './week';
@@ -63,14 +63,22 @@ export function AvailabilityCalendar({
     return new Date(shown.getFullYear(), shown.getMonth(), 1);
   });
   const appointments = useAppointmentsOfMonth(month);
-  const isNear = useNearness(
-    customerId,
-    (appointments.data ?? []).filter(({ id: other }) => other !== exceptId).map(({ customer }) => customer.id),
-    nearness,
-  );
   const today = new Date();
   const dayCount = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const days = Array.from({ length: dayCount }, (_, index) => addDays(month, index));
+  // A day gone by shows no availability: no visit is planned in the past.
+  const isPast = (day: Date) => day < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const isShown = (day: Date) => day.getDay() !== SUNDAY && !isPast(day);
+  // Only the roads that can change the colors: none for a day gone by, nor for a full half-day.
+  const others =
+    workingHours === undefined || !appointments.isSuccess
+      ? []
+      : days
+          .filter(isShown)
+          .flatMap((day) =>
+            customersBesideFreeSlots(daySegments(day, workingHours, appointments.data, exceptId), workingHours),
+          );
+  const isNear = useNearness(customerId, others, nearness);
   // Monday first: the days of the previous month are left blank.
   const blanks = (month.getDay() + 6) % 7;
   const weekdays = Array.from({ length: 7 }, (_, index) => shortWeekday(addDays(mondayOf(month), index)));
@@ -81,7 +89,7 @@ export function AvailabilityCalendar({
   const focusable = days.find(isChosen) ?? days.find((day) => !isDisabled(day));
 
   function stateOf(day: Date): DayState | undefined {
-    if (day.getDay() === SUNDAY || workingHours === undefined || !appointments.isSuccess) {
+    if (!isShown(day) || workingHours === undefined || !appointments.isSuccess) {
       return undefined;
     }
     if (isNear === undefined) {
