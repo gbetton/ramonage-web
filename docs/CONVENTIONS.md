@@ -55,8 +55,10 @@ Details:
   back end: `./gradlew :backend:build` fails below 80 % of the lines, and the HTML report is in
   `backend/build/reports/kover/html/`. Vitest's v8 provider for the front end: `npm test` fails below 80 % of the
   lines, and the HTML report is in `frontend/coverage/`; to run a single test file, add `--coverage.enabled=false`,
-  since one file alone does not reach the minimum. CI publishes both reports. Raise the minimum when the
-  coverage allows it; never lower it to let a change in.
+  since one file alone does not reach the minimum. CI publishes both reports and shows both rates in the summary of
+  each run; on `main`, it also updates the badges of README.md (shields.io files on the `badges` branch, written by
+  [`scripts/coverage-badge.sh`](../scripts/coverage-badge.sh), with the usual colors of shields.io). Raise the
+  minimum when the coverage allows it; never lower it to let a change in.
 - **Styles:** each component has a `<Component>.module.css` file; `npm run generate` writes its `.d.ts` (ignored by
   Git), so TypeScript rejects a class that does not exist. Colors, fonts and sizes come from the CSS variables of
   `global.css` (style "Suie et braise"). The fonts (Space Grotesk, Inter) come from the Fontsource npm packages and are

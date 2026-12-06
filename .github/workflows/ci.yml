@@ -55,6 +55,9 @@ jobs:
       - name: Test the local check script
         run: scripts/check-test.sh
 
+      - name: Test the coverage badge script
+        run: scripts/coverage-badge-test.sh
+
   backend:
     name: Back end (format, static analysis, tests, build)
     runs-on: ubuntu-latest
@@ -79,6 +82,22 @@ jobs:
       # Docker is available on the runner, so the Testcontainers tests run against a real PostgreSQL.
       - name: Tests and build
         run: ./gradlew :backend:build
+
+      # Shows the coverage in the summary of the run, and prepares the README badge (published from main).
+      - name: Coverage summary
+        run: |
+          percent=$(./gradlew -q :backend:koverLog | sed -nE 's/^application line coverage: ([0-9.]+)%$/\1/p')
+          # First, as it refuses a missing value: the summary never shows a wrong rate.
+          mkdir -p build/badges
+          scripts/coverage-badge.sh "back end coverage" "$percent" build/badges/backend-coverage.json
+          echo "**Back end coverage:** $(printf '%.1f' "$percent") % of the lines." \
+            "HTML report: \`kover/html/index.html\` in the \`backend-reports\` artifact." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the coverage badge
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-badge-backend
+          path: build/badges/
 
       - name: Upload reports
         if: always()
@@ -120,5 +139,56 @@ jobs:
         with:
           name: frontend-coverage
           path: frontend/coverage/
+
+      # Shows the coverage in the summary of the run, and prepares the README badge (published from main).
+      - name: Coverage summary
+        run: |
+          percent=$(node -p "require('./coverage/coverage-summary.json').total.lines.pct")
+          branches=$(node -p "require('./coverage/coverage-summary.json').total.branches.pct")
+          # First, as it refuses a missing value: the summary never shows a wrong rate.
+          mkdir -p build/badges
+          ../scripts/coverage-badge.sh "front end coverage" "$percent" build/badges/frontend-coverage.json
+          echo "**Front end coverage:** $(printf '%.1f' "$percent") % of the lines," \
+            "$(printf '%.1f' "$branches") % of the branches." \
+            "HTML report: \`index.html\` in the \`frontend-coverage\` artifact." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the coverage badge
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-badge-frontend
+          path: frontend/build/badges/
+
+  coverage-badges:
+    name: Coverage badges
+    # The badges of README.md show the coverage of main only.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # Pushes the badge files to the badges branch, which the "Protect main" ruleset does not cover.
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-badge-*
+          merge-multiple: true
+          path: badges
+
+      # One commit on its own branch, replaced at each run: shields.io reads the files from raw.githubusercontent.com.
+      - name: Publish the badges
+        working-directory: badges
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b badges
+          git add ./*.json
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m 'chore: update the coverage badges'
+          # The token goes in a header, as actions/checkout does, never in a URL that git could print.
+          auth=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $auth" \
+            push -q --force "https://github.com/${GITHUB_REPOSITORY}.git" badges
 
   # The Playwright end-to-end tests are added with the first user journey.
