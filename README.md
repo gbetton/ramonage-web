@@ -35,13 +35,13 @@ ID", "Web application"), with the authorized redirect URI `<address of the app>/
 The back end does not start without the client ID and secret. Locally, copy
 [`config/application-local.example.yaml`](config/application-local.example.yaml) to
 `config/application-local.yaml` (ignored by Git) and fill it in; elsewhere, set `GOOGLE_CLIENT_ID` and
-`GOOGLE_CLIENT_SECRET`. The first to sign in is the primary administrator of the instance
-(`ramonage.instance.default-admin-email` in `application-<instance>.yaml`), who can then add the others in the app.
+`GOOGLE_CLIENT_SECRET`. The primary administrator of the instance, who can always sign in and then add the others
+in the app, is set the same way: `DEFAULT_ADMIN_EMAIL`. The back end does not start without it.
 
 ### Google Contacts
 
-Each change to a customer is sent to the contacts of one Google account per instance
-(`ramonage.google-contacts.account` in `application-<instance>.yaml`), connected from the **Historique** page. In
+Each change to a customer is sent to the contacts of the primary administrator's Google account
+(`DEFAULT_ADMIN_EMAIL`), connected from the **Historique** page. In
 the Google Cloud project of the instance's OAuth client:
 
 1. enable the [People API](https://console.cloud.google.com/apis/library/people.googleapis.com);

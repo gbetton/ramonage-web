@@ -2,7 +2,3 @@
 ramonage:
   instance:
     id: production
-    default-admin-email: ramonage.jerome.betton@gmail.com
-  google-contacts:
-    # The Google account whose contacts receive the customers of this instance.
-    account: ramonage.jerome.betton@gmail.com
