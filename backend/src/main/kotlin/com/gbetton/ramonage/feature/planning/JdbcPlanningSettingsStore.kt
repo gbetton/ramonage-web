@@ -7,20 +7,26 @@ import org.springframework.stereotype.Repository
 class JdbcPlanningSettingsStore(
     private val jdbcClient: JdbcClient,
 ) : PlanningSettingsStore {
-    override fun find(): PlanningSettings =
+    override fun find(email: String): PlanningSettings =
         jdbcClient
-            .sql("SELECT travel FROM planning_settings")
+            .sql("SELECT travel FROM admin_planning_settings WHERE email = :email")
+            .param("email", email)
             .query { rs, _ -> PlanningSettings(Travel.valueOf(rs.getString("travel").uppercase())) }
-            .single()
+            .optional()
+            .orElse(PlanningSettings.DEFAULT)
 
     override fun save(
+        email: String,
         settings: PlanningSettings,
-        by: String,
     ) {
         jdbcClient
-            .sql("UPDATE planning_settings SET travel = :travel, updated_by = :by, updated_at = now()")
+            .sql(
+                """
+                INSERT INTO admin_planning_settings (email, travel) VALUES (:email, :travel)
+                ON CONFLICT (email) DO UPDATE SET travel = EXCLUDED.travel, updated_at = now()
+                """.trimIndent(),
+            ).param("email", email)
             .param("travel", settings.travel.name.lowercase())
-            .param("by", by)
             .update()
     }
 }

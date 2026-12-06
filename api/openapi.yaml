@@ -32,8 +32,8 @@ tags:
       scheduled within them.
   - name: planning
     description: >-
-      How the appointments are planned, set by the administrators: whether the road to the other appointments of the
-      day is shown as a distance or a driving time.
+      How the appointments are planned, set by each administrator for their own account: whether the road to the
+      other appointments of the day is shown as a distance or a driving time.
   - name: addresses
     description: >-
       Suggestions of French postal addresses, from the Base Adresse Nationale (IGN Géoplateforme geocoding service),
@@ -559,8 +559,8 @@ paths:
     get:
       tags: [planning]
       operationId: getPlanningSettings
-      summary: Get the planning settings
-      description: The distance is shown until an administrator changes it.
+      summary: Get the planning settings of the administrator signed in
+      description: The distance is shown until the administrator changes it.
       responses:
         '200':
           description: The planning settings.
@@ -573,7 +573,8 @@ paths:
     put:
       tags: [planning]
       operationId: changePlanningSettings
-      summary: Change the planning settings
+      summary: Change the planning settings of the administrator signed in
+      description: The other administrators keep theirs.
       requestBody:
         required: true
         content:

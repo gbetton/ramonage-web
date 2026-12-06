@@ -1,15 +1,15 @@
 package com.gbetton.ramonage.feature.planning
 
-/** Planning settings kept in memory, from the defaults of the migration, for the controller tests. */
+/** Planning settings kept in memory for each administrator, from the defaults, for the controller tests. */
 class InMemoryPlanningSettingsStore : PlanningSettingsStore {
-    private var settings = PlanningSettings(Travel.DISTANCE)
+    private val settings = mutableMapOf<String, PlanningSettings>()
 
-    override fun find() = settings
+    override fun find(email: String) = settings[email] ?: PlanningSettings.DEFAULT
 
     override fun save(
+        email: String,
         settings: PlanningSettings,
-        by: String,
     ) {
-        this.settings = settings
+        this.settings[email] = settings
     }
 }
