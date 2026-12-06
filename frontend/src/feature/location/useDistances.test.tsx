@@ -39,8 +39,8 @@ describe('useDistances', () => {
 
     expect(await openTwice()).toEqual(
       new Map([
-        ['c2', 9363],
-        ['c3', 300],
+        ['c2', { meters: 9363, seconds: 1724 }],
+        ['c3', { meters: 300, seconds: 60 }],
       ]),
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);

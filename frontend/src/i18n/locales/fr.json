@@ -359,5 +359,18 @@
   "location": {
     "meters": "{{meters}} m",
     "kilometers": "{{kilometers}} km"
+  },
+  "planning": {
+    "title": "Planification",
+    "help": "Le trajet vers les autres rendez-vous du jour, affiché quand on planifie un rendez-vous.",
+    "loadError": "Les réglages de planification n'ont pas pu être chargés. Rechargez la page.",
+    "travel": {
+      "legend": "Trajet affiché",
+      "distance": "Distance (km)",
+      "time": "Temps de trajet (min)"
+    },
+    "submit": "Enregistrer",
+    "saved": "Planification enregistrée.",
+    "failed": "L'enregistrement n'a pas abouti. Réessayez."
   }
 }
