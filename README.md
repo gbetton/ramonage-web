@@ -28,6 +28,16 @@ The app runs as two separate instances, test and production, each deployed on it
 The back end serves the test instance by default; set `SPRING_PROFILES_ACTIVE=production` for the production
 instance. It refuses to start if its database already belongs to the other instance.
 
+### Sample data
+
+To try the app with realistic data, add `SAMPLE_DATA_DEPARTURE_ADDRESS`, the address the visits start from, to
+`config/application-local.yaml`. At its next start, the back end adds to the local database 100 fictitious customers
+at real addresses within 60 km of it, some in groups of close neighbors and the others scattered, and their
+appointments, from 5 weeks ago to 7 weeks ahead, plus a visit a year ago for some: empty days and half-days, half-days
+partly taken or full, and neighbors near or far from one another. It takes about a minute, in the background, and the
+log tells when it is done, or why not. The customers are added once, again only if some were deleted, and never sent
+to Google Contacts. The back end refuses to start with this setting on the production instance.
+
 ### Google sign-in
 
 Administrators sign in with their Google account only. Each instance needs its own OAuth client, created in the

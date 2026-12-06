@@ -6,3 +6,6 @@ DEFAULT_ADMIN_EMAIL: your-account@gmail.com
 GOOGLE_CLIENT_ID: your-client-id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET: your-client-secret
 GOOGLE_CONTACTS_TOKEN_KEY: the-64-hexadecimal-characters-of-openssl-rand-hex-32
+# Optional: fills the local database with 100 fictitious customers and their appointments, within 60 km of this
+# address (see Sample data in README.md). Leave it out for an empty database.
+# SAMPLE_DATA_DEPARTURE_ADDRESS: 1 Place de la Mairie 74000 Annecy
