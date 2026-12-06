@@ -3,20 +3,27 @@ package com.gbetton.ramonage.feature.location
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
+import org.springframework.web.client.HttpClientErrorException
+import java.time.Duration
+import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 
 class DistancesTest {
     private val locations = mockk<CustomerLocationStore>()
     private val routes = mockk<RoadRoutes>()
-    private val distances = Distances(locations, routes)
+    private val pace = RequestPace(Duration.ZERO)
+    private val distances = Distances(locations, routes, pace)
 
     private val camille = UUID.randomUUID()
     private val paul = UUID.randomUUID()
@@ -26,6 +33,19 @@ class DistancesTest {
     private val seynod = Coordinates(45.86, 6.07)
     private val thones = Coordinates(45.88, 6.32)
     private val toSeynod = Route(meters = 9362.5, seconds = 1724.9)
+    private val tooMany =
+        RouteServiceException(
+            HttpClientErrorException.create(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "Too Many Requests",
+                HttpHeaders.EMPTY,
+                ByteArray(0),
+                null,
+            ),
+        )
+
+    @AfterEach
+    fun stop() = pace.close()
 
     @Test
     fun `never waits forever for a road that failed unexpectedly`() {
@@ -37,28 +57,52 @@ class DistancesTest {
     }
 
     @Test
-    fun `asks at most 4 roads at a time`() {
-        val others = List(10) { UUID.randomUUID() }
-        every { locations.locationsOf(any()) } returns
-            (
-                others.mapIndexed {
-                    index,
-                    other,
-                    ->
-                    other to Coordinates(45.0 + index, 6.0)
-                } + (camille to annecy)
-            ).toMap()
-        val now = AtomicInteger()
-        val most = AtomicInteger()
-        every { routes.between(any(), any()) } answers {
-            most.accumulateAndGet(now.incrementAndGet(), ::maxOf)
-            Thread.sleep(50)
-            now.decrementAndGet()
+    fun `asks again a road refused for too many requests`() {
+        every { locations.locationsOf(any()) } returns mapOf(camille to annecy, paul to seynod)
+        every { routes.between(annecy, seynod) } throws tooMany andThen toSeynod
+
+        assertEquals(listOf(paul to toSeynod), distances.from(camille, listOf(paul)))
+        verify(exactly = 2) { routes.between(annecy, seynod) }
+    }
+
+    @Test
+    fun `gives no road after three refusals for too many requests`() {
+        every { locations.locationsOf(any()) } returns mapOf(camille to annecy, paul to seynod)
+        every { routes.between(annecy, seynod) } throws tooMany
+
+        assertEquals(listOf(paul to null), distances.from(camille, listOf(paul)))
+        verify(exactly = 3) { routes.between(annecy, seynod) }
+    }
+
+    @Test
+    fun `never asks again a road refused for another reason`() {
+        every { locations.locationsOf(any()) } returns mapOf(camille to annecy, paul to seynod)
+        every { routes.between(annecy, seynod) } throws RouteServiceException(IllegalStateException("timeout"))
+
+        assertEquals(listOf(paul to null), distances.from(camille, listOf(paul)))
+        verify(exactly = 1) { routes.between(annecy, seynod) }
+    }
+
+    @Test
+    fun `measures sooner a road of a big batch asked for by a small one`() {
+        val others = List(6) { UUID.randomUUID() }
+        val places = others.mapIndexed { index, other -> other to Coordinates(45.0 + index, 6.0) }.toMap()
+        every { locations.locationsOf(any()) } returns places + (camille to annecy)
+        val asked = Collections.synchronizedList(mutableListOf<Coordinates>())
+        every { routes.between(annecy, any()) } answers {
+            asked += secondArg<Coordinates>()
             toSeynod
         }
+        RequestPace(Duration.ofMillis(150)).use { slow ->
+            val paced = Distances(locations, routes, slow)
+            Executors.newVirtualThreadPerTaskExecutor().use { executor ->
+                executor.submit { paced.from(camille, others) }
+                Thread.sleep(50)
+                executor.submit { paced.from(camille, listOf(others.last())) }
+            }
+        }
 
-        assertEquals(others.map { it to toSeynod }, distances.from(camille, others))
-        assertEquals(4, most.get())
+        assertTrue(asked.indexOf(places[others.last()]) <= 1, "asked in the order $asked")
     }
 
     @Test
