@@ -6,6 +6,7 @@ import com.gbetton.ramonage.feature.customer.HeatingSystem
 import com.gbetton.ramonage.feature.customer.Insert
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.camilleFields
+import com.gbetton.ramonage.feature.sample.InMemorySampleCustomers
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
@@ -22,19 +23,22 @@ class ContactSyncQueueTest {
     private val sync = mockk<ContactSync>()
     private val executor = Executors.newSingleThreadExecutor()
     private val catchUp = mockk<ContactCatchUp>()
-    private val queue = ContactSyncQueue(sync, catchUp, executor)
+    private val samples = InMemorySampleCustomers()
+    private val queue = ContactSyncQueue(sync, catchUp, samples, executor)
 
-    private fun change(lastName: String) =
-        CustomerChanged(
-            StoredCustomer(
-                UUID.randomUUID(),
-                camilleFields.copy(lastName = lastName),
-                Instant.now(),
-                Instant.now(),
-            ),
-            CustomerChanged.Change.CREATED,
-            "admin@example.com",
-        )
+    private fun change(
+        lastName: String,
+        kind: CustomerChanged.Change = CustomerChanged.Change.CREATED,
+    ) = CustomerChanged(
+        StoredCustomer(
+            UUID.randomUUID(),
+            camilleFields.copy(lastName = lastName),
+            Instant.now(),
+            Instant.now(),
+        ),
+        kind,
+        "admin@example.com",
+    )
 
     @Test
     fun `sends the changes in order, even after one that failed`() {
@@ -52,6 +56,22 @@ class ContactSyncQueueTest {
             sync.send(second)
             sync.send(third)
         }
+    }
+
+    @Test
+    fun `never sends the changes of a sample customer`() {
+        val (sample, real) = listOf("Exemple", "Durand").map(::change)
+        val deleted = change("Exemple", CustomerChanged.Change.DELETED)
+        samples.ids += listOf(sample.customer.id, deleted.customer.id)
+        every { sync.send(real) } returns null
+
+        listOf(sample, deleted, real).forEach(queue::on)
+        queue.stop()
+
+        assertTrue(executor.awaitTermination(1, TimeUnit.SECONDS))
+        verify(exactly = 0) { sync.send(sample) }
+        verify(exactly = 0) { sync.send(deleted) }
+        verify { sync.send(real) }
     }
 
     @Test

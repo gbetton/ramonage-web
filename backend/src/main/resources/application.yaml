@@ -50,6 +50,12 @@ ramonage:
   routes:
     # The road between customers, by car: the IGN Géoplateforme routing service.
     url: https://data.geopf.fr/navigation/itineraire
+  sample-data:
+    # Fills a local test instance with 100 fictitious customers and their appointments, around this address: set it
+    # in config/application-local.yaml only, never in a deployment. Empty: no sample data.
+    departure-address: ${SAMPLE_DATA_DEPARTURE_ADDRESS:}
+    # The address nearest to a point, from the same geocoding service.
+    reverse-url: https://data.geopf.fr/geocodage/reverse
 
 server:
   servlet:

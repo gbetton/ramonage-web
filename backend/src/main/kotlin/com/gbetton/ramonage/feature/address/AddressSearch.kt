@@ -1,14 +1,14 @@
 package com.gbetton.ramonage.feature.address
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import com.gbetton.ramonage.common.GeoJsonFeatures
+import com.gbetton.ramonage.common.timedRestClient
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
 import org.springframework.web.client.body
-import java.net.http.HttpClient
 
 /** A French postal address suggested for the text typed. */
 data class SuggestedAddress(
@@ -42,26 +42,16 @@ class AddressSearch(
                             .queryParam("index", "address")
                             .build(query)
                     }.retrieve()
-                    .body<GeocodingResponse>()
+                    .body<GeoJsonFeatures<Properties>>()
             } catch (error: RestClientException) {
                 throw AddressServiceException(error)
             }
-        return response?.features.orEmpty().map { it.properties }.map {
+        return response?.features.orEmpty().mapNotNull { it.properties }.map {
             SuggestedAddress(label = it.label, street = it.name, postcode = it.postcode, city = it.city)
         }
     }
 
-    // The GeoJSON answer of the geocoding service, reduced to what the suggestions need.
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    data class GeocodingResponse(
-        val features: List<Feature>? = null,
-    )
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    data class Feature(
-        val properties: Properties,
-    )
-
+    // The properties of an address found, reduced to what the suggestions need.
     @JsonIgnoreProperties(ignoreUnknown = true)
     data class Properties(
         val label: String,
@@ -85,12 +75,6 @@ class AddressServiceException(
 class AddressSearchConfig {
     /** The client of the geocoding service, which gives up after the configured timeout. */
     @Bean
-    fun geocodingClient(properties: AddressProperties): RestClient {
-        val http = HttpClient.newBuilder().connectTimeout(properties.timeout).build()
-        return RestClient
-            .builder()
-            .baseUrl(properties.searchUrl.toString())
-            .requestFactory(JdkClientHttpRequestFactory(http).apply { setReadTimeout(properties.timeout) })
-            .build()
-    }
+    fun geocodingClient(properties: AddressProperties): RestClient =
+        timedRestClient(properties.searchUrl, properties.timeout)
 }

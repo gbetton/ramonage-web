@@ -104,6 +104,14 @@ Details:
   customers) is set outside the code, like its secrets, so that the public repository does not tell which account
   controls the app. The database remembers the instance that first used it, and the back end refuses to start on the
   database of the other instance.
+- **Sample data:** a local test instance can be filled with 100 fictitious customers and their appointments, by the
+  back end at start, once `SAMPLE_DATA_DEPARTURE_ADDRESS` is set in `config/application-local.yaml`; it is never set
+  in a deployment, and the back end refuses to start with it on the production instance. The addresses are real ones,
+  found around the departure with the reverse search of the IGN Géoplateforme geocoding service, so that the maps and
+  roads work, rather than written in the code: the public repository never tells where the departure is. The
+  customers have fixed identifiers and are marked in `sample_customer`: they are added once, again only if some are
+  missing, never sent to Google Contacts, and located at once. The names are made up, the phones in the 06 39 98
+  range kept for fiction, the e-mails at example.com.
 - **User-facing strings:** react-i18next keeps one JSON file per language, with typed keys so a missing key fails the
   TypeScript build.
 - **Secret detection:** [`scripts/check-secrets.sh`](../scripts/check-secrets.sh) runs Gitleaks from its Docker

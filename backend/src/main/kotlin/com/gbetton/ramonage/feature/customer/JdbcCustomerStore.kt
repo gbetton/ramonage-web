@@ -21,17 +21,8 @@ class JdbcCustomerStore(
         by: String,
     ): StoredCustomer =
         jdbcClient
-            .sql(
-                """
-                INSERT INTO customer (id, first_name, last_name, phone, email, address, notes, inserts, flue_pipe,
-                    heating_systems, created_by, updated_by)
-                VALUES (:id, :firstName, :lastName, :phone, :email, :address, :notes, :inserts, :fluePipe,
-                    :heatingSystems, :by, :by)
-                RETURNING $COLUMNS
-                """.trimIndent(),
-            ).param("id", UUID.randomUUID())
-            .fields(fields)
-            .param("by", by)
+            .sql("$INSERT_CUSTOMER RETURNING $COLUMNS")
+            .customer(UUID.randomUUID(), fields, by)
             .query { rs, _ -> rs.toStoredCustomer() }
             .single()
 
@@ -50,7 +41,7 @@ class JdbcCustomerStore(
                 RETURNING $COLUMNS
                 """.trimIndent(),
             ).param("id", id)
-            .fields(fields)
+            .customerFields(fields)
             .param("by", by)
             .query { rs, _ -> rs.toStoredCustomer() }
             .optional()
@@ -63,29 +54,6 @@ class JdbcCustomerStore(
             .query { rs, _ -> rs.toStoredCustomer() }
             .optional()
             .orElse(null)
-
-    private fun JdbcClient.StatementSpec.fields(fields: CustomerFields) =
-        param("firstName", fields.firstName)
-            .param("lastName", fields.lastName)
-            .param("phone", fields.phone)
-            .param("email", fields.email)
-            .param("address", fields.address)
-            .param("notes", fields.notes)
-            // In the order of the enums, so that the same choice is always stored the same way.
-            .param(
-                "inserts",
-                fields.inserts
-                    .sorted()
-                    .map { it.value }
-                    .toTypedArray(),
-            ).param("fluePipe", fields.fluePipe)
-            .param(
-                "heatingSystems",
-                fields.heatingSystems
-                    .sorted()
-                    .map { it.value }
-                    .toTypedArray(),
-            )
 
     private fun ResultSet.toStoredCustomer() =
         StoredCustomer(
@@ -119,3 +87,45 @@ class JdbcCustomerStore(
             "SELECT $COLUMNS FROM customer ORDER BY lower(last_name), lower(first_name) NULLS FIRST, id"
     }
 }
+
+/**
+ * The insertion of a customer, for whoever adds customers: the parameters are given by [customer]. Followed by what to
+ * do on a conflict, or what to return.
+ */
+internal const val INSERT_CUSTOMER =
+    """
+    INSERT INTO customer (id, first_name, last_name, phone, email, address, notes, inserts, flue_pipe,
+        heating_systems, created_by, updated_by)
+    VALUES (:id, :firstName, :lastName, :phone, :email, :address, :notes, :inserts, :fluePipe,
+        :heatingSystems, :by, :by)
+    """
+
+/** The parameters of [INSERT_CUSTOMER]: the customer [id], its [fields], and who adds it. */
+internal fun JdbcClient.StatementSpec.customer(
+    id: UUID,
+    fields: CustomerFields,
+    by: String,
+) = param("id", id).customerFields(fields).param("by", by)
+
+private fun JdbcClient.StatementSpec.customerFields(fields: CustomerFields) =
+    param("firstName", fields.firstName)
+        .param("lastName", fields.lastName)
+        .param("phone", fields.phone)
+        .param("email", fields.email)
+        .param("address", fields.address)
+        .param("notes", fields.notes)
+        // In the order of the enums, so that the same choice is always stored the same way.
+        .param(
+            "inserts",
+            fields.inserts
+                .sorted()
+                .map { it.value }
+                .toTypedArray(),
+        ).param("fluePipe", fields.fluePipe)
+        .param(
+            "heatingSystems",
+            fields.heatingSystems
+                .sorted()
+                .map { it.value }
+                .toTypedArray(),
+        )
