@@ -139,6 +139,18 @@ that start and end.
 
 ![The agenda of a week, with the details of the selected appointment](docs/images/appointments.png)
 
+Each day with appointments has a map button after its date, **Voir la tournée**: it opens the route of that day, from
+your departure address, set in [Tournée](#administrators), to the customers of the day in the order of their
+appointments, and back. On the left, the departure, each appointment numbered with its times, customer and town, and the
+return; on the right, the same numbers on the Plan IGN map, with the road by car, the shortest or the fastest as chosen
+in [Planification](#administrators), and, after the title, its total length and driving time, such as "63 km · 1 h 48 de
+route". A click on an appointment of the list, or on its number on the map, highlights it in both. A customer whose
+address is not located stays in the list, marked "Adresse introuvable sur la carte", and the road goes without it. **‹**
+and **›** show the previous and the next day, and **‹ Agenda** comes back to the week of the day. Without a departure
+address, the page links to where to enter it; a day without any appointment says so.
+
+![The route of a day: the appointments in order between the departure and the return, and the road on the Plan IGN map](docs/images/day-route.png)
+
 **+ Nouveau rendez-vous** adds an appointment, and **Modifier** changes the one shown. Type a name, a phone or a town in
 **Client** and pick the customer in the suggestions, with a click or with the arrows and **Entrée**: the field then
 shows the customer's name and town, such as "Durand Camille - Annecy". Above the calendar, **Proche jusqu'à** sets with
@@ -196,11 +208,15 @@ from 6 h 00 to 22 h 00, then **Enregistrer**. Each period must end after it star
 afternoon starts. Appointments already scheduled outside the new hours stay, and are still shown.
 
 Under the working hours, **Planification** chooses how the road to the other appointments of the day is shown in the
-appointment form: **Distance (km)**, the default, or **Temps de trajet (min)**, the driving time, such
-as "25 min" or "1 h 05". Choose one, then **Enregistrer**: the setting applies to your own account only, each
-administrator having theirs.
+appointment form: **Distance (km)**, the default, or **Temps de trajet (min)**, the driving time, such as "25 min" or
+"1 h 05", and the road of your [day routes](#appointments): the shortest, or the fastest. Choose one, then
+**Enregistrer**: the setting applies to your own account only, each administrator having theirs.
 
-![The administrators page: the table of accounts, the working hours, the planning settings and the form to add an account](docs/images/admins.png)
+Under the planning settings, **Tournée** sets **Adresse de départ et de retour**, where your [day routes](#appointments)
+start and end, with the same suggestions as the address of a customer: choose **Enregistrer**. The address is located
+when it is saved; emptied, it is forgotten. It applies to your own account only, each administrator having theirs.
+
+![The administrators page: the table of accounts, the working hours, the planning and route settings and the form to add an account](docs/images/admins.png)
 
 ### Instance
 
