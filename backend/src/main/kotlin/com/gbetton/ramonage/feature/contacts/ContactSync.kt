@@ -5,6 +5,7 @@ import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerChanged
 import com.gbetton.ramonage.feature.customer.CustomerFields
 import com.gbetton.ramonage.feature.customer.StoredCustomer
+import com.gbetton.ramonage.feature.sample.SampleCustomers
 import jakarta.annotation.PreDestroy
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
@@ -132,13 +133,15 @@ class ContactSync(
 
 /**
  * Catches up on what did not reach the contacts: the contacts of the customers deleted while Google could not be
- * reached, and the customers that have no contact yet, such as those added before the account was connected.
+ * reached, and the customers that have no contact yet, such as those added before the account was connected. The
+ * sample customers of a local test instance are never sent.
  */
 @Component
 class ContactCatchUp(
     private val sync: ContactSync,
     private val links: GoogleContactLinks,
     private val customers: CustomerBook,
+    private val samples: SampleCustomers,
 ) {
     /** Waits between two customers sent at once. */
     internal var pause: (Duration) -> Unit = Thread::sleep
@@ -147,7 +150,8 @@ class ContactCatchUp(
     fun catchUp(by: String) {
         val all = customers.list()
         val linked = links.all()
-        val unlinked = all.filter { it.id !in linked }
+        val sampleIds = samples.ids()
+        val unlinked = all.filter { it.id !in linked && it.id !in sampleIds }
         log.info("Sending {} customers to Google Contacts", unlinked.size)
         oneAtATime(
             deletions(all) + unlinked.map { { sync.send(CustomerChanged(it, CustomerChanged.Change.CREATED, by)) } },
@@ -191,24 +195,31 @@ class ContactCatchUp(
 
 /**
  * Sends each customer change to Google Contacts in the background, once it is stored: saving a customer never waits
- * for Google. One change at a time, in order, so that a contact is created before it is changed or deleted.
+ * for Google. One change at a time, in order, so that a contact is created before it is changed or deleted. The
+ * changes of the sample customers of a local test instance are not sent.
  */
 @Component
 class ContactSyncQueue internal constructor(
     private val sync: ContactSync,
     private val catchUp: ContactCatchUp,
+    private val samples: SampleCustomers,
     private val executor: ExecutorService,
 ) {
     @Autowired
-    constructor(sync: ContactSync, catchUp: ContactCatchUp) : this(
+    constructor(sync: ContactSync, catchUp: ContactCatchUp, samples: SampleCustomers) : this(
         sync,
         catchUp,
+        samples,
         Executors.newSingleThreadExecutor(Thread.ofPlatform().name("contact-sync").factory()),
     )
 
     @EventListener
     fun on(change: CustomerChanged) {
-        queue("Customer ${change.customer.id}") { sync.send(change) }
+        queue("Customer ${change.customer.id}") {
+            if (!samples.isSample(change.customer.id)) {
+                sync.send(change)
+            }
+        }
     }
 
     /** Catches up on what did not reach the contacts once the account is connected, after the changes queued. */
