@@ -16,7 +16,8 @@
     "lint": "npm run generate && eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm run generate && vitest run"
+    "test": "npm run generate && vitest run",
+    "check": "npm run generate && prettier --check . && tsc --noEmit && eslint . --max-warnings=0 && vitest run && vite build"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
