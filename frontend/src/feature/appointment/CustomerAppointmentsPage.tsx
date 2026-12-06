@@ -7,6 +7,7 @@ import { fullName } from '../customer/customerText';
 import { useCustomers } from '../customer/useCustomers';
 import { savedAppointmentPath } from './appointmentPaths';
 import { shortDateText, timeText } from './appointmentText';
+import backLink from '../../ui/BackLink.module.css';
 import styles from './CustomerAppointmentsPage.module.css';
 import { UnknownCustomerError, useCustomerAppointments } from './useAppointments';
 import { addMinutes } from './week';
@@ -24,7 +25,7 @@ export function CustomerAppointmentsPage() {
   return (
     <>
       <div>
-        <Link to={customerPath(customerId)} className={styles.back}>
+        <Link to={customerPath(customerId)} className={backLink.back}>
           {t('appointments.customerHistory.back')}
         </Link>
         <h1 className={pageHeader.title}>
