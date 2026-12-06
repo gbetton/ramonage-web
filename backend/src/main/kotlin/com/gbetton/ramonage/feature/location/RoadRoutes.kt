@@ -1,15 +1,14 @@
 package com.gbetton.ramonage.feature.location
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import com.gbetton.ramonage.common.timedRestClient
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.context.properties.ConfigurationProperties
-import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
 import org.springframework.web.client.body
 import java.net.URI
-import java.net.http.HttpClient
 import java.time.Duration
 import java.util.Locale
 
@@ -38,7 +37,7 @@ class RoadRoutes internal constructor(
     private val routing: RestClient,
 ) {
     @Autowired
-    constructor(properties: RouteProperties) : this(client(properties))
+    constructor(properties: RouteProperties) : this(timedRestClient(properties.url, properties.timeout))
 
     /** The fastest road from [from] to [to]; throws [RouteServiceException] when the service does not answer. */
     fun between(
@@ -86,18 +85,6 @@ class RoadRoutes internal constructor(
         val distance: Double? = null,
         val duration: Double? = null,
     )
-
-    private companion object {
-        /** The client of the routing service, which gives up after the configured timeout. */
-        fun client(properties: RouteProperties): RestClient {
-            val http = HttpClient.newBuilder().connectTimeout(properties.timeout).build()
-            return RestClient
-                .builder()
-                .baseUrl(properties.url.toString())
-                .requestFactory(JdkClientHttpRequestFactory(http).apply { setReadTimeout(properties.timeout) })
-                .build()
-        }
-    }
 }
 
 /** The routing service did not answer, or not in time. */
