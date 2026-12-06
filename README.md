@@ -128,24 +128,30 @@ that start and end.
 
 **+ Nouveau rendez-vous** adds an appointment, and **Modifier** changes the one shown. Type a name, a phone or a town in
 **Client** and pick the customer in the suggestions, with a click or with the arrows and **Entrée**: the field then
-shows the customer's name and town, such as "Durand Camille - Annecy". Then choose the day in the calendar, which opens
-on the month of the day proposed: **‹** and **›** change month. Under each day, a bar for its morning and one for its
-afternoon tell how busy it is: green when free, orange when it already has appointments, gray when it has no free time
-left; a day with no free time left at all is circled in gray. Sundays cannot be chosen. Under the calendar, the chosen
-day is shown as a column, like a day of the agenda: each free slot of 30 minutes is green, each appointment is an orange
-block with its customer and town, and the break and the times outside the working hours are gray. A click on a free slot
-chooses it as the start. Once the customer is chosen, each appointment of another customer also shows the road by car to
-it, its length such as "12 km" or its driving time such as "25 min" as chosen in [Planification](#administrators), to
-group nearby visits: the customers' addresses are located a few seconds after they are saved, and a road is missing
-while an address is not located or cannot be found. The start and the end can also be chosen in **Début** and **Fin**,
-in slots of 30 minutes within the morning or the afternoon of the working hours, so that an appointment never spans the
-break: the end is proposed an hour after the start, and the duration is shown under it. **Enregistrer** saves at once
-and shows the appointment in its week. Two appointments can never overlap: one over an appointment already there is
-refused, with a message, and another time must be chosen. **Supprimer** deletes the appointment shown, after a
-confirmation. **Planifier**, in the details of a customer, opens the same form with that customer already chosen. An
-appointment is deleted with its customer.
+shows the customer's name and town, such as "Durand Camille - Annecy". Above the calendar, **Proche jusqu'à** sets with
+a slider, from 10 to 60 by tens, up to how many kilometers or minutes, as the road shown, another appointment is near:
+10 at each opening of the form. Then choose the day in the calendar, which opens on the month of the day proposed: **‹**
+and **›** change month. Under each day, a bar for its morning and one for its afternoon tell how busy it is: green when
+free, orange when it already has appointments, gray when it has no free time left; a day with no free time left at all
+is circled in gray. Once the customer is chosen, the colors also tell where a visit would be near another one: a bar is
+green when the half-day has a free slot next to an appointment of that customer or of a customer near it, and orange
+when it has free slots but none near; a morning or an afternoon without any appointment is green, free for the visit,
+and a day with a green bar is circled in green. Sundays cannot be chosen. Under the calendar, the chosen day is shown as
+a column, like a day of the agenda: each free slot of 30 minutes is green, or once the customer is chosen, green only
+when the appointment before or after it in its half-day is near, and pale orange with a dashed border otherwise; each
+appointment is an orange block with its customer and town, and the break and the times outside the working hours are
+gray. A click on a free slot chooses it as the start. Once the customer is chosen, each appointment of another customer
+also shows the road by car to it, its length such as "12 km" or its driving time such as "25 min" as chosen in
+[Planification](#administrators), to group nearby visits: the customers' addresses are located a few seconds after they
+are saved, and a road is missing while an address is not located or cannot be found. The start and the end can also be
+chosen in **Début** and **Fin**, in slots of 30 minutes within the morning or the afternoon of the working hours, so
+that an appointment never spans the break: the end is proposed an hour after the start, and the duration is shown under
+it. **Enregistrer** saves at once and shows the appointment in its week. Two appointments can never overlap: one over an
+appointment already there is refused, with a message, and another time must be chosen. **Supprimer** deletes the
+appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens the same form with that
+customer already chosen. An appointment is deleted with its customer.
 
-![The appointment form: the availability calendar, and the chosen day with its free slots, its appointments and the road to each](docs/images/appointment-form.png)
+![The appointment form: the availability calendar colored by proximity, and the chosen day with its free slots, near or not, its appointments and the road to each](docs/images/appointment-form.png)
 
 ### History
 
@@ -177,8 +183,9 @@ from 6 h 00 to 22 h 00, then **Enregistrer**. Each period must end after it star
 afternoon starts. Appointments already scheduled outside the new hours stay, and are still shown.
 
 Under the working hours, **Planification** chooses how the road to the other appointments of the day is shown in the
-appointment form: **Distance (km)**, the choice of a new instance, or **Temps de trajet (min)**, the driving time,
-such as "25 min" or "1 h 05". Choose one, then **Enregistrer**: the setting applies to every administrator.
+appointment form: **Distance (km)**, the default, or **Temps de trajet (min)**, the driving time, such
+as "25 min" or "1 h 05". Choose one, then **Enregistrer**: the setting applies to your own account only, each
+administrator having theirs.
 
 ![The administrators page: the table of accounts, the working hours, the planning settings and the form to add an account](docs/images/admins.png)
 
