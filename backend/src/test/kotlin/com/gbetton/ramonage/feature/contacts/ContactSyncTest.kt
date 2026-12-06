@@ -8,6 +8,7 @@ import com.gbetton.ramonage.feature.customer.HeatingSystem
 import com.gbetton.ramonage.feature.customer.Insert
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.camilleFields
+import com.gbetton.ramonage.feature.sample.InMemorySampleCustomers
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -27,7 +28,8 @@ class ContactSyncTest {
     private val customers = mockk<CustomerBook>()
     private val pauses = mutableListOf<Duration>()
     private val sync = ContactSync(tokens, people, links, history)
-    private val catchUp = ContactCatchUp(sync, links, customers).apply { pause = { pauses += it } }
+    private val samples = InMemorySampleCustomers()
+    private val catchUp = ContactCatchUp(sync, links, customers, samples).apply { pause = { pauses += it } }
 
     private val camille =
         StoredCustomer(
@@ -143,6 +145,20 @@ class ContactSyncTest {
         assertEquals(listOf("Camille Petit", "Camille Lefèvre"), history.operations.map { it.customerName })
         assertEquals(listOf(SyncAction.CREATE, SyncAction.CREATE), history.operations.map { it.action })
         assertEquals(2, pauses.size)
+    }
+
+    @Test
+    fun `never sends the sample customers of a local test instance`() {
+        val sample = camille.withName("Exemple")
+        samples.ids += sample.id
+        every { customers.list() } returns listOf(camille, sample)
+        every { people.create(any(), any()) } returns "people/c1"
+
+        catchUp.catchUp("admin@example.com")
+
+        assertEquals("people/c1", links.find(camille.id))
+        assertNull(links.find(sample.id))
+        assertEquals(listOf("Camille Durand"), history.operations.map { it.customerName })
     }
 
     @Test
