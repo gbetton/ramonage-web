@@ -77,7 +77,8 @@ private fun AppointmentDetails.toInput() =
 
 private fun AppointmentDate.toApi() = ApiDate(id = id, startsAt = startsAt.atOffset(ZoneOffset.UTC))
 
-private fun StoredAppointment.toApi() =
+/** The appointment as the API gives it. */
+internal fun StoredAppointment.toApi() =
     Appointment(
         id = id,
         customer =

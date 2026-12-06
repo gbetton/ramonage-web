@@ -44,27 +44,7 @@ class RoadRoutes internal constructor(
         from: Coordinates,
         to: Coordinates,
     ): Route {
-        val response =
-            try {
-                routing
-                    .get()
-                    .uri {
-                        it
-                            .queryParam("resource", "bdtopo-osrm")
-                            .queryParam("profile", "car")
-                            .queryParam("optimization", "fastest")
-                            .queryParam("start", from.text())
-                            .queryParam("end", to.text())
-                            .queryParam("distanceUnit", "meter")
-                            .queryParam("timeUnit", "second")
-                            .queryParam("getSteps", false)
-                            .queryParam("getBbox", false)
-                            .build()
-                    }.retrieve()
-                    .body<RouteResponse>()
-            } catch (error: RestClientException) {
-                throw RouteServiceException(error)
-            }
+        val response = fetch(from, to, RoadChoice.FASTEST, withLine = false)
         val distance = response?.distance
         val duration = response?.duration
         if (distance == null || duration == null) {
@@ -74,18 +54,94 @@ class RoadRoutes internal constructor(
     }
 
     /**
+     * The road from [from] to [to], the fastest or the shortest as [choice] says, with its line simplified; throws
+     * [RouteServiceException] when the service does not answer.
+     */
+    fun line(
+        from: Coordinates,
+        to: Coordinates,
+        choice: RoadChoice,
+    ): RoadLine {
+        val response = fetch(from, to, choice, withLine = true)
+        val distance = response?.distance
+        val duration = response?.duration
+        val line = response?.geometry?.coordinates?.filter { it.size >= 2 }
+        if (distance == null || duration == null || line.isNullOrEmpty()) {
+            throw RouteServiceException(IllegalStateException("No distance, duration nor line in the answer"))
+        }
+        val points = line.map { (longitude, latitude) -> Coordinates(latitude, longitude) }
+        return RoadLine(distance, duration, simplified(points, LINE_TOLERANCE_DEGREES))
+    }
+
+    // Asks the service for the road, with its line when [withLine]; throws RouteServiceException when it fails.
+    private fun fetch(
+        from: Coordinates,
+        to: Coordinates,
+        choice: RoadChoice,
+        withLine: Boolean,
+    ): RouteResponse? =
+        try {
+            routing
+                .get()
+                .uri {
+                    it
+                        .queryParam("resource", "bdtopo-osrm")
+                        .queryParam("profile", "car")
+                        .queryParam("optimization", choice.value)
+                        .queryParam("start", from.text())
+                        .queryParam("end", to.text())
+                        .queryParam("distanceUnit", "meter")
+                        .queryParam("timeUnit", "second")
+                        .apply { if (withLine) queryParam("geometryFormat", "geojson") }
+                        .queryParam("getSteps", false)
+                        .queryParam("getBbox", false)
+                        .build()
+                }.retrieve()
+                .body<RouteResponse>()
+        } catch (error: RestClientException) {
+            throw RouteServiceException(error)
+        }
+
+    /**
      * "6.128438,45.901897": the longitude, then the latitude, as the service reads a point; in plain decimals, never
      * "4.0E-4" near the Greenwich meridian, which crosses France.
      */
     private fun Coordinates.text() = String.format(Locale.ROOT, "%.6f,%.6f", longitude, latitude)
 
-    // The answer of the routing service, reduced to the length and the time of the road.
+    // The answer of the routing service, reduced to the length, the time and the line of the road.
     @JsonIgnoreProperties(ignoreUnknown = true)
     data class RouteResponse(
         val distance: Double? = null,
         val duration: Double? = null,
+        val geometry: GeoJsonPoints? = null,
     )
+
+    /** A GeoJSON line: its points, each a longitude then a latitude. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    data class GeoJsonPoints(
+        val coordinates: List<List<Double>>? = null,
+    )
+
+    private companion object {
+        // About 5 meters: the line still follows the roads, with far fewer points to send.
+        const val LINE_TOLERANCE_DEGREES = 0.00005
+    }
 }
+
+/** Which road to take between two places: the fastest, or the shortest. */
+enum class RoadChoice(
+    val value: String,
+) {
+    FASTEST("fastest"),
+    SHORTEST("shortest"),
+}
+
+/** A road through several places, in order: its length, its time, and its points. */
+data class RoadLine(
+    val meters: Double,
+    val seconds: Double,
+    val line: List<Coordinates>,
+)
 
 /** The routing service did not answer, or not in time. */
 class RouteServiceException(

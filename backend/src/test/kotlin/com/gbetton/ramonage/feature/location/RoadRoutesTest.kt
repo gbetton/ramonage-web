@@ -65,4 +65,38 @@ class RoadRoutesTest {
         assertThrows<RouteServiceException> { routes.between(annecy, seynod) }
         assertThrows<RouteServiceException> { routes.between(annecy, seynod) }
     }
+
+    @Test
+    fun `draws the road chosen between two places, with its line`() {
+        routing
+            .expect(requestTo(startsWith("https://routing.example/route?")))
+            .andExpect(queryParam("optimization", "shortest"))
+            .andExpect(queryParam("start", "6.128438,45.901897"))
+            .andExpect(queryParam("end", "6.076100,45.865000"))
+            .andExpect(queryParam("geometryFormat", "geojson"))
+            .andRespond(
+                withSuccess(
+                    """
+                    {"distance": 9000.0, "duration": 900.0, "geometry": {"type": "LineString",
+                    "coordinates": [[6.128438, 45.901897], [6.1, 45.88], [6.0761, 45.865]]}}
+                    """.trimIndent(),
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        assertEquals(
+            RoadLine(9_000.0, 900.0, listOf(annecy, Coordinates(45.88, 6.1), seynod)),
+            routes.line(annecy, seynod, RoadChoice.SHORTEST),
+        )
+        routing.verify()
+    }
+
+    @Test
+    fun `tells when the service gives no line`() {
+        routing
+            .expect(requestTo(startsWith("https://routing.example/route?")))
+            .andRespond(withSuccess("""{"distance": 1200.0, "duration": 180.0}""", MediaType.APPLICATION_JSON))
+
+        assertThrows<RouteServiceException> { routes.line(annecy, seynod, RoadChoice.FASTEST) }
+    }
 }
