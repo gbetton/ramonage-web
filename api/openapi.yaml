@@ -34,6 +34,10 @@ tags:
     description: >-
       How the appointments are planned, set by each administrator for their own account: whether the road to the
       other appointments of the day is shown as a distance or a driving time.
+  - name: route
+    description: >-
+      The route of a day: from the departure address of the administrator signed in, to the customers of the day's
+      appointments in their order, and back.
   - name: addresses
     description: >-
       Suggestions of French postal addresses, from the Base Adresse Nationale (IGN Géoplateforme geocoding service),
@@ -592,6 +596,130 @@ paths:
           description: The road is neither distance nor time.
         '401':
           description: Nobody is signed in.
+  /route-settings:
+    get:
+      tags: [route]
+      operationId: getRouteSettings
+      summary: Get the route settings of the administrator signed in
+      description: No departure address until the administrator enters one.
+      responses:
+        '200':
+          description: The route settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteSettings'
+        '401':
+          description: Nobody is signed in.
+    put:
+      tags: [route]
+      operationId: changeRouteSettings
+      summary: Change the route settings of the administrator signed in
+      description: >-
+        The departure address is located when it is saved; one the geocoding service does not find is saved all the
+        same, without a place on the map. Without an address, or with a blank one, there is none any more. The other
+        administrators keep theirs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RouteSettings'
+      responses:
+        '200':
+          description: The route settings, as saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteSettings'
+        '400':
+          description: The address is longer than 500 characters.
+        '401':
+          description: Nobody is signed in.
+        '503':
+          description: The geocoding service did not answer; nothing is saved.
+  /map-tiles/{z}/{x}/{y}:
+    get:
+      tags: [route]
+      operationId: getMapTile
+      summary: Get a tile of the map
+      description: >-
+        A square of 256 pixels of the Plan IGN v2 of the IGN Géoplateforme, in Web Mercator, asked by the back end so
+        that the IGN never sees the users' IP addresses.
+      parameters:
+        - name: z
+          in: path
+          required: true
+          description: The zoom level.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 19
+        - name: x
+          in: path
+          required: true
+          description: The column of the tile, from the west; below 2 to the power of the zoom level.
+          schema:
+            type: integer
+            minimum: 0
+        - name: y
+          in: path
+          required: true
+          description: The row of the tile, from the north; below 2 to the power of the zoom level.
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: The tile, kept a week by the browser.
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: The tile is not on the map.
+        '401':
+          description: Nobody is signed in.
+        '503':
+          description: The map service did not answer.
+  /day-route:
+    get:
+      tags: [route]
+      operationId: getDayRoute
+      summary: Get the route of a day
+      description: >-
+        From the departure address of the administrator signed in, to the customer of each appointment that starts in
+        the period, in their order, and back, by car: by the shortest road when the administrator's planning settings
+        show distances, by the fastest when they show driving times.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Start of the day, included.
+          schema:
+            type: string
+            format: date-time
+          example: '2026-12-10T00:00:00+01:00'
+        - name: to
+          in: query
+          required: true
+          description: End of the day, excluded; at most 25 hours after its start, for the days when the clocks change.
+          schema:
+            type: string
+            format: date-time
+          example: '2026-12-11T00:00:00+01:00'
+      responses:
+        '200':
+          description: The route of the day.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayRoute'
+        '400':
+          description: The period is not valid.
+        '401':
+          description: Nobody is signed in.
 components:
   parameters:
     AdminEmail:
@@ -957,6 +1085,84 @@ components:
           type: string
           enum: [distance, time]
           description: How the road to the other appointments of the day is shown, as a distance or a driving time.
+    RouteSettings:
+      type: object
+      properties:
+        departureAddress:
+          type: string
+          maxLength: 500
+          description: Where the routes of the administrator start and end; absent when there is none.
+          example: 20 Rue de la Paix 74000 Annecy
+    DayRoute:
+      type: object
+      required: [stops]
+      properties:
+        departure:
+          $ref: '#/components/schemas/RoutePlace'
+        stops:
+          type: array
+          description: The appointments of the day, in their order, each where its customer lives.
+          items:
+            $ref: '#/components/schemas/RouteStop'
+        road:
+          $ref: '#/components/schemas/RoadLine'
+    RoutePlace:
+      type: object
+      description: The departure address of the administrator, and where it is; absent when there is none.
+      required: [address]
+      properties:
+        address:
+          type: string
+          example: 20 Rue de la Paix 74000 Annecy
+        location:
+          $ref: '#/components/schemas/Location'
+    RouteStop:
+      type: object
+      required: [appointment]
+      properties:
+        appointment:
+          $ref: '#/components/schemas/Appointment'
+        location:
+          $ref: '#/components/schemas/Location'
+    Location:
+      type: object
+      description: Where an address is; absent while it is not located, or when it cannot be found.
+      required: [latitude, longitude]
+      properties:
+        latitude:
+          type: number
+          format: double
+          example: 45.899
+        longitude:
+          type: number
+          format: double
+          example: 6.129
+    RoadLine:
+      type: object
+      description: >-
+        The road from the departure to every stop located, in order, and back; absent without a departure located or
+        without a stop located, or when the routing service does not answer.
+      required: [meters, seconds, line]
+      properties:
+        meters:
+          type: number
+          format: double
+          example: 127571
+        seconds:
+          type: number
+          format: double
+          example: 12934
+        line:
+          type: array
+          description: The points of the road, each a longitude then a latitude.
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              type: number
+              format: double
+          example: [[6.129, 45.899], [6.143, 45.92]]
     WorkingHours:
       type: object
       description: The morning comes before the afternoon; the time between them is the break.
