@@ -108,4 +108,17 @@ describe('DaySlots', () => {
     await screen.findByText('Durand – Annecy');
     expect(fetchMock.mock.calls.some(([request]) => request.url.includes('/distances'))).toBe(false);
   });
+
+  it('shows the driving time instead when the planning settings ask for it', async () => {
+    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
+    stubApi({
+      'GET /appointments': () => Response.json([{ ...visit(9, 0, 60, 'a2'), customer: paul }]),
+      'GET /customers/c1/distances': () => Response.json([{ customerId: 'c2', meters: 9363, seconds: 1724 }]),
+      'GET /planning-settings': () => Response.json({ travel: 'time' }),
+    });
+    renderDay('', vi.fn(), undefined, 'c1');
+
+    expect(await screen.findByText('· 29 min')).toBeInTheDocument();
+    expect(screen.queryByText(/ km$/)).not.toBeInTheDocument();
+  });
 });

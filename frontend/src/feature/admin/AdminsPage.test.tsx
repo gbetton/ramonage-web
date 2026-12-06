@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../api/schema';
 import { renderRoutes, signedInAdmin, stubApi, type ApiResponses } from '../../test/api';
+import { defaultPlanningSettings } from '../planning/planningFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
 import { AdminsPage } from './AdminsPage';
 
@@ -30,6 +31,7 @@ function stubAdmins(initial: Admin[], overrides: ApiResponses = {}) {
     'GET /instance': () => Response.json({ id: 'test' }),
     'GET /admins': () => Response.json(admins),
     'GET /working-hours': () => Response.json(defaultWorkingHours),
+    'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     'PATCH /admins/secretariat%40example.com': async (request) => {
       // Reads a copy: the tests read the request too.
       const { name } = (await request.clone().json()) as { name?: string };
@@ -209,6 +211,7 @@ describe('AdminsPage', () => {
       'GET /instance': () => Response.json({ id: 'test' }),
       'GET /admins': () => Response.json(admins),
       'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
       'POST /admins': () => {
         admins = [...admins, secretariat];
         return Response.json(secretariat, { status: 201 });

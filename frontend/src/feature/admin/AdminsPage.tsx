@@ -4,6 +4,7 @@ import type { components } from '../../api/schema';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
 import { useInstance } from '../instance/useInstance';
+import { PlanningSettingsForm } from '../planning/PlanningSettingsForm';
 import { WorkingHoursForm } from '../workinghours/WorkingHoursForm';
 import { AddAdminForm } from './AddAdminForm';
 import { AdminNameCell } from './AdminNameCell';
@@ -107,6 +108,7 @@ export function AdminsPage() {
             )}
           </div>
           <WorkingHoursForm />
+          <PlanningSettingsForm />
         </div>
         <AddAdminForm />
       </div>

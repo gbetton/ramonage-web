@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { sortName } from '../customer/customerText';
 import { distanceText } from '../location/distanceText';
 import { useDistances } from '../location/useDistances';
+import { usePlanningSettings } from '../planning/usePlanningSettings';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
-import { dayTitle, hoursText, townOf } from './appointmentText';
+import { dayTitle, hoursText, townOf, travelTimeText } from './appointmentText';
 import styles from './DaySlots.module.css';
 import { daySegments, type DaySegment } from './daySegments';
 import { useAppointmentsOfMonth } from './useAppointments';
@@ -37,6 +38,8 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
     customerId,
     segments.flatMap((segment) => (segment.kind === 'appointment' ? [segment.appointment.customer.id] : [])),
   );
+  // The distance until the settings are known, as on a new instance.
+  const travel = usePlanningSettings().data?.travel ?? 'distance';
   const time = (minutes: number) => hoursText(t, Math.floor(minutes / 60), minutes % 60);
 
   function cell(segment: DaySegment) {
@@ -56,7 +59,7 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
           </button>
         );
       case 'appointment': {
-        const meters = distances.data?.get(segment.appointment.customer.id);
+        const road = distances.data?.get(segment.appointment.customer.id);
         return (
           <div className={styles.busy}>
             <span className={styles.busyLine}>
@@ -66,9 +69,11 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
                   town: townOf(segment.appointment.customer.address),
                 })}
               </span>
-              {meters !== undefined && (
+              {road !== undefined && (
                 <span className={styles.distance}>
-                  {t('appointments.daySlots.distance', { distance: distanceText(t, meters) })}
+                  {t('appointments.daySlots.distance', {
+                    distance: travel === 'time' ? travelTimeText(t, road.seconds) : distanceText(t, road.meters),
+                  })}
                 </span>
               )}
             </span>
