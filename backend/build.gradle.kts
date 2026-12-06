@@ -60,7 +60,11 @@ tasks.named("compileKotlin") {
 }
 
 springBoot {
-    buildInfo()
+    buildInfo {
+        // Without the build time, build-info.properties only changes with the version: the jar and the tests stay up
+        // to date, and come from the build cache, when nothing else changed. Only the version is used (/api/status).
+        excludes.set(setOf("time"))
+    }
 }
 
 tasks.bootRun {
