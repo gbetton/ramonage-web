@@ -9,6 +9,7 @@ import {
   shortWeekday,
   timeText,
   townOf,
+  travelTimeText,
   weekText,
 } from './appointmentText';
 
@@ -29,6 +30,13 @@ describe('appointmentText', () => {
     expect(durationText(t, 90)).toBe('1 h 30');
     expect(dateAndTime(t, new Date(2026, 11, 10, 9))).toBe('jeu. 10 déc. 2026, 9 h');
     expect(shortDateText(new Date(2026, 11, 10, 9))).toBe('jeu. 10 déc. 2026');
+  });
+
+  it('writes a driving time in minutes under an hour, then in hours and minutes', () => {
+    expect(travelTimeText(t, 10)).toBe('1 min');
+    expect(travelTimeText(t, 1724)).toBe('29 min');
+    expect(travelTimeText(t, 3600)).toBe('1 h');
+    expect(travelTimeText(t, 3900)).toBe('1 h 05');
   });
 
   it('writes the week, with the months and years only when they differ', () => {

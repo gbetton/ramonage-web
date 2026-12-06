@@ -75,6 +75,11 @@ export function durationText(t: TFunction, totalMinutes: number): string {
   return hoursText(t, hours, minutes);
 }
 
+/** "25 min" under an hour, by the minute, at least 1; "1 h 05" beyond: a driving time. */
+export function travelTimeText(t: TFunction, seconds: number): string {
+  return durationText(t, Math.max(1, Math.round(seconds / 60)));
+}
+
 /** "Semaine du 7 au 12 décembre 2026", or with both months, and both years, when they differ. */
 export function weekText(t: TFunction, first: Date, last: Date): string {
   const format =

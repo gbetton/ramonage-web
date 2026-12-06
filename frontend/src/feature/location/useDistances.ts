@@ -7,9 +7,15 @@ import { apiClient } from '../../api/client';
  */
 const DISTANCES_STALE_TIME = 10 * 60 * 1000;
 
+/** The road by car to a customer: its length, in meters, and how long it takes to drive, in seconds. */
+export interface Road {
+  meters: number;
+  seconds: number;
+}
+
 /**
- * The length of the road by car, in meters, from the customer to each of the others whose road is known. Nothing is
- * asked without a customer, nor without others.
+ * The road by car from the customer to each of the others whose road is known. Nothing is asked without a customer,
+ * nor without others.
  */
 export function useDistances(customerId: string | undefined, others: readonly string[]) {
   const to = [...new Set(others)].filter((other) => other !== customerId).sort();
@@ -24,8 +30,10 @@ export function useDistances(customerId: string | undefined, others: readonly st
       if (!response.ok || data === undefined) {
         throw new Error(`Distances request failed with HTTP ${String(response.status)}`);
       }
-      return new Map(
-        data.flatMap(({ customerId: other, meters }) => (meters === undefined ? [] : [[other, meters] as const])),
+      return new Map<string, Road>(
+        data.flatMap(({ customerId: other, meters, seconds }) =>
+          meters === undefined || seconds === undefined ? [] : [[other, { meters, seconds }] as const],
+        ),
       );
     },
   });
