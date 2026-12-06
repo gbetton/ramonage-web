@@ -35,7 +35,8 @@ export default defineConfig({
         // Entry point: only mounts the app into the page.
         'src/main.tsx',
       ],
-      reporter: ['text-summary', 'html'],
+      // json-summary: read by CI for the run summary and the README badge.
+      reporter: ['text-summary', 'html', 'json-summary'],
       thresholds: {
         lines: 80,
       },

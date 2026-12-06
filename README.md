@@ -1,5 +1,8 @@
 # Ramonage web
 
+[![Back end coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgbetton%2Framonage-web%2Fbadges%2Fbackend-coverage.json)](https://github.com/gbetton/ramonage-web/actions/workflows/ci.yml?query=branch%3Amain)
+[![Front end coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgbetton%2Framonage-web%2Fbadges%2Ffrontend-coverage.json)](https://github.com/gbetton/ramonage-web/actions/workflows/ci.yml?query=branch%3Amain)
+
 Web app (back end, front end and API) for chimney sweeping.
 
 Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
