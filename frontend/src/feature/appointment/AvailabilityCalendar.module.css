@@ -95,6 +95,19 @@
   color: var(--color-stone-500);
 }
 
+/* A free slot near another appointment: the number circled in green. */
+.near .number {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-success);
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: var(--color-success);
+}
+
 .chosen,
 .chosen:hover:not(:disabled) {
   border-color: var(--color-ember);
@@ -108,17 +121,21 @@
 
 .freeBar,
 .busyBar,
-.fullBar {
+.fullBar,
+.nearBar,
+.farBar {
   width: 12px;
   height: 4px;
   border-radius: 2px;
 }
 
-.freeBar {
+.freeBar,
+.nearBar {
   background: var(--color-success);
 }
 
-.busyBar {
+.busyBar,
+.farBar {
   background: var(--color-ember-bright);
 }
 

@@ -1,0 +1,57 @@
+.nearness {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.label,
+.value {
+  flex: none;
+  /* On the line of the slider, above its ticks. */
+  line-height: 18px;
+}
+
+.track {
+  flex: 1;
+  max-width: 280px;
+}
+
+.slider {
+  display: block;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--color-ember);
+  cursor: pointer;
+}
+
+/* The thumb is 16 px wide: its center goes from 8 px from one end to 8 px from the other. */
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 7px;
+}
+
+.tick {
+  position: relative;
+  width: 2px;
+  height: 6px;
+  margin-top: 3px;
+  border-radius: 1px;
+  background: var(--color-stone-400);
+}
+
+.tickValue {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--color-stone-500);
+}
+
+.value {
+  min-width: 56px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
