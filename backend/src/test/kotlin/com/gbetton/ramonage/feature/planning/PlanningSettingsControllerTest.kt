@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.planning
 
+import com.gbetton.ramonage.feature.admin.AdminStore
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.testing.json
 import org.junit.jupiter.api.Test
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.put
 @Import(PlanningSettingsControllerTest.InMemoryPlanningSettingsStoreConfig::class)
 class PlanningSettingsControllerTest(
     @Autowired private val mockMvc: MockMvc,
+    @Autowired private val adminStore: AdminStore,
 ) {
     @TestConfiguration
     class InMemoryPlanningSettingsStoreConfig {
@@ -30,9 +32,10 @@ class PlanningSettingsControllerTest(
 
     // The primary administrator: see WithAppSecurity.
     private val admin = oidcLogin().idToken { it.claim("email", "admin@example.com") }
+    private val secretariat = oidcLogin().idToken { it.claim("email", "Secretariat@Example.com") }
 
     @Test
-    fun `shows the distance until an administrator changes it`() {
+    fun `shows the distance until the administrator changes it`() {
         mockMvc.get("/api/planning-settings") { with(admin) }.andExpect {
             status { isOk() }
             jsonPath("$.travel") { value("distance") }
@@ -40,13 +43,17 @@ class PlanningSettingsControllerTest(
     }
 
     @Test
-    fun `changes the planning settings`() {
+    fun `changes the planning settings of the administrator signed in only`() {
         mockMvc.put("/api/planning-settings") { json(mockMvc, admin, """{"travel": "time"}""") }.andExpect {
             status { isOk() }
             jsonPath("$.travel") { value("time") }
         }
         mockMvc.get("/api/planning-settings") { with(admin) }.andExpect {
             jsonPath("$.travel") { value("time") }
+        }
+        adminStore.insert("secretariat@example.com", name = null, addedBy = "admin@example.com")
+        mockMvc.get("/api/planning-settings") { with(secretariat) }.andExpect {
+            jsonPath("$.travel") { value("distance") }
         }
     }
 

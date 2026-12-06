@@ -20,23 +20,22 @@ class JdbcPlanningSettingsStoreTest(
 ) {
     @AfterEach
     fun restoreTheDefaults() {
-        store.save(PlanningSettings(Travel.DISTANCE), by = "admin@example.com")
+        jdbcClient.sql("DELETE FROM admin_planning_settings").update()
     }
 
     @Test
     fun `starts with the distance`() {
-        assertEquals(PlanningSettings(Travel.DISTANCE), store.find())
+        assertEquals(PlanningSettings(Travel.DISTANCE), store.find("admin@example.com"))
     }
 
     @Test
-    fun `saves the planning settings and who changed them`() {
-        store.save(PlanningSettings(Travel.TIME), by = "secretariat@example.com")
+    fun `saves the planning settings of each administrator`() {
+        store.save("secretariat@example.com", PlanningSettings(Travel.TIME))
+        store.save("secretariat@example.com", PlanningSettings(Travel.DISTANCE))
+        store.save("secretariat@example.com", PlanningSettings(Travel.TIME))
 
-        assertEquals(PlanningSettings(Travel.TIME), store.find())
-        assertEquals(
-            "secretariat@example.com",
-            jdbcClient.sql("SELECT updated_by FROM planning_settings").query(String::class.java).single(),
-        )
+        assertEquals(PlanningSettings(Travel.TIME), store.find("secretariat@example.com"))
+        assertEquals(PlanningSettings(Travel.DISTANCE), store.find("admin@example.com"))
     }
 
     companion object {
