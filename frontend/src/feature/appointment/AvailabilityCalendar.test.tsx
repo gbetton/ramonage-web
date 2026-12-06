@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi } from '../../test/api';
 import { defaultPlanningSettings } from '../planning/planningFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
@@ -49,7 +49,14 @@ function renderCalendar(value: string, onChange = vi.fn(), exceptId?: string, cu
 }
 
 describe('AvailabilityCalendar', () => {
+  beforeEach(() => {
+    // Before the days of the appointments, which would else be gone by.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 1, 12));
+  });
+
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -148,6 +155,38 @@ describe('AvailabilityCalendar', () => {
     expect(empty.className).toMatch(/near/);
     const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/distances'))?.[0];
     expect(new URL(request?.url ?? '').searchParams.getAll('to')).toEqual(['c1']);
+  });
+
+  it('shows no availability for the days gone by, and asks only the roads that can change the colors', async () => {
+    vi.setSystemTime(new Date(2026, 11, 9, 12));
+    const [paul, ines, marc] = [
+      { id: 'c3', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' },
+      { id: 'c4', lastName: 'Roux', phone: '04 50 44 55 66', address: '8 Place Avet 74230 Thônes' },
+      { id: 'c5', lastName: 'Girard', phone: '04 50 77 88 99', address: '2 Rue Royale 74000 Annecy' },
+    ];
+    const fetchMock = stubApi({
+      'GET /appointments': () =>
+        Response.json([
+          { ...visit(8, 9, 60), customer: paul },
+          { ...visit(10, 13, 300), customer: ines },
+          { ...visit(10, 9, 60), customer: marc },
+        ]),
+      'GET /customers/c2/distances': () => Response.json([{ customerId: 'c5', meters: 5000, seconds: 400 }]),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    });
+    const calendar = renderCalendar('2026-12-10', vi.fn(), undefined, 'c2');
+
+    expect(
+      await within(calendar).findByRole('button', {
+        name: 'jeudi 10 décembre 2026 : matin avec un créneau proche, après-midi complet',
+      }),
+    ).toBeInTheDocument();
+    const past = within(calendar).getByRole('button', { name: 'mardi 8 décembre 2026' });
+    expect(past.className).not.toMatch(/near/);
+    expect(past.querySelector('[aria-hidden="true"] > span')).toBeNull();
+    // Neither Lefèvre, on a day gone by, nor Roux, in a full afternoon.
+    const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/distances'))?.[0];
+    expect(new URL(request?.url ?? '').searchParams.getAll('to')).toEqual(['c5']);
   });
 
   it('chooses a day, but never a Sunday', async () => {

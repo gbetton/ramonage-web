@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultWorkingHours as hours } from '../workinghours/workingHoursFixtures';
 import { daySegments } from './daySegments';
-import { nearSlots, periodsProximity } from './proximity';
+import { customersBesideFreeSlots, nearSlots, periodsProximity } from './proximity';
 import type { Appointment } from './useAppointments';
 
 const thursday = new Date(2026, 11, 10);
@@ -74,6 +74,14 @@ describe('nearSlots', () => {
   it('finds every free slot near on a day without any appointment', () => {
     expect(nearTimes([])).toHaveLength(8 + 10);
     expect(periodsProximity(segmentsOf([]), hours, isNear)).toEqual({ morning: 'near', afternoon: 'near' });
+  });
+});
+
+describe('customersBesideFreeSlots', () => {
+  it('gives the customers of the half-days with a free slot, and none of a full half-day', () => {
+    const segments = segmentsOf([at(9, 0, 60, 'morning'), at(13, 0, 300, 'full')]);
+
+    expect(customersBesideFreeSlots(segments, hours)).toEqual(['morning']);
   });
 });
 
