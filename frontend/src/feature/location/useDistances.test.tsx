@@ -46,6 +46,32 @@ describe('useDistances', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('asks the roads 50 customers at a time, and gives them all', async () => {
+    const others = Array.from({ length: 120 }, (_, index) => `c${String(index + 2).padStart(3, '0')}`);
+    const fetchMock = stubApi({
+      'GET /customers/c1/distances': (request) =>
+        Response.json(
+          new URL(request.url).searchParams
+            .getAll('to')
+            .map((other) => ({ customerId: other, meters: 500, seconds: 60 })),
+        ),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => useDistances('c1', others), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(result.current.data?.size).toBe(120);
+    expect(fetchMock.mock.calls.map(([request]) => new URL(request.url).searchParams.getAll('to').length)).toEqual([
+      50, 50, 20,
+    ]);
+  });
+
   it('asks again when a road is missing, such as to an address not located yet', async () => {
     const fetchMock = stubApi({
       'GET /customers/c1/distances': () => Response.json([{ customerId: 'c2', meters: 9363 }, { customerId: 'c3' }]),
