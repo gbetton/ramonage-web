@@ -126,14 +126,23 @@ config/detekt/       detekt rules on top of the defaults
 
 ## Local checks
 
-Run before each commit, for the parts you changed:
+Run before each commit `scripts/check.sh --format`: it runs the formatters, then the checks of the parts changed
+since the last commit (untracked files included), and skips the others. To check every commit of a branch, for
+example after a rebase, run `git rebase --exec 'scripts/check.sh HEAD~1' origin/main`. Before pushing, also run
+`scripts/check-commit-messages.sh origin/main HEAD`.
 
-| Check | Command |
-| --- | --- |
-| Commit messages | `scripts/check-commit-messages.sh origin/main HEAD` |
-| Secrets (needs Docker) | `scripts/check-secrets.sh` |
-| Back end: format, then check | `./gradlew spotlessApply`, then `./gradlew spotlessCheck detekt :backend:build` |
-| Front end: format, then check (in `frontend/`) | `npm run format`, then `npm run format:check && npm run typecheck && npm run lint && npm test && npm run build` |
+The script picks among these checks:
+
+| Check | Command | Runs when these change |
+| --- | --- | --- |
+| Secrets (needs Docker) | `scripts/check-secrets.sh` | any file |
+| Script tests | `scripts/*-test.sh` | `scripts/` |
+| Formatting of the other files | `./gradlew spotlessApply`, then `./gradlew spotlessCheck` | any other file |
+| Back end: format, then check | `./gradlew spotlessApply`, then `./gradlew spotlessCheck detekt :backend:build` | `backend/`, `api/`, Gradle files, `config/`, `.editorconfig` |
+| Front end: format, then check | `npm run format`, then `npm run check` (in `frontend/`) | `frontend/`, `api/`, `.editorconfig` |
+
+`npm run check` generates the code once, then runs Prettier, the type check, ESLint, the tests and the build. Gradle
+reuses the results of a commit already checked (build cache), so checking commits again after a rebase is fast.
 
 The back end tests that need PostgreSQL use Testcontainers: they are skipped without Docker, and always run in CI.
 
