@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { AppointmentFormDialog } from '../appointment/AppointmentFormDialog';
 import { savedAppointmentPath } from '../appointment/appointmentPaths';
+import { LastSyncPill } from '../contacts/LastSyncPill';
 import { CustomerDetails } from './CustomerDetails';
 import { CustomerFormDialog } from './CustomerFormDialog';
 import { customerPath, CUSTOMERS_PATH } from './customerPaths';
@@ -44,6 +45,7 @@ export function CustomersPage() {
           {customers.isSuccess && <span className={pageHeader.count}>{all.length}</span>}
         </h1>
         <div className={styles.tools}>
+          <LastSyncPill />
           <input
             type="search"
             className={styles.search}

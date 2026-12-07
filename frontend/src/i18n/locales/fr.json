@@ -286,6 +286,15 @@
     "suggestions": "Suggestions d'adresse",
     "source": "Suggestions de la Base Adresse Nationale"
   },
+  "contactSync": {
+    "pill": {
+      "title": "Dernière synchronisation Google Contacts réussie",
+      "today": "Synchronisé aujourd'hui à {{time}}",
+      "yesterday": "Synchronisé hier à {{time}}",
+      "date": "Synchronisé le {{date}} à {{time}}",
+      "never": "Pas encore synchronisé"
+    }
+  },
   "history": {
     "title": "Historique",
     "intro": "Chaque fiche créée, modifiée ou supprimée est répercutée dans Google Contacts.",

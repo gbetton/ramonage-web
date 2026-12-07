@@ -27,6 +27,7 @@ class ContactSyncController(
                 connected = connected != null,
                 connectedBy = connected?.connectedBy,
                 connectedAt = connected?.connectedAt?.atOffset(ZoneOffset.UTC),
+                lastSuccessAt = history.lastSuccess()?.atOffset(ZoneOffset.UTC),
                 operations = history.latest(LATEST).map { it.toApi() },
                 failingCustomers = history.failingCustomers(Instant.now().minus(FAILURES_PERIOD)),
             ),

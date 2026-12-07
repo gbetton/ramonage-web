@@ -900,6 +900,11 @@ components:
           type: string
           format: date-time
           description: When the account was connected; absent when it is not connected.
+        lastSuccessAt:
+          type: string
+          format: date-time
+          description: >-
+            When a customer change last reached Google Contacts; absent when none did in the 90 days the history keeps.
         operations:
           type: array
           description: The latest customer changes sent to Google Contacts (50 at most), the latest first.

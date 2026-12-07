@@ -1,0 +1,29 @@
+.synced,
+.never {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--size-touch);
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 13px;
+  color: var(--color-stone-700);
+  white-space: nowrap;
+}
+
+/* The dot that tells the state at a glance. */
+.synced::before,
+.never::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+
+.never::before {
+  background: var(--color-stone-400);
+}
