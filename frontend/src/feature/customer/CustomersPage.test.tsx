@@ -57,6 +57,16 @@ describe('CustomersPage', () => {
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
 
+  it('tells the last synchronization with Google Contacts above the list', async () => {
+    stubCustomers([camille], {
+      'GET /contact-sync': () =>
+        Response.json({ account: 'ramonage@example.com', connected: true, operations: [], failingCustomers: [] }),
+    });
+    renderPage();
+
+    expect(await screen.findByText('Pas encore synchronisé')).toBeInTheDocument();
+  });
+
   it('shows the details of the customer clicked, and keeps them in the address', async () => {
     stubCustomers([camille, paul]);
     const router = renderPage();

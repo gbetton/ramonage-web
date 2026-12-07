@@ -47,6 +47,9 @@ interface ContactSyncHistory {
     /** The latest operation for the customer, or null if there is none. */
     fun last(customerId: UUID): SyncOperation?
 
+    /** When a change last reached Google Contacts, or null if none did. */
+    fun lastSuccess(): Instant?
+
     /** The customers whose latest change since [since] failed, the latest first. */
     fun failingCustomers(since: Instant): List<String>
 
@@ -107,6 +110,13 @@ class JdbcContactSyncHistory(
             .query { rs, _ -> rs.toOperation() }
             .optional()
             .orElse(null)
+
+    override fun lastSuccess(): Instant? =
+        jdbcClient
+            .sql("SELECT max(done_at) AS done_at FROM contact_sync WHERE failure IS NULL")
+            .query { rs, _ -> rs.getObject("done_at", OffsetDateTime::class.java)?.toInstant() }
+            .list()
+            .firstOrNull()
 
     override fun failingCustomers(since: Instant): List<String> =
         jdbcClient

@@ -85,7 +85,21 @@ class ContactSyncControllerTest(
             jsonPath("$.operations[1].failure") { doesNotExist() }
             jsonPath("$.failingCustomers.length()") { value(1) }
             jsonPath("$.failingCustomers[0]") { value("Élise Martin") }
+            jsonPath("$.lastSuccessAt") { exists() }
         }
+    }
+
+    @Test
+    fun `tells no last success before any change reached Google Contacts`() {
+        history.add(
+            UUID.randomUUID(),
+            "Élise Martin",
+            SyncAction.CREATE,
+            SyncFailureReason.NOT_CONNECTED,
+            "admin@example.com",
+        )
+
+        mockMvc.get("/api/contact-sync") { with(admin) }.andExpect { jsonPath("$.lastSuccessAt") { doesNotExist() } }
     }
 
     @Test

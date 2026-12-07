@@ -45,6 +45,8 @@ class InMemoryContactSyncHistory : ContactSyncHistory {
 
     override fun last(customerId: UUID): SyncOperation? = operations.lastOrNull { it.customerId == customerId }
 
+    override fun lastSuccess(): Instant? = operations.filter { it.failure == null }.maxOfOrNull { it.doneAt }
+
     override fun failingCustomers(since: Instant): List<String> =
         operations
             .filter { it.doneAt >= since }

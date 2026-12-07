@@ -106,6 +106,19 @@ class JdbcContactSyncTest(
         assertEquals(listOf("Élise Martin"), history.failingCustomers(Instant.now().minus(Duration.ofDays(7))))
     }
 
+    @Test
+    fun `tells when a change last reached Google Contacts, whatever failed after`() {
+        assertNull(history.lastSuccess())
+        history.add(camille, "Camille Durand", SyncAction.CREATE, SyncFailureReason.NOT_CONNECTED, "admin@example.com")
+        assertNull(history.lastSuccess())
+
+        history.add(camille, "Camille Durand", SyncAction.UPDATE, null, "admin@example.com")
+        val success = history.latest(1).single().doneAt
+        history.add(paul, "Paul Lefèvre", SyncAction.CREATE, SyncFailureReason.GOOGLE_UNAVAILABLE, "admin@example.com")
+
+        assertEquals(success, history.lastSuccess())
+    }
+
     companion object {
         @Container
         @ServiceConnection
