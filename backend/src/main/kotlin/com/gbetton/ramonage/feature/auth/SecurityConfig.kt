@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.auth
 
 import com.gbetton.ramonage.feature.admin.AdminDirectory
+import com.gbetton.ramonage.feature.contacts.ContactsConsentAtSignIn
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpStatus
@@ -22,6 +23,7 @@ class SecurityConfig {
         http: HttpSecurity,
         adminOidcUserService: AdminOidcUserService,
         signInFailureHandler: SignInFailureHandler,
+        contactsConsentAtSignIn: ContactsConsentAtSignIn,
         admins: AdminDirectory,
     ): SecurityFilterChain =
         http
@@ -36,7 +38,7 @@ class SecurityConfig {
                 it
                     .loginPage(SignInFailureHandler.SIGN_IN_PAGE)
                     .userInfoEndpoint { userInfo -> userInfo.oidcUserService(adminOidcUserService) }
-                    .defaultSuccessUrl("/", true)
+                    .successHandler(contactsConsentAtSignIn)
                     .failureHandler(signInFailureHandler)
             }.exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
             .logout {
