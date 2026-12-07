@@ -17,6 +17,19 @@
   color: var(--color-stone-50);
 }
 
+/*
+ * Side by side with the page (220 px + 560 px at least), the sidebar stays in the window while the page scrolls, so
+ * that the account and the sign-out button are always at its bottom; it scrolls on its own if it is taller.
+ */
+@media (min-width: 780px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
+
 .brand {
   padding: 0 8px;
   display: flex;
