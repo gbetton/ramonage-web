@@ -879,7 +879,7 @@ components:
           example: '2026-12-10T09:00:00+01:00'
     ContactSync:
       type: object
-      required: [account, connected, operations, failingCustomers]
+      required: [account, connected, operations]
       properties:
         account:
           type: string
@@ -910,14 +910,6 @@ components:
           description: The latest customer changes sent to Google Contacts (50 at most), the latest first.
           items:
             $ref: '#/components/schemas/ContactSyncOperation'
-        failingCustomers:
-          type: array
-          description: >-
-            The customers whose latest change of the last 7 days did not reach Google Contacts, the latest first:
-            those to check.
-          items:
-            type: string
-          example: [Élise Martin]
     ContactSyncOperation:
       type: object
       required: [id, customerId, customerName, action, doneBy, doneAt]

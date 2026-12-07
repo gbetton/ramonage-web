@@ -6,8 +6,6 @@ import com.gbetton.ramonage.api.model.ContactSyncOperation
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import java.time.Duration
-import java.time.Instant
 import java.time.ZoneOffset
 
 @RestController
@@ -29,7 +27,6 @@ class ContactSyncController(
                 connectedAt = connected?.connectedAt?.atOffset(ZoneOffset.UTC),
                 lastSuccessAt = history.lastSuccess()?.atOffset(ZoneOffset.UTC),
                 operations = history.latest(LATEST).map { it.toApi() },
-                failingCustomers = history.failingCustomers(Instant.now().minus(FAILURES_PERIOD)),
             ),
         )
     }
@@ -50,6 +47,5 @@ class ContactSyncController(
 
     private companion object {
         const val LATEST = 50
-        val FAILURES_PERIOD: Duration = Duration.ofDays(7)
     }
 }

@@ -6,7 +6,6 @@ import java.sql.ResultSet
 import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
-import java.time.ZoneOffset
 import java.util.UUID
 
 /** What was asked of Google Contacts for a customer, as stored and exposed by the API. */
@@ -49,9 +48,6 @@ interface ContactSyncHistory {
 
     /** When a change last reached Google Contacts, or null if none did. */
     fun lastSuccess(): Instant?
-
-    /** The customers whose latest change since [since] failed, the latest first. */
-    fun failingCustomers(since: Instant): List<String>
 
     companion object {
         /** How long an operation is kept: it holds the name of a customer, who may have been deleted since. */
@@ -117,20 +113,6 @@ class JdbcContactSyncHistory(
             .query { rs, _ -> rs.getObject("done_at", OffsetDateTime::class.java)?.toInstant() }
             .list()
             .firstOrNull()
-
-    override fun failingCustomers(since: Instant): List<String> =
-        jdbcClient
-            .sql(
-                """
-                SELECT customer_name FROM (
-                    SELECT DISTINCT ON (customer_id) customer_name, failure, done_at, id FROM contact_sync
-                    WHERE done_at >= :since ORDER BY customer_id, done_at DESC, id DESC
-                ) AS latest
-                WHERE failure IS NOT NULL ORDER BY done_at DESC, id DESC
-                """.trimIndent(),
-            ).param("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC))
-            .query { rs, _ -> rs.getString("customer_name") }
-            .list()
 
     private fun ResultSet.toOperation() =
         SyncOperation(
