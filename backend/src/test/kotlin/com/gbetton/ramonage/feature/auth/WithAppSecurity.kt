@@ -3,6 +3,9 @@ package com.gbetton.ramonage.feature.auth
 import com.gbetton.ramonage.feature.admin.AdminDirectory
 import com.gbetton.ramonage.feature.admin.AdminStore
 import com.gbetton.ramonage.feature.admin.InMemoryAdminStore
+import com.gbetton.ramonage.feature.contacts.ContactsConsentAtSignIn
+import com.gbetton.ramonage.feature.contacts.GoogleContactsProperties
+import com.gbetton.ramonage.feature.contacts.InMemoryGoogleAccountStore
 import com.gbetton.ramonage.feature.instance.InstanceProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.TestConfiguration
@@ -13,7 +16,7 @@ import org.springframework.test.context.TestPropertySource
 /**
  * Applies the security rules of the app to a `@WebMvcTest`, which does not load them on its own. The primary
  * administrator is admin@example.com, and the administrators added in the app are kept in memory: see
- * [InMemoryAdminStore].
+ * [InMemoryAdminStore]. After a sign-in, the contacts of ramonage@example.com are never connected.
  */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
@@ -23,6 +26,7 @@ import org.springframework.test.context.TestPropertySource
     AdminDirectory::class,
     SignInFailureHandler::class,
     InMemoryAdminStoreConfig::class,
+    SignInSuccessConfig::class,
 )
 @EnableConfigurationProperties(InstanceProperties::class)
 @TestPropertySource(properties = ["ramonage.instance.default-admin-email=admin@example.com"])
@@ -32,4 +36,14 @@ annotation class WithAppSecurity
 class InMemoryAdminStoreConfig {
     @Bean
     fun adminStore(): AdminStore = InMemoryAdminStore()
+}
+
+@TestConfiguration
+class SignInSuccessConfig {
+    @Bean
+    fun contactsConsentAtSignIn() =
+        ContactsConsentAtSignIn(
+            InMemoryGoogleAccountStore(),
+            GoogleContactsProperties(account = "ramonage@example.com", tokenKey = "00".repeat(32)),
+        )
 }

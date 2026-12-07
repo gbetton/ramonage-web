@@ -49,8 +49,9 @@ tags:
   - name: contact-sync
     description: >-
       Every customer created, changed or deleted is sent to the Google Contacts of the instance's Google account, in
-      the background. That account connects once: the browser goes to /oauth2/google-contacts, outside this API, gives
-      its consent at Google, and comes back to /historique.
+      the background. That account connects when it signs in to the app while its contacts are not connected: the
+      back end sends the browser to /oauth2/google-contacts, outside this API, which asks for its consent at Google
+      and comes back to the app, or to /historique when the connection fails.
   - name: sign-out
     description: >-
       Signing out. Handled by Spring Security before any controller, so no back end interface implements it.

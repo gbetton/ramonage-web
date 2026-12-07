@@ -87,7 +87,7 @@ class GoogleContactsConnectionControllerTest(
 
         comeBack().andExpect {
             status { isFound() }
-            header { string("Location", "/historique") }
+            header { string("Location", "/") }
         }
 
         assertEquals("1//refresh-token", accounts.find()?.refreshToken)

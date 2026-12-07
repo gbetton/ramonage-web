@@ -17,9 +17,10 @@ import org.springframework.web.util.UriComponentsBuilder
 import java.net.URI
 
 /**
- * Connects the Google account of the instance: sends the browser to Google for the consent, then keeps the access it
- * gives. Back on the history page of the front end, which shows why it failed, if it did: `connexion=autre-compte`
- * (with the account chosen in `compte`) for an account other than the configured one, `connexion=echec` otherwise.
+ * Connects the Google account of the instance, as [ContactsConsentAtSignIn] asks when it signs in: sends the browser
+ * to Google for the consent, then keeps the access it gives, and goes on to the front end. When it fails, the history
+ * page of the front end tells why: `connexion=autre-compte` (with the account chosen in `compte`) for an account other
+ * than the configured one, `connexion=echec` otherwise.
  */
 @Controller
 class GoogleContactsConnectionController(
@@ -91,7 +92,7 @@ class GoogleContactsConnectionController(
                 accounts.save(account, grant.refreshToken, by)
                 log.info("Connected {} to Google Contacts", account)
                 events.publishEvent(GoogleContactsConnected(by))
-                redirect(URI.create(HISTORY_PAGE))
+                redirect(URI.create(ContactsConsentAtSignIn.APP_PAGE))
             }
         }
     }
@@ -118,7 +119,7 @@ class GoogleContactsConnectionController(
         /** Where Google sends the browser back: to add to the authorized redirect URIs of the OAuth client. */
         const val CALLBACK_PATH = "/oauth2/google-contacts/callback"
 
-        /** The history page of the front end. */
+        /** The history page of the front end, which tells why a connection failed. */
         const val HISTORY_PAGE = "/historique"
 
         private val SESSION_ATTRIBUTE = "${GoogleContactsConnectionController::class.java.name}.authorization"
