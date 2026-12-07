@@ -54,13 +54,13 @@ in the app, is set the same way: `DEFAULT_ADMIN_EMAIL`. The back end does not st
 ### Google Contacts
 
 Each change to a customer is sent to the contacts of the primary administrator's Google account
-(`DEFAULT_ADMIN_EMAIL`), connected from the **Historique** page. In
-the Google Cloud project of the instance's OAuth client:
+(`DEFAULT_ADMIN_EMAIL`), connected when that account signs in to the app. In the Google Cloud project of the
+instance's OAuth client:
 
 1. enable the [People API](https://console.cloud.google.com/apis/library/people.googleapis.com);
 2. in "Google Auth Platform", "Data access", add the scope `https://www.googleapis.com/auth/contacts`;
 3. while the app is in "Testing", add the instance's account to the test users in "Audience": Google then ends the
-   connection after 7 days, and it must be renewed with **Reconnecter**;
+   connection after 7 days, and the next sign-in of the account asks for it again;
 4. add the authorized redirect URI `<address of the app>/oauth2/google-contacts/callback` to the OAuth client:
    `http://localhost:5173/oauth2/google-contacts/callback` locally.
 
@@ -92,9 +92,12 @@ Once signed in, the app opens on the customers. The sidebar shows the instance, 
 phone, e-mail or address. Clicking a customer shows its details next to the list: phone, e-mail, address, the
 **Prochain rendez-vous** and the **Dernier rendez-vous**, appliances and notes. Each of the two appointments is a link
 that opens it in the agenda, or reads "Aucun" when there is none; an appointment in progress is the last one.
-**Planifier**, in the details, schedules an appointment for the customer (see [Appointments](#appointments)).
+**Planifier**, in the details, schedules an appointment for the customer (see [Appointments](#appointments)). Next to
+the search box, a pill tells when a customer last reached Google Contacts (see [History](#history)), such as
+"Synchronisé aujourd'hui à 10:42", or "Pas encore synchronisé", in grey, before any success or while the account is
+not connected.
 
-![The customers page: the list and the details of the selected customer](docs/images/customers.png)
+![The customers page: the last synchronization, the list and the details of the selected customer](docs/images/customers.png)
 
 **Historique des rendez-vous**, at the bottom of the details, opens a page with all the appointments of the
 customer, the most recent first: the upcoming ones at the top, then the past ones. Each shows its day, its times and
@@ -181,18 +184,17 @@ the same form with that customer already chosen. An appointment is deleted with 
 ### History
 
 Each customer added, changed or deleted is copied a few seconds later to the contacts of the instance's Google
-account. Once the account is connected, the customers already in the app are copied too, one every few seconds. A
-contact with the same e-mail or phone is updated instead of duplicated, unless it is already the contact of another
-customer.
+account. That account connects when it signs in to the app: Google then asks it for access to its contacts, once, and
+the app opens, while the customers already in the app are copied too, one every few seconds. If the access is withdrawn,
+the next sign-in of the account asks again. A contact with the same e-mail or phone is updated instead of duplicated,
+unless it is already the contact of another customer.
 
-**Historique**, in the sidebar, shows the Google account and whether it is connected, the last synchronization and
-the customers whose last synchronization of the past 7 days failed. Below, the table lists the latest operations,
-with the reason of each failure and what to do. **Connecter**, or **Reconnecter**, asks Google for access to the
-contacts of the account: sign in with the account shown on the page. A customer whose synchronization failed is sent
-again at its next change, or at the next connection if it has no contact yet. The contact of a customer deleted while
-Google could not be reached is deleted at the next connection or start of the app. Operations are kept for 90 days.
+**Historique**, in the sidebar, lists the latest operations: the **Synchro** column reads "Réussie" or "Échec". A
+customer whose synchronization failed is sent again at its next change, or at the next connection if it has no contact
+yet. The contact of a customer deleted while Google could not be reached is deleted at the next connection or start of
+the app. Operations are kept for 90 days.
 
-![The history page: the Google account, the last synchronization, the failures and the latest operations](docs/images/history.png)
+![The history page: the latest operations sent to Google Contacts, with their failures](docs/images/history.png)
 
 ### Administrators
 
