@@ -13,8 +13,6 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
-import java.time.Duration
-import java.time.Instant
 import java.util.UUID
 
 // Skipped on machines without Docker; CI always runs it.
@@ -88,22 +86,6 @@ class JdbcContactSyncTest(
         assertEquals("Paul Lefèvre", latest[1].customerName)
         assertEquals(SyncAction.DELETE, history.last(camille)?.action)
         assertNull(history.last(UUID.randomUUID()))
-    }
-
-    @Test
-    fun `gives the customers whose latest change failed`() {
-        val elise = UUID.randomUUID()
-        history.add(camille, "Camille Durand", SyncAction.CREATE, SyncFailureReason.NOT_CONNECTED, "admin@example.com")
-        history.add(paul, "Paul Lefèvre", SyncAction.CREATE, SyncFailureReason.GOOGLE_REFUSED, "admin@example.com")
-        history.add(elise, "Élise Martin", SyncAction.CREATE, SyncFailureReason.GOOGLE_UNAVAILABLE, "admin@example.com")
-        // Sent again since, this time to Google Contacts.
-        history.add(camille, "Camille Durand", SyncAction.UPDATE, null, "admin@example.com")
-        jdbcClient
-            .sql("UPDATE contact_sync SET done_at = now() - interval '8 days' WHERE customer_id = :id")
-            .param("id", paul)
-            .update()
-
-        assertEquals(listOf("Élise Martin"), history.failingCustomers(Instant.now().minus(Duration.ofDays(7))))
     }
 
     @Test

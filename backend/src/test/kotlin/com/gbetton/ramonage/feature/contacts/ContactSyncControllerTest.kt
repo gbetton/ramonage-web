@@ -63,7 +63,7 @@ class ContactSyncControllerTest(
     }
 
     @Test
-    fun `shows the latest operations and the customers to check`() {
+    fun `shows the latest operations and when one last reached Google Contacts`() {
         val elise = UUID.randomUUID()
         history.add(UUID.randomUUID(), "Camille Durand", SyncAction.UPDATE, null, "admin@example.com")
         history.add(
@@ -83,8 +83,6 @@ class ContactSyncControllerTest(
             jsonPath("$.operations[0].doneBy") { value("secretariat@example.com") }
             jsonPath("$.operations[0].doneAt") { exists() }
             jsonPath("$.operations[1].failure") { doesNotExist() }
-            jsonPath("$.failingCustomers.length()") { value(1) }
-            jsonPath("$.failingCustomers[0]") { value("Élise Martin") }
             jsonPath("$.lastSuccessAt") { exists() }
         }
     }

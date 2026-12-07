@@ -16,104 +16,6 @@
   overflow-wrap: anywhere;
 }
 
-.cards {
-  display: grid;
-  /* Three cards side by side, or under each other when the page is narrow. */
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-}
-
-.card,
-.failuresCard,
-.accountCard {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 18px;
-  border: 1px solid var(--color-stone-200);
-  border-radius: 12px;
-  background: #ffffff;
-}
-
-.failuresCard {
-  border-color: var(--color-danger-border);
-}
-
-.accountCard {
-  border-color: var(--color-soot);
-  background: var(--color-soot);
-  color: var(--color-stone-50);
-}
-
-.cardLabel {
-  font-size: 13px;
-  color: var(--color-stone-600);
-}
-
-.accountCard .cardLabel {
-  color: var(--color-stone-400);
-}
-
-.cardValue {
-  font-size: 15px;
-  overflow-wrap: anywhere;
-}
-
-.accountState {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.connected,
-.notConnected {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.connected {
-  color: var(--color-success-on-dark);
-}
-
-.notConnected {
-  color: var(--color-ember-light);
-}
-
-.connect {
-  margin-top: 4px;
-  min-height: var(--size-touch);
-  display: inline-flex;
-  align-items: center;
-  padding: 0 16px;
-  border-radius: var(--radius-control);
-  background: var(--color-ember);
-  font-size: 14px;
-  font-weight: 600;
-  color: #ffffff;
-  text-decoration: none;
-}
-
-.connect:hover {
-  background: var(--color-ember-dark);
-}
-
-.reconnect {
-  font-size: 13px;
-  color: var(--color-stone-300);
-}
-
-.reconnect:hover {
-  color: var(--color-ember-light);
-}
-
-.connect:focus-visible,
-.reconnect:focus-visible {
-  outline: 3px solid var(--color-ember-light);
-  outline-offset: 2px;
-}
-
 .succeeded,
 .failed {
   font-size: 13px;
@@ -153,13 +55,4 @@
 
 .customer {
   font-weight: 600;
-}
-
-.resultTitle {
-  display: block;
-}
-
-.reason {
-  font-size: 13px;
-  font-weight: 400;
 }
