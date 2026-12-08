@@ -51,6 +51,11 @@ The back end does not start without the client ID and secret. Locally, copy
 `GOOGLE_CLIENT_SECRET`. The primary administrator of the instance, who can always sign in and then add the others
 in the app, is set the same way: `DEFAULT_ADMIN_EMAIL`. The back end does not start without it.
 
+The Android app signs in with the same OAuth client: it gives its client ID to Google as `serverClientId`, and the
+back end accepts only the ID tokens addressed to it. In the same Google Cloud project, also create an OAuth client of
+type "Android", with the package name and the SHA-1 fingerprint of the app's signing certificate; it needs no setting
+in the back end.
+
 ### Google Contacts
 
 Each change to a customer is sent to the contacts of the primary administrator's Google account
