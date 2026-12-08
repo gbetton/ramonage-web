@@ -16,6 +16,10 @@ tags:
     description: >-
       The signed-in administrator. Administrators sign in with their Google account only: the browser goes to
       /oauth2/authorization/google, outside this API, and comes back signed in with a session cookie.
+  - name: sign-in
+    description: >-
+      Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
+      The app then holds the same session cookie as the browser.
   - name: admins
     description: >-
       The Google accounts allowed to sign in: the primary administrator of the instance's configuration, and the
@@ -97,6 +101,45 @@ paths:
                 $ref: '#/components/schemas/CurrentAdmin'
         '401':
           description: Nobody is signed in.
+  /sign-in/google:
+    post:
+      tags: [sign-in]
+      operationId: signInWithGoogle
+      summary: Sign in with a Google ID token
+      description: >-
+        Checks the Google ID token (signature, issuer, expiry, and audience: the instance's Google OAuth client ID,
+        which the Android app gives as serverClientId), then lets the account in on the same rules as the web
+        sign-in: a verified address of an administrator of the instance. On success, opens the same session as the
+        web sign-in, kept by the session cookie. Like every request that changes something, it must send the
+        X-XSRF-TOKEN header with the value of the XSRF-TOKEN cookie, given by any earlier answer, such as
+        GET /instance.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleSignIn'
+      responses:
+        '200':
+          description: Signed in. The answer sets the session cookie.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentAdmin'
+        '400':
+          description: The request has no ID token.
+        '401':
+          description: The ID token is not valid, has expired, or was not issued by Google for this instance.
+        '403':
+          description: >-
+            The account is not an administrator of this instance, or Google has not verified its address: the answer
+            gives the code not_admin. Without a body: the X-XSRF-TOKEN header is missing or wrong.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInRefusal'
+        '503':
+          description: Google's keys, needed to check the ID token, cannot be reached.
   /admins:
     get:
       tags: [admins]
@@ -956,6 +999,24 @@ components:
           type: string
           description: Name of the Google account, when Google gives one.
           example: Alex Bernard
+    GoogleSignIn:
+      type: object
+      required: [idToken]
+      properties:
+        idToken:
+          type: string
+          minLength: 1
+          description: The Google ID token obtained by the app, a signed JWT. Never logged nor sent back.
+    SignInRefusal:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [not_admin]
+          description: >-
+            Why the sign-in was refused. not_admin: the account is not an administrator of this instance, or Google
+            has not verified its address.
     Customer:
       allOf:
         - $ref: '#/components/schemas/CustomerDetails'
