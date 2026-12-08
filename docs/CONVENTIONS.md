@@ -120,6 +120,11 @@ Details:
   line, with another comment explaining why.
 - **Dependency updates:** Dependabot opens a pull request per update (minor updates grouped), reviewed like any other.
   Its configuration is added with each part's build files.
+  A dependency of a dependency with a known vulnerability, that no newer version of its parent fixes yet, is forced
+  to a fixed version with an npm `overrides` entry, scoped to that parent; package.json takes no comments, so each one
+  is listed here, to remove once the parent asks for a fixed version itself:
+  - `typed-css-modules` → `glob` 15 (#64): typed-css-modules 0.9.1 still asks for glob 10, which brings a
+    vulnerable minimatch.
 - **Android app:** planned for later. Models and validation may be shared with the back end through a Kotlin
   Multiplatform module.
 
