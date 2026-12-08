@@ -80,6 +80,7 @@ dependencies {
     implementation(libs.spring.boot.starter.flyway)
     implementation(libs.spring.boot.starter.security.oauth2.client)
     implementation(libs.flyway.database.postgresql)
+    implementation(libs.google.api.client)
     implementation(libs.jackson.module.kotlin)
     implementation(libs.kotlin.reflect)
     runtimeOnly(libs.postgresql)

@@ -28,10 +28,16 @@ class SecurityConfig {
     ): SecurityFilterChain =
         http
             .authorizeHttpRequests {
-                // The sign-in screen shows the instance and the state of the server before anyone signs in.
+                // The sign-in screen shows the instance and the state of the server before anyone signs in, and the
+                // Android app signs in with a Google ID token, checked by its controller.
                 it
-                    .requestMatchers("/api/status", "/api/instance", "/actuator/health", "/error")
-                    .permitAll()
+                    .requestMatchers(
+                        "/api/status",
+                        "/api/instance",
+                        "/api/sign-in/google",
+                        "/actuator/health",
+                        "/error",
+                    ).permitAll()
                     .anyRequest()
                     .authenticated()
             }.oauth2Login {

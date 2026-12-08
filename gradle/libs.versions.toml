@@ -10,6 +10,7 @@ kover = "0.9.11"
 mockk = "1.14.13"
 springmockk = "5.0.1"
 testcontainers = "2.0.5"
+googleApiClient = "2.9.3"
 
 [libraries]
 kotlin-reflect = { group = "org.jetbrains.kotlin", name = "kotlin-reflect" }
@@ -23,6 +24,7 @@ spring-boot-starter-security-oauth2-client = { group = "org.springframework.boot
 spring-boot-docker-compose = { group = "org.springframework.boot", name = "spring-boot-docker-compose" }
 flyway-database-postgresql = { group = "org.flywaydb", name = "flyway-database-postgresql" }
 postgresql = { group = "org.postgresql", name = "postgresql" }
+google-api-client = { group = "com.google.api-client", name = "google-api-client", version.ref = "googleApiClient" }
 spring-boot-starter-webmvc-test = { group = "org.springframework.boot", name = "spring-boot-starter-webmvc-test" }
 spring-boot-starter-security-oauth2-client-test = { group = "org.springframework.boot", name = "spring-boot-starter-security-oauth2-client-test" }
 spring-boot-testcontainers = { group = "org.springframework.boot", name = "spring-boot-testcontainers" }
