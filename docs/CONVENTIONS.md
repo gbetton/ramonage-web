@@ -18,6 +18,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Front end | React with TypeScript in strict mode, built with Vite; React Router for navigation, TanStack Query for API calls | Compile-time checks on the web too; the most common React setup |
 | Styles | CSS Modules, typed by typed-css-modules; design tokens in `frontend/src/styles/global.css`; fonts from Fontsource | Plain CSS scoped per component; an unknown class fails the type check |
 | Sign-in | Google account only (OpenID Connect) through Spring Security `oauth2Login`; session cookie on the server, CSRF token in the `XSRF-TOKEN` cookie | No password to store; administrators already have Google accounts |
+| Sign-in from the Android app | A Google ID token obtained by Credential Manager, checked by the back end with Google's library (`com.google.api-client`, `GoogleIdTokenVerifier`), which then opens the same session as the web sign-in (`POST /api/sign-in/google`) | Google's own check of its tokens; the app then uses the API exactly as the browser does |
 | Address suggestions | Base Adresse Nationale, through the IGN Géoplateforme geocoding service (`data.geopf.fr/geocodage`), asked by the back end (`GET /api/addresses`) | Free and official; the IGN never sees the users' IP addresses, and its URL lives in one place |
 | Road distances | Customers' addresses located by the same IGN geocoding service, in the background, and kept in `customer_location`; the road by car between two customers measured by the IGN Géoplateforme routing service (`data.geopf.fr/navigation/itineraire`, `bdtopo-osrm`), asked by the back end (`GET /api/customers/{id}/distances`) | Free, official and without a key, like the addresses; gives the driving time too; the IGN never sees the users' IP addresses |
 | Day route map | Leaflet with react-leaflet; the Plan IGN v2 tiles of the IGN Géoplateforme (WMTS, Web Mercator), asked by the back end (`GET /api/map-tiles/{z}/{x}/{y}`); the road through the day's customers measured by the same IGN routing service (`GET /api/day-route`) | Light and common map library; free and official tiles without a key, from the same provider as the addresses and the roads; the IGN never sees the users' IP addresses |
@@ -68,6 +69,17 @@ Details:
   to `/connexion?erreur=...` on failure. The API answers 401 instead of redirecting, and the front end shows its
   own sign-in screen. Every request that changes data sends back the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN`
   header (done by the API client). Each instance has its own Google OAuth client.
+- **Sign-in from the Android app:** the app asks Credential Manager ("Sign in with Google") for an ID token, with the
+  instance's Google OAuth client ID, the web one, as `serverClientId`, and sends it to `POST /api/sign-in/google`.
+  The back end checks it with `GoogleIdTokenVerifier`: signature against Google's keys (fetched from Google and cached
+  until they expire), issuer (`accounts.google.com`, with or without `https://`), expiry, and audience (that client
+  ID). It then applies the rules of the web sign-in ([`AdminOidcUserService`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/AdminOidcUserService.kt)),
+  and opens the same session, under a new id, kept by the session cookie: the other endpoints, the check of removed
+  administrators and `POST /api/logout` work unchanged. It answers 401 for a token that is not valid, 403 with the
+  code `not_admin` for an account that is not an administrator, and 503 when Google's keys cannot be fetched. Like
+  every change, the request sends back the `XSRF-TOKEN` cookie of an earlier answer (such as `GET /api/instance`) in
+  the `X-XSRF-TOKEN` header: no exception to the CSRF protection. The token is never logged nor sent back. The tests
+  sign made-up tokens with a made-up key, kept in `backend/src/test/resources/auth/`.
 - **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or
   is in the `admin` table, managed in the app. Addresses are stored and compared in lower case. Each request checks
   that the signed-in account is still an administrator, so a removed one is signed out at once.
