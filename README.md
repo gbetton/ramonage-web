@@ -173,7 +173,9 @@ and a day with a green bar is circled in green. The days gone by show no bars. S
 calendar, the chosen day is shown as a column, like a day of the agenda: each free slot of 30 minutes is green, or once
 the customer is chosen, green only when the appointment before or after it in its half-day is near, and pale orange with
 a dashed border otherwise; each appointment is an orange block with its customer and town, and the break and the times
-outside the working hours are gray. A click on a free slot chooses it as the start. Once the customer is chosen, each
+outside the working hours are gray. A free slot during an [absence](#administrators) is gray too, with "absent" and the
+text of the absence, such as "absent · Formation", but can still be chosen. A click on a free slot chooses it as the
+start. Once the customer is chosen, each
 appointment of another customer also shows the road by car to it, its length such as "12 km" or its driving time such as
 "25 min" as chosen in [Planification](#administrators), to group nearby visits: the customers' addresses are located a
 few seconds after they are saved, and a road is missing while an address is not located or cannot be found. The start
@@ -184,7 +186,7 @@ never overlap: one over an appointment already there is refused, with a message,
 **Supprimer** deletes the appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens
 the same form with that customer already chosen. An appointment is deleted with its customer.
 
-![The appointment form: the availability calendar colored by proximity, and the chosen day with its free slots, near or not, its appointments and the road to each](docs/images/appointment-form.png)
+![The appointment form: the availability calendar colored by proximity, and the chosen day with its free slots, near or not, a training absence grayed, its appointments and the road to each](docs/images/appointment-form.png)
 
 ### History
 
@@ -223,7 +225,16 @@ Under the planning settings, **Tournée** sets **Adresse de départ et de retour
 start and end, with the same suggestions as the address of a customer: choose **Enregistrer**. The address is located
 when it is saved; emptied, it is forgotten. It applies to your own account only, each administrator having theirs.
 
-![The administrators page: the table of accounts, the working hours, the planning and route settings and the form to add an account](docs/images/admins.png)
+Under the route settings, **Absences** lists the days or slots to come when nobody is available, for the whole
+instance: the date, the times or "Journée entière", and the text. **+ Nouvelle absence** opens a form: choose the date,
+then **Journée entière** or **Créneau** with its **Début** and **Fin**, every half hour from 6 h 00 to 22 h 00, and if
+you like a **Texte**, such as "Formation", then **Ajouter**. The pencil of a row opens the same form to change it, and
+the cross deletes it, after a confirmation. An absence is grayed in the [appointment form](#appointments), but stays
+bookable.
+
+| | |
+| --- | --- |
+| ![The administrators page, scrolled to the route settings and the absences: a slot, a whole day and an afternoon, each with its text](docs/images/admins.png) | ![The form of a new absence: its date, a whole day or a slot with its start and end, and its text](docs/images/absence-form.png) |
 
 ### Instance
 

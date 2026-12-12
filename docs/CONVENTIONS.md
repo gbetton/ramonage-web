@@ -111,6 +111,11 @@ Details:
   appointments that start in the week (`GET /api/appointments?from=...&to=...`, at most 31 days), with the offset of
   the browser's time zone, the one of the users (Paris); the front-end tests run with `TZ=Europe/Paris`, so they give
   the same results on every machine. An appointment is deleted with its customer.
+- **Absences:** an absence belongs to the instance, like the working hours: a whole day, or a slot of a day on the
+  half hours of the working hours (06:00 to 22:00), stored as a date and times without a zone, in the time of France,
+  with an optional text of 200 characters at most. Appointments are never checked against the absences: a slot during
+  an absence stays bookable, only grayed in the appointment form, which asks for the absences of the month
+  (`GET /api/absences?from=...&to=...`). The administrators page lists the absences from today on.
 - **Instances:** the `test` profile is the default; production must be chosen explicitly with
   `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id in `application-<profile>.yaml`;
   the account of the instance (`DEFAULT_ADMIN_EMAIL`: its primary administrator, whose contacts receive the
