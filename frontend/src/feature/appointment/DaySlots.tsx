@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { absenceAt, absencesOf } from '../absence/absenceSlots';
+import { useAbsencesOfMonth } from '../absence/useAbsences';
 import { sortName } from '../customer/customerText';
 import { distanceText } from '../location/distanceText';
 import { useDistances } from '../location/useDistances';
@@ -32,12 +34,16 @@ interface DaySlotsProps {
 /**
  * The chosen day as a column, like a day of the agenda: each free slot of 30 minutes sets the start when clicked; it
  * is green, or once a customer is chosen, green only when near another appointment of its half-day and pale orange
- * otherwise. Each appointment is an orange block with its customer and town, and the road to the customer chosen; the
- * times outside the working hours are gray.
+ * otherwise. A free slot during an absence is gray, with the text of the absence, and can still be chosen. Each
+ * appointment is an orange block with its customer and town, and the road to the customer chosen; the times outside
+ * the working hours are gray.
  */
 export function DaySlots({ day, workingHours, start, onPick, exceptId, customerId, nearness }: DaySlotsProps) {
   const { t } = useTranslation();
-  const appointments = useAppointmentsOfMonth(new Date(day.getFullYear(), day.getMonth(), 1));
+  const firstOfMonth = new Date(day.getFullYear(), day.getMonth(), 1);
+  const appointments = useAppointmentsOfMonth(firstOfMonth);
+  // Until the absences are known, or if they cannot be, the slots are shown without them: they stay bookable.
+  const dayAbsences = absencesOf(day, useAbsencesOfMonth(firstOfMonth).data ?? []);
   const segments = appointments.isSuccess ? daySegments(day, workingHours, appointments.data, exceptId) : [];
   const others = segments.flatMap((segment) =>
     segment.kind === 'appointment' ? [segment.appointment.customer.id] : [],
@@ -53,6 +59,26 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
   function cell(segment: DaySegment) {
     switch (segment.kind) {
       case 'free': {
+        const absence = absenceAt(dayAbsences, segment.start);
+        if (absence !== undefined) {
+          const text =
+            absence.text === undefined
+              ? t('appointments.daySlots.absent')
+              : t('appointments.daySlots.absentWith', { text: absence.text });
+          return (
+            <button
+              type="button"
+              className={`${styles.absent} ${segment.time === start ? styles.chosen : ''}`}
+              aria-pressed={segment.time === start}
+              aria-label={t('appointments.daySlots.pickAbsent', { time: time(segment.start), absence: text })}
+              onClick={() => {
+                onPick(segment.time);
+              }}
+            >
+              {text}
+            </button>
+          );
+        }
         const isFar = near !== undefined && !near.has(segment.start);
         return (
           <button
