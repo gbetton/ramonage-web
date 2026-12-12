@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
-import { toIsoDate } from '../appointment/week';
+import { addDays, toIsoDate } from '../appointment/week';
 
 export type Absence = components['schemas']['Absence'];
 export type AbsenceDetails = components['schemas']['AbsenceDetails'];
@@ -31,6 +31,14 @@ export function useAbsencesOfMonth(firstDay: Date) {
   return useQuery({
     queryKey: [...ABSENCES_QUERY_KEY, 'month', toIsoDate(firstDay)],
     queryFn: () => listAbsences(firstDay, new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 1)),
+  });
+}
+
+/** The absences of the week that starts on the given Monday, Sunday included. */
+export function useAbsencesOfWeek(monday: Date) {
+  return useQuery({
+    queryKey: [...ABSENCES_QUERY_KEY, 'week', toIsoDate(monday)],
+    queryFn: () => listAbsences(monday, addDays(monday, 7)),
   });
 }
 

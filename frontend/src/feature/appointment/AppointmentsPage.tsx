@@ -11,6 +11,7 @@ import { AppointmentFormDialog } from './AppointmentFormDialog';
 import { appointmentsPath, savedAppointmentPath } from './appointmentPaths';
 import { dayTitle, weekText } from './appointmentText';
 import styles from './AppointmentsPage.module.css';
+import { useAbsencesOfWeek } from '../absence/useAbsences';
 import { useAppointments, useDeleteAppointment, type Appointment } from './useAppointments';
 import { fromMinutes } from '../workinghours/workingHours';
 import { addDays, minutesOfDay, mondayOf, parseIsoDate, sameDay, toIsoDate } from './week';
@@ -29,6 +30,8 @@ export function AppointmentsPage() {
   const selectedId = params.get('rdv') ?? undefined;
   const appointments = useAppointments(monday);
   const { data: workingHours } = useWorkingHours();
+  // Until the absences are known, or if they cannot be, the week is shown without them.
+  const absences = useAbsencesOfWeek(monday).data ?? [];
   const deleteAppointment = useDeleteAppointment();
   const [deleting, setDeleting] = useState(false);
   // The form shown: { appointment: undefined } to add one, with the start chosen in the grid if any; null for none.
@@ -107,6 +110,7 @@ export function AppointmentsPage() {
             monday={monday}
             today={today}
             appointments={all}
+            absences={absences}
             workingHours={workingHours}
             selectedId={selectedId}
             onSelect={(appointment) => {

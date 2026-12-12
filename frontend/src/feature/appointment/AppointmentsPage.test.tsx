@@ -98,6 +98,35 @@ describe('AppointmentsPage', () => {
     expect(pauses[0]).toHaveStyle({ top: '260px', height: '78px' });
   });
 
+  it('shows the absences of the week as gray bands, and keeps their half hours bookable', async () => {
+    const fetchMock = stubAgenda([], {
+      'GET /absences': () =>
+        Response.json([
+          { id: 'ab1', date: '2026-12-09', text: 'Congés' },
+          { id: 'ab2', date: '2026-12-10', start: '10:00', end: '11:00', text: 'Formation' },
+          { id: 'ab3', date: '2026-12-11', start: '14:00', end: '15:00' },
+        ]),
+    });
+    renderPage();
+
+    expect(await screen.findByText('Formation')).toBeInTheDocument();
+    const bands = screen.getAllByTestId('absence');
+    expect(bands).toHaveLength(3);
+    // A whole day takes the whole column, from 8 h to 18 h, 52 px per hour.
+    expect(bands[0]).toHaveTextContent('Congés');
+    expect(bands[0]).toHaveStyle({ top: '0px', height: '520px' });
+    expect(bands[1]).toHaveStyle({ top: '104px', height: '52px' });
+    // Without a text, the band is empty.
+    expect(bands[2]).toHaveTextContent('');
+    expect(
+      screen.getByRole('button', { name: 'Nouveau rendez-vous le jeudi 10 décembre 2026 à 10 h 30' }),
+    ).toBeInTheDocument();
+    const request = fetchMock.mock.calls.find(([call]) => new URL(call.url).pathname === '/api/absences')?.[0];
+    const url = new URL(request?.url ?? '');
+    expect(url.searchParams.get('from')).toBe('2026-12-07');
+    expect(url.searchParams.get('to')).toBe('2026-12-14');
+  });
+
   it('shows the appointments of the current week on their days and hours', async () => {
     const fetchMock = stubAgenda([camilleVisit, paulVisit]);
     renderPage();
