@@ -34,6 +34,10 @@ tags:
     description: >-
       The working hours of the instance, a morning and an afternoon, set by the administrators: the appointments are
       scheduled within them.
+  - name: absences
+    description: >-
+      The absences of the instance, set by the administrators: whole days or time slots when nobody is available.
+      The appointment form shows them, but they stay bookable.
   - name: planning
     description: >-
       How the appointments are planned, set by each administrator for their own account: whether the road to the
@@ -603,6 +607,107 @@ paths:
             starts; or the morning ends after the afternoon starts.
         '401':
           description: Nobody is signed in.
+  /absences:
+    get:
+      tags: [absences]
+      operationId: listAbsences
+      summary: List the absences
+      description: The absences from a day on, and until another if given, sorted by day, then by start, whole days first.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: First day, included.
+          schema:
+            type: string
+            format: date
+          example: '2026-12-01'
+        - name: to
+          in: query
+          required: false
+          description: Last day, excluded; every absence from the first day on when left out.
+          schema:
+            type: string
+            format: date
+          example: '2027-01-01'
+      responses:
+        '200':
+          description: The absences of the period.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Absence'
+        '400':
+          description: The period does not end after it starts.
+        '401':
+          description: Nobody is signed in.
+    post:
+      tags: [absences]
+      operationId: createAbsence
+      summary: Add an absence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AbsenceDetails'
+      responses:
+        '201':
+          description: The absence added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Absence'
+        '400':
+          description: >-
+            Only one of the start and the end is given, the slot does not end after it starts, a time is not valid, or
+            the text is too long.
+        '401':
+          description: Nobody is signed in.
+  /absences/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [absences]
+      operationId: updateAbsence
+      summary: Change an absence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AbsenceDetails'
+      responses:
+        '200':
+          description: The absence, as saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Absence'
+        '400':
+          description: The details are not valid, as for adding one.
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: There is no such absence.
+    delete:
+      tags: [absences]
+      operationId: deleteAbsence
+      summary: Delete an absence
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: There is no such absence.
   /planning-settings:
     get:
       tags: [planning]
@@ -1222,6 +1327,35 @@ components:
               type: number
               format: double
           example: [[6.129, 45.899], [6.143, 45.92]]
+    AbsenceDetails:
+      type: object
+      description: >-
+        A whole day when start and end are left out, else a time slot of that day, which ends after it starts.
+      required: [date]
+      properties:
+        date:
+          type: string
+          format: date
+          description: The day of the absence, in France.
+          example: '2026-12-10'
+        start:
+          $ref: '#/components/schemas/WorkTime'
+        end:
+          $ref: '#/components/schemas/WorkTime'
+        text:
+          type: string
+          maxLength: 200
+          description: What the administrators want to tell about the absence, shown with it; left out when empty.
+          example: Formation
+    Absence:
+      allOf:
+        - $ref: '#/components/schemas/AbsenceDetails'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: string
+              format: uuid
     WorkingHours:
       type: object
       description: The morning comes before the afternoon; the time between them is the break.
