@@ -143,9 +143,11 @@ shows its details next to the agenda: day and times, the customer (a link to the
 and notes. A free half hour of the grid, the break and the hours outside the working hours included, is lit when pointed
 at: a click on it opens the form of a new appointment of 30 minutes there. Holding the button down and moving over the
 next free half hours of the day makes it longer: they are lit as they are covered, and the form opens on release with
-that start and end.
+that start and end. An [absence](#administrators) is a gray band on its time slot, with its text at the top; an
+absence of a whole day covers the whole column. It stays bookable: the half hours under it can still be clicked.
 
-![The agenda of a week, with the details of the selected appointment](docs/images/appointments.png)
+![The agenda of a week, with an absence of a whole day, an absence of an hour and the details of the selected
+appointment](docs/images/appointments.png)
 
 Each day with appointments has a map button after its date, **Voir la tournée**: it opens the route of that day, from
 your departure address, set in [Tournée](#administrators), to the customers of the day in the order of their
