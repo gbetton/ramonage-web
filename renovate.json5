@@ -1,0 +1,54 @@
+// Dependency updates (see docs/CONVENTIONS.md): Renovate lists them in its "Dependency Dashboard" issue, and opens a
+// pull request only for the updates ticked there.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended'],
+  dependencyDashboardApproval: true,
+  labels: ['dependencies'],
+  // Commit summaries follow Conventional Commits, as the CI requires: "build(deps): update ...".
+  semanticCommits: 'enabled',
+  packageRules: [
+    {
+      // After the presets of config:recommended, which would write "fix(deps)" or "chore(deps)".
+      matchPackageNames: ['*'],
+      semanticCommitType: 'build',
+      semanticCommitScope: 'deps',
+    },
+    {
+      // "build(deps): update <name> to v<version>", without the word "dependency", so that long names such as
+      // @typescript-eslint/eslint-plugin stay within the 72 characters of the commit message check.
+      matchManagers: ['gradle', 'npm'],
+      commitMessageTopic: '{{depName}}',
+    },
+    // Minor and patch updates are grouped per ecosystem.
+    {
+      matchManagers: ['gradle', 'gradle-wrapper'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'non-major Gradle dependencies',
+    },
+    {
+      matchManagers: ['npm'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'non-major npm dependencies',
+    },
+    {
+      matchManagers: ['github-actions'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'non-major GitHub Actions',
+    },
+    {
+      // TypeScript stays on 5.x until openapi-typescript and typescript-eslint support newer versions.
+      matchManagers: ['npm'],
+      matchPackageNames: ['typescript'],
+      matchUpdateTypes: ['major'],
+      enabled: false,
+    },
+    {
+      // PostgreSQL stays on 18 until Flyway is verified with PostgreSQL 19 (#14).
+      matchManagers: ['docker-compose'],
+      matchPackageNames: ['postgres'],
+      matchUpdateTypes: ['major'],
+      enabled: false,
+    },
+  ],
+}

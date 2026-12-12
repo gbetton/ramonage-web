@@ -17,7 +17,8 @@ permissions:
 jobs:
   review:
     name: Claude code review
-    # Dependabot runs do not get the Actions secrets, so the review cannot authenticate there.
+    # Renovate's pull requests are reviewed like any other. Dependabot security updates, if they are turned on in the
+    # repository settings, run without the Actions secrets, so the review cannot authenticate there.
     if: github.event.pull_request.draft == false && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30

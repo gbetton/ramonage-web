@@ -34,7 +34,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Tests | JUnit 5, MockK, Testcontainers; Vitest, Testing Library; Playwright | Replace most manual review |
 | Test coverage | Kover (Kotlin), Vitest with its v8 provider (front end); the checks fail below 80 % of the lines | Understands Kotlin; built into Vitest; untested code is visible |
 | User-facing strings | react-i18next; `messages.properties` (Spring); `strings.xml` (Android) | Typed keys |
-| Dependency updates | Dependabot (Gradle, npm, GitHub Actions, Docker), weekly, grouped | Built into GitHub |
+| Dependency updates | Renovate (Gradle, npm, GitHub Actions, Docker Compose), listed in its Dependency Dashboard issue, minor updates grouped | A pull request only for the updates chosen; commit messages in Conventional Commits |
 | Secret detection | Gitleaks, run from its Docker image over the whole Git history and the staged changes | Widely used; same check locally and in CI |
 
 Details:
@@ -135,8 +135,11 @@ Details:
 - **Secret detection:** [`scripts/check-secrets.sh`](../scripts/check-secrets.sh) runs Gitleaks from its Docker
   image, so nothing else needs to be installed. A false positive is ignored with a `gitleaks:allow` comment on its
   line, with another comment explaining why.
-- **Dependency updates:** Dependabot opens a pull request per update (minor updates grouped), reviewed like any other.
-  Its configuration is added with each part's build files.
+- **Dependency updates:** the Renovate GitHub App, configured in [`renovate.json5`](../renovate.json5), lists the
+  available updates in its "Dependency Dashboard" issue, the minor and patch updates grouped per ecosystem. It opens a
+  pull request only for an update ticked there, with a `build(deps): update ...` commit, reviewed like any other.
+  Ticking an update stands for the upgrade issue that CLAUDE.md asks for. Renovate replaces Dependabot, whose pull
+  requests could not be held back and whose `Bump ...` commits failed the commit message check.
   A dependency of a dependency with a known vulnerability, that no newer version of its parent fixes yet, is forced
   to a fixed version with an npm `overrides` entry, scoped to that parent; package.json takes no comments, so each one
   is listed here, to remove once the parent asks for a fixed version itself:
