@@ -2,9 +2,12 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { MapIcon } from '../../ui/MapIcon';
+import { absencesOf } from '../absence/absenceSlots';
+import type { Absence } from '../absence/useAbsences';
 import { sortName } from '../customer/customerText';
 import { routePath } from '../route/routePaths';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
+import { toMinutes } from '../workinghours/workingHours';
 import { AppointmentBlock } from './AppointmentBlock';
 import { freeHalfHours, HALF_HOUR, layOut } from './agendaLayout';
 import { hoursText, longDateText, shortWeekday, timeText, townOf } from './appointmentText';
@@ -19,6 +22,8 @@ interface WeekGridProps {
   monday: Date;
   today: Date;
   appointments: readonly Appointment[];
+  /** The absences of the week: each a gray band, under the appointments, that leaves its half hours bookable. */
+  absences: readonly Absence[];
   /** The working hours, once known: the grid shows their hours, with the break shaded. */
   workingHours: WorkingHours | undefined;
   selectedId: string | undefined;
@@ -38,12 +43,14 @@ interface Selection {
 /**
  * The week as a grid: a column per day, an hour per row, each appointment as a block on its time slot. Each free half
  * hour, lit when pointed at, adds an appointment of 30 minutes there when clicked; holding the pointer down and moving
- * it over the next free half hours of the day makes it longer.
+ * it over the next free half hours of the day makes it longer. Each absence is a gray band over its time, with its
+ * text, the whole column for a whole day; its half hours stay free.
  */
 export function WeekGrid({
   monday,
   today,
   appointments,
+  absences,
   workingHours,
   selectedId,
   onSelect,
@@ -141,6 +148,23 @@ export function WeekGrid({
                 style={{ top: top(pause.start), height: ((pause.end - pause.start) / 60) * HOUR_HEIGHT }}
               />
             )}
+            {absencesOf(day, absences).map((absence) => {
+              const start =
+                absence.start === undefined ? firstHour * 60 : Math.max(toMinutes(absence.start), firstHour * 60);
+              const end = absence.end === undefined ? lastHour * 60 : Math.min(toMinutes(absence.end), lastHour * 60);
+              return (
+                end > start && (
+                  <div
+                    key={absence.id}
+                    className={styles.absence}
+                    data-testid="absence"
+                    style={{ top: top(start), height: ((end - start) / 60) * HOUR_HEIGHT }}
+                  >
+                    {absence.text}
+                  </div>
+                )
+              );
+            })}
             {freeHalfHours(placed, firstHour, lastHour).map((start, _, free) => (
               <button
                 key={start}
