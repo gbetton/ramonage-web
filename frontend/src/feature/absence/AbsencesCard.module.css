@@ -1,0 +1,114 @@
+/* The title of the card, with the button that adds an absence. */
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* The table, inside the card of the page. */
+.list {
+  border-radius: 12px;
+}
+
+.empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-stone-600);
+}
+
+.date {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.times {
+  white-space: nowrap;
+}
+
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The pencil and the cross of a row. */
+.icon {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 18px;
+  color: var(--color-stone-500);
+  cursor: pointer;
+}
+
+.icon:hover {
+  background: var(--color-stone-100);
+  color: var(--color-soot);
+}
+
+.delete,
+.delete:hover {
+  color: var(--color-error);
+}
+
+.icon:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
+/* The dialog of an absence: narrower than the forms of a customer or an appointment. */
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+}
+
+.kind {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.kindLegend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.choice {
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.choice input {
+  accent-color: var(--color-ember);
+}
+
+/* The start and the end of a slot, side by side. */
+.slot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

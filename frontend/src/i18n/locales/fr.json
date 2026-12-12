@@ -323,6 +323,49 @@
       "failure": "Échec"
     }
   },
+  "absences": {
+    "title": "Absences",
+    "help": "Les jours ou créneaux où personne n'est disponible. Ils sont grisés dans le formulaire de rendez-vous, mais restent réservables.",
+    "add": "+ Nouvelle absence",
+    "loadError": "Les absences n'ont pas pu être chargées. Rechargez la page.",
+    "empty": "Aucune absence à venir.",
+    "column": {
+      "date": "Date",
+      "times": "Horaires",
+      "text": "Texte",
+      "actions": "Actions"
+    },
+    "wholeDay": "Journée entière",
+    "edit": "Modifier l'absence du {{date}}",
+    "delete": "Supprimer l'absence du {{date}}",
+    "deleteDialog": {
+      "title": "Supprimer l'absence ?",
+      "text": "L'absence du {{date}} ({{times}}) sera supprimée.",
+      "confirm": "Supprimer",
+      "error": "La suppression n'a pas abouti. Réessayez."
+    },
+    "form": {
+      "newTitle": "Nouvelle absence",
+      "editTitle": "Modifier l'absence",
+      "date": "Date",
+      "kind": "Durée",
+      "day": "Journée entière",
+      "slot": "Créneau",
+      "start": "Début",
+      "end": "Fin",
+      "chooseTime": "Choisir",
+      "text": "Texte",
+      "add": "Ajouter",
+      "save": "Enregistrer",
+      "saveError": "L'enregistrement n'a pas abouti. Réessayez.",
+      "error": {
+        "date": "Choisissez une date.",
+        "start": "Choisissez le début.",
+        "end": "Choisissez la fin.",
+        "endOrder": "La fin doit venir après le début."
+      }
+    }
+  },
   "workingHours": {
     "title": "Horaires de travail",
     "help": "Les rendez-vous se planifient le matin ou l'après-midi, jamais pendant la pause entre les deux.",
