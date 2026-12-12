@@ -43,7 +43,8 @@ change is enough. Create an issue anyway when the change needs discussion or app
 - **Functional:** each commit builds and passes the checks, so any commit can be checked out or reverted on its own.
 - **Conventional:** every commit message follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/).
   CI checks the summary line of every commit in a pull request; run the same check locally with
-  `scripts/check-commit-messages.sh origin/main HEAD`.
+  `scripts/check-commit-messages.sh origin/main HEAD`. The only exception is Dependabot's capital in
+  `build(deps): Bump ...`, which its configuration cannot change.
 - **Linked:** when the change has an issue, every commit message references its number.
 
 Format:
