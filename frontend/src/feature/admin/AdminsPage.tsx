@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { components } from '../../api/schema';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { AbsencesCard } from '../absence/AbsencesCard';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
 import { useInstance } from '../instance/useInstance';
 import { PlanningSettingsForm } from '../planning/PlanningSettingsForm';
@@ -111,6 +112,7 @@ export function AdminsPage() {
           <WorkingHoursForm />
           <PlanningSettingsForm />
           <RouteSettingsForm />
+          <AbsencesCard />
         </div>
         <AddAdminForm />
       </div>

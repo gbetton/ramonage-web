@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
+import { formFields } from '../../ui/formFields';
 import { useDiscardConfirmation } from '../../ui/useDiscardConfirmation';
 import buttons from '../../ui/Button.module.css';
 import textField from '../../ui/TextField.module.css';
@@ -19,6 +20,7 @@ import {
   proposedEnd,
   startOptions,
   validateAppointment,
+  type AppointmentFieldError,
   type AppointmentFormErrors,
   type AppointmentFormValues,
 } from './appointmentForm';
@@ -102,6 +104,14 @@ export function AppointmentFormDialog({
   const duration = durationMinutes(values);
   const chosenDay = parseIsoDate(values.date);
   const { close, confirmation } = useDiscardConfirmation(isChanged(values, initial), onClose);
+  const { described, errorMessage, focusFirstInvalid } = formFields({
+    formId,
+    order: FIELD_ORDER,
+    found,
+    shown: errors,
+    message: (error: AppointmentFieldError) => t(`appointments.form.error.${error}`),
+    errorClassName: dialogStyles.error,
+  });
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -122,31 +132,10 @@ export function AppointmentFormDialog({
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitted(true);
-    const firstInvalid = FIELD_ORDER.find((field) => found[field] !== undefined);
-    if (firstInvalid !== undefined) {
-      document.getElementById(`${formId}-${firstInvalid}`)?.focus();
+    if (focusFirstInvalid()) {
       return;
     }
     saveAppointment.mutate({ id: appointment?.id, details: appointmentDetails(values) }, { onSuccess: onSaved });
-  }
-
-  function described(name: Field) {
-    return {
-      id: `${formId}-${name}`,
-      'aria-invalid': errors[name] !== undefined,
-      'aria-describedby': errors[name] === undefined ? undefined : `${formId}-${name}-error`,
-    };
-  }
-
-  function errorMessage(name: Field) {
-    const error = errors[name];
-    return (
-      error !== undefined && (
-        <span id={`${formId}-${name}-error`} className={dialogStyles.error}>
-          {t(`appointments.form.error.${error}`)}
-        </span>
-      )
-    );
   }
 
   return (

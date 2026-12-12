@@ -33,6 +33,7 @@ function stubAdmins(initial: Admin[], overrides: ApiResponses = {}) {
     'GET /working-hours': () => Response.json(defaultWorkingHours),
     'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     'GET /route-settings': () => Response.json({}),
+    'GET /absences': () => Response.json([]),
     'PATCH /admins/secretariat%40example.com': async (request) => {
       // Reads a copy: the tests read the request too.
       const { name } = (await request.clone().json()) as { name?: string };
