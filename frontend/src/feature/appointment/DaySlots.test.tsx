@@ -62,6 +62,43 @@ describe('DaySlots', () => {
     expect(url.searchParams.get('from')).toBe('2026-12-01T00:00:00+01:00');
   });
 
+  it('grays the slots of an absence, with its text, and keeps them bookable', async () => {
+    stubApi({
+      'GET /appointments': () => Response.json([]),
+      'GET /absences': () =>
+        Response.json([
+          { id: 'ab1', date: '2026-12-10', start: '10:30', end: '11:30', text: 'Formation' },
+          { id: 'ab2', date: '2026-12-11', text: 'Congés' },
+        ]),
+    });
+    const onPick = renderDay('10:30');
+
+    const absent = await screen.findByRole('button', { name: 'Commencer à 10 h 30, absent · Formation' });
+    expect(absent).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Commencer à 11 h, absent · Formation' })).toBeInTheDocument();
+    expect(screen.getAllByText('absent · Formation')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Commencer à 10 h' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Commencer à 11 h 30' })).toBeInTheDocument();
+    // The absence of another day is not shown.
+    expect(screen.queryByText('absent · Congés')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Commencer à 11 h, absent · Formation' }));
+    expect(onPick).toHaveBeenCalledWith('11:00');
+  });
+
+  it('grays every slot of a day of absence without a text', async () => {
+    stubApi({
+      'GET /appointments': () => Response.json([]),
+      'GET /absences': () => Response.json([{ id: 'ab1', date: '2026-12-10' }]),
+    });
+    renderDay('');
+
+    expect(await screen.findByRole('button', { name: 'Commencer à 8 h, absent' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Commencer à 17 h 30, absent' })).toBeInTheDocument();
+    expect(screen.queryByText('libre')).not.toBeInTheDocument();
+    expect(screen.getByText('pause')).toBeInTheDocument();
+  });
+
   it('chooses the start of a free slot', async () => {
     stubApi({ 'GET /appointments': () => Response.json([]) });
     const onPick = renderDay('');

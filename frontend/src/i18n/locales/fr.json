@@ -274,8 +274,11 @@
     },
     "daySlots": {
       "free": "libre",
+      "absent": "absent",
+      "absentWith": "absent · {{text}}",
       "pick": "Commencer à {{time}}",
       "pickNear": "Commencer à {{time}}, près d'un rendez-vous",
+      "pickAbsent": "Commencer à {{time}}, {{absence}}",
       "busy": "{{name}} – {{town}}",
       "break": "pause",
       "outside": "hors horaires",
