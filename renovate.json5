@@ -20,6 +20,18 @@
       matchManagers: ['gradle', 'npm'],
       commitMessageTopic: '{{depName}}',
     },
+    // Maven Central answers 429 (Too Many Requests) to the shared addresses of the hosted Renovate, which then fails
+    // the Gradle and npm groups: the versions are looked up on Google's mirror of Maven Central instead.
+    {
+      matchDatasources: ['maven'],
+      registryUrls: ['https://maven-central.storage-download.googleapis.com/maven2/'],
+    },
+    {
+      // The Gradle plugins are also on the Gradle Plugin Portal.
+      matchDatasources: ['maven'],
+      matchDepTypes: ['plugin'],
+      registryUrls: ['https://maven-central.storage-download.googleapis.com/maven2/', 'https://plugins.gradle.org/m2/'],
+    },
     // Minor and patch updates are grouped per ecosystem.
     {
       matchManagers: ['gradle', 'gradle-wrapper'],
