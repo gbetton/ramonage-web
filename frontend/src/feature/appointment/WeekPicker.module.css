@@ -1,0 +1,68 @@
+.picker {
+  position: relative;
+}
+
+.label,
+.openLabel {
+  composes: button from '../../ui/Button.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-soot);
+  font-size: 15px;
+}
+
+.label:hover {
+  background: #ffffff;
+  border-color: var(--color-stone-300);
+}
+
+.openLabel {
+  border-color: var(--color-ember);
+  background: #ffffff;
+}
+
+/* Under the label, over the agenda. */
+.popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 10;
+  width: 296px;
+  box-sizing: border-box;
+  padding: 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--color-stone-300);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgb(28 25 23 / 15%);
+}
+
+.day {
+  composes: day from './MonthCalendar.module.css';
+  height: 36px;
+  border: 0;
+}
+
+.day.shownWeek {
+  background: var(--color-ember-wash);
+}
+
+.day.otherMonth:not(:disabled) {
+  color: var(--color-stone-500);
+}
+
+.day.today {
+  font-weight: 700;
+  color: var(--color-ember-dark);
+}
+
+.day.active,
+.day.active:hover:not(:disabled) {
+  background: var(--color-ember);
+  font-weight: 700;
+  color: #ffffff;
+}

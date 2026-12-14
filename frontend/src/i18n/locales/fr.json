@@ -177,6 +177,7 @@
     "nextSymbol": "›",
     "week": "{{first}}–{{last}}",
     "weekAcrossMonths": "{{first}} – {{last}}",
+    "pickDay": "Choisir une date",
     "today": "Aujourd'hui",
     "new": "+ Nouveau rendez-vous",
     "newAt": "Nouveau rendez-vous le {{day}} à {{time}}",

@@ -16,10 +16,14 @@ import { useAppointments, useDeleteAppointment, type Appointment } from './useAp
 import { fromMinutes } from '../workinghours/workingHours';
 import { addDays, minutesOfDay, mondayOf, parseIsoDate, sameDay, toIsoDate } from './week';
 import { WeekGrid } from './WeekGrid';
+import { WeekPicker } from './WeekPicker';
+
+const SUNDAY = 0;
 
 /**
- * The appointments of a week, Monday to Saturday, as a grid, with the details of the one selected next to it. The week
- * and the appointment selected are in the address: `?semaine=2026-12-07&rdv=<id>`.
+ * The appointments of a week, Monday to Saturday, as a grid, with the details of the one selected next to it. The week,
+ * the day chosen in the calendar of the week, until the week changes, and the appointment selected are in the address:
+ * `?semaine=2026-12-07&jour=2026-12-10&rdv=<id>`.
  */
 export function AppointmentsPage() {
   const { t } = useTranslation();
@@ -28,6 +32,10 @@ export function AppointmentsPage() {
   const today = new Date();
   const monday = mondayOf(parseIsoDate(params.get('semaine')) ?? today);
   const selectedId = params.get('rdv') ?? undefined;
+  // The day chosen in the calendar, only while its week is shown, and never a Sunday, which the calendar does not offer.
+  const chosenDay = parseIsoDate(params.get('jour'));
+  const activeDay =
+    chosenDay !== null && chosenDay.getDay() !== SUNDAY && sameDay(mondayOf(chosenDay), monday) ? chosenDay : undefined;
   const appointments = useAppointments(monday);
   const { data: workingHours } = useWorkingHours();
   // Until the absences are known, or if they cannot be, the week is shown without them.
@@ -41,6 +49,7 @@ export function AppointmentsPage() {
   const selected = all.find((appointment) => appointment.id === selectedId);
   const hasSunday = all.some((appointment) => sameDay(new Date(appointment.startsAt), addDays(monday, 6)));
   const week = toIsoDate(monday);
+  const day = activeDay && toIsoDate(activeDay);
 
   function showWeek(other: Date) {
     void navigate(appointmentsPath({ week: toIsoDate(other) }));
@@ -66,9 +75,15 @@ export function AppointmentsPage() {
           >
             <span aria-hidden="true">{t('appointments.previousSymbol')}</span>
           </button>
-          <span className={styles.weekLabel} aria-live="polite">
-            {weekText(t, monday, addDays(monday, hasSunday ? 6 : 5))}
-          </span>
+          <WeekPicker
+            monday={monday}
+            today={today}
+            active={activeDay}
+            label={weekText(t, monday, addDays(monday, hasSunday ? 6 : 5))}
+            onPick={(picked) => {
+              void navigate(appointmentsPath({ week: toIsoDate(mondayOf(picked)), day: toIsoDate(picked) }));
+            }}
+          />
           <button
             type="button"
             className={styles.arrow}
@@ -112,9 +127,10 @@ export function AppointmentsPage() {
             appointments={all}
             absences={absences}
             workingHours={workingHours}
+            activeDay={activeDay}
             selectedId={selectedId}
             onSelect={(appointment) => {
-              void navigate(appointmentsPath({ week, id: appointment.id }));
+              void navigate(appointmentsPath({ week, day, id: appointment.id }));
             }}
             onPickSlot={(start, end) => {
               setForm({ appointment: undefined, start, end });
@@ -136,8 +152,9 @@ export function AppointmentsPage() {
       {form !== null && (
         <AppointmentFormDialog
           appointment={form.appointment}
-          // A new appointment is on the slot chosen, or else today in the current week, and on Monday in another.
-          day={form.start ?? (sameDay(mondayOf(today), monday) ? today : monday)}
+          // A new appointment is on the slot chosen, or else the day chosen in the calendar, or else today in the current
+          // week, and on Monday in another.
+          day={form.start ?? activeDay ?? (sameDay(mondayOf(today), monday) ? today : monday)}
           start={form.start && fromMinutes(minutesOfDay(form.start))}
           end={form.end && fromMinutes(minutesOfDay(form.end))}
           onClose={() => {
@@ -161,7 +178,7 @@ export function AppointmentsPage() {
             deleteAppointment.mutate(selected.id, {
               onSuccess: () => {
                 closeDeleteDialog();
-                void navigate(appointmentsPath({ week }));
+                void navigate(appointmentsPath({ week, day }));
               },
             });
           }

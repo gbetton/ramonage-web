@@ -21,6 +21,8 @@ const HOUR_HEIGHT = 52;
 interface WeekGridProps {
   monday: Date;
   today: Date;
+  /** The day chosen in the calendar of the week, circled, if any. */
+  activeDay: Date | undefined;
   appointments: readonly Appointment[];
   /** The absences of the week: each a gray band, under the appointments, that leaves its half hours bookable. */
   absences: readonly Absence[];
@@ -49,6 +51,7 @@ interface Selection {
 export function WeekGrid({
   monday,
   today,
+  activeDay,
   appointments,
   absences,
   workingHours,
@@ -109,11 +112,17 @@ export function WeekGrid({
         <div />
         {days.map((day) => {
           const isToday = sameDay(day, today);
+          const isActive = activeDay !== undefined && sameDay(day, activeDay);
+          // Today stays filled when it is also the day chosen.
+          const numberClass = isToday ? styles.todayNumber : isActive ? styles.activeNumber : styles.dayNumber;
           const busy = columns.some((column) => sameDay(column.day, day) && column.placed.length > 0);
           return (
-            <div key={day.getTime()} className={isToday ? styles.today : styles.day}>
-              {shortWeekday(day)}{' '}
-              <span className={isToday ? styles.todayNumber : styles.dayNumber}>{day.getDate()}</span>
+            <div
+              key={day.getTime()}
+              className={isToday || isActive ? styles.today : styles.day}
+              aria-current={isToday ? 'date' : undefined}
+            >
+              {shortWeekday(day)} <span className={numberClass}>{day.getDate()}</span>
               {busy && (
                 <Link
                   to={routePath(toIsoDate(day))}

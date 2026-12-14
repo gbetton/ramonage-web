@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import type { Customer } from '../customer/useCustomers';
 import { AppointmentsPage } from './AppointmentsPage';
+import styles from './AppointmentsPage.module.css';
 import type { Appointment, AppointmentDetails } from './useAppointments';
 import { camille } from '../customer/customerFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
@@ -196,6 +197,55 @@ describe('AppointmentsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: "Aujourd'hui" }));
     expect(screen.getByText('7–12 déc.')).toBeInTheDocument();
     expect(router.state.location.search).toBe('');
+  });
+
+  it('goes to the week of a day chosen in the calendar, with that day circled until the week changes', async () => {
+    stubAgenda([paulVisit]);
+    const router = renderPage();
+
+    await userEvent.click(screen.getByRole('button', { name: '7–12 déc.' }));
+    await userEvent.click(screen.getByRole('button', { name: 'jeudi 17 décembre 2026' }));
+
+    expect(screen.getByRole('button', { name: '14–19 déc.' })).toHaveFocus();
+    expect(router.state.location.search).toBe('?semaine=2026-12-14&jour=2026-12-17');
+    expect(screen.getByText('17')).toHaveClass(styles.activeNumber);
+
+    // Selecting an appointment keeps the day chosen.
+    await userEvent.click(screen.getByRole('button', { name: 'Semaine précédente' }));
+    expect(router.state.location.search).toBe('?semaine=2026-12-07');
+    expect(document.querySelector(`.${styles.activeNumber}`)).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: /Lefèvre Paul/ }));
+    expect(router.state.location.search).toBe(`?semaine=2026-12-07&rdv=${paulVisit.id}`);
+  });
+
+  it('keeps the day chosen when an appointment is selected, and offers it for a new appointment', async () => {
+    stubAgenda([paulVisit]);
+    const router = renderPage('/rendez-vous?semaine=2026-12-07&jour=2026-12-10');
+
+    await userEvent.click(await screen.findByRole('button', { name: /Lefèvre Paul/ }));
+    expect(router.state.location.search).toBe(`?semaine=2026-12-07&jour=2026-12-10&rdv=${paulVisit.id}`);
+
+    await userEvent.click(screen.getByRole('button', { name: '+ Nouveau rendez-vous' }));
+    expect(await screen.findByRole('button', { name: /jeudi 10 décembre 2026/, pressed: true })).toBeInTheDocument();
+  });
+
+  it('marks today, and ignores a day chosen outside the week shown', async () => {
+    stubAgenda([]);
+    renderPage('/rendez-vous?semaine=2026-12-07&jour=2026-12-17');
+
+    expect(await screen.findByText('8 h')).toBeInTheDocument();
+    expect(document.querySelector('[aria-current="date"]')).toHaveTextContent('mar. 8');
+    expect(document.querySelector(`.${styles.activeNumber}`)).toBeNull();
+  });
+
+  it('ignores a Sunday chosen, and opens the calendar on the Monday of the week', async () => {
+    stubAgenda([]);
+    renderPage('/rendez-vous?semaine=2026-12-07&jour=2026-12-13');
+
+    expect(await screen.findByText('8 h')).toBeInTheDocument();
+    expect(document.querySelector(`.${styles.activeNumber}`)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: '7–12 déc.' }));
+    expect(screen.getByRole('button', { name: 'lundi 7 décembre 2026' })).toHaveFocus();
   });
 
   it('opens the week of the address, with Sunday when an appointment is that day', async () => {

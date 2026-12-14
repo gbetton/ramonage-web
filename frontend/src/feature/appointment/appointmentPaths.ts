@@ -4,11 +4,21 @@ import { mondayOf, toIsoDate } from './week';
 
 export const APPOINTMENTS_PATH = '/rendez-vous';
 
-/** The agenda on the week of the given Monday (YYYY-MM-DD), with an appointment selected, if given. */
-export function appointmentsPath({ week, id }: { week?: string; id?: string } = {}): string {
+/**
+ * The agenda on the week of the given Monday (YYYY-MM-DD), with the day chosen in its calendar and an appointment
+ * selected, if given.
+ */
+export function appointmentsPath({
+  week,
+  day,
+  id,
+}: { week?: string; day?: string | undefined; id?: string } = {}): string {
   const params = new URLSearchParams();
   if (week !== undefined) {
     params.set('semaine', week);
+  }
+  if (day !== undefined) {
+    params.set('jour', day);
   }
   if (id !== undefined) {
     params.set('rdv', id);

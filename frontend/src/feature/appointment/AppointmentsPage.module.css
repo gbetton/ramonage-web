@@ -20,11 +20,6 @@
   font-size: 18px;
 }
 
-.weekLabel {
-  font-size: 15px;
-  font-weight: 600;
-}
-
 .columns {
   display: flex;
   flex-wrap: wrap;
@@ -77,7 +72,8 @@
 }
 
 .dayNumber,
-.todayNumber {
+.todayNumber,
+.activeNumber {
   font-family: var(--font-display);
   font-size: 18px;
   color: var(--color-soot);
@@ -88,6 +84,14 @@
   border-radius: 999px;
   background: var(--color-ember);
   color: #ffffff;
+}
+
+/* The day chosen in the calendar of the week: circled. */
+.activeNumber {
+  padding: 0 6px;
+  border: 2px solid var(--color-ember);
+  border-radius: 999px;
+  color: var(--color-ember-dark);
 }
 
 .body {
