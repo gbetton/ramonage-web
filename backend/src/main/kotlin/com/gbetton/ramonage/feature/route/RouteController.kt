@@ -46,8 +46,9 @@ class RouteController(
     override fun getDayRoute(
         from: OffsetDateTime,
         to: OffsetDateTime,
+        road: Boolean,
     ): ResponseEntity<ApiDayRoute> {
-        val route = dayRoutes.of(signedInEmail(), from.toInstant(), to.toInstant())
+        val route = dayRoutes.of(signedInEmail(), from.toInstant(), to.toInstant(), road)
         return ResponseEntity.ok(
             ApiDayRoute(
                 departure = route.departure?.let { RoutePlace(address = it.address, location = it.location?.toApi()) },

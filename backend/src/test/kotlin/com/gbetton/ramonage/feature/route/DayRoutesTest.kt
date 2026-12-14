@@ -88,6 +88,19 @@ class DayRoutesTest {
     }
 
     @Test
+    fun `gives the same departure and stops without the road, without calling the routing service`() {
+        settings.departures["admin@example.com"] = Departure("20 Rue de la Paix 74000 Annecy", home)
+        day(martin to rumilly, roux to thones)
+
+        val route = dayRoutes.of("admin@example.com", from, to, withRoad = false)
+
+        assertEquals(listOf(RouteStop(durand, null), RouteStop(martin, rumilly), RouteStop(roux, thones)), route.stops)
+        assertEquals(home, route.departure?.location)
+        assertEquals(null, route.road)
+        verify(exactly = 0) { routes.line(any(), any(), any()) }
+    }
+
+    @Test
     fun `takes the fastest roads when the administrator reads driving times`() {
         settings.departures["admin@example.com"] = Departure("20 Rue de la Paix 74000 Annecy", home)
         planning.save("admin@example.com", PlanningSettings(Travel.TIME))

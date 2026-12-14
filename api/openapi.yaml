@@ -840,7 +840,8 @@ paths:
       description: >-
         From the departure address of the administrator signed in, to the customer of each appointment that starts in
         the period, in their order, and back, by car: by the shortest road when the administrator's planning settings
-        show distances, by the fastest when they show driving times.
+        show distances, by the fastest when they show driving times. With `road=false`, only the departure and the
+        stops, in the same order, without the road: the routing service is not called, so the answer comes at once.
       parameters:
         - name: from
           in: query
@@ -858,6 +859,14 @@ paths:
             type: string
             format: date-time
           example: '2026-12-11T00:00:00+01:00'
+        - name: road
+          in: query
+          required: false
+          description: Whether to compute the road; false gives the departure and the stops alone.
+          schema:
+            type: boolean
+            default: true
+          example: false
       responses:
         '200':
           description: The route of the day.
