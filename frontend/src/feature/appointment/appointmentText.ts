@@ -10,7 +10,7 @@ const shortDate = new Intl.DateTimeFormat('fr-FR', {
   month: 'short',
   year: 'numeric',
 });
-const fullDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const shortDayAndMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
 
 /** "lun.": the day of a column of the agenda. */
 export function shortWeekday(date: Date): string {
@@ -93,15 +93,15 @@ export function travelTimeText(t: TFunction, seconds: number): string {
   return durationText(t, Math.max(1, Math.round(seconds / 60)));
 }
 
-/** "Semaine du 7 au 12 décembre 2026", or with both months, and both years, when they differ. */
+/** "7–12 déc.", or "30 nov. – 5 déc." when the week spans two months: the year is left out. */
 export function weekText(t: TFunction, first: Date, last: Date): string {
-  const format =
-    first.getFullYear() !== last.getFullYear()
-      ? fullDate
-      : first.getMonth() !== last.getMonth()
-        ? dayAndMonth
-        : dayOnly;
-  return t('appointments.week', { first: format.format(first), last: fullDate.format(last) });
+  if (first.getMonth() === last.getMonth()) {
+    return t('appointments.week', { first: dayOnly.format(first), last: shortDayAndMonth.format(last) });
+  }
+  return t('appointments.weekAcrossMonths', {
+    first: shortDayAndMonth.format(first),
+    last: shortDayAndMonth.format(last),
+  });
 }
 
 /** "Annecy": the town of a French address, after its postcode, or the whole address without one. */
