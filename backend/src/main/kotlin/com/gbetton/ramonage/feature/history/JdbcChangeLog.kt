@@ -50,30 +50,62 @@ class JdbcChangeLog(
 
     /**
      * The changes, each with the latest synchronization that sent it, and the synchronizations sent without a change,
-     * merged by date.
+     * merged by date, then filtered.
      */
-    override fun latest(limit: Int): List<HistoryEntry> =
-        jdbcClient
+    override fun latest(
+        limit: Int,
+        filter: HistoryFilter,
+    ): List<HistoryEntry> {
+        val conditions = mutableListOf<String>()
+        val params = mutableMapOf<String, Any>("limit" to limit)
+
+        fun where(
+            condition: String,
+            vararg values: Pair<String, Any>,
+        ) {
+            conditions += condition
+            params += values
+        }
+        filter.from?.let { where("e.done_at >= :from", "from" to it.atUtc()) }
+        filter.until?.let { where("e.done_at < :until", "until" to it.atUtc()) }
+        filter.subject?.let { where("e.subject = :subject", "subject" to it.value) }
+        filter.customer?.let { where("e.customer_name ILIKE :customer", "customer" to it.containing()) }
+        filter.by?.let { where("e.done_by ILIKE :by", "by" to it.containing()) }
+        filter.action?.let { where(it.condition()) }
+        filter.sync?.let {
+            where(
+                when (it) {
+                    SyncFilter.SUCCEEDED -> "e.synced AND e.failure IS NULL"
+                    SyncFilter.FAILED -> "e.failure IS NOT NULL"
+                    SyncFilter.NONE -> "NOT e.synced"
+                },
+            )
+        }
+        val whereClause = if (conditions.isEmpty()) "" else "WHERE " + conditions.joinToString(" AND ")
+
+        // Each part filtered and cut on its own, so that it reads only its latest lines from its index.
+        fun latestOf(part: String) =
+            "(SELECT * FROM ($part) e $whereClause ORDER BY e.done_at DESC, e.id DESC LIMIT :limit)"
+        return jdbcClient
             .sql(
-                """
-                (SELECT 'change-' || c.id AS key, c.subject, c.record_id, c.customer_name, c.action, c.changed_fields,
-                    c.starts_at, c.duration_minutes, c.previous_starts_at, c.previous_duration_minutes,
-                    s.id IS NOT NULL AS synced, s.failure, c.done_by, c.done_at, c.id
-                FROM change_log c
-                LEFT JOIN LATERAL (
-                    SELECT id, failure FROM contact_sync WHERE change_id = c.id ORDER BY done_at DESC, id DESC LIMIT 1
-                ) s ON true
-                ORDER BY c.done_at DESC, c.id DESC LIMIT :limit)
-                UNION ALL
-                (SELECT 'sync-' || id, 'customer', customer_id, customer_name, action, '{}'::TEXT[],
-                    NULL::TIMESTAMPTZ, NULL::INTEGER, NULL::TIMESTAMPTZ, NULL::INTEGER,
-                    true, failure, done_by, done_at, id
-                FROM contact_sync WHERE change_id IS NULL
-                ORDER BY done_at DESC, id DESC LIMIT :limit)
-                ORDER BY done_at DESC, id DESC LIMIT :limit
-                """.trimIndent(),
-            ).param("limit", limit)
+                "SELECT * FROM (${latestOf(CHANGES)} UNION ALL ${latestOf(SYNCS_WITHOUT_CHANGE)}) e " +
+                    "ORDER BY e.done_at DESC, e.id DESC LIMIT :limit",
+            ).params(params)
             .query { rs, _ -> rs.toEntry() }
+            .list()
+    }
+
+    override fun suggestions(): HistorySuggestions =
+        HistorySuggestions(
+            customers = distinct("customer_name"),
+            admins = distinct("done_by"),
+        )
+
+    /** The values of [column] in the changes and the synchronizations, sorted. */
+    private fun distinct(column: String): List<String> =
+        jdbcClient
+            .sql("SELECT $column FROM change_log UNION SELECT $column FROM contact_sync ORDER BY 1")
+            .query { rs, _ -> rs.getString(1) }
             .list()
 
     private fun ResultSet.toEntry() =
@@ -114,4 +146,42 @@ class JdbcChangeLog(
     private fun ResultSet.values(column: String): List<String> = (getArray(column).array as Array<String>).toList()
 
     private fun Instant.atUtc() = OffsetDateTime.ofInstant(this, ZoneOffset.UTC)
+
+    private fun ActionFilter.condition() =
+        when (this) {
+            ActionFilter.CREATE -> "e.action = 'create'"
+            ActionFilter.DELETE -> "e.action = 'delete'"
+            ActionFilter.MOVE -> "e.action = 'update' AND $MOVED"
+            ActionFilter.UPDATE -> "e.action = 'update' AND NOT $MOVED"
+        }
+
+    /** A pattern matching the texts that contain this one, whatever its own `%` and `_`. */
+    private fun String.containing() = "%" + replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+    private companion object {
+        // An update that changed the start of an appointment, which the history shows as a move.
+        const val MOVED = "(e.subject = 'appointment' AND 'startsAt' = ANY (e.changed_fields))"
+
+        // The changes, each with the latest synchronization that sent it.
+        const val CHANGES =
+            """
+            SELECT 'change-' || c.id AS key, c.subject, c.record_id, c.customer_name, c.action, c.changed_fields,
+                c.starts_at, c.duration_minutes, c.previous_starts_at, c.previous_duration_minutes,
+                s.id IS NOT NULL AS synced, s.failure, c.done_by, c.done_at, c.id
+            FROM change_log c
+            LEFT JOIN LATERAL (
+                SELECT id, failure FROM contact_sync WHERE change_id = c.id ORDER BY done_at DESC, id DESC LIMIT 1
+            ) s ON true
+            """
+
+        // The customers sent to Google Contacts without a change, in the same columns.
+        const val SYNCS_WITHOUT_CHANGE =
+            """
+            SELECT 'sync-' || id AS key, 'customer' AS subject, customer_id AS record_id, customer_name, action,
+                '{}'::TEXT[] AS changed_fields, NULL::TIMESTAMPTZ AS starts_at, NULL::INTEGER AS duration_minutes,
+                NULL::TIMESTAMPTZ AS previous_starts_at, NULL::INTEGER AS previous_duration_minutes,
+                true AS synced, failure, done_by, done_at, id
+            FROM contact_sync WHERE change_id IS NULL
+            """
+    }
 }

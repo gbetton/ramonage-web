@@ -1,13 +1,17 @@
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { isValidEmail } from '../../common/email';
+import { useDebouncedValue } from '../../common/useDebouncedValue';
+import { FilterIcon } from '../../ui/FilterIcon';
 import dataTable from '../../ui/DataTable.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
 import styles from './HistoryPage.module.css';
 import { shortDateTime } from '../contacts/syncDates';
 import { useContactSync } from '../contacts/useContactSync';
 import { actionText, detailText } from './historyText';
-import { useHistory, type HistoryEntry } from './useHistory';
+import { ACTIONS, historyQuery, NO_FILTERS, SUBJECTS, SYNCS, type HistoryFilters } from './historyFilters';
+import { useHistory, useHistorySuggestions, type HistoryEntry } from './useHistory';
 
 /**
  * Why the connection of the Google account failed, as the back end tells it in the `connexion` parameter. The
@@ -58,14 +62,117 @@ function EntryRow({ entry }: { entry: HistoryEntry }) {
   );
 }
 
+/** A column header, with its filter below its name when the filters are shown. */
+function ColumnHeader({ label, filter }: { label: string; filter?: ReactNode }) {
+  return (
+    <th scope="col" className={styles.header}>
+      <span>{label}</span>
+      {filter}
+    </th>
+  );
+}
+
+/** A dropdown of the values of an enum, with "all" first. */
+function SelectFilter<T extends string>({
+  label,
+  all,
+  value,
+  values,
+  text,
+  onChange,
+}: {
+  label: string;
+  all: string;
+  value: '' | T;
+  values: readonly T[];
+  text: (value: T) => string;
+  onChange: (value: '' | T) => void;
+}) {
+  return (
+    <select
+      aria-label={label}
+      className={styles.filter}
+      value={value}
+      onChange={(event) => {
+        onChange(values.find((item) => item === event.target.value) ?? '');
+      }}
+    >
+      <option value="">{all}</option>
+      {values.map((item) => (
+        <option key={item} value={item}>
+          {text(item)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** A free text, with the values of the history as suggestions. */
+function TextFilter({
+  id,
+  label,
+  value,
+  suggestions,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  suggestions: string[] | undefined;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <input
+        type="search"
+        // As narrow as its column allows, rather than the width of 20 characters.
+        size={1}
+        aria-label={label}
+        placeholder={t('history.filters.search')}
+        className={styles.filter}
+        list={id}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+      <datalist id={id}>
+        {suggestions?.map((suggestion) => (
+          <option key={suggestion} value={suggestion} />
+        ))}
+      </datalist>
+    </>
+  );
+}
+
+/** Waits for the end of the typing before asking for the filtered history. */
+const FILTER_DELAY_MS = 300;
+
 /**
  * The latest changes to the customers and the appointments, with what became of those sent to Google Contacts, and
- * why the connection to Google Contacts failed, if it did.
+ * why the connection to Google Contacts failed, if it did. The filters under the column headers, hidden at first,
+ * narrow the whole history; hiding them clears them.
  */
 export function HistoryPage() {
   const { t } = useTranslation();
   const sync = useContactSync();
-  const history = useHistory();
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const query = historyQuery(useDebouncedValue(filters, FILTER_DELAY_MS));
+  const history = useHistory(query);
+  const suggestions = useHistorySuggestions(showFilters);
+  const filtered = Object.keys(query).length > 0;
+
+  function change<K extends keyof HistoryFilters>(key: K) {
+    return (value: HistoryFilters[K]) => {
+      setFilters((current) => ({ ...current, [key]: value }));
+    };
+  }
+
+  function filter(node: ReactNode) {
+    return showFilters ? node : undefined;
+  }
 
   return (
     <div className={styles.page}>
@@ -81,30 +188,133 @@ export function HistoryPage() {
       )}
       {history.data !== undefined && (
         <section aria-labelledby="history-operations-title" className={dataTable.card}>
-          <h2 id="history-operations-title" className={styles.sectionTitle}>
-            {t('history.operations.title')}
-          </h2>
-          {history.data.length === 0 ? (
+          <div className={styles.sectionHeader}>
+            <h2 id="history-operations-title" className={styles.sectionTitle}>
+              {t('history.operations.title')}
+            </h2>
+            <button
+              type="button"
+              className={styles.filtersToggle}
+              aria-pressed={showFilters}
+              onClick={() => {
+                setShowFilters(!showFilters);
+                setFilters(NO_FILTERS);
+              }}
+            >
+              <FilterIcon />
+              {t('history.filters.toggle')}
+            </button>
+          </div>
+          {history.data.length === 0 && !showFilters ? (
             <p className={styles.empty}>{t('history.operations.empty')}</p>
           ) : (
-            <table className={dataTable.table}>
-              <thead>
-                <tr>
-                  <th scope="col">{t('history.operations.column.date')}</th>
-                  <th scope="col">{t('history.operations.column.subject')}</th>
-                  <th scope="col">{t('history.operations.column.customer')}</th>
-                  <th scope="col">{t('history.operations.column.action')}</th>
-                  <th scope="col">{t('history.operations.column.detail')}</th>
-                  <th scope="col">{t('history.operations.column.result')}</th>
-                  <th scope="col">{t('history.operations.column.by')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.data.map((entry) => (
-                  <EntryRow key={entry.id} entry={entry} />
-                ))}
-              </tbody>
-            </table>
+            <>
+              <table className={showFilters ? `${dataTable.table} ${styles.filtering}` : dataTable.table}>
+                <thead>
+                  <tr>
+                    <ColumnHeader
+                      label={t('history.operations.column.date')}
+                      filter={filter(
+                        <div className={styles.dates}>
+                          <input
+                            type="date"
+                            aria-label={t('history.filters.from')}
+                            className={styles.filter}
+                            value={filters.from}
+                            onChange={(event) => {
+                              change('from')(event.target.value);
+                            }}
+                          />
+                          <input
+                            type="date"
+                            aria-label={t('history.filters.to')}
+                            className={styles.filter}
+                            value={filters.to}
+                            onChange={(event) => {
+                              change('to')(event.target.value);
+                            }}
+                          />
+                        </div>,
+                      )}
+                    />
+                    <ColumnHeader
+                      label={t('history.operations.column.subject')}
+                      filter={filter(
+                        <SelectFilter
+                          label={t('history.filters.subject')}
+                          all={t('history.filters.allSubjects')}
+                          value={filters.subject}
+                          values={SUBJECTS}
+                          text={(value) => t(`history.operations.subject.${value}`)}
+                          onChange={change('subject')}
+                        />,
+                      )}
+                    />
+                    <ColumnHeader
+                      label={t('history.operations.column.customer')}
+                      filter={filter(
+                        <TextFilter
+                          id="history-customers"
+                          label={t('history.filters.customer')}
+                          value={filters.customer}
+                          suggestions={suggestions.data?.customers}
+                          onChange={change('customer')}
+                        />,
+                      )}
+                    />
+                    <ColumnHeader
+                      label={t('history.operations.column.action')}
+                      filter={filter(
+                        <SelectFilter
+                          label={t('history.filters.action')}
+                          all={t('history.filters.allActions')}
+                          value={filters.action}
+                          values={ACTIONS}
+                          text={(value) => t(`history.operations.action.${value}`)}
+                          onChange={change('action')}
+                        />,
+                      )}
+                    />
+                    <ColumnHeader label={t('history.operations.column.detail')} />
+                    <ColumnHeader
+                      label={t('history.operations.column.result')}
+                      filter={filter(
+                        <SelectFilter
+                          label={t('history.filters.sync')}
+                          all={t('history.filters.allSyncs')}
+                          value={filters.sync}
+                          values={SYNCS}
+                          text={(value) => t(`history.filters.syncValue.${value}`)}
+                          onChange={change('sync')}
+                        />,
+                      )}
+                    />
+                    <ColumnHeader
+                      label={t('history.operations.column.by')}
+                      filter={filter(
+                        <TextFilter
+                          id="history-admins"
+                          label={t('history.filters.by')}
+                          value={filters.by}
+                          suggestions={suggestions.data?.admins}
+                          onChange={change('by')}
+                        />,
+                      )}
+                    />
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.data.map((entry) => (
+                    <EntryRow key={entry.id} entry={entry} />
+                  ))}
+                </tbody>
+              </table>
+              {history.data.length === 0 && (
+                <p className={styles.noMatch}>
+                  {filtered ? t('history.filters.noMatch') : t('history.operations.empty')}
+                </p>
+              )}
+            </>
           )}
         </section>
       )}

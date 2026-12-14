@@ -470,6 +470,54 @@ paths:
       tags: [history]
       operationId: getHistory
       summary: List the latest changes to the customers and the appointments
+      description: Every filter given narrows the list; text filters match a part of the text, ignoring the case.
+      parameters:
+        - name: from
+          in: query
+          description: First day of the changes, included, in the time of France.
+          schema:
+            type: string
+            format: date
+          example: '2026-12-01'
+        - name: to
+          in: query
+          description: Last day of the changes, included, in the time of France.
+          schema:
+            type: string
+            format: date
+          example: '2026-12-10'
+        - name: subject
+          in: query
+          schema:
+            type: string
+            enum: [customer, appointment]
+        - name: customer
+          in: query
+          description: A part of the customer's name.
+          schema:
+            type: string
+            maxLength: 201
+          example: Durand
+        - name: action
+          in: query
+          description: >-
+            create, delete; move: an appointment update that changed its start; update: any other update.
+          schema:
+            type: string
+            enum: [create, update, move, delete]
+        - name: sync
+          in: query
+          description: 'succeeded, failed; none: not sent to Google Contacts.'
+          schema:
+            type: string
+            enum: [succeeded, failed, none]
+        - name: by
+          in: query
+          description: A part of the address of the administrator who made the change.
+          schema:
+            type: string
+            maxLength: 254
+          example: secretariat
       responses:
         '200':
           description: >-
@@ -481,6 +529,20 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/HistoryEntry'
+        '401':
+          description: Nobody is signed in.
+  /history/suggestions:
+    get:
+      tags: [history]
+      operationId: getHistorySuggestions
+      summary: List the customers and administrators named in the history
+      responses:
+        '200':
+          description: The values the text filters of the history can take, sorted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistorySuggestions'
         '401':
           description: Nobody is signed in.
   /logout:
@@ -1138,6 +1200,22 @@ components:
           type: string
           format: date-time
           description: When the change was made.
+    HistorySuggestions:
+      type: object
+      required: [customers, admins]
+      properties:
+        customers:
+          type: array
+          description: The names of the customers in the history.
+          items:
+            type: string
+          example: [Camille Durand, Élise Martin]
+        admins:
+          type: array
+          description: The addresses of the administrators who made the changes in the history.
+          items:
+            type: string
+          example: [admin@example.com]
     CurrentAdmin:
       type: object
       required: [email]

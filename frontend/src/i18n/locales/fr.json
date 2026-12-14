@@ -357,6 +357,26 @@
         "durationMinutes": "durée"
       },
       "none": "—"
+    },
+    "filters": {
+      "toggle": "Filtres",
+      "from": "Du",
+      "to": "Au",
+      "subject": "Filtrer par type",
+      "customer": "Filtrer par client",
+      "action": "Filtrer par action",
+      "sync": "Filtrer par synchro",
+      "by": "Filtrer par auteur",
+      "search": "Rechercher…",
+      "allSubjects": "Tous",
+      "allActions": "Toutes",
+      "allSyncs": "Toutes",
+      "syncValue": {
+        "succeeded": "Réussie",
+        "failed": "Échec",
+        "none": "Non envoyé"
+      },
+      "noMatch": "Aucune opération ne correspond aux filtres."
     }
   },
   "absences": {

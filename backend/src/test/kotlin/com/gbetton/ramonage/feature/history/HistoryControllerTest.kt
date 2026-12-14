@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.history
 
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -28,6 +29,7 @@ class HistoryControllerTest(
     fun forgetTheChanges() {
         changes.changes.clear()
         changes.syncs.clear()
+        changes.lastFilter = null
     }
 
     @Test
@@ -80,7 +82,75 @@ class HistoryControllerTest(
     }
 
     @Test
+    fun `reads the filters, the days in the time of France`() {
+        mockMvc
+            .get("/api/history") {
+                with(admin)
+                param("from", "2026-12-01")
+                param("to", "2026-12-10")
+                param("subject", "appointment")
+                param("customer", " Durand ")
+                param("action", "move")
+                param("sync", "none")
+                param("by", "secretariat")
+            }.andExpect { status { isOk() } }
+
+        assertEquals(
+            HistoryFilter(
+                from = Instant.parse("2026-11-30T23:00:00Z"),
+                until = Instant.parse("2026-12-10T23:00:00Z"),
+                subject = ChangeSubject.APPOINTMENT,
+                customer = "Durand",
+                action = ActionFilter.MOVE,
+                sync = SyncFilter.NONE,
+                by = "secretariat",
+            ),
+            changes.lastFilter,
+        )
+    }
+
+    @Test
+    fun `ignores the empty text filters`() {
+        mockMvc
+            .get("/api/history") {
+                with(admin)
+                param("customer", "  ")
+                param("by", "")
+            }.andExpect { status { isOk() } }
+
+        assertEquals(HistoryFilter(), changes.lastFilter)
+    }
+
+    @Test
+    fun `refuses an unknown filter value`() {
+        listOf("subject" to "absence", "action" to "moved", "sync" to "pending").forEach { (name, value) ->
+            mockMvc
+                .get("/api/history") {
+                    with(admin)
+                    param(name, value)
+                }.andExpect { status { isBadRequest() } }
+        }
+    }
+
+    @Test
+    fun `suggests the customers and administrators of the history`() {
+        listOf("Élise Martin" to "secretariat@example.com", "Camille Durand" to "admin@example.com").forEach {
+            changes.add(
+                Change(ChangeSubject.CUSTOMER, UUID.randomUUID(), it.first, ChangeAction.CREATE, by = it.second),
+            )
+        }
+
+        mockMvc.get("/api/history/suggestions") { with(admin) }.andExpect {
+            status { isOk() }
+            jsonPath("$.customers[0]") { value("Camille Durand") }
+            jsonPath("$.customers[1]") { value("Élise Martin") }
+            jsonPath("$.admins[0]") { value("admin@example.com") }
+        }
+    }
+
+    @Test
     fun `is closed to anybody who is not signed in`() {
         mockMvc.get("/api/history").andExpect { status { isUnauthorized() } }
+        mockMvc.get("/api/history/suggestions").andExpect { status { isUnauthorized() } }
     }
 }

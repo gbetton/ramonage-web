@@ -6,7 +6,8 @@ const day = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric',
 
 /** The text on one line: a move breaks only around its arrow. */
 function unbroken(text: string): string {
-  return text.replaceAll(' ', '\u00a0');
+  // No break at the spaces, nor after the dash of a range, which allows one: a word joiner follows it.
+  return text.replaceAll(' ', '\u00a0').replaceAll('–', '–\u2060');
 }
 
 /** "jeu. 10 déc. 9 h": when an appointment starts. */
