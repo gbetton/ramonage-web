@@ -9,13 +9,20 @@ class InMemoryChangeLog : ChangeLog {
     val changes = mutableListOf<Change>()
     val syncs = mutableMapOf<Long, SyncResult>()
 
+    /** The filter of the last read: the in-memory history does not apply it. */
+    var lastFilter: HistoryFilter? = null
+
     override fun add(change: Change): Long {
         changes += change
         return changes.size.toLong()
     }
 
-    override fun latest(limit: Int): List<HistoryEntry> =
-        changes
+    override fun latest(
+        limit: Int,
+        filter: HistoryFilter,
+    ): List<HistoryEntry> {
+        lastFilter = filter
+        return changes
             .mapIndexed {
                 index,
                 change,
@@ -23,6 +30,13 @@ class InMemoryChangeLog : ChangeLog {
                 HistoryEntry("change-${index + 1}", change, Instant.now(), syncs[index + 1L])
             }.reversed()
             .take(limit)
+    }
+
+    override fun suggestions() =
+        HistorySuggestions(
+            customers = changes.map { it.customerName }.distinct().sorted(),
+            admins = changes.map { it.by }.distinct().sorted(),
+        )
 }
 
 @TestConfiguration

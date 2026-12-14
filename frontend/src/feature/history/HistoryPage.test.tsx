@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi } from '../../test/api';
 import type { ContactSync } from '../contacts/useContactSync';
@@ -72,7 +73,7 @@ async function rows() {
       within(row)
         .getAllByRole('cell')
         // The times do not break across lines: read their spaces as such.
-        .map((cell) => cell.textContent.replaceAll('\u00a0', ' ')),
+        .map((cell) => cell.textContent.replaceAll('\u00a0', ' ').replaceAll('\u2060', '')),
     );
 }
 
@@ -169,5 +170,111 @@ describe('HistoryPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "L'historique n'a pas pu être chargé. Rechargez la page.",
     );
+  });
+});
+
+describe('HistoryPage filters', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** A back end that keeps the entries whose customer contains the `customer` filter, and tells the queries. */
+  function renderFiltered() {
+    const fetchMock = stubApi({
+      'GET /contact-sync': () => Response.json(account),
+      'GET /history': (request) => {
+        const customer = new URL(request.url).searchParams.get('customer') ?? '';
+        return Response.json([moved, edited, booked, failed].filter((entry) => entry.customerName.includes(customer)));
+      },
+      'GET /history/suggestions': () =>
+        Response.json({ customers: ['Camille Durand', 'Élise Martin'], admins: ['admin@example.com'] }),
+    });
+    renderRoutes([{ path: '/historique', element: <HistoryPage /> }], '/historique');
+    const queries = () =>
+      fetchMock.mock.calls
+        .map(([request]) => new URL(request.url))
+        .filter((url) => url.pathname === '/api/history')
+        .map((url) => url.search);
+    return { queries };
+  }
+
+  it('hides the filters at first, behind a button', async () => {
+    renderFiltered();
+
+    const toggle = await screen.findByRole('button', { name: 'Filtres' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('combobox', { name: 'Filtrer par type' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Du')).not.toBeInTheDocument();
+  });
+
+  it('shows a filter under each column header but Détail', async () => {
+    const user = userEvent.setup();
+    renderFiltered();
+
+    await user.click(await screen.findByRole('button', { name: 'Filtres' }));
+
+    expect(screen.getByRole('button', { name: 'Filtres' })).toHaveAttribute('aria-pressed', 'true');
+    const header = (index: number) => {
+      const found = screen.getAllByRole('columnheader')[index];
+      if (found === undefined) throw new Error(`No column ${String(index)}`);
+      return found;
+    };
+    expect(within(header(0)).getByLabelText('Du')).toHaveAttribute('type', 'date');
+    expect(within(header(0)).getByLabelText('Au')).toHaveAttribute('type', 'date');
+    expect(within(header(1)).getByRole('combobox', { name: 'Filtrer par type' })).toBeInTheDocument();
+    expect(within(header(2)).getByRole('combobox', { name: 'Filtrer par client' })).toBeInTheDocument();
+    expect(
+      within(header(3))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Toutes', 'Création', 'Modification', 'Déplacé', 'Suppression']);
+    expect(within(header(4)).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(header(4)).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(
+      within(header(5))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Toutes', 'Réussie', 'Échec', 'Non envoyé']);
+    expect(within(header(6)).getByRole('combobox', { name: 'Filtrer par auteur' })).toBeInTheDocument();
+  });
+
+  it('suggests the customers and the administrators of the history', async () => {
+    const user = userEvent.setup();
+    renderFiltered();
+
+    await user.click(await screen.findByRole('button', { name: 'Filtres' }));
+
+    const customers = screen.getByRole('combobox', { name: 'Filtrer par client' });
+    await waitFor(() => {
+      expect(
+        [...((customers as HTMLInputElement).list?.querySelectorAll('option') ?? [])].map((option) => option.value),
+      ).toEqual(['Camille Durand', 'Élise Martin']);
+    });
+  });
+
+  it('asks the back end for the filters chosen, and tells when nothing matches', async () => {
+    const user = userEvent.setup();
+    const { queries } = renderFiltered();
+    await user.click(await screen.findByRole('button', { name: 'Filtres' }));
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filtrer par action' }), 'Déplacé');
+    await user.type(screen.getByLabelText('Du'), '2026-12-01');
+    await user.type(screen.getByRole('combobox', { name: 'Filtrer par client' }), 'Nobody');
+
+    expect(await screen.findByText('Aucune opération ne correspond aux filtres.')).toBeInTheDocument();
+    expect(queries().at(-1)).toBe('?from=2026-12-01&customer=Nobody&action=move');
+  });
+
+  it('clears the filters when they are hidden', async () => {
+    const user = userEvent.setup();
+    const { queries } = renderFiltered();
+    await user.click(await screen.findByRole('button', { name: 'Filtres' }));
+    await user.type(screen.getByRole('combobox', { name: 'Filtrer par client' }), 'Nobody');
+    await screen.findByText('Aucune opération ne correspond aux filtres.');
+
+    await user.click(screen.getByRole('button', { name: 'Filtres' }));
+
+    expect(await screen.findByText('Jules Petit')).toBeInTheDocument();
+    expect(queries().at(-1)).toBe('');
   });
 });

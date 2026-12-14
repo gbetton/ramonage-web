@@ -1,0 +1,15 @@
+/*
+ * A form control of the pages, such as a search field or a toggle: each page composes it and adds its differences,
+ * with properties of its own, as the order of the two style sheets is not known.
+ */
+.control {
+  min-height: var(--size-touch);
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--color-stone-300);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: inherit;
+}

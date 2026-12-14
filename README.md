@@ -216,6 +216,14 @@ deletion of each of its appointments too.
 
 ![The history page: the latest changes to the customers and the appointments, with their synchronization](docs/images/history.png)
 
+**Filtres**, above the table, shows a filter under each column header but **Détail**: two dates, **Du** and **Au**, both
+included; a list for **Type**, **Action** and **Synchro** ("Non envoyé" for a change that Google Contacts never
+received, such as an appointment's); a text for **Client** and **Par**, which matches any part of the name or address
+and suggests those of the history. The filters search the whole history kept, not only the lines shown, and the button
+hides them again, which clears them.
+
+![The history filters: only the appointments](docs/images/history-filters.png)
+
 ### Administrators
 
 **Administrateurs**, in the sidebar, lists the Google accounts allowed to sign in. To add one, enter its Gmail

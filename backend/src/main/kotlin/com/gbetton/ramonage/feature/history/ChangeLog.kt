@@ -80,13 +80,43 @@ data class HistoryEntry(
     val sync: SyncResult?,
 )
 
+/** What a filter of the history keeps of the actions: an update that moved an appointment is a [MOVE]. */
+enum class ActionFilter { CREATE, UPDATE, MOVE, DELETE }
+
+/** What a filter of the history keeps of the synchronizations: [NONE] for a change not sent to Google Contacts. */
+enum class SyncFilter { SUCCEEDED, FAILED, NONE }
+
+/** The entries of the history to keep: each criterion given narrows them; the texts match a part, ignoring the case. */
+data class HistoryFilter(
+    /** Included. */
+    val from: Instant? = null,
+    /** Excluded. */
+    val until: Instant? = null,
+    val subject: ChangeSubject? = null,
+    val customer: String? = null,
+    val action: ActionFilter? = null,
+    val sync: SyncFilter? = null,
+    val by: String? = null,
+)
+
+/** The customers and the administrators named in the history, sorted, for the filters to suggest. */
+data class HistorySuggestions(
+    val customers: List<String>,
+    val admins: List<String>,
+)
+
 /** The history of the changes made to the customers and the appointments. */
 interface ChangeLog {
     /** Keeps a change, forgets those older than [RETENTION], and returns the id of the change. */
     fun add(change: Change): Long
 
-    /** The [limit] latest entries, the latest first. */
-    fun latest(limit: Int): List<HistoryEntry>
+    /** The [limit] latest entries that [filter] keeps, the latest first. */
+    fun latest(
+        limit: Int,
+        filter: HistoryFilter = HistoryFilter(),
+    ): List<HistoryEntry>
+
+    fun suggestions(): HistorySuggestions
 
     companion object {
         /**
