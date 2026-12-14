@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi } from '../../test/api';
@@ -46,6 +47,36 @@ function renderCalendar(value: string, onChange = vi.fn(), exceptId?: string, cu
     '/',
   );
   return screen.getByRole('group', { name: 'Date *' });
+}
+
+/** A calendar whose day can also be chosen outside it, as a suggested slot does. */
+function ChosenElsewhere() {
+  const [value, setValue] = useState('2026-12-08');
+  return (
+    <>
+      <span id="label">Date *</span>
+      <button
+        type="button"
+        onClick={() => {
+          setValue('2027-01-12');
+        }}
+      >
+        Suggestion
+      </button>
+      <AvailabilityCalendar
+        id="date"
+        labelledBy="label"
+        describedBy={undefined}
+        invalid={false}
+        value={value}
+        onChange={setValue}
+        workingHours={defaultWorkingHours}
+        exceptId={undefined}
+        customerId={undefined}
+        nearness={10}
+      />
+    </>
+  );
 }
 
 describe('AvailabilityCalendar', () => {
@@ -250,5 +281,16 @@ describe('AvailabilityCalendar', () => {
     const calendar = renderCalendar('2026-12-08');
 
     expect(within(calendar).getByRole('button', { name: 'jeudi 10 décembre 2026' })).toBeEnabled();
+  });
+  it('shows the month of a day chosen outside it', async () => {
+    stubApi({ 'GET /appointments': () => Response.json([]) });
+    renderRoutes([{ path: '/', element: <ChosenElsewhere /> }], '/');
+    const calendar = screen.getByRole('group', { name: 'Date *' });
+    expect(within(calendar).getByText('Décembre 2026')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Suggestion' }));
+
+    expect(within(calendar).getByText('Janvier 2027')).toBeInTheDocument();
+    expect(within(calendar).getByRole('button', { name: /^mardi 12 janvier 2027/, pressed: true })).toBeInTheDocument();
   });
 });

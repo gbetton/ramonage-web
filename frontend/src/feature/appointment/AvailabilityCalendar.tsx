@@ -62,6 +62,14 @@ export function AvailabilityCalendar({
     const shown = chosen ?? new Date();
     return new Date(shown.getFullYear(), shown.getMonth(), 1);
   });
+  // A day chosen outside the calendar, such as a suggested slot in another month, shows its month.
+  const [shownValue, setShownValue] = useState(value);
+  if (value !== shownValue) {
+    setShownValue(value);
+    if (chosen !== null && (chosen.getFullYear() !== month.getFullYear() || chosen.getMonth() !== month.getMonth())) {
+      setMonth(new Date(chosen.getFullYear(), chosen.getMonth(), 1));
+    }
+  }
   const appointments = useAppointmentsOfMonth(month);
   const today = new Date();
   const dayCount = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
