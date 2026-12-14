@@ -10,70 +10,15 @@
   border: 2px solid var(--color-error);
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2px;
-}
-
-.month {
-  font-weight: 700;
-}
-
-.monthButton {
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--color-stone-300);
-  border-radius: 8px;
-  background: #ffffff;
-  font: inherit;
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.monthButton:hover {
-  background: var(--color-stone-100);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
-}
-
-.weekday {
-  padding: 2px 0;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-stone-500);
-}
-
 .day {
+  composes: day from './MonthCalendar.module.css';
   height: 38px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 0;
   border: 2px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  color: var(--color-soot);
-  cursor: pointer;
-}
-
-.day:hover:not(:disabled) {
-  background: var(--color-stone-100);
-}
-
-.day:disabled {
-  color: var(--color-stone-300);
-  cursor: not-allowed;
 }
 
 .today .number {
@@ -108,8 +53,8 @@
   color: var(--color-success);
 }
 
-.chosen,
-.chosen:hover:not(:disabled) {
+.day.chosen,
+.day.chosen:hover:not(:disabled) {
   border-color: var(--color-ember);
   background: var(--color-ember-wash);
 }
@@ -142,10 +87,4 @@
 /* No free time left in the period. */
 .fullBar {
   background: var(--color-stone-400);
-}
-
-.monthButton:focus-visible,
-.day:focus-visible {
-  outline: 3px solid var(--color-ember-light);
-  outline-offset: 2px;
 }

@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
-import { longDateText, monthText, shortWeekday } from './appointmentText';
+import { longDateText } from './appointmentText';
 import styles from './AvailabilityCalendar.module.css';
 import { dayAvailability, type PeriodAvailability } from './availability';
 import { daySegments } from './daySegments';
 import { customersBesideFreeSlots, periodsProximity, type PeriodProximity } from './proximity';
 import { useAppointmentsOfMonth } from './useAppointments';
+import { MonthCalendar } from './MonthCalendar';
 import { useNearness } from './useNearness';
-import { addDays, mondayOf, parseIsoDate, sameDay, toIsoDate } from './week';
+import { addDays, parseIsoDate, sameDay, toIsoDate } from './week';
 
 interface AvailabilityCalendarProps {
   /** Given to the chosen day, or to the first day of the month that can be chosen: where the focus goes on an error. */
@@ -89,7 +90,6 @@ export function AvailabilityCalendar({
   const isNear = useNearness(customerId, others, nearness);
   // Monday first: the days of the previous month are left blank.
   const blanks = (month.getDay() + 6) % 7;
-  const weekdays = Array.from({ length: 7 }, (_, index) => shortWeekday(addDays(mondayOf(month), index)));
   const isChosen = (day: Date) => chosen !== null && sameDay(day, chosen);
   // A Sunday cannot be chosen, unless it is the day of an appointment being changed.
   const isDisabled = (day: Date) => day.getDay() === SUNDAY && !isChosen(day);
@@ -131,41 +131,12 @@ export function AvailabilityCalendar({
       aria-describedby={describedBy}
       className={invalid ? styles.invalidCalendar : styles.calendar}
     >
-      <div className={styles.header}>
-        <button
-          type="button"
-          className={styles.monthButton}
-          aria-label={t('appointments.calendar.previousMonth')}
-          onClick={() => {
-            setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1));
-          }}
-        >
-          {t('appointments.calendar.previousSymbol')}
-        </button>
-        <span className={styles.month} aria-live="polite">
-          {monthText(month)}
-        </span>
-        <button
-          type="button"
-          className={styles.monthButton}
-          aria-label={t('appointments.calendar.nextMonth')}
-          onClick={() => {
-            setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1));
-          }}
-        >
-          {t('appointments.calendar.nextSymbol')}
-        </button>
-      </div>
-      <div className={styles.grid}>
-        {weekdays.map((weekday) => (
-          <span key={weekday} className={styles.weekday} aria-hidden="true">
-            {weekday}
-          </span>
-        ))}
-        {Array.from({ length: blanks }, (_, index) => (
-          <span key={`blank-${String(index)}`} />
-        ))}
-        {days.map((day) => {
+      <MonthCalendar
+        month={month}
+        onMonthChange={setMonth}
+        days={days}
+        blanks={blanks}
+        renderDay={(day) => {
           const isSunday = day.getDay() === SUNDAY;
           const availability = stateOf(day);
           const className = [
@@ -180,7 +151,6 @@ export function AvailabilityCalendar({
             : [longDateText(day), availabilityText(availability)].filter((text) => text !== '').join(' : ');
           return (
             <button
-              key={day.getDate()}
               type="button"
               id={day === focusable ? id : undefined}
               className={className}
@@ -200,8 +170,8 @@ export function AvailabilityCalendar({
               )}
             </button>
           );
-        })}
-      </div>
+        }}
+      />
     </div>
   );
 }

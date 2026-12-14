@@ -138,7 +138,10 @@ its appliances are chosen, which is asked at its next change.
 hours](#administrators), at the time of the device; the break between the morning and the afternoon is shaded. Each
 appointment is a block on its time slot, with its times, its customer and the town, always in full: the text of a short
 appointment gets smaller to fit. Sunday and earlier or later hours are added when an appointment falls there. **‹** and
-**›** change the week, and **Aujourd'hui** comes back to the current one. Clicking an appointment highlights it and
+**›** change the week, and **Aujourd'hui** comes back to the current one. Clicking the week, between the arrows, opens
+the calendar of its month, with the week shown highlighted and today in bold, and **‹** **›** for the other months: a
+click on a day, Monday to Saturday, shows its week, with that day circled in the agenda and offered first for a new
+appointment, until the week changes. Clicking an appointment highlights it and
 shows its details next to the agenda: day and times, the customer (a link to their details), duration, phone, address
 and notes. A free half hour of the grid, the break and the hours outside the working hours included, is lit when pointed
 at: a click on it opens the form of a new appointment of 30 minutes there. Holding the button down and moving over the
@@ -148,6 +151,9 @@ absence of a whole day covers the whole column. It stays bookable: the half hour
 
 ![The agenda of a week, with an absence of a whole day, an absence of an hour and the details of the selected
 appointment](docs/images/appointments.png)
+
+![The calendar of the week, opened from the week's label: December 2026, the week shown highlighted and the day chosen
+filled](docs/images/appointments-calendar.png)
 
 Each day with appointments has a map button after its date, **Voir la tournée**: it opens the route of that day, from
 your departure address, set in [Tournée](#administrators), to the customers of the day in the order of their
