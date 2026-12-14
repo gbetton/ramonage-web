@@ -39,14 +39,10 @@ describe('appointmentText', () => {
     expect(travelTimeText(t, 3900)).toBe('1 h 05');
   });
 
-  it('writes the week, with the months and years only when they differ', () => {
-    expect(weekText(t, new Date(2026, 11, 7), new Date(2026, 11, 12))).toBe('Semaine du 7 au 12 décembre 2026');
-    expect(weekText(t, new Date(2026, 10, 30), new Date(2026, 11, 5))).toBe(
-      'Semaine du 30 novembre au 5 décembre 2026',
-    );
-    expect(weekText(t, new Date(2026, 11, 28), new Date(2027, 0, 2))).toBe(
-      'Semaine du 28 décembre 2026 au 2 janvier 2027',
-    );
+  it('writes the week, with the month of each day only when they differ, and without the year', () => {
+    expect(weekText(t, new Date(2026, 11, 7), new Date(2026, 11, 12))).toBe('7–12 déc.');
+    expect(weekText(t, new Date(2026, 10, 30), new Date(2026, 11, 5))).toBe('30 nov. – 5 déc.');
+    expect(weekText(t, new Date(2026, 11, 28), new Date(2027, 0, 2))).toBe('28 déc. – 2 janv.');
   });
 
   it('finds the town of an address', () => {

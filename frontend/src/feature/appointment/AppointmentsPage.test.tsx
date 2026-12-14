@@ -132,7 +132,7 @@ describe('AppointmentsPage', () => {
     renderPage();
 
     expect(screen.getByRole('heading', { name: 'Rendez-vous' })).toBeInTheDocument();
-    expect(screen.getByText('Semaine du 7 au 12 décembre 2026')).toBeInTheDocument();
+    expect(screen.getByText('7–12 déc.')).toBeInTheDocument();
     const camilleBlock = await screen.findByRole('button', { name: /Durand Camille/ });
     expect(camilleBlock).toHaveTextContent('9 h – 10 h');
     expect(camilleBlock).toHaveTextContent('Annecy');
@@ -186,15 +186,15 @@ describe('AppointmentsPage', () => {
     const router = renderPage();
 
     await userEvent.click(screen.getByRole('button', { name: 'Semaine suivante' }));
-    expect(screen.getByText('Semaine du 14 au 19 décembre 2026')).toBeInTheDocument();
+    expect(screen.getByText('14–19 déc.')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?semaine=2026-12-14');
 
     await userEvent.click(screen.getByRole('button', { name: 'Semaine précédente' }));
     await userEvent.click(screen.getByRole('button', { name: 'Semaine précédente' }));
-    expect(screen.getByText('Semaine du 30 novembre au 5 décembre 2026')).toBeInTheDocument();
+    expect(screen.getByText('30 nov. – 5 déc.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: "Aujourd'hui" }));
-    expect(screen.getByText('Semaine du 7 au 12 décembre 2026')).toBeInTheDocument();
+    expect(screen.getByText('7–12 déc.')).toBeInTheDocument();
     expect(router.state.location.search).toBe('');
   });
 
@@ -203,7 +203,7 @@ describe('AppointmentsPage', () => {
     renderPage('/rendez-vous?semaine=2026-12-16');
 
     expect(await screen.findByText('dim.')).toBeInTheDocument();
-    expect(screen.getByText('Semaine du 14 au 20 décembre 2026')).toBeInTheDocument();
+    expect(screen.getByText('14–20 déc.')).toBeInTheDocument();
   });
 
   it('tells when the appointments could not be loaded', async () => {
