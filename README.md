@@ -165,7 +165,13 @@ address, the page links to where to enter it; a day without any appointment says
 **Client** and pick the customer in the suggestions, with a click or with the arrows and **Entrée**: the field then
 shows the customer's name and town, such as "Durand Camille - Annecy". Above the calendar, **Proche jusqu'à** sets with
 a slider, from 10 to 60 by tens, up to how many kilometers or minutes, as the road shown, another appointment is near:
-10 at each opening of the form. Then choose the day in the calendar, which opens on the month of the day proposed: **‹**
+10 at each opening of the form. Under it, **Prochains créneaux** suggests two free slots of 30 minutes, from the next
+half hour on and within the next 3 months, without those during an absence: **Le plus tôt**, in orange, the earliest
+free slot, and **Le plus tôt à moins de** the nearness chosen, in green, the earliest near another appointment, by the
+same rule as the colors below. A click on one chooses its day and its start, and the calendar shows its month. Without a
+customer, the second one asks to choose one first; while the roads are measured, it reads "Recherche…"; when no slot
+fits within the 3 months, it says so, and nothing can be clicked. When an appointment is changed, its own slot is not
+suggested. Then choose the day in the calendar, which opens on the month of the day proposed: **‹**
 and **›** change month. Under each day, a bar for its morning and one for its afternoon tell how busy it is: green when
 free, orange when it already has appointments, gray when it has no free time left; a day with no free time left at all
 is circled in gray. Once the customer is chosen, the colors also tell where a visit would be near another one: a bar is
@@ -188,7 +194,7 @@ never overlap: one over an appointment already there is refused, with a message,
 **Supprimer** deletes the appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens
 the same form with that customer already chosen. An appointment is deleted with its customer.
 
-![The appointment form: the availability calendar colored by proximity, and the chosen day with its free slots, near or not, a training absence grayed, its appointments and the road to each](docs/images/appointment-form.png)
+![The appointment form: the next free slot and the next near one suggested, the availability calendar colored by proximity, and the chosen day with its free slots, near or not, a training absence grayed, its appointments and the road to each](docs/images/appointment-form.png)
 
 ### History
 
