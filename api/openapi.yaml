@@ -60,6 +60,10 @@ tags:
       the background. That account connects when it signs in to the app while its contacts are not connected: the
       back end sends the browser to /oauth2/google-contacts, outside this API, which asks for its consent at Google
       and comes back to the app, or to /historique when the connection fails.
+  - name: history
+    description: >-
+      The history of the creations, changes and deletions of the customers and the appointments, kept 90 days, with
+      what became of each customer change sent to Google Contacts.
   - name: sign-out
     description: >-
       Signing out. Handled by Spring Security before any controller, so no back end interface implements it.
@@ -454,13 +458,29 @@ paths:
       summary: Get the state of the Google Contacts synchronization
       responses:
         '200':
-          description: >-
-            The Google account of the instance, whether it is connected, and what became of the latest customer
-            changes.
+          description: The Google account of the instance, and whether it is connected.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ContactSync'
+        '401':
+          description: Nobody is signed in.
+  /history:
+    get:
+      tags: [history]
+      operationId: getHistory
+      summary: List the latest changes to the customers and the appointments
+      responses:
+        '200':
+          description: >-
+            The latest changes (50 at most), the latest first, with the customers sent to Google Contacts without a
+            change, such as when the account was connected.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HistoryEntry'
         '401':
           description: Nobody is signed in.
   /logout:
@@ -1036,7 +1056,7 @@ components:
           example: '2026-12-10T09:00:00+01:00'
     ContactSync:
       type: object
-      required: [account, connected, operations]
+      required: [account, connected]
       properties:
         account:
           type: string
@@ -1062,21 +1082,17 @@ components:
           format: date-time
           description: >-
             When a customer change last reached Google Contacts; absent when none did in the 90 days the history keeps.
-        operations:
-          type: array
-          description: The latest customer changes sent to Google Contacts (50 at most), the latest first.
-          items:
-            $ref: '#/components/schemas/ContactSyncOperation'
-    ContactSyncOperation:
+    HistoryEntry:
       type: object
-      required: [id, customerId, customerName, action, doneBy, doneAt]
+      required: [id, subject, customerName, action, changedFields, doneBy, doneAt]
       properties:
         id:
-          type: integer
-          format: int64
-        customerId:
           type: string
-          format: uuid
+          description: Unique among the entries.
+          example: change-12
+        subject:
+          type: string
+          enum: [customer, appointment]
         customerName:
           type: string
           description: The name of the customer at the time of the change.
@@ -1084,13 +1100,35 @@ components:
         action:
           type: string
           enum: [create, update, delete]
-        failure:
+        changedFields:
+          type: array
+          description: The fields that an update changed, by their name in this API; empty otherwise.
+          items:
+            type: string
+            enum: [firstName, lastName, phone, email, address, notes, inserts, fluePipe, heatingSystems, customer,
+              startsAt, durationMinutes]
+        startsAt:
           type: string
-          enum: [not-connected, access-revoked, google-unavailable, google-refused]
+          format: date-time
+          description: When an appointment starts, after an update or before a deletion; absent for a customer.
+        durationMinutes:
+          type: integer
+          description: How long the appointment lasts, with startsAt.
+          example: 60
+        previousStartsAt:
+          type: string
+          format: date-time
+          description: When an updated appointment started before; absent otherwise.
+        previousDurationMinutes:
+          type: integer
+          description: How long an updated appointment lasted before, with previousStartsAt.
+          example: 60
+        sync:
+          type: string
+          enum: [succeeded, failed]
           description: >-
-            Why the change did not reach Google Contacts; absent when it did. not-connected: no account connected;
-            access-revoked: the account withdrew the access, to connect again; google-unavailable: Google did not
-            answer, the customer goes at its next change; google-refused: Google refused the contact.
+            Whether the latest attempt to send a customer change to Google Contacts succeeded; absent for an
+            appointment, and for a customer change not sent yet or never sent, such as a sample customer's.
         doneBy:
           type: string
           format: email
@@ -1099,7 +1137,7 @@ components:
         doneAt:
           type: string
           format: date-time
-          description: When the change was sent to Google Contacts.
+          description: When the change was made.
     CurrentAdmin:
       type: object
       required: [email]

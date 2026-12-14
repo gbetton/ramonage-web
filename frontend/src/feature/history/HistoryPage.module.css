@@ -55,4 +55,25 @@
 
 .customer {
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.subject,
+.appointment {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-stone-600);
+  white-space: nowrap;
+}
+
+.appointment {
+  color: var(--color-ember-dark);
+}
+
+.detail {
+  color: var(--color-stone-600);
+}
+
+.none {
+  color: var(--color-stone-500);
 }

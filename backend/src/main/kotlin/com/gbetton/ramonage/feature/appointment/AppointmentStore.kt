@@ -63,7 +63,7 @@ interface AppointmentStore {
      */
     fun lockForChanges()
 
-    fun exists(id: UUID): Boolean
+    fun find(id: UUID): StoredAppointment?
 
     /** Whether an appointment other than [except] overlaps the period from [from], included, to [to], excluded. */
     fun overlaps(
@@ -84,6 +84,6 @@ interface AppointmentStore {
         by: String,
     ): StoredAppointment?
 
-    /** Removes the appointment, and tells whether it was there. */
-    fun delete(id: UUID): Boolean
+    /** Removes the appointment, and returns it as it was, or null if it was not there. */
+    fun delete(id: UUID): StoredAppointment?
 }

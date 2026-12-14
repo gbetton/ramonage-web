@@ -32,16 +32,21 @@ class InMemoryContactSyncHistory : ContactSyncHistory {
     val operations = mutableListOf<SyncOperation>()
 
     override fun add(
-        customerId: UUID,
-        customerName: String,
-        action: SyncAction,
+        change: SentChange,
         failure: SyncFailureReason?,
-        by: String,
     ) {
-        operations += SyncOperation(operations.size + 1L, customerId, customerName, action, failure, by, Instant.now())
+        operations +=
+            SyncOperation(
+                operations.size + 1L,
+                change.customerId,
+                change.customerName,
+                change.action,
+                failure,
+                change.by,
+                Instant.now(),
+                change.changeId,
+            )
     }
-
-    override fun latest(limit: Int): List<SyncOperation> = operations.reversed().take(limit)
 
     override fun last(customerId: UUID): SyncOperation? = operations.lastOrNull { it.customerId == customerId }
 

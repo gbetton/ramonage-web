@@ -48,7 +48,7 @@ class ContactSyncTest {
     private fun send(
         change: Change,
         customer: StoredCustomer = camille,
-    ) = sync.send(CustomerChanged(customer, change, "admin@example.com"))
+    ) = sync.send(CustomerChanged(customer, change, "admin@example.com", changeId = 7))
 
     private fun last() = history.operations.last()
 
@@ -63,6 +63,7 @@ class ContactSyncTest {
         assertNull(last().failure)
         assertEquals("Camille Durand", last().customerName)
         assertEquals("admin@example.com", last().doneBy)
+        assertEquals(7L, last().changeId)
     }
 
     @Test
@@ -144,6 +145,8 @@ class ContactSyncTest {
         assertEquals("people/c3", links.find(paul.id))
         assertEquals(listOf("Camille Petit", "Camille Lefèvre"), history.operations.map { it.customerName })
         assertEquals(listOf(SyncAction.CREATE, SyncAction.CREATE), history.operations.map { it.action })
+        // Sent without a change of the history.
+        assertEquals(listOf(null, null), history.operations.map { it.changeId })
         assertEquals(2, pauses.size)
     }
 
@@ -193,6 +196,8 @@ class ContactSyncTest {
         assertNull(last().failure)
         assertEquals("Camille Durand", last().customerName)
         assertEquals("admin@example.com", last().doneBy)
+        // Shown with the deletion it ends.
+        assertEquals(7L, last().changeId)
     }
 
     @Test

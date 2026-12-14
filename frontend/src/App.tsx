@@ -6,7 +6,7 @@ import { CustomerAppointmentsPage } from './feature/appointment/CustomerAppointm
 import { RequireAdmin, SIGN_IN_PATH } from './feature/auth/RequireAdmin';
 import { SignInPage } from './feature/auth/SignInPage';
 import { HISTORY_PATH } from './feature/contacts/contactSyncPaths';
-import { HistoryPage } from './feature/contacts/HistoryPage';
+import { HistoryPage } from './feature/history/HistoryPage';
 import { CUSTOMERS_PATH } from './feature/customer/customerPaths';
 import { CustomersPage } from './feature/customer/CustomersPage';
 import { ROUTE_PATH } from './feature/route/routePaths';

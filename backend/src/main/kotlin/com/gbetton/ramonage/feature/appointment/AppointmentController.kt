@@ -49,7 +49,7 @@ class AppointmentController(
         ResponseEntity.ok(appointments.update(id, appointmentDetails.toInput(), currentEmail()).toApi())
 
     override fun deleteAppointment(id: UUID): ResponseEntity<Unit> {
-        appointments.delete(id)
+        appointments.delete(id, currentEmail())
         return ResponseEntity.noContent().build()
     }
 

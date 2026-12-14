@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.customer
 
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
+import com.gbetton.ramonage.feature.history.InMemoryChangeLogConfig
 import com.gbetton.ramonage.testing.json
 import com.gbetton.ramonage.testing.withXsrfToken
 import org.hamcrest.Matchers.contains
@@ -27,7 +28,7 @@ import java.util.UUID
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @WebMvcTest(CustomerController::class)
 @WithAppSecurity
-@Import(CustomerBook::class, CustomerControllerTest.InMemoryCustomerStoreConfig::class)
+@Import(CustomerBook::class, CustomerControllerTest.InMemoryCustomerStoreConfig::class, InMemoryChangeLogConfig::class)
 class CustomerControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val customers: CustomerBook,

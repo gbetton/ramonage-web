@@ -3,8 +3,8 @@ package com.gbetton.ramonage.feature.contacts
 import com.gbetton.ramonage.common.FrenchPhone
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerChanged
-import com.gbetton.ramonage.feature.customer.CustomerFields
 import com.gbetton.ramonage.feature.customer.StoredCustomer
+import com.gbetton.ramonage.feature.customer.fullName
 import com.gbetton.ramonage.feature.sample.SampleCustomers
 import jakarta.annotation.PreDestroy
 import org.slf4j.LoggerFactory
@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
+import org.springframework.transaction.event.TransactionalEventListener
 import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.ExecutorService
@@ -44,7 +45,10 @@ class ContactSync(
                     else -> save(token, customer)
                 }
             }
-        history.add(customer.id, customer.fields.fullName(), change.change.action(), failure, change.by)
+        history.add(
+            SentChange(customer.id, customer.fields.fullName(), change.change.action(), change.by, change.changeId),
+            failure,
+        )
         return failure
     }
 
@@ -52,9 +56,13 @@ class ContactSync(
         val failure = attempt(customerId) { token -> delete(token, customerId) }
         // Without a trace in the history, gone after its retention, only the log tells the deletion.
         history
-            .last(
-                customerId,
-            )?.let { history.add(customerId, it.customerName, SyncAction.DELETE, failure, it.doneBy) }
+            .last(customerId)
+            ?.let {
+                history.add(
+                    SentChange(customerId, it.customerName, SyncAction.DELETE, it.doneBy, it.changeId),
+                    failure,
+                )
+            }
         return failure
     }
 
@@ -116,8 +124,6 @@ class ContactSync(
         links.find(customerId)?.let { people.delete(token, it) }
         links.delete(customerId)
     }
-
-    private fun CustomerFields.fullName() = listOfNotNull(firstName, lastName).joinToString(" ")
 
     private fun CustomerChanged.Change.action() =
         when (this) {
@@ -213,7 +219,8 @@ class ContactSyncQueue internal constructor(
         Executors.newSingleThreadExecutor(Thread.ofPlatform().name("contact-sync").factory()),
     )
 
-    @EventListener
+    // Once the change is committed, so that a change rolled back never reaches Google.
+    @TransactionalEventListener(fallbackExecution = true)
     fun on(change: CustomerChanged) {
         queue("Customer ${change.customer.id}") {
             if (!samples.isSample(change.customer.id)) {

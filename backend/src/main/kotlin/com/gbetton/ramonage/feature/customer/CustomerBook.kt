@@ -2,8 +2,14 @@ package com.gbetton.ramonage.feature.customer
 
 import com.gbetton.ramonage.common.EmailAddress
 import com.gbetton.ramonage.common.FrenchPhone
+import com.gbetton.ramonage.feature.history.Change
+import com.gbetton.ramonage.feature.history.ChangeAction
+import com.gbetton.ramonage.feature.history.ChangeLog
+import com.gbetton.ramonage.feature.history.ChangeSubject
+import com.gbetton.ramonage.feature.history.ChangedField
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 /** The details of a customer, as typed. */
@@ -19,45 +25,89 @@ data class CustomerInput(
     val heatingSystems: Set<HeatingSystem>,
 )
 
-/** Manages the customers: checks their details before storing them, and tells each change to the other features. */
+/**
+ * Manages the customers: checks their details before storing them, keeps each change in the history, and tells it to
+ * the other features once it is committed.
+ */
 @Component
 class CustomerBook(
     private val store: CustomerStore,
+    private val changes: ChangeLog,
     private val events: ApplicationEventPublisher,
 ) {
     fun list(): List<StoredCustomer> = store.findAll()
 
     /** Adds a customer, on behalf of the signed-in administrator [by]. */
+    @Transactional
     fun create(
         input: CustomerInput,
         by: String,
-    ): StoredCustomer = store.insert(validate(input), by).also { published(it, CustomerChanged.Change.CREATED, by) }
+    ): StoredCustomer =
+        store.insert(validate(input), by).also { published(it, CustomerChanged.Change.CREATED, emptySet(), by) }
 
     /** Replaces the details of a customer, on behalf of the signed-in administrator [by]. */
+    @Transactional
     fun update(
         id: UUID,
         input: CustomerInput,
         by: String,
     ): StoredCustomer {
-        val updated = store.update(id, validate(input), by) ?: throw UnknownCustomerException(id)
-        published(updated, CustomerChanged.Change.UPDATED, by)
+        val fields = validate(input)
+        val previous = store.find(id) ?: throw UnknownCustomerException(id)
+        val updated = store.update(id, fields, by) ?: throw UnknownCustomerException(id)
+        published(updated, CustomerChanged.Change.UPDATED, fields.changedFrom(previous.fields), by)
         return updated
     }
 
     /** Deletes a customer, on behalf of the signed-in administrator [by]. */
+    @Transactional
     fun delete(
         id: UUID,
         by: String,
     ) {
+        events.publishEvent(CustomerDeleting(id, by))
         val deleted = store.delete(id) ?: throw UnknownCustomerException(id)
-        published(deleted, CustomerChanged.Change.DELETED, by)
+        published(deleted, CustomerChanged.Change.DELETED, emptySet(), by)
     }
 
     private fun published(
         customer: StoredCustomer,
         change: CustomerChanged.Change,
+        changedFields: Set<ChangedField>,
         by: String,
-    ) = events.publishEvent(CustomerChanged(customer, change, by))
+    ) {
+        val changeId =
+            changes.add(
+                Change(
+                    subject = ChangeSubject.CUSTOMER,
+                    recordId = customer.id,
+                    customerName = customer.fields.fullName(),
+                    action =
+                        when (change) {
+                            CustomerChanged.Change.CREATED -> ChangeAction.CREATE
+                            CustomerChanged.Change.UPDATED -> ChangeAction.UPDATE
+                            CustomerChanged.Change.DELETED -> ChangeAction.DELETE
+                        },
+                    changedFields = changedFields,
+                    by = by,
+                ),
+            )
+        events.publishEvent(CustomerChanged(customer, change, by, changeId))
+    }
+
+    /** The fields that differ from [previous]. */
+    private fun CustomerFields.changedFrom(previous: CustomerFields): Set<ChangedField> =
+        listOfNotNull(
+            ChangedField.FIRST_NAME.takeIf { firstName != previous.firstName },
+            ChangedField.LAST_NAME.takeIf { lastName != previous.lastName },
+            ChangedField.PHONE.takeIf { phone != previous.phone },
+            ChangedField.EMAIL.takeIf { email != previous.email },
+            ChangedField.ADDRESS.takeIf { address != previous.address },
+            ChangedField.NOTES.takeIf { notes != previous.notes },
+            ChangedField.INSERTS.takeIf { inserts != previous.inserts },
+            ChangedField.FLUE_PIPE.takeIf { fluePipe != previous.fluePipe },
+            ChangedField.HEATING_SYSTEMS.takeIf { heatingSystems != previous.heatingSystems },
+        ).toSet()
 
     /**
      * Trims every field and drops the empty optional ones; at least one insert type and one heating system are

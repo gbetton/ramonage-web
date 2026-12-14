@@ -17,10 +17,11 @@ data class AppointmentInput(
     val notes: String?,
 )
 
-/** Manages the appointments: checks their details before storing them. */
+/** Manages the appointments: checks their details before storing them, and keeps each change in the history. */
 @Component
 class AppointmentBook(
     private val store: AppointmentStore,
+    private val changes: AppointmentChanges,
 ) {
     // Replaced by the tests, to fix the time.
     internal var clock: Clock = Clock.systemUTC()
@@ -56,7 +57,7 @@ class AppointmentBook(
     ): StoredAppointment {
         val fields = validate(input)
         store.lockForChanges()
-        return store.insert(free(fields, except = null), by)
+        return store.insert(free(fields, except = null), by).also { changes.created(it, by) }
     }
 
     /** Replaces the details of an appointment, on behalf of the signed-in administrator [by], if its slot is free. */
@@ -69,8 +70,10 @@ class AppointmentBook(
         val fields = validate(input)
         store.lockForChanges()
         // An unknown appointment is told as such, whatever its new slot.
-        if (!store.exists(id)) throw UnknownAppointmentException(id)
-        return store.update(id, free(fields, except = id), by) ?: throw UnknownAppointmentException(id)
+        val previous = store.find(id) ?: throw UnknownAppointmentException(id)
+        val updated = store.update(id, free(fields, except = id), by) ?: throw UnknownAppointmentException(id)
+        changes.updated(updated, previous.fields, by)
+        return updated
     }
 
     /** The fields, if no other appointment overlaps them; the store must be locked, so that it stays true. */
@@ -83,8 +86,14 @@ class AppointmentBook(
         return fields
     }
 
-    fun delete(id: UUID) {
-        if (!store.delete(id)) throw UnknownAppointmentException(id)
+    /** Deletes an appointment, on behalf of the signed-in administrator [by]. */
+    @Transactional
+    fun delete(
+        id: UUID,
+        by: String,
+    ) {
+        val deleted = store.delete(id) ?: throw UnknownAppointmentException(id)
+        changes.deleted(deleted, by)
     }
 
     /**

@@ -1,0 +1,32 @@
+package com.gbetton.ramonage.feature.history
+
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
+import java.time.Instant
+
+/** The history of the changes, in memory, with what became of those sent to Google Contacts, by change id. */
+class InMemoryChangeLog : ChangeLog {
+    val changes = mutableListOf<Change>()
+    val syncs = mutableMapOf<Long, SyncResult>()
+
+    override fun add(change: Change): Long {
+        changes += change
+        return changes.size.toLong()
+    }
+
+    override fun latest(limit: Int): List<HistoryEntry> =
+        changes
+            .mapIndexed {
+                index,
+                change,
+                ->
+                HistoryEntry("change-${index + 1}", change, Instant.now(), syncs[index + 1L])
+            }.reversed()
+            .take(limit)
+}
+
+@TestConfiguration
+class InMemoryChangeLogConfig {
+    @Bean
+    fun changeLog(): ChangeLog = InMemoryChangeLog()
+}

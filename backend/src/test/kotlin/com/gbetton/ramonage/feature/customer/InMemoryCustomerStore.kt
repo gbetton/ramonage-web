@@ -12,6 +12,8 @@ class InMemoryCustomerStore : CustomerStore {
             compareBy({ it.fields.lastName.lowercase() }, { it.fields.firstName?.lowercase() ?: "" }),
         )
 
+    override fun find(id: UUID): StoredCustomer? = customers[id]
+
     override fun insert(
         fields: CustomerFields,
         by: String,

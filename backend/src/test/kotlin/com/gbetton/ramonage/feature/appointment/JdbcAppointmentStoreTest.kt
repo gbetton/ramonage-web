@@ -119,11 +119,11 @@ class JdbcAppointmentStoreTest(
     }
 
     @Test
-    fun `tells whether an appointment exists`() {
+    fun `finds an appointment`() {
         val stored = store.insert(visit(), by = "admin@example.com")
 
-        assertTrue(store.exists(stored.id))
-        assertFalse(store.exists(UUID.randomUUID()))
+        assertEquals(stored, store.find(stored.id))
+        assertNull(store.find(UUID.randomUUID()))
     }
 
     @Test
@@ -146,8 +146,8 @@ class JdbcAppointmentStoreTest(
         val stored = store.insert(visit(), by = "admin@example.com")
         store.insert(visit(monday.plusSeconds(60)), by = "admin@example.com")
 
-        assertTrue(store.delete(stored.id))
-        assertFalse(store.delete(stored.id))
+        assertEquals(stored, store.delete(stored.id))
+        assertNull(store.delete(stored.id))
         customers.delete(customerId)
         assertTrue(store.findBetween(monday, monday.plus(Duration.ofDays(1))).isEmpty())
     }
