@@ -54,6 +54,17 @@ class RouteControllerTest(
     // The primary administrator: see WithAppSecurity.
     private val admin = oidcLogin().idToken { it.claim("email", "Admin@Example.com") }
     private val home = Coordinates(45.8992, 6.1294)
+    private val rumilly = Coordinates(45.8667, 5.9442)
+
+    /** An appointment of Thursday 10 December 2026, at Élise Martin's in Rumilly. */
+    private val visit =
+        AppointmentCustomer(UUID.randomUUID(), "Élise", "Martin", "06 39 98 00 00", "4 Rue Verte 74150 Rumilly").let {
+            StoredAppointment(
+                UUID.randomUUID(),
+                AppointmentFields(it.id, Instant.parse("2026-12-10T10:00:00Z"), 30, null),
+                it,
+            )
+        }
 
     @Test
     fun `has no departure address until the administrator enters one, located when saved`() {
@@ -96,15 +107,6 @@ class RouteControllerTest(
 
     @Test
     fun `gives the route of a day`() {
-        val customer =
-            AppointmentCustomer(UUID.randomUUID(), "Élise", "Martin", "06 39 98 00 00", "4 Rue Verte 74150 Rumilly")
-        val visit =
-            StoredAppointment(
-                UUID.randomUUID(),
-                AppointmentFields(customer.id, Instant.parse("2026-12-10T10:00:00Z"), 30, null),
-                customer,
-            )
-        val rumilly = Coordinates(45.8667, 5.9442)
         every {
             dayRoutes.of(
                 "admin@example.com",
@@ -139,6 +141,32 @@ class RouteControllerTest(
         mockMvc.get("/api/day-route?from=2026-12-11T00:00:00Z&to=2026-12-10T00:00:00Z") { with(admin) }.andExpect {
             status { isBadRequest() }
         }
+    }
+
+    @Test
+    fun `gives the route of a day without its road when asked`() {
+        every {
+            dayRoutes.of(
+                "admin@example.com",
+                Instant.parse("2026-12-09T23:00:00Z"),
+                Instant.parse("2026-12-10T23:00:00Z"),
+                false,
+            )
+        } returns
+            DayRoute(
+                Departure("20 Rue de la Paix 74000 Annecy", home),
+                listOf(RouteStop(visit, rumilly)),
+                null,
+            )
+
+        mockMvc
+            .get("/api/day-route?from=2026-12-09T23:00:00Z&to=2026-12-10T23:00:00Z&road=false") { with(admin) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.departure.address") { value("20 Rue de la Paix 74000 Annecy") }
+                jsonPath("$.stops[0].appointment.customer.lastName") { value("Martin") }
+                jsonPath("$.road") { doesNotExist() }
+            }
     }
 
     @Test

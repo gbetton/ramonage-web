@@ -42,11 +42,15 @@ class DayRoutes(
     // The roads measured between two places: a day seen again, or changed in part, asks only the roads it lacks.
     private val roads = RoadCache(MAX_POINTS)
 
-    /** The route of the administrator [email] for the appointments that start from [from] to [to], a day at most. */
+    /**
+     * The route of the administrator [email] for the appointments that start from [from] to [to], a day at most;
+     * without its road when [withRoad] is false, the routing service then not called.
+     */
     fun of(
         email: String,
         from: Instant,
         to: Instant,
+        withRoad: Boolean = true,
     ): DayRoute {
         if (!from.isBefore(to) || Duration.between(from, to) > MAX_DAY) {
             throw InvalidDayException()
@@ -55,6 +59,7 @@ class DayRoutes(
         val day = appointments.findBetween(from, to)
         val located = locations.locationsOf(day.map { it.customer.id }.distinct())
         val stops = day.map { RouteStop(it, located[it.customer.id]) }
+        if (!withRoad) return DayRoute(departure, stops, null)
         val start = departure?.location
         val places = stops.mapNotNull { it.location }
         // The shortest road when the administrator reads distances, the fastest when they read driving times.
