@@ -1,9 +1,9 @@
 package com.gbetton.ramonage.feature.contacts
 
+import com.gbetton.ramonage.feature.history.ChangeLog
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
-import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -27,32 +27,38 @@ data class SyncOperation(
     val failure: SyncFailureReason?,
     val doneBy: String,
     val doneAt: Instant,
+    /** The change of the history that was sent, or null for a customer sent without one. */
+    val changeId: Long?,
+)
+
+/** A customer change to keep in the history once sent to Google Contacts. */
+data class SentChange(
+    val customerId: UUID,
+    /** The name of the customer at the time of the change. */
+    val customerName: String,
+    val action: SyncAction,
+    /** The administrator who made the change. */
+    val by: String,
+    /** The change of the history that was sent, or null for a customer sent without one. */
+    val changeId: Long? = null,
 )
 
 /** The history of the customer changes sent to Google Contacts. */
 interface ContactSyncHistory {
-    /** Keeps an operation, and forgets those older than [RETENTION]. */
+    /**
+     * Keeps what became of a change, and forgets the operations older than [ChangeLog.RETENTION], like the changes
+     * they are shown with.
+     */
     fun add(
-        customerId: UUID,
-        customerName: String,
-        action: SyncAction,
+        change: SentChange,
         failure: SyncFailureReason?,
-        by: String,
     )
-
-    /** The [limit] latest operations, the latest first. */
-    fun latest(limit: Int): List<SyncOperation>
 
     /** The latest operation for the customer, or null if there is none. */
     fun last(customerId: UUID): SyncOperation?
 
     /** When a change last reached Google Contacts, or null if none did. */
     fun lastSuccess(): Instant?
-
-    companion object {
-        /** How long an operation is kept: it holds the name of a customer, who may have been deleted since. */
-        val RETENTION: Duration = Duration.ofDays(90)
-    }
 }
 
 @Repository
@@ -60,46 +66,33 @@ class JdbcContactSyncHistory(
     private val jdbcClient: JdbcClient,
 ) : ContactSyncHistory {
     override fun add(
-        customerId: UUID,
-        customerName: String,
-        action: SyncAction,
+        change: SentChange,
         failure: SyncFailureReason?,
-        by: String,
     ) {
         jdbcClient
             .sql(
                 """
-                INSERT INTO contact_sync (customer_id, customer_name, action, failure, done_by)
-                VALUES (:customerId, :customerName, :action, :failure, :by)
+                INSERT INTO contact_sync (customer_id, customer_name, action, failure, done_by, change_id)
+                VALUES (:customerId, :customerName, :action, :failure, :by, :changeId)
                 """.trimIndent(),
-            ).param("customerId", customerId)
-            .param("customerName", customerName)
-            .param("action", action.value)
+            ).param("customerId", change.customerId)
+            .param("customerName", change.customerName)
+            .param("action", change.action.value)
             .param("failure", failure?.value)
-            .param("by", by)
+            .param("by", change.by)
+            .param("changeId", change.changeId)
             .update()
         jdbcClient
             .sql("DELETE FROM contact_sync WHERE done_at < now() - :retention * interval '1 day'")
-            .param("retention", ContactSyncHistory.RETENTION.toDays())
+            .param("retention", ChangeLog.RETENTION.toDays())
             .update()
     }
-
-    override fun latest(limit: Int): List<SyncOperation> =
-        jdbcClient
-            .sql(
-                """
-                SELECT id, customer_id, customer_name, action, failure, done_by, done_at FROM contact_sync
-                ORDER BY done_at DESC, id DESC LIMIT :limit
-                """.trimIndent(),
-            ).param("limit", limit)
-            .query { rs, _ -> rs.toOperation() }
-            .list()
 
     override fun last(customerId: UUID): SyncOperation? =
         jdbcClient
             .sql(
                 """
-                SELECT id, customer_id, customer_name, action, failure, done_by, done_at FROM contact_sync
+                SELECT id, customer_id, customer_name, action, failure, done_by, done_at, change_id FROM contact_sync
                 WHERE customer_id = :customerId ORDER BY done_at DESC, id DESC LIMIT 1
                 """.trimIndent(),
             ).param("customerId", customerId)
@@ -123,5 +116,6 @@ class JdbcContactSyncHistory(
             failure = getString("failure")?.let { stored -> SyncFailureReason.entries.single { it.value == stored } },
             doneBy = getString("done_by"),
             doneAt = getObject("done_at", OffsetDateTime::class.java).toInstant(),
+            changeId = getLong("change_id").takeUnless { wasNull() },
         )
 }

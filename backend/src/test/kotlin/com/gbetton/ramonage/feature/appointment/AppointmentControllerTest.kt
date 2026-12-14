@@ -1,8 +1,13 @@
 package com.gbetton.ramonage.feature.appointment
 
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
+import com.gbetton.ramonage.feature.history.ChangeAction
+import com.gbetton.ramonage.feature.history.ChangeLog
+import com.gbetton.ramonage.feature.history.InMemoryChangeLog
+import com.gbetton.ramonage.feature.history.InMemoryChangeLogConfig
 import com.gbetton.ramonage.testing.json
 import com.gbetton.ramonage.testing.withXsrfToken
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
@@ -26,10 +31,16 @@ import java.util.UUID
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @WebMvcTest(AppointmentController::class)
 @WithAppSecurity
-@Import(AppointmentBook::class, AppointmentControllerTest.InMemoryAppointmentStoreConfig::class)
+@Import(
+    AppointmentBook::class,
+    AppointmentChanges::class,
+    AppointmentControllerTest.InMemoryAppointmentStoreConfig::class,
+    InMemoryChangeLogConfig::class,
+)
 class AppointmentControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val appointments: AppointmentBook,
+    @Autowired private val history: ChangeLog,
 ) {
     @TestConfiguration
     class InMemoryAppointmentStoreConfig {
@@ -220,6 +231,10 @@ class AppointmentControllerTest(
                 with(admin)
                 withXsrfToken(mockMvc)
             }.andExpect { status { isNotFound() } }
+        assertEquals(
+            listOf(ChangeAction.CREATE to "admin@example.com", ChangeAction.DELETE to "admin@example.com"),
+            (history as InMemoryChangeLog).changes.map { it.action to it.by },
+        )
     }
 
     @Test

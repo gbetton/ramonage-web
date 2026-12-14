@@ -10,7 +10,6 @@ const sync: ContactSync = {
   connectedBy: 'ramonage@example.com',
   connectedAt: '2026-12-01T09:00:00Z',
   lastSuccessAt: new Date(2026, 11, 4, 10, 42).toISOString(),
-  operations: [],
 };
 
 function renderPill(answer: ContactSync | null) {

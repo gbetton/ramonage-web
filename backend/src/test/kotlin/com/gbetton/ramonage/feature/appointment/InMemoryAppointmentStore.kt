@@ -42,7 +42,7 @@ class InMemoryAppointmentStore(
         // A single thread uses it: nothing to lock.
     }
 
-    override fun exists(id: UUID): Boolean = id in appointments
+    override fun find(id: UUID): StoredAppointment? = appointments[id]
 
     override fun overlaps(
         from: Instant,
@@ -68,7 +68,7 @@ class InMemoryAppointmentStore(
         by: String,
     ): StoredAppointment? = if (id in appointments) stored(id, fields) else null
 
-    override fun delete(id: UUID): Boolean = appointments.remove(id) != null
+    override fun delete(id: UUID): StoredAppointment? = appointments.remove(id)
 
     private fun stored(
         id: UUID,
@@ -84,4 +84,14 @@ val camilleCustomer =
         lastName = "Durand",
         phone = "06 12 34 56 78",
         address = "12 Rue des Lilas 74000 Annecy",
+    )
+
+/** Another made-up customer. */
+val paulCustomer =
+    AppointmentCustomer(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000002"),
+        firstName = "Paul",
+        lastName = "Lefèvre",
+        phone = "06 98 76 54 32",
+        address = "3 Avenue de Genève 74000 Annecy",
     )

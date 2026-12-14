@@ -1,6 +1,13 @@
 package com.gbetton.ramonage.feature.appointment
 
+import com.gbetton.ramonage.feature.customer.CustomerDeleting
 import com.gbetton.ramonage.feature.customer.UnknownCustomerException
+import com.gbetton.ramonage.feature.history.AppointmentTime
+import com.gbetton.ramonage.feature.history.Change
+import com.gbetton.ramonage.feature.history.ChangeAction
+import com.gbetton.ramonage.feature.history.ChangeSubject
+import com.gbetton.ramonage.feature.history.ChangedField
+import com.gbetton.ramonage.feature.history.InMemoryChangeLog
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -13,7 +20,10 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 class AppointmentBookTest {
-    private val appointments = AppointmentBook(InMemoryAppointmentStore(camilleCustomer))
+    private val history = InMemoryChangeLog()
+    private val store = InMemoryAppointmentStore(camilleCustomer, paulCustomer)
+    private val changes = AppointmentChanges(store, history)
+    private val appointments = AppointmentBook(store, changes)
 
     private val monday: Instant = Instant.parse("2026-12-07T08:30:00Z")
 
@@ -176,7 +186,7 @@ class AppointmentBookTest {
     fun `deletes an appointment`() {
         val stored = appointments.create(visit, by = "admin@example.com")
 
-        appointments.delete(stored.id)
+        appointments.delete(stored.id, by = "admin@example.com")
 
         assertTrue(appointments.between(monday, monday.plusSeconds(1)).isEmpty())
     }
@@ -190,6 +200,79 @@ class AppointmentBookTest {
         assertThrows<UnknownAppointmentException> {
             appointments.update(UUID.randomUUID(), visit, by = "admin@example.com")
         }
-        assertThrows<UnknownAppointmentException> { appointments.delete(UUID.randomUUID()) }
+        assertThrows<UnknownAppointmentException> { appointments.delete(UUID.randomUUID(), by = "admin@example.com") }
+        assertEquals(1, history.changes.size)
+    }
+
+    @Test
+    fun `keeps each change in the history, with the time before and after a move`() {
+        val stored = appointments.create(visit, by = "admin@example.com")
+        val moved = monday.plus(Duration.ofDays(1))
+        appointments.update(
+            stored.id,
+            visit.copy(customerId = paulCustomer.id, startsAt = moved, durationMinutes = 90),
+            by = "secretariat@example.com",
+        )
+        appointments.delete(stored.id, by = "admin@example.com")
+
+        val before = AppointmentTime(monday, 60)
+        val after = AppointmentTime(moved, 90)
+        assertEquals(
+            listOf(
+                Change(
+                    subject = ChangeSubject.APPOINTMENT,
+                    recordId = stored.id,
+                    customerName = "Camille Durand",
+                    action = ChangeAction.CREATE,
+                    time = before,
+                    by = "admin@example.com",
+                ),
+                Change(
+                    subject = ChangeSubject.APPOINTMENT,
+                    recordId = stored.id,
+                    customerName = "Paul Lefèvre",
+                    action = ChangeAction.UPDATE,
+                    changedFields = setOf(ChangedField.CUSTOMER, ChangedField.STARTS_AT, ChangedField.DURATION_MINUTES),
+                    time = after,
+                    previousTime = before,
+                    by = "secretariat@example.com",
+                ),
+                Change(
+                    subject = ChangeSubject.APPOINTMENT,
+                    recordId = stored.id,
+                    customerName = "Paul Lefèvre",
+                    action = ChangeAction.DELETE,
+                    time = after,
+                    by = "admin@example.com",
+                ),
+            ),
+            history.changes,
+        )
+    }
+
+    @Test
+    fun `keeps the deletion of each appointment that goes with its customer`() {
+        val first = appointments.create(visit, by = "admin@example.com")
+        val second = appointments.create(visit.copy(startsAt = monday.plus(Duration.ofDays(7))), "admin@example.com")
+        appointments.create(
+            visit.copy(customerId = paulCustomer.id, startsAt = monday.plus(Duration.ofDays(1))),
+            "a@b.fr",
+        )
+
+        changes.on(CustomerDeleting(camilleCustomer.id, by = "secretariat@example.com"))
+
+        val deletions = history.changes.filter { it.action == ChangeAction.DELETE }
+        assertEquals(setOf(first.id, second.id), deletions.map { it.recordId }.toSet())
+        assertEquals(setOf("secretariat@example.com"), deletions.map { it.by }.toSet())
+        assertEquals(setOf("Camille Durand"), deletions.map { it.customerName }.toSet())
+    }
+
+    @Test
+    fun `keeps only the notes changed when the time stays`() {
+        val stored = appointments.create(visit, by = "admin@example.com")
+
+        appointments.update(stored.id, visit.copy(notes = "Sonner deux fois."), by = "admin@example.com")
+
+        assertEquals(setOf(ChangedField.NOTES), history.changes.last().changedFields)
     }
 }

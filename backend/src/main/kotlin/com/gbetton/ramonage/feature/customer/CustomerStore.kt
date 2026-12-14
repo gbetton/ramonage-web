@@ -18,6 +18,14 @@ data class CustomerFields(
     val heatingSystems: Set<HeatingSystem>,
 )
 
+/** The name of a customer, first name first, as the history and the contacts show it. */
+fun fullName(
+    firstName: String?,
+    lastName: String,
+) = listOfNotNull(firstName, lastName).joinToString(" ")
+
+fun CustomerFields.fullName() = fullName(firstName, lastName)
+
 data class StoredCustomer(
     val id: UUID,
     val fields: CustomerFields,
@@ -29,6 +37,8 @@ data class StoredCustomer(
 interface CustomerStore {
     /** Every customer, sorted by last name, then first name, ignoring the case. */
     fun findAll(): List<StoredCustomer>
+
+    fun find(id: UUID): StoredCustomer?
 
     fun insert(
         fields: CustomerFields,

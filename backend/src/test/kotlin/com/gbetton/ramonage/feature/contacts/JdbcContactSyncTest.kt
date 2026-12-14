@@ -56,8 +56,8 @@ class JdbcContactSyncTest(
 
     @Test
     fun `forgets the operations older than 90 days`() {
-        history.add(paul, "Paul Lefèvre", SyncAction.CREATE, null, "admin@example.com")
-        history.add(camille, "Camille Durand", SyncAction.CREATE, null, "admin@example.com")
+        history.add(SentChange(paul, "Paul Lefèvre", SyncAction.CREATE, "admin@example.com"), null)
+        history.add(SentChange(camille, "Camille Durand", SyncAction.CREATE, "admin@example.com"), null)
         jdbcClient
             .sql("UPDATE contact_sync SET done_at = now() - interval '91 days' WHERE customer_id = :id")
             .param("id", paul)
@@ -67,36 +67,49 @@ class JdbcContactSyncTest(
             .param("id", camille)
             .update()
 
-        history.add(camille, "Camille Durand", SyncAction.UPDATE, null, "admin@example.com")
+        history.add(SentChange(camille, "Camille Durand", SyncAction.UPDATE, "admin@example.com"), null)
 
-        assertEquals(listOf("Camille Durand", "Camille Durand"), history.latest(10).map { it.customerName })
+        assertNull(history.last(paul))
+        assertEquals(
+            2,
+            jdbcClient.sql("SELECT count(*) FROM contact_sync").query(Int::class.java).single(),
+        )
     }
 
     @Test
-    fun `gives the latest operations first`() {
-        history.add(camille, "Camille Durand", SyncAction.CREATE, null, "admin@example.com")
-        history.add(paul, "Paul Lefèvre", SyncAction.CREATE, SyncFailureReason.GOOGLE_UNAVAILABLE, "admin@example.com")
-        history.add(camille, "Camille Durand", SyncAction.DELETE, null, "secretariat@example.com")
+    fun `gives the latest operation of a customer, with the change it sent`() {
+        history.add(SentChange(camille, "Camille Durand", SyncAction.CREATE, "admin@example.com", 7), null)
+        history.add(
+            SentChange(paul, "Paul Lefèvre", SyncAction.CREATE, "admin@example.com"),
+            SyncFailureReason.GOOGLE_UNAVAILABLE,
+        )
+        history.add(SentChange(camille, "Camille Durand", SyncAction.DELETE, "secretariat@example.com", 8), null)
 
-        val latest = history.latest(2)
+        val last = checkNotNull(history.last(camille))
 
-        assertEquals(listOf(SyncAction.DELETE, SyncAction.CREATE), latest.map { it.action })
-        assertEquals("secretariat@example.com", latest[0].doneBy)
-        assertEquals(SyncFailureReason.GOOGLE_UNAVAILABLE, latest[1].failure)
-        assertEquals("Paul Lefèvre", latest[1].customerName)
-        assertEquals(SyncAction.DELETE, history.last(camille)?.action)
+        assertEquals(SyncAction.DELETE, last.action)
+        assertEquals("secretariat@example.com", last.doneBy)
+        assertEquals(8L, last.changeId)
+        assertEquals(SyncFailureReason.GOOGLE_UNAVAILABLE, history.last(paul)?.failure)
+        assertNull(history.last(paul)?.changeId)
         assertNull(history.last(UUID.randomUUID()))
     }
 
     @Test
     fun `tells when a change last reached Google Contacts, whatever failed after`() {
         assertNull(history.lastSuccess())
-        history.add(camille, "Camille Durand", SyncAction.CREATE, SyncFailureReason.NOT_CONNECTED, "admin@example.com")
+        history.add(
+            SentChange(camille, "Camille Durand", SyncAction.CREATE, "admin@example.com"),
+            SyncFailureReason.NOT_CONNECTED,
+        )
         assertNull(history.lastSuccess())
 
-        history.add(camille, "Camille Durand", SyncAction.UPDATE, null, "admin@example.com")
-        val success = history.latest(1).single().doneAt
-        history.add(paul, "Paul Lefèvre", SyncAction.CREATE, SyncFailureReason.GOOGLE_UNAVAILABLE, "admin@example.com")
+        history.add(SentChange(camille, "Camille Durand", SyncAction.UPDATE, "admin@example.com"), null)
+        val success = history.last(camille)?.doneAt
+        history.add(
+            SentChange(paul, "Paul Lefèvre", SyncAction.CREATE, "admin@example.com"),
+            SyncFailureReason.GOOGLE_UNAVAILABLE,
+        )
 
         assertEquals(success, history.lastSuccess())
     }

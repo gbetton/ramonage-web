@@ -2,7 +2,6 @@ package com.gbetton.ramonage.feature.contacts
 
 import com.gbetton.ramonage.api.ContactSyncApi
 import com.gbetton.ramonage.api.model.ContactSync
-import com.gbetton.ramonage.api.model.ContactSyncOperation
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -26,26 +25,7 @@ class ContactSyncController(
                 connectedBy = connected?.connectedBy,
                 connectedAt = connected?.connectedAt?.atOffset(ZoneOffset.UTC),
                 lastSuccessAt = history.lastSuccess()?.atOffset(ZoneOffset.UTC),
-                operations = history.latest(LATEST).map { it.toApi() },
             ),
         )
-    }
-
-    private fun SyncOperation.toApi() =
-        ContactSyncOperation(
-            id = id,
-            customerId = customerId,
-            customerName = customerName,
-            action = ContactSyncOperation.Action.entries.single { it.value == action.value },
-            failure =
-                failure?.let { reason ->
-                    ContactSyncOperation.Failure.entries.single { it.value == reason.value }
-                },
-            doneBy = doneBy,
-            doneAt = doneAt.atOffset(ZoneOffset.UTC),
-        )
-
-    private companion object {
-        const val LATEST = 50
     }
 }

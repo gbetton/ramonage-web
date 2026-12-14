@@ -16,6 +16,14 @@ class JdbcCustomerStore(
             .query { rs, _ -> rs.toStoredCustomer() }
             .list()
 
+    override fun find(id: UUID): StoredCustomer? =
+        jdbcClient
+            .sql("SELECT $COLUMNS FROM customer WHERE id = :id")
+            .param("id", id)
+            .query { rs, _ -> rs.toStoredCustomer() }
+            .optional()
+            .orElse(null)
+
     override fun insert(
         fields: CustomerFields,
         by: String,

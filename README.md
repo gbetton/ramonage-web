@@ -204,12 +204,17 @@ the app opens, while the customers already in the app are copied too, one every 
 the next sign-in of the account asks again. A contact with the same e-mail or phone is updated instead of duplicated,
 unless it is already the contact of another customer.
 
-**Historique**, in the sidebar, lists the latest operations: the **Synchro** column reads "Réussie" or "Échec". A
-customer whose synchronization failed is sent again at its next change, or at the next connection if it has no contact
-yet. The contact of a customer deleted while Google could not be reached is deleted at the next connection or start of
-the app. Operations are kept for 90 days.
+**Historique**, in the sidebar, lists the latest changes to the customers and the appointments, the latest first:
+when, **Client** or **Rendez-vous**, the customer, the action (**Création**, **Modification**, **Déplacé** for an
+appointment moved to another time, **Suppression**), who made it, and a **Détail**: the fields a change touched, such as
+"téléphone, adresse", or when an appointment takes place, with its old and new start once moved. For a customer, the
+**Synchro** column reads "Réussie" or "Échec": a customer whose synchronization failed is sent again at its next change,
+or at the next connection if it has no contact yet. The contact of a customer deleted while Google could not be reached
+is deleted at the next connection or start of the app. The customers copied when the account connects are listed too.
+Changes are kept for 90 days, even once the customer or the appointment is deleted; deleting a customer lists the
+deletion of each of its appointments too.
 
-![The history page: the latest operations sent to Google Contacts, with their failures](docs/images/history.png)
+![The history page: the latest changes to the customers and the appointments, with their synchronization](docs/images/history.png)
 
 ### Administrators
 

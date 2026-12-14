@@ -1,5 +1,10 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.feature.history.Change
+import com.gbetton.ramonage.feature.history.ChangeAction
+import com.gbetton.ramonage.feature.history.ChangeSubject
+import com.gbetton.ramonage.feature.history.ChangedField
+import com.gbetton.ramonage.feature.history.InMemoryChangeLog
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -8,7 +13,18 @@ import java.util.UUID
 
 class CustomerBookTest {
     private val changes = mutableListOf<CustomerChanged>()
-    private val customers = CustomerBook(InMemoryCustomerStore()) { changes += it as CustomerChanged }
+    private val history = InMemoryChangeLog()
+    private val store = InMemoryCustomerStore()
+
+    // The customers still stored when each deletion is announced.
+    private val storedAtDeleting = mutableListOf<List<StoredCustomer>>()
+    private val customers =
+        CustomerBook(store, history) {
+            when (it) {
+                is CustomerChanged -> changes += it
+                is CustomerDeleting -> storedAtDeleting += store.findAll()
+            }
+        }
 
     private val camille =
         CustomerInput(
@@ -110,11 +126,49 @@ class CustomerBookTest {
 
         assertEquals(
             listOf(
-                CustomerChanged(created, CustomerChanged.Change.CREATED, "admin@example.com"),
-                CustomerChanged(updated, CustomerChanged.Change.UPDATED, "secretariat@example.com"),
-                CustomerChanged(updated, CustomerChanged.Change.DELETED, "admin@example.com"),
+                CustomerChanged(created, CustomerChanged.Change.CREATED, "admin@example.com", changeId = 1),
+                CustomerChanged(updated, CustomerChanged.Change.UPDATED, "secretariat@example.com", changeId = 2),
+                CustomerChanged(updated, CustomerChanged.Change.DELETED, "admin@example.com", changeId = 3),
             ),
             changes,
+        )
+    }
+
+    @Test
+    fun `announces a deletion before it, for the records that go with the customer`() {
+        val created = customers.create(camille, by = "admin@example.com")
+
+        customers.delete(created.id, by = "secretariat@example.com")
+
+        assertEquals(listOf(listOf(created)), storedAtDeleting)
+    }
+
+    @Test
+    fun `keeps each change in the history, with the fields an update changed`() {
+        val created = customers.create(camille, by = "admin@example.com")
+        customers.update(
+            created.id,
+            camille.copy(phone = "04 50 11 22 33", address = "3 Avenue de Genève 74000 Annecy", fluePipe = false),
+            by = "secretariat@example.com",
+        )
+        customers.delete(created.id, by = "admin@example.com")
+
+        fun change(
+            action: ChangeAction,
+            by: String,
+            changedFields: Set<ChangedField> = emptySet(),
+        ) = Change(ChangeSubject.CUSTOMER, created.id, "Camille Durand", action, changedFields, by = by)
+        assertEquals(
+            listOf(
+                change(ChangeAction.CREATE, "admin@example.com"),
+                change(
+                    ChangeAction.UPDATE,
+                    "secretariat@example.com",
+                    setOf(ChangedField.PHONE, ChangedField.ADDRESS, ChangedField.FLUE_PIPE),
+                ),
+                change(ChangeAction.DELETE, "admin@example.com"),
+            ),
+            history.changes,
         )
     }
 

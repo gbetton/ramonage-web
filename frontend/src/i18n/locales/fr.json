@@ -310,7 +310,7 @@
   },
   "history": {
     "title": "Historique",
-    "intro": "Chaque fiche créée, modifiée ou supprimée est répercutée dans Google Contacts.",
+    "intro": "Chaque client et rendez-vous créé, modifié ou supprimé, et sa copie dans Google Contacts. Gardé 90 jours.",
     "loadError": "L'historique n'a pas pu être chargé. Rechargez la page.",
     "connection": {
       "otherAccount": "{{account}} ne peut pas être relié : déconnectez-vous puis reconnectez-vous en choisissant {{expected}}.",
@@ -322,18 +322,41 @@
       "empty": "Aucune opération pour le moment.",
       "column": {
         "date": "Date",
+        "subject": "Type",
         "customer": "Client",
         "action": "Action",
+        "detail": "Détail",
         "result": "Synchro",
         "by": "Par"
       },
       "action": {
         "create": "Création",
         "update": "Modification",
+        "move": "Déplacé",
         "delete": "Suppression"
       },
       "success": "Réussie",
-      "failure": "Échec"
+      "failure": "Échec",
+      "subject": {
+        "customer": "Client",
+        "appointment": "Rendez-vous"
+      },
+      "move": "{{from}} → {{to}}",
+      "field": {
+        "firstName": "prénom",
+        "lastName": "nom",
+        "phone": "téléphone",
+        "email": "e-mail",
+        "address": "adresse",
+        "notes": "notes",
+        "inserts": "inserts",
+        "fluePipe": "tuyau de raccordement",
+        "heatingSystems": "systèmes de chauffage",
+        "customer": "client",
+        "startsAt": "début",
+        "durationMinutes": "durée"
+      },
+      "none": "—"
     }
   },
   "absences": {

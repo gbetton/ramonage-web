@@ -65,12 +65,7 @@ class JdbcAppointmentStore(
         jdbcClient.sql("LOCK TABLE appointment IN SHARE ROW EXCLUSIVE MODE").update()
     }
 
-    override fun exists(id: UUID): Boolean =
-        jdbcClient
-            .sql("SELECT EXISTS (SELECT 1 FROM appointment WHERE id = :id)")
-            .param("id", id)
-            .query(Boolean::class.java)
-            .single()
+    override fun find(id: UUID): StoredAppointment? = jdbcClient.findAppointment(id)
 
     override fun overlaps(
         from: Instant,
@@ -130,8 +125,18 @@ class JdbcAppointmentStore(
         return if (updated == 0) null else jdbcClient.findAppointment(id)
     }
 
-    override fun delete(id: UUID): Boolean =
-        jdbcClient.sql("DELETE FROM appointment WHERE id = :id").param("id", id).update() > 0
+    override fun delete(id: UUID): StoredAppointment? =
+        jdbcClient
+            .sql(
+                """
+                DELETE FROM appointment a USING customer c WHERE a.id = :id AND c.id = a.customer_id
+                RETURNING a.id, a.customer_id, a.starts_at, a.duration_minutes, a.notes, c.first_name, c.last_name,
+                    c.phone, c.address
+                """.trimIndent(),
+            ).param("id", id)
+            .query { rs, _ -> rs.toStoredAppointment() }
+            .optional()
+            .orElse(null)
 }
 
 private const val SELECT =

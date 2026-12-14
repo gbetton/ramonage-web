@@ -63,38 +63,17 @@ class ContactSyncControllerTest(
     }
 
     @Test
-    fun `shows the latest operations and when one last reached Google Contacts`() {
-        val elise = UUID.randomUUID()
-        history.add(UUID.randomUUID(), "Camille Durand", SyncAction.UPDATE, null, "admin@example.com")
-        history.add(
-            elise,
-            "Élise Martin",
-            SyncAction.CREATE,
-            SyncFailureReason.GOOGLE_UNAVAILABLE,
-            "secretariat@example.com",
-        )
+    fun `tells when a change last reached Google Contacts`() {
+        history.add(SentChange(UUID.randomUUID(), "Camille Durand", SyncAction.UPDATE, "admin@example.com"), null)
 
-        mockMvc.get("/api/contact-sync") { with(admin) }.andExpect {
-            jsonPath("$.operations.length()") { value(2) }
-            jsonPath("$.operations[0].customerId") { value(elise.toString()) }
-            jsonPath("$.operations[0].customerName") { value("Élise Martin") }
-            jsonPath("$.operations[0].action") { value("create") }
-            jsonPath("$.operations[0].failure") { value("google-unavailable") }
-            jsonPath("$.operations[0].doneBy") { value("secretariat@example.com") }
-            jsonPath("$.operations[0].doneAt") { exists() }
-            jsonPath("$.operations[1].failure") { doesNotExist() }
-            jsonPath("$.lastSuccessAt") { exists() }
-        }
+        mockMvc.get("/api/contact-sync") { with(admin) }.andExpect { jsonPath("$.lastSuccessAt") { exists() } }
     }
 
     @Test
     fun `tells no last success before any change reached Google Contacts`() {
         history.add(
-            UUID.randomUUID(),
-            "Élise Martin",
-            SyncAction.CREATE,
+            SentChange(UUID.randomUUID(), "Élise Martin", SyncAction.CREATE, "admin@example.com"),
             SyncFailureReason.NOT_CONNECTED,
-            "admin@example.com",
         )
 
         mockMvc.get("/api/contact-sync") { with(admin) }.andExpect { jsonPath("$.lastSuccessAt") { doesNotExist() } }

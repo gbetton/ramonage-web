@@ -59,7 +59,7 @@ describe('CustomersPage', () => {
 
   it('tells the last synchronization with Google Contacts above the list', async () => {
     stubCustomers([camille], {
-      'GET /contact-sync': () => Response.json({ account: 'ramonage@example.com', connected: true, operations: [] }),
+      'GET /contact-sync': () => Response.json({ account: 'ramonage@example.com', connected: true }),
     });
     renderPage();
 
