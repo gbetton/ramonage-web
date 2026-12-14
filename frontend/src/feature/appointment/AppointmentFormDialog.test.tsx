@@ -16,6 +16,19 @@ const elise: Customer = {
   address: "8 Place de l'Église 74150 Rumilly",
 };
 
+/** Answers the appointments of the period asked as the back end does: at most 31 days, or else 400. */
+function appointmentsOf(appointments: { startsAt: string }[]) {
+  return (request: Request) => {
+    const query = new URL(request.url).searchParams;
+    const from = Date.parse(query.get('from') ?? '');
+    const to = Date.parse(query.get('to') ?? '');
+    const days = (to - from) / 86_400_000;
+    return days > 0 && days <= 31
+      ? Response.json(appointments.filter(({ startsAt }) => Date.parse(startsAt) >= from && Date.parse(startsAt) < to))
+      : new Response(null, { status: 400 });
+  };
+}
+
 function renderDialog(onClose = vi.fn(), customer?: Customer) {
   renderRoutes(
     [
@@ -40,6 +53,7 @@ function renderDialog(onClose = vi.fn(), customer?: Customer) {
 describe('AppointmentFormDialog', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('tells which fields are missing, and goes to the first one', async () => {
@@ -154,6 +168,146 @@ describe('AppointmentFormDialog', () => {
 
     expect(within(dialog).getByText('30 km')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: "Commencer à 8 h, près d'un rendez-vous" })).toBeInTheDocument();
+  });
+
+  it('suggests the earliest free slot and the earliest near one, and fills in the day and the start', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 10, 10) });
+    const busy = (day: number, hours: number, durationMinutes: number) => ({
+      id: `a-${String(day)}-${String(hours)}`,
+      customer: elise,
+      startsAt: new Date(2026, 11, day, hours, 30 * (day === 14 && hours === 10 ? 1 : 0)).toISOString(),
+      durationMinutes,
+    });
+    stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      // Monday 14 is full from 10:30, and Élise, 25 km away, comes on Tuesday 15 from 8:00 to 9:00.
+      'GET /appointments': appointmentsOf([busy(14, 10, 90), busy(14, 13, 300), busy(15, 8, 60)]),
+      'GET /absences': () => Response.json([]),
+      [`GET /customers/${camille.id}/distances`]: () =>
+        Response.json([{ customerId: elise.id, meters: 25_000, seconds: 1300 }]),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    });
+    const dialog = renderDialog(vi.fn(), camille);
+    const suggestions = within(dialog).getByRole('group', { name: 'Prochains créneaux' });
+
+    const earliest = await within(suggestions).findByRole('button', { name: 'Le plus tôt Mar. 15 déc. · 9 h' });
+    // The afternoon of Tuesday has no appointment: near as a whole, as in the calendar.
+    const near = await within(suggestions).findByRole('button', {
+      name: 'Le plus tôt à moins de 10 km Mar. 15 déc. · 13 h',
+    });
+    await userEvent.click(near);
+    expect(within(dialog).getByRole('combobox', { name: 'Début *' })).toHaveValue('13:00');
+    expect(within(dialog).getByRole('combobox', { name: 'Fin *' })).toHaveValue('14:00');
+    expect(dialog).toHaveTextContent('Mardi 15 décembre');
+    await userEvent.click(earliest);
+    expect(within(dialog).getByRole('combobox', { name: 'Début *' })).toHaveValue('09:00');
+
+    fireEvent.change(within(dialog).getByRole('slider', { name: "Proche jusqu'à" }), { target: { value: '30' } });
+    expect(
+      within(suggestions).getByRole('button', { name: 'Le plus tôt à moins de 30 km Mar. 15 déc. · 9 h' }),
+    ).toBeInTheDocument();
+  });
+
+  it('asks the roads in the order of the slots, and stops once a near slot is found', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 10, 10) });
+    // From Tuesday 15, one visit a morning, each of another customer, the afternoons full.
+    const days = [15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26];
+    // Their identifiers sort the other way round, so that the order of the days shows.
+    const others = days.map((_, index) => ({ ...elise, id: `c${String(days.length - index).padStart(2, '0')}` }));
+    const appointments = [
+      { id: 'mon-am', customer: elise, startsAt: new Date(2026, 11, 14, 8).toISOString(), durationMinutes: 240 },
+      { id: 'mon-pm', customer: elise, startsAt: new Date(2026, 11, 14, 13).toISOString(), durationMinutes: 300 },
+      ...days.flatMap((day, index) => [
+        {
+          id: `am-${String(day)}`,
+          customer: others[index],
+          startsAt: new Date(2026, 11, day, 9).toISOString(),
+          durationMinutes: 60,
+        },
+        {
+          id: `pm-${String(day)}`,
+          customer: elise,
+          startsAt: new Date(2026, 11, day, 13).toISOString(),
+          durationMinutes: 300,
+        },
+      ]),
+    ];
+    const fetchMock = stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /appointments': appointmentsOf(appointments),
+      'GET /absences': () => Response.json([]),
+      // Only the customer of Wednesday 16 is near.
+      [`GET /customers/${camille.id}/distances`]: (request) =>
+        Response.json(
+          new URL(request.url).searchParams
+            .getAll('to')
+            .map((id) => ({ customerId: id, meters: id === 'c10' ? 5000 : 25_000, seconds: 1300 })),
+        ),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    });
+    const dialog = renderDialog(vi.fn(), camille);
+    const suggestions = within(dialog).getByRole('group', { name: 'Prochains créneaux' });
+
+    expect(
+      await within(suggestions).findByRole('button', { name: 'Le plus tôt à moins de 10 km Mer. 16 déc. · 8 h' }),
+    ).toBeInTheDocument();
+    const asked = fetchMock.mock.calls
+      .map(([request]) => new URL(request.url))
+      .filter((url) => url.pathname.endsWith('/distances'))
+      .map((url) => url.searchParams.getAll('to'));
+    // The first ten, in the order of their days; the eleventh is never asked on its own.
+    expect(asked).toContainEqual(others.slice(0, 10).map((other) => other.id));
+    expect(asked).not.toContainEqual(['c01']);
+  });
+
+  it('asks for a customer before suggesting a near slot', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 10, 10) });
+    stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /appointments': appointmentsOf([]),
+      'GET /absences': () => Response.json([{ id: 'ab1', date: '2026-12-14', text: 'Congés' }]),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    });
+    const dialog = renderDialog();
+    const suggestions = within(dialog).getByRole('group', { name: 'Prochains créneaux' });
+
+    // Monday 14 is an absence: the earliest slot is on Tuesday.
+    expect(
+      await within(suggestions).findByRole('button', { name: 'Le plus tôt Mar. 15 déc. · 8 h' }),
+    ).toBeInTheDocument();
+    expect(suggestions).toHaveTextContent("Le plus tôt à moins de 10 km Choisissez d'abord un client");
+  });
+
+  it('tells when no slot is free within 3 months', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 10, 10) });
+    stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      // Every working half hour of the next 3 months taken.
+      'GET /appointments': appointmentsOf(
+        Array.from({ length: 92 }, (_, index) => [
+          { day: 14 + index, hours: 8, durationMinutes: 240 },
+          { day: 14 + index, hours: 13, durationMinutes: 300 },
+        ]).flatMap((slots) =>
+          slots.map(({ day, hours, durationMinutes }) => ({
+            id: `a-${String(day)}-${String(hours)}`,
+            customer: elise,
+            startsAt: new Date(2026, 11, day, hours).toISOString(),
+            durationMinutes,
+          })),
+        ),
+      ),
+      'GET /absences': () => Response.json([]),
+      [`GET /customers/${camille.id}/distances`]: () => Response.json([]),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    });
+    const dialog = renderDialog(vi.fn(), camille);
+    const suggestions = within(dialog).getByRole('group', { name: 'Prochains créneaux' });
+
+    await vi.waitFor(() => {
+      expect(suggestions).toHaveTextContent("Le plus tôt Aucun créneau libre d'ici le 13 mars");
+    });
+    expect(suggestions).toHaveTextContent("Aucun créneau proche d'ici le 13 mars");
+    expect(within(suggestions).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('starts with the customer given', () => {

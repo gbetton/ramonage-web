@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 import { addDays, toIsoDate, toOffsetDateTime } from './week';
@@ -9,35 +9,53 @@ export type AppointmentDate = components['schemas']['AppointmentDate'];
 
 const APPOINTMENTS_QUERY_KEY = ['appointments'];
 
+/** The appointments from [from] to [to], excluded, sorted by start. */
+async function listAppointments(from: Date, to: Date): Promise<Appointment[]> {
+  const { data, response } = await apiClient.GET('/appointments', {
+    params: { query: { from: toOffsetDateTime(from), to: toOffsetDateTime(to) } },
+  });
+  if (!response.ok || data === undefined) {
+    throw new Error(`Appointments request failed with HTTP ${String(response.status)}`);
+  }
+  return data;
+}
+
 /** The appointments of the week that starts on the given Monday, Sunday included, sorted by start. */
 export function useAppointments(monday: Date) {
   return useQuery({
     queryKey: [...APPOINTMENTS_QUERY_KEY, toIsoDate(monday)],
-    queryFn: async () => {
-      const { data, response } = await apiClient.GET('/appointments', {
-        params: { query: { from: toOffsetDateTime(monday), to: toOffsetDateTime(addDays(monday, 7)) } },
-      });
-      if (!response.ok || data === undefined) {
-        throw new Error(`Appointments request failed with HTTP ${String(response.status)}`);
-      }
-      return data;
-    },
+    queryFn: () => listAppointments(monday, addDays(monday, 7)),
   });
+}
+
+/** The query of the appointments of the month that starts on the given first day. */
+function monthQuery(firstDay: Date) {
+  return {
+    queryKey: [...APPOINTMENTS_QUERY_KEY, 'month', toIsoDate(firstDay)],
+    queryFn: () => listAppointments(firstDay, new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 1)),
+  };
 }
 
 /** The appointments of the month that starts on the given first day, sorted by start. */
 export function useAppointmentsOfMonth(firstDay: Date) {
-  return useQuery({
-    queryKey: [...APPOINTMENTS_QUERY_KEY, 'month', toIsoDate(firstDay)],
-    queryFn: async () => {
-      const nextMonth = new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 1);
-      const { data, response } = await apiClient.GET('/appointments', {
-        params: { query: { from: toOffsetDateTime(firstDay), to: toOffsetDateTime(nextMonth) } },
-      });
-      if (!response.ok || data === undefined) {
-        throw new Error(`Appointments request failed with HTTP ${String(response.status)}`);
-      }
-      return data;
+  return useQuery(monthQuery(firstDay));
+}
+
+/**
+ * The appointments of the months from the one of [from] to the one of the day before [to], sorted by start: asked a
+ * month at a time, as the back end answers at most 31 days, and shared with the calendar of those months.
+ */
+export function useAppointmentsOfMonths(from: Date, to: Date) {
+  const months: Date[] = [];
+  for (let month = new Date(from.getFullYear(), from.getMonth(), 1); month < to;) {
+    months.push(month);
+    month = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+  }
+  return useQueries({
+    queries: months.map(monthQuery),
+    combine: (results) => {
+      const isSuccess = results.every((result) => result.isSuccess);
+      return { data: isSuccess ? results.flatMap((result) => result.data) : undefined };
     },
   });
 }

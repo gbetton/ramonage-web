@@ -37,6 +37,19 @@ export function monthText(date: Date): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+const suggestedDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+
+/** "Mar. 15 déc.": the day of a suggested slot, starting its line. */
+export function suggestedDayText(date: Date): string {
+  const text = suggestedDay.format(date);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "14 mars": a day of the coming months. */
+export function dayAndMonthText(date: Date): string {
+  return dayAndMonth.format(date);
+}
+
 /** "jeu. 10 déc. 2026": the day of an appointment, in a list. */
 export function shortDateText(date: Date): string {
   return shortDate.format(date);

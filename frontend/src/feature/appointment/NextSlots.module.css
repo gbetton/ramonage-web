@@ -1,0 +1,82 @@
+.nextSlots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.title {
+  font-weight: 600;
+}
+
+/* The two suggestions side by side, one above the other on a narrow screen. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.earliest,
+.near,
+.unavailable {
+  min-height: 56px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  text-align: left;
+  font: inherit;
+}
+
+/* Orange like a free slot. */
+.earliest {
+  border: 1px solid var(--color-ember-light);
+  background: var(--color-ember-wash);
+  color: var(--color-ember-dark);
+  cursor: pointer;
+}
+
+.earliest:hover {
+  border-color: var(--color-ember);
+}
+
+/* Green like a slot near another appointment. */
+.near {
+  border: 1px solid var(--color-success-border);
+  background: var(--color-success-wash);
+  color: var(--color-success);
+  cursor: pointer;
+}
+
+.near:hover {
+  border-color: var(--color-success);
+}
+
+.earliest:focus-visible,
+.near:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 1px;
+}
+
+/* No slot to choose: the reason, in gray, and nothing to click. */
+.unavailable {
+  border: 1px dashed var(--color-stone-300);
+  background: var(--color-stone-50);
+  color: var(--color-stone-600);
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.slot {
+  font-weight: 600;
+}
+
+.status {
+  font-size: 13px;
+}
