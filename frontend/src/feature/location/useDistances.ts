@@ -33,37 +33,79 @@ function combineRoads(results: UseQueryResult<Roads>[]) {
   };
 }
 
+/** The query of the roads from the customer to a batch of others. */
+function distancesQuery(customerId: string, batch: readonly string[]) {
+  return {
+    queryKey: ['distances', customerId, batch],
+    staleTime: (query: { state: { data: Roads | undefined } }) =>
+      query.state.data?.size === batch.length ? DISTANCES_STALE_TIME : 0,
+    queryFn: async (): Promise<Roads> => {
+      const { data, response } = await apiClient.GET('/customers/{id}/distances', {
+        params: { path: { id: customerId }, query: { to: [...batch] } },
+      });
+      if (!response.ok || data === undefined) {
+        throw new Error(`Distances request failed with HTTP ${String(response.status)}`);
+      }
+      return new Map(
+        data.flatMap(({ customerId: other, meters, seconds }) =>
+          meters === undefined || seconds === undefined ? [] : [[other, { meters, seconds }] as const],
+        ),
+      );
+    },
+  };
+}
+
+/** The others split in batches of [size], in their order. */
+function batchesOf(others: readonly string[], size: number): string[][] {
+  return Array.from({ length: Math.ceil(others.length / size) }, (_, index) =>
+    others.slice(index * size, (index + 1) * size),
+  );
+}
+
 /**
  * The road by car from the customer to each of the others whose road is known, asked 50 at a time. Nothing is asked
  * without a customer, nor without others.
  */
 export function useDistances(customerId: string | undefined, others: readonly string[]) {
   const to = [...new Set(others)].filter((other) => other !== customerId).sort();
-  const batches =
-    customerId === undefined
-      ? []
-      : Array.from({ length: Math.ceil(to.length / MAX_OTHERS) }, (_, index) =>
-          to.slice(index * MAX_OTHERS, (index + 1) * MAX_OTHERS),
-        );
   return useQueries({
-    queries: batches.map((batch) => ({
-      queryKey: ['distances', customerId, batch],
-      staleTime: (query: { state: { data: Roads | undefined } }) =>
-        query.state.data?.size === batch.length ? DISTANCES_STALE_TIME : 0,
-      queryFn: async (): Promise<Roads> => {
-        const { data, response } = await apiClient.GET('/customers/{id}/distances', {
-          params: { path: { id: customerId ?? '' }, query: { to: batch } },
-        });
-        if (!response.ok || data === undefined) {
-          throw new Error(`Distances request failed with HTTP ${String(response.status)}`);
-        }
-        return new Map(
-          data.flatMap(({ customerId: other, meters, seconds }) =>
-            meters === undefined || seconds === undefined ? [] : [[other, { meters, seconds }] as const],
-          ),
-        );
-      },
-    })),
+    queries:
+      customerId === undefined ? [] : batchesOf(to, MAX_OTHERS).map((batch) => distancesQuery(customerId, batch)),
     combine: combineRoads,
+  });
+}
+
+/** The roads known so far, asked in order, and the others whose road is settled: known, missing or failed. */
+export interface RoadsInOrder {
+  roads: Roads;
+  settled: ReadonlySet<string>;
+}
+
+/**
+ * The roads from the customer to the first [batchCount] batches of [size] others, in their order: asking one more
+ * batch once these are settled, the roads come in as they are measured, the first ones first.
+ */
+export function useDistancesInOrder(
+  customerId: string | undefined,
+  others: readonly string[],
+  size: number,
+  batchCount: number,
+): RoadsInOrder {
+  const batches = customerId === undefined ? [] : batchesOf(others, size).slice(0, batchCount);
+  return useQueries({
+    queries: batches.map((batch) => distancesQuery(customerId ?? '', batch)),
+    combine: (results) => {
+      const roads: Roads = new Map();
+      const settled = new Set<string>();
+      // A batch counts only once those before it are settled, as it is asked only then.
+      for (const [index, result] of results.entries()) {
+        if (result.isPending) {
+          break;
+        }
+        result.data?.forEach((road, other) => roads.set(other, road));
+        batches[index]?.forEach((other) => settled.add(other));
+      }
+      return { roads, settled };
+    },
   });
 }

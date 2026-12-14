@@ -29,8 +29,11 @@ import { AvailabilityCalendar } from './AvailabilityCalendar';
 import { CustomerPicker } from './CustomerPicker';
 import { DaySlots } from './DaySlots';
 import { DEFAULT_NEARNESS, NearnessSlider } from './NearnessSlider';
+import type { SuggestedSlot } from './slotSearch';
+import { NextSlots } from './NextSlots';
 import styles from './AppointmentFormDialog.module.css';
 import { AppointmentConflictError, useSaveAppointment, type Appointment } from './useAppointments';
+import { useNextSlots } from './useNextSlots';
 import { parseIsoDate } from './week';
 
 interface AppointmentFormDialogProps {
@@ -96,6 +99,7 @@ export function AppointmentFormDialog({
   const [submitted, setSubmitted] = useState(false);
   const [edited, setEdited] = useState<ReadonlySet<Field>>(new Set());
   const saveAppointment = useSaveAppointment();
+  const nextSlots = useNextSlots({ workingHours, customerId: values.customerId, nearness, changed: appointment });
 
   const found = validateAppointment(values);
   const errors: AppointmentFormErrors = Object.fromEntries(
@@ -122,6 +126,17 @@ export function AppointmentFormDialog({
     if (field !== undefined) {
       setEdited(new Set(edited).add(field));
     }
+  }
+
+  /** Sets the day and the start of a suggested slot, and moves the end with it unless it was chosen. */
+  function pickSlot(slot: SuggestedSlot) {
+    setValues({
+      ...values,
+      date: slot.date,
+      start: slot.time,
+      end: endAfter(workingHours, slot.time, values.end, edited.has('end')),
+    });
+    setEdited(new Set(edited).add('date').add('start'));
   }
 
   /** Sets the start, from the menu or the day's slots, and moves the end with it unless it was chosen. */
@@ -178,6 +193,9 @@ export function AppointmentFormDialog({
           </div>
           <div className={dialogStyles.wide}>
             <NearnessSlider id={`${formId}-nearness`} value={nearness} onChange={setNearness} />
+          </div>
+          <div className={dialogStyles.wide}>
+            <NextSlots id={`${formId}-next`} suggestions={nextSlots} nearness={nearness} onPick={pickSlot} />
           </div>
           <div className={`${dialogStyles.field} ${dialogStyles.wide}`}>
             <span id={`${formId}-date-label`}>{t('appointments.form.date')}</span>
