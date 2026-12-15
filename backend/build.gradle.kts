@@ -9,7 +9,9 @@ plugins {
     alias(libs.plugins.kover)
 }
 
-version = "0.1.0"
+// The version comes from the version tag vX.Y.Z when the production instance is deployed
+// (.github/workflows/deploy.yml): elsewhere, locally and on the test instance, it is "dev".
+version = providers.gradleProperty("appVersion").getOrElse("dev")
 
 kotlin {
     jvmToolchain(25)

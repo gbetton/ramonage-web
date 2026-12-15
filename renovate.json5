@@ -51,4 +51,14 @@
       enabled: false,
     },
   ],
+  customManagers: [
+    {
+      // The Firebase CLI that deploys the front end, run with npx at the version of the deploy workflow.
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/deploy\\.yml$/'],
+      matchStrings: ['FIREBASE_TOOLS_VERSION: (?<currentValue>\\S+)'],
+      depNameTemplate: 'firebase-tools',
+      datasourceTemplate: 'npm',
+    },
+  ],
 }

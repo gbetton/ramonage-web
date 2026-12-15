@@ -1,0 +1,12 @@
+# Only what backend/Dockerfile copies goes to the build: never the local configuration, its secrets, or the builds.
+*
+!gradlew
+!settings.gradle.kts
+!build.gradle.kts
+!gradle.properties
+!gradle/
+!api/
+!backend/
+backend/build/
+backend/.gradle/
+backend/.kotlin/

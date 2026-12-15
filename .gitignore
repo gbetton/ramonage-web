@@ -27,3 +27,4 @@ config/application-local.yaml
 .gradle/
 .kotlin/
 !gradle/wrapper/gradle-wrapper.jar
+.neon
