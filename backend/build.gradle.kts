@@ -83,6 +83,8 @@ dependencies {
     implementation(libs.spring.boot.starter.session.jdbc)
     implementation(libs.flyway.database.postgresql)
     implementation(libs.google.api.client)
+    // The token of the service account that Cloud Run runs the back end as, to create the Cloud Tasks tasks.
+    implementation(libs.google.auth.library)
     implementation(libs.jackson.module.kotlin)
     implementation(libs.kotlin.reflect)
     runtimeOnly(libs.postgresql)

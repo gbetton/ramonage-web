@@ -25,6 +25,9 @@ class FakeGoogle : AutoCloseable {
     /** Every request received, in order. */
     val requests = mutableListOf<Request>()
 
+    /** The headers of every request received, in order, each by its name as the server writes it: Authorization. */
+    val headers = mutableListOf<Map<String, String>>()
+
     val url = "http://localhost:${server.address.port}"
 
     /** The Google client of the sign-in, with its endpoints on this server. */
@@ -51,6 +54,7 @@ class FakeGoogle : AutoCloseable {
                 )
             received.getOrPut(path) { mutableListOf() }.add(request.body)
             requests += request
+            headers += exchange.requestHeaders.mapValues { it.value.first() }
             val body = json.toByteArray()
             exchange.responseHeaders.add("Content-Type", "application/json")
             // -1: no body at all, which an empty answer such as a 204 must have.

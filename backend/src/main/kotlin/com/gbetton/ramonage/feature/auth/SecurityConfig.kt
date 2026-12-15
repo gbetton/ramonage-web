@@ -39,6 +39,9 @@ class SecurityConfig {
                         "/actuator/health",
                         "/error",
                     ).permitAll()
+                    // The tasks of the Cloud Tasks queue, checked by their controller with their ID token.
+                    .requestMatchers("/tasks/**")
+                    .permitAll()
                     .anyRequest()
                     .authenticated()
             }.oauth2Login {
@@ -55,8 +58,10 @@ class SecurityConfig {
             }
             // The front end reads the XSRF-TOKEN cookie and sends it back in the X-XSRF-TOKEN header; the back end
             // checks it against the copy kept in the session.
-            .csrf { it.spa().csrfTokenRepository(SessionCsrfTokenRepository()) }
-            .addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
+            .csrf {
+                // The tasks come from Cloud Tasks, not from a browser: no session, no cookie, an ID token instead.
+                it.spa().csrfTokenRepository(SessionCsrfTokenRepository()).ignoringRequestMatchers("/tasks/**")
+            }.addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
             // An administrator removed by another is signed out at the next request, before any page or data.
             .addFilterBefore(RemovedAdminFilter(admins), AuthorizationFilter::class.java)
             .build()

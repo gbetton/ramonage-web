@@ -1,23 +1,21 @@
 package com.gbetton.ramonage.feature.contacts
 
 import com.gbetton.ramonage.common.FrenchPhone
+import com.gbetton.ramonage.feature.background.BackgroundDispatcher
+import com.gbetton.ramonage.feature.background.BackgroundWork
+import com.gbetton.ramonage.feature.background.BackgroundWorker
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerChanged
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.fullName
 import com.gbetton.ramonage.feature.sample.SampleCustomers
-import jakarta.annotation.PreDestroy
 import org.slf4j.LoggerFactory
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 import org.springframework.transaction.event.TransactionalEventListener
 import java.time.Duration
 import java.util.UUID
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 /** Sends a customer change to the Google Contacts of the connected account, and keeps what became of it. */
 @Component
@@ -201,71 +199,99 @@ class ContactCatchUp(
 
 /**
  * Sends each customer change to Google Contacts in the background, once it is stored: saving a customer never waits
- * for Google. One change at a time, in order, so that a contact is created before it is changed or deleted. The
- * changes of the sample customers of a local test instance are not sent.
+ * for Google. The changes wait in the database, in the same transaction as the customer, and go one at a time, in
+ * order, so that a contact is created before it is changed or deleted. The changes of the sample customers of a local
+ * test instance are not sent.
  */
 @Component
-class ContactSyncQueue internal constructor(
+class ContactSyncQueue(
     private val sync: ContactSync,
     private val catchUp: ContactCatchUp,
     private val samples: SampleCustomers,
-    private val executor: ExecutorService,
-) {
-    @Autowired
-    constructor(sync: ContactSync, catchUp: ContactCatchUp, samples: SampleCustomers) : this(
-        sync,
-        catchUp,
-        samples,
-        Executors.newSingleThreadExecutor(Thread.ofPlatform().name("contact-sync").factory()),
-    )
+    private val queue: ContactSyncQueueStore,
+    private val dispatcher: BackgroundDispatcher,
+) : BackgroundWorker {
+    override val work = BackgroundWork.CONTACT_SYNC
 
-    // Once the change is committed, so that a change rolled back never reaches Google.
-    @TransactionalEventListener(fallbackExecution = true)
-    fun on(change: CustomerChanged) {
-        queue("Customer ${change.customer.id}") {
-            if (!samples.isSample(change.customer.id)) {
-                sync.send(change)
-            }
-        }
+    // In the transaction of the change, so that a change rolled back never reaches Google.
+    @EventListener
+    fun queue(change: CustomerChanged) {
+        if (!samples.isSample(change.customer.id)) queue.addChange(change)
     }
 
     /** Catches up on what did not reach the contacts once the account is connected, after the changes queued. */
     @EventListener
-    fun on(connected: GoogleContactsConnected) {
-        queue("Customers without a contact") { catchUp.catchUp(connected.by) }
+    fun queue(connected: GoogleContactsConnected) {
+        queue.addCatchUp(connected.by)
     }
 
-    /** Deletes again the contacts of the customers deleted while Google could not be reached, at each start. */
+    // Once the change is committed, so that the work finds it.
+    @TransactionalEventListener(fallbackExecution = true)
+    fun send(change: CustomerChanged) {
+        if (!samples.isSample(change.customer.id)) dispatcher.dispatch(work)
+    }
+
+    @TransactionalEventListener(GoogleContactsConnected::class, fallbackExecution = true)
+    fun sendOnceConnected() {
+        dispatcher.dispatch(work)
+    }
+
+    /**
+     * Deletes again the contacts of the customers deleted while Google could not be reached, at each start, and sends
+     * what was left waiting.
+     */
     @EventListener(ApplicationReadyEvent::class)
     fun onStart() {
-        queue("Contacts of deleted customers") { catchUp.deleteOrphans() }
+        queue.addDeleteOrphans()
+        dispatcher.dispatch(work)
     }
 
-    private fun queue(
-        what: String,
-        task: () -> Unit,
-    ) {
-        executor.execute {
+    /** Sends all that waits, in order. */
+    override fun run() {
+        while (true) {
+            val next = queue.next() ?: return
             try {
-                task()
+                when (next) {
+                    is QueuedSync.Change -> {
+                        sync.send(next.change)
+                    }
+
+                    is QueuedSync.CatchUp -> {
+                        catchUp.catchUp(next.by)
+                    }
+
+                    is QueuedSync.DeleteOrphans -> {
+                        catchUp.deleteOrphans()
+                    }
+
+                    // Dropped, so that the others still go.
+                    is QueuedSync.Unreadable -> {
+                        log.error(
+                            "Unreadable entry {} of the contact sync queue dropped",
+                            next.id,
+                        )
+                    }
+                }
             } catch (
-                // Anything else, such as the database being down: logged, and the next changes still go.
+                // Anything else, such as a customer Google cannot take: logged, and the next ones still go. When the
+                // database is down, removing it fails too: the work stops, and runs again later.
                 @Suppress("TooGenericExceptionCaught") error: Exception,
             ) {
-                log.error("{} not sent to Google Contacts", what, error)
+                log.error("{} not sent to Google Contacts", next.describe(), error)
             }
+            queue.remove(next.id)
         }
     }
 
-    /** Lets the changes already queued go before the back end stops. */
-    @PreDestroy
-    fun stop() {
-        executor.shutdown()
-        executor.awaitTermination(STOP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-    }
+    private fun QueuedSync.describe() =
+        when (this) {
+            is QueuedSync.Change -> "Customer ${change.customer.id}"
+            is QueuedSync.CatchUp -> "Customers without a contact"
+            is QueuedSync.DeleteOrphans -> "Contacts of deleted customers"
+            is QueuedSync.Unreadable -> "Entry $id"
+        }
 
     private companion object {
-        const val STOP_TIMEOUT_SECONDS = 30L
         val log = LoggerFactory.getLogger(ContactSyncQueue::class.java)
     }
 }
