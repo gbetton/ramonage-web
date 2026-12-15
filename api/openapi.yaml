@@ -86,8 +86,8 @@ paths:
       operationId: getInstance
       summary: Get the instance this application serves
       description: >-
-        Each instance is a separate deployment with its own database and configuration. Public, so that the sign-in
-        screen can show which instance it belongs to.
+        Each instance is a separate deployment with its own database and configuration. The screens do not show it.
+        Public, so that a client can call it before signing in, for instance to get the XSRF-TOKEN cookie.
       responses:
         '200':
           description: The instance of this deployment.

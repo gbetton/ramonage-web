@@ -34,23 +34,21 @@ describe('AppShell', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows the instance, the signed-in account and the page', async () => {
+  it('shows the signed-in account and the page, without naming the instance', async () => {
     stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      'GET /instance': () => Response.json({ id: 'test' }),
     });
     renderShell();
 
     expect(await screen.findByRole('heading', { name: "Page d'accueil" })).toBeInTheDocument();
     const navigation = screen.getByRole('navigation', { name: 'Navigation principale' });
     expect(navigation).toHaveTextContent('admin@example.com');
-    expect(await screen.findByText('Instance test')).toBeInTheDocument();
+    expect(navigation).not.toHaveTextContent(/instance/i);
   });
 
   it('leads to the customers page', async () => {
     stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      'GET /instance': () => Response.json({ id: 'test' }),
     });
     const router = renderShell();
 
@@ -64,7 +62,6 @@ describe('AppShell', () => {
   it('leads to the appointments page', async () => {
     stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      'GET /instance': () => Response.json({ id: 'test' }),
     });
     const router = renderShell();
 
@@ -77,7 +74,6 @@ describe('AppShell', () => {
   it('leads to the history page', async () => {
     stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      'GET /instance': () => Response.json({ id: 'test' }),
     });
     const router = renderShell();
 
@@ -90,7 +86,6 @@ describe('AppShell', () => {
   it('leads to the administrators page', async () => {
     stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      'GET /instance': () => Response.json({ id: 'test' }),
     });
     const router = renderShell();
 
@@ -106,7 +101,6 @@ describe('AppShell', () => {
   it('signs out and goes back to the sign-in screen', async () => {
     const fetchMock = stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      'GET /instance': () => Response.json({ id: 'test' }),
       'POST /logout': () => new Response(null, { status: 204 }),
     });
     const router = renderShell();

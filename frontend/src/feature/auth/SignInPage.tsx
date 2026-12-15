@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router';
-import { InstanceBadge } from '../instance/InstanceBadge';
 import { AppLogo } from '../shell/AppLogo';
 import { GmailIcon } from './GmailIcon';
 import styles from './SignInPage.module.css';
@@ -57,7 +56,6 @@ export function SignInPage() {
       <div className={styles.brand}>
         <AppLogo size={40} />
         <span className={styles.appName}>{t('app.title')}</span>
-        <InstanceBadge />
       </div>
       <div className={styles.card}>
         <h1 className={styles.title}>{t('signIn.title')}</h1>

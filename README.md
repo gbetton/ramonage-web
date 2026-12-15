@@ -86,7 +86,7 @@ An account that is not an administrator of the instance is refused.
 | --- | --- |
 | ![Sign-in screen with the Gmail button](docs/images/sign-in.png) | ![Sign-in screen with the "Accès refusé" alert](docs/images/sign-in-access-denied.png) |
 
-Once signed in, the app opens on the customers. The sidebar shows the instance, the pages and your account.
+Once signed in, the app opens on the customers. The sidebar shows the pages and your account.
 **Se déconnecter** ends the session.
 
 ![The app after signing in: the sidebar and the list of customers](docs/images/app-shell.png)
@@ -265,7 +265,5 @@ bookable.
 
 ### Instance
 
-A badge shows the instance in use, on the sign-in screen and in the sidebar: "Instance test" or "Instance
-production". Data entered in the test instance never appears in production.
-
-![Sign-in screen of the production instance](docs/images/sign-in-production.png)
+The screens do not say which instance is in use: only its address tells the test instance from the production one.
+Data entered in the test instance never appears in production.
