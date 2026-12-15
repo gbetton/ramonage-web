@@ -16,6 +16,13 @@ spring:
     default-property-inclusion: non_null
   flyway:
     locations: classpath:db/migration
+  session:
+    jdbc:
+      # The tables are created by the Flyway migrations, like the others.
+      initialize-schema: never
+      # Deletes the expired sessions once a day, at 3 h, instead of every minute: a query every minute would keep the
+      # Neon database awake and use up its free compute hours. An expired session is ignored until then.
+      cleanup-cron: "0 0 3 * * *"
   security:
     oauth2:
       client:
@@ -61,9 +68,15 @@ ramonage:
     reverse-url: https://data.geopf.fr/geocodage/reverse
 
 server:
+  # Behind Firebase Hosting and Cloud Run, the back end is reached in plain HTTP: it trusts their X-Forwarded-*
+  # headers, so that it knows the request came in HTTPS (and marks its cookies Secure) and builds the address of the
+  # return from Google on the web.app host. Only Google's front end reaches Cloud Run, and it sets these headers.
+  forward-headers-strategy: framework
   servlet:
     session:
       cookie:
+        # The only cookie that Firebase Hosting forwards to the back end: any other name would be dropped.
+        name: __session
         # Sent on the redirect back from Google (a top-level navigation), never on requests from other sites.
         same-site: lax
 

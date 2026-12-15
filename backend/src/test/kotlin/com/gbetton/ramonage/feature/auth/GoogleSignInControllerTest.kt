@@ -1,7 +1,8 @@
 package com.gbetton.ramonage.feature.auth
 
 import com.gbetton.ramonage.feature.admin.AdminDirectory
-import jakarta.servlet.http.Cookie
+import com.gbetton.ramonage.testing.withXsrfToken
+import com.gbetton.ramonage.testing.xsrfToken
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -101,11 +102,9 @@ class GoogleSignInControllerTest(
 
     @Test
     fun `refuses a request without an ID token`() {
-        val token = xsrfToken()
         mockMvc
             .post("/api/sign-in/google") {
-                cookie(token)
-                header("X-XSRF-TOKEN", token.value)
+                withXsrfToken(mockMvc)
                 contentType = MediaType.APPLICATION_JSON
                 content = "{}"
             }.andExpect { status { isBadRequest() } }
@@ -136,14 +135,11 @@ class GoogleSignInControllerTest(
     @Test
     fun `signs out the app like the web`() {
         val session = checkNotNull(signIn(ADMIN_TOKEN).andExpect { status { isOk() } }.httpSession())
-        val token = xsrfToken()
+        val token = mockMvc.xsrfToken(session)
 
         mockMvc
-            .post("/api/logout") {
-                this.session = session
-                cookie(token)
-                header("X-XSRF-TOKEN", token.value)
-            }.andExpect { status { isNoContent() } }
+            .post("/api/logout") { withXsrfToken(token) }
+            .andExpect { status { isNoContent() } }
 
         mockMvc.get("/api/me") { this.session = session }.andExpect { status { isUnauthorized() } }
     }
@@ -165,26 +161,15 @@ class GoogleSignInControllerTest(
         signIn(GUEST_TOKEN).andExpect { content { string(not(containsString(GUEST_TOKEN))) } }
     }
 
-    // Like the Android app: read the XSRF-TOKEN cookie of an earlier answer, then send it back in the X-XSRF-TOKEN
-    // header.
-    private fun xsrfToken(): Cookie =
-        checkNotNull(
-            mockMvc
-                .get("/api/instance")
-                .andReturn()
-                .response
-                .getCookie("XSRF-TOKEN"),
-        )
-
     private fun signIn(
         idToken: String,
         session: MockHttpSession? = null,
     ): ResultActionsDsl {
-        val token = xsrfToken()
+        // Like the Android app: reads the XSRF-TOKEN cookie of an earlier answer, then sends it back in the
+        // X-XSRF-TOKEN header.
+        val token = mockMvc.xsrfToken(session ?: MockHttpSession())
         return mockMvc.post("/api/sign-in/google") {
-            this.session = session
-            cookie(token)
-            header("X-XSRF-TOKEN", token.value)
+            withXsrfToken(token)
             contentType = MediaType.APPLICATION_JSON
             content = """{"idToken":"$idToken"}"""
         }

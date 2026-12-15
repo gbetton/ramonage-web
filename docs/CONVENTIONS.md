@@ -17,7 +17,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | API | REST over JSON, contract-first: `api/openapi.yaml` generates the Spring interfaces (openapi-generator) and the TypeScript types (openapi-typescript + openapi-fetch) | One API for web and Android |
 | Front end | React with TypeScript in strict mode, built with Vite; React Router for navigation, TanStack Query for API calls | Compile-time checks on the web too; the most common React setup |
 | Styles | CSS Modules, typed by typed-css-modules; design tokens in `frontend/src/styles/global.css`; fonts from Fontsource | Plain CSS scoped per component; an unknown class fails the type check |
-| Sign-in | Google account only (OpenID Connect) through Spring Security `oauth2Login`; session cookie on the server, CSRF token in the `XSRF-TOKEN` cookie | No password to store; administrators already have Google accounts |
+| Sign-in | Google account only (OpenID Connect) through Spring Security `oauth2Login`; sessions kept in the database by Spring Session JDBC, under the `__session` cookie; CSRF token kept in the session and given to the front end in the `XSRF-TOKEN` cookie | No password to store; administrators already have Google accounts; a session outlasts a restart of the back end, and `__session` is the only cookie Firebase Hosting forwards |
 | Sign-in from the Android app | A Google ID token obtained by Credential Manager, checked by the back end with Google's library (`com.google.api-client`, `GoogleIdTokenVerifier`), which then opens the same session as the web sign-in (`POST /api/sign-in/google`) | Google's own check of its tokens; the app then uses the API exactly as the browser does |
 | Address suggestions | Base Adresse Nationale, through the IGN Géoplateforme geocoding service (`data.geopf.fr/geocodage`), asked by the back end (`GET /api/addresses`) | Free and official; the IGN never sees the users' IP addresses, and its URL lives in one place |
 | Road distances | Customers' addresses located by the same IGN geocoding service, in the background, and kept in `customer_location`; the road by car between two customers measured by the IGN Géoplateforme routing service (`data.geopf.fr/navigation/itineraire`, `bdtopo-osrm`), asked by the back end (`GET /api/customers/{id}/distances`) | Free, official and without a key, like the addresses; gives the driving time too; the IGN never sees the users' IP addresses |
@@ -28,6 +28,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Appointment times | Start stored as `TIMESTAMPTZ` with a duration in minutes; ISO 8601 date-times with an offset in the API; shown in the browser's time zone | One unambiguous instant, even at the clock changes; the end always follows the start |
 | Empty fields (API) | An empty optional field is left out of the JSON, never `null` (`spring.jackson.default-property-inclusion: non_null`) | As `api/openapi.yaml` and the generated TypeScript types describe it |
 | Instances | One deployment per instance (test, production) of the same app, each with its own PostgreSQL database; selected by the Spring profile | Test data can never reach production |
+| Hosting | One Google Cloud and Firebase project per instance (`ramonage-betton-test`, `ramonage-betton`); the front end on Firebase Hosting (`<project>.web.app`), which forwards the back end's paths to the back end on Cloud Run in Paris (`europe-west9`); the database on Neon in Frankfurt (`aws-eu-central-1`); the background work through Cloud Tasks; deployed by GitHub Actions through Workload Identity Federation, the test instance on every merge on `main`, the production instance by hand | No cost within the free quotas; no server to maintain; data in the European Union; no stored key |
 | Android app (later) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
 | Static analysis | detekt (Kotlin), ESLint (TypeScript), warnings as errors | Catches code smells early |
@@ -68,7 +69,12 @@ Details:
 - **Sign-in:** the browser goes to `/oauth2/authorization/google` and comes back to `/` with a session cookie, or
   to `/connexion?erreur=...` on failure. The API answers 401 instead of redirecting, and the front end shows its
   own sign-in screen. Every request that changes data sends back the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN`
-  header (done by the API client). Each instance has its own Google OAuth client.
+  header (done by the API client); the back end checks it against the token kept in the session, as Firebase Hosting
+  forwards no cookie but `__session`. Only a session already open keeps a token, and only `GET /api/instance` opens
+  one before signing in, for the Android app: a request from a robot writes nothing to the database. The expired
+  sessions are deleted once a day, so that the database can sleep. The back end trusts the `X-Forwarded-*` headers of
+  Firebase Hosting and Cloud Run (`server.forward-headers-strategy: framework`): its cookies are then `Secure`, and
+  the return from Google goes to the `web.app` address. Each instance has its own Google OAuth client.
 - **Sign-in from the Android app:** the app asks Credential Manager ("Sign in with Google") for an ID token, with the
   instance's Google OAuth client ID, the web one, as `serverClientId`, and sends it to `POST /api/sign-in/google`.
   The back end checks it with `GoogleIdTokenVerifier`: signature against Google's keys (fetched from Google and cached
