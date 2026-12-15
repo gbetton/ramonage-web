@@ -1,9 +1,7 @@
 package com.gbetton.ramonage.feature.contacts
 
+import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.gbetton.ramonage.feature.customer.CustomerChanged
-import com.gbetton.ramonage.feature.customer.CustomerFields
-import com.gbetton.ramonage.feature.customer.HeatingSystem
-import com.gbetton.ramonage.feature.customer.Insert
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.sample.InMemorySampleCustomers
@@ -12,19 +10,19 @@ import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.util.UUID
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 class ContactSyncQueueTest {
     private val sync = mockk<ContactSync>()
-    private val executor = Executors.newSingleThreadExecutor()
     private val catchUp = mockk<ContactCatchUp>()
     private val samples = InMemorySampleCustomers()
-    private val queue = ContactSyncQueue(sync, catchUp, samples, executor)
+    private val store = InMemoryContactSyncQueueStore()
+    private val dispatched = mutableListOf<BackgroundWork>()
+    private val queue = ContactSyncQueue(sync, catchUp, samples, store) { dispatched += it }
 
     private fun change(
         lastName: String,
@@ -40,22 +38,29 @@ class ContactSyncQueueTest {
         "admin@example.com",
     )
 
+    /** As the events reach the queue: in the transaction, then once it is committed. */
+    private fun publish(change: CustomerChanged) {
+        queue.queue(change)
+        queue.send(change)
+    }
+
     @Test
-    fun `sends the changes in order, even after one that failed`() {
+    fun `sends the changes in order, even after one that failed, and keeps none`() {
         val (first, second, third) = listOf("Durand", "Lefèvre", "Martin").map(::change)
         every { sync.send(first) } returns null
-        every { sync.send(second) } throws IllegalStateException("database down")
+        every { sync.send(second) } throws IllegalStateException("Google refused it")
         every { sync.send(third) } returns null
 
-        listOf(first, second, third).forEach(queue::on)
-        queue.stop()
+        listOf(first, second, third).forEach(::publish)
+        queue.run()
 
-        assertTrue(executor.awaitTermination(1, TimeUnit.SECONDS))
         verifyOrder {
             sync.send(first)
             sync.send(second)
             sync.send(third)
         }
+        assertNull(store.next())
+        assertEquals(List(3) { BackgroundWork.CONTACT_SYNC }, dispatched)
     }
 
     @Test
@@ -65,13 +70,13 @@ class ContactSyncQueueTest {
         samples.ids += listOf(sample.customer.id, deleted.customer.id)
         every { sync.send(real) } returns null
 
-        listOf(sample, deleted, real).forEach(queue::on)
-        queue.stop()
+        listOf(sample, deleted, real).forEach(::publish)
+        queue.run()
 
-        assertTrue(executor.awaitTermination(1, TimeUnit.SECONDS))
         verify(exactly = 0) { sync.send(sample) }
         verify(exactly = 0) { sync.send(deleted) }
         verify { sync.send(real) }
+        assertEquals(listOf(BackgroundWork.CONTACT_SYNC), dispatched)
     }
 
     @Test
@@ -80,11 +85,11 @@ class ContactSyncQueueTest {
         every { sync.send(change) } returns null
         justRun { catchUp.catchUp("admin@example.com") }
 
-        queue.on(change)
-        queue.on(GoogleContactsConnected("admin@example.com"))
-        queue.stop()
+        publish(change)
+        queue.queue(GoogleContactsConnected("admin@example.com"))
+        queue.sendOnceConnected()
+        queue.run()
 
-        assertTrue(executor.awaitTermination(1, TimeUnit.SECONDS))
         verifyOrder {
             sync.send(change)
             catchUp.catchUp("admin@example.com")
@@ -92,13 +97,75 @@ class ContactSyncQueueTest {
     }
 
     @Test
-    fun `deletes again the contacts of deleted customers at start`() {
+    fun `deletes again the contacts of deleted customers at start, once however many starts`() {
         justRun { catchUp.deleteOrphans() }
 
         queue.onStart()
-        queue.stop()
+        queue.onStart()
+        queue.run()
 
-        assertTrue(executor.awaitTermination(1, TimeUnit.SECONDS))
-        verify { catchUp.deleteOrphans() }
+        verify(exactly = 1) { catchUp.deleteOrphans() }
+        assertEquals(List(2) { BackgroundWork.CONTACT_SYNC }, dispatched)
+    }
+
+    @Test
+    fun `drops what it cannot read any more, and sends the rest`() {
+        val change = change("Durand")
+        every { sync.send(change) } returns null
+        store.addUnreadable()
+        publish(change)
+
+        queue.run()
+
+        verify { sync.send(change) }
+        assertNull(store.next())
+    }
+
+    @Test
+    fun `keeps what waits when the database fails, for the next run`() {
+        val change = change("Durand")
+        every { sync.send(change) } returns null
+        publish(change)
+        store.failRemoval = true
+
+        runCatching { queue.run() }
+        store.failRemoval = false
+        queue.run()
+
+        verify(exactly = 2) { sync.send(change) }
+        assertNull(store.next())
+    }
+}
+
+/** What waits to reach Google Contacts, in memory. */
+class InMemoryContactSyncQueueStore : ContactSyncQueueStore {
+    private val waiting = mutableListOf<QueuedSync>()
+    private var nextId = 1L
+
+    /** Makes the removal fail, as when the database is down. */
+    var failRemoval = false
+
+    override fun addChange(change: CustomerChanged) {
+        waiting += QueuedSync.Change(nextId++, change)
+    }
+
+    override fun addCatchUp(by: String) {
+        waiting += QueuedSync.CatchUp(nextId++, by)
+    }
+
+    override fun addDeleteOrphans() {
+        if (waiting.none { it is QueuedSync.DeleteOrphans }) waiting += QueuedSync.DeleteOrphans(nextId++)
+    }
+
+    /** Adds what the database cannot read back. */
+    fun addUnreadable() {
+        waiting += QueuedSync.Unreadable(nextId++)
+    }
+
+    override fun next(): QueuedSync? = waiting.firstOrNull()
+
+    override fun remove(id: Long) {
+        check(!failRemoval) { "database down" }
+        waiting.removeIf { it.id == id }
     }
 }

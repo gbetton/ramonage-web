@@ -92,23 +92,36 @@ Details:
 - **Address suggestions:** the back end asks `ramonage.address.search-url` (the IGN service, which replaced
   `api-adresse.data.gouv.fr` in January 2026) for at most five addresses, and gives up after three seconds: the
   address can always be typed in full. The front end waits for a pause in the typing before asking.
-- **Road distances:** each customer change, and each start, queues the location of the addresses not located yet,
-  or changed since, on a single background thread, one address at a time; an address the service is not sure of
-  (score under 0.5) is kept as not found. The roads are asked at the same time, on virtual threads, with a five-second
-  timeout each, and kept in memory; a road the service does not give is left out. Neither the addresses nor the
-  locations are logged. The tests turn the background location off (`ramonage.location.locate-addresses`).
-- **Google Contacts:** an administrator connects the account of `DEFAULT_ADMIN_EMAIL` from the
-  history page (`/oauth2/google-contacts`, with PKCE and offline access); another account is refused. The refresh
-  token is encrypted with the JDK's AES/GCM and `GOOGLE_CONTACTS_TOKEN_KEY` (Spring Security's `Encryptors` are
-  deprecated). Each customer change is published as an event and sent by a single background thread, in order. At
-  each connection, the same thread then deletes the contacts of the customers deleted while Google could not be
-  reached (also at each start of the back end), and sends the customers without a contact yet, one every 3 seconds
-  to stay within Google's per-minute quotas; it stops if the account cannot be reached. A customer is linked to the contact
-  it created, or to an existing contact with the same e-mail or phone that no other customer is linked to, so nothing
-  is duplicated and deleting a customer never deletes another's contact. Each operation and its failure are kept in
-  the history for 90 days, since they hold the names of customers who may have been deleted; a failure is not
-  retried at once: the customer is sent again at its next change. A revoked access disconnects the account, unless it was
-  connected again meanwhile.
+- **Background work:** what there is to do waits in the database, and each run does all of it: the addresses not
+  located yet, and the `contact_sync_queue` table for Google Contacts, written in the same transaction as the
+  customer. Locally, the work runs in the back end itself, on one thread per kind of work. On Cloud Run, which barely
+  runs the back end once a response is sent, a queue set by `ramonage.background.cloud-tasks.*` has it done: each
+  change creates a Cloud Tasks task (through its REST API, with the token of the service account that Cloud Run runs
+  the back end as), which calls `POST /tasks/<work>` with an ID token of the tasks' service account; the back end
+  checks that token with Google's library, and answers once the work is done, so that Cloud Run keeps it running
+  meanwhile. A failed call is tried again by Cloud Tasks, which waits up to 30 minutes for an answer
+  (`dispatchDeadline`), the longest it allows; the Cloud Run service must let a request last as long (`gcloud run
+  deploy --timeout=1800`, set by the deployment), else a long catch-up is cut after 5 minutes. A run holds a
+  PostgreSQL advisory lock on a connection of its own, so that a kind of work never runs twice at once, even when
+  Cloud Tasks calls again during a long run: such a call is answered 409, and tried again later. A task that cannot
+  be created leaves the work waiting for the next change or start.
+- **Road distances:** each customer change, and each start, has the addresses not located yet, or changed since,
+  located in the background, one address at a time; an address the service is not sure of (score under 0.5) is kept as
+  not found. The roads are asked at the same time, on virtual threads, with a five-second timeout each, and kept in
+  memory; a road the service does not give is left out. Neither the addresses nor the locations are logged. The tests
+  turn the background location off (`ramonage.location.locate-addresses`).
+- **Google Contacts:** an administrator connects the account of `DEFAULT_ADMIN_EMAIL` from the history page
+  (`/oauth2/google-contacts`, with PKCE and offline access); another account is refused. The refresh token is
+  encrypted with the JDK's AES/GCM and `GOOGLE_CONTACTS_TOKEN_KEY` (Spring Security's `Encryptors` are deprecated).
+  Each customer change is published as an event, waits in `contact_sync_queue` and is sent in the background, in
+  order. At each connection, the same work then deletes the contacts of the customers deleted while Google could not
+  be reached (also at each start of the back end), and sends the customers without a contact yet, one every 3 seconds
+  to stay within Google's per-minute quotas; it stops if the account cannot be reached. A customer is linked to the
+  contact it created, or to an existing contact with the same e-mail or phone that no other customer is linked to, so
+  nothing is duplicated and deleting a customer never deletes another's contact. Each operation and its failure are
+  kept in the history for 90 days, since they hold the names of customers who may have been deleted; a failure is not
+  retried at once: the customer is sent again at its next change. A revoked access disconnects the account, unless it
+  was connected again meanwhile.
 - **Appointments:** the agenda shows a week, Monday to Saturday from 8 h to 19 h, widened to Sunday and to the hours
   of any appointment outside them. An appointment fills slots of 30 minutes, on the hour or the half hour, ends on the
   day it starts (in the time of France, as the agenda shows it), and never overlaps another: the back end checks it after locking the `appointment` table for writing (`LOCK TABLE ... IN SHARE
