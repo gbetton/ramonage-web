@@ -4,7 +4,6 @@ import type { components } from '../../api/schema';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { AbsencesCard } from '../absence/AbsencesCard';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
-import { useInstance } from '../instance/useInstance';
 import { PlanningSettingsForm } from '../planning/PlanningSettingsForm';
 import { RouteSettingsForm } from '../route/RouteSettingsForm';
 import { WorkingHoursForm } from '../workinghours/WorkingHoursForm';
@@ -26,7 +25,6 @@ const ADDED_ON_FORMAT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month
 /** The Google accounts allowed to sign in to the instance, and the form to add one. */
 export function AdminsPage() {
   const { t } = useTranslation();
-  const { data: instance } = useInstance();
   const { data: currentAdmin } = useCurrentAdmin();
   const admins = useAdmins();
   const removeAdmin = useRemoveAdmin();
@@ -44,7 +42,7 @@ export function AdminsPage() {
     <>
       <div>
         <h1 className={pageHeader.title}>{t('admins.title')}</h1>
-        {instance !== undefined && <p className={pageHeader.intro}>{t('admins.intro', { context: instance.id })}</p>}
+        <p className={pageHeader.intro}>{t('admins.intro')}</p>
       </div>
       <div className={styles.columns}>
         <div className={styles.mainColumn}>
@@ -129,11 +127,7 @@ export function AdminsPage() {
           }
         }}
       >
-        {toRemove !== null &&
-          t('admins.removeDialog.text', {
-            email: toRemove.email,
-            ...(instance === undefined ? {} : { context: instance.id }),
-          })}
+        {toRemove !== null && t('admins.removeDialog.text', { email: toRemove.email })}
       </ConfirmDialog>
     </>
   );

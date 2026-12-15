@@ -28,7 +28,6 @@ function stubAdmins(initial: Admin[], overrides: ApiResponses = {}) {
   let admins = initial;
   return stubApi({
     'GET /me': () => Response.json(signedInAdmin),
-    'GET /instance': () => Response.json({ id: 'test' }),
     'GET /admins': () => Response.json(admins),
     'GET /working-hours': () => Response.json(defaultWorkingHours),
     'GET /planning-settings': () => Response.json(defaultPlanningSettings),
@@ -78,10 +77,9 @@ describe('AdminsPage', () => {
     renderPage();
 
     expect(screen.getByRole('heading', { name: 'Administrateurs' })).toBeInTheDocument();
-    expect(
-      await screen.findByText("Seuls ces comptes Google peuvent se connecter à l'instance Test."),
-    ).toBeInTheDocument();
-    const rows = await screen.findAllByRole('row');
+    expect(screen.getByText('Seuls ces comptes Google peuvent se connecter.')).toBeInTheDocument();
+    await screen.findByText('principal@example.com');
+    const rows = screen.getAllByRole('row');
     expect(rows).toHaveLength(4);
     const [, primaryRow, selfRow, secretariatRow] = rows as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
     expect(primaryRow).toHaveTextContent('principal@example.com');
@@ -171,7 +169,7 @@ describe('AdminsPage', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Retirer secretariat@example.com' }));
     const dialog = screen.getByRole('dialog', { name: 'Retirer cet administrateur ?' });
-    expect(dialog).toHaveTextContent("secretariat@example.com ne pourra plus se connecter à l'instance Test.");
+    expect(dialog).toHaveTextContent('secretariat@example.com ne pourra plus se connecter.');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Retirer' }));
 
     expect(await screen.findByRole('row', { name: /admin@example.com/ })).toBeInTheDocument();
@@ -210,7 +208,6 @@ describe('AdminsPage', () => {
     let admins = [primary, self];
     const fetchMock = stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      'GET /instance': () => Response.json({ id: 'test' }),
       'GET /admins': () => Response.json(admins),
       'GET /working-hours': () => Response.json(defaultWorkingHours),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),

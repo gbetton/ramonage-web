@@ -6,11 +6,10 @@ import { HISTORY_PATH } from '../contacts/contactSyncPaths';
 import { CUSTOMERS_PATH } from '../customer/customerPaths';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
 import { useSignOut } from '../auth/useSignOut';
-import { InstanceBadge } from '../instance/InstanceBadge';
 import { AppLogo } from './AppLogo';
 import styles from './AppShell.module.css';
 
-/** The frame of the signed-in app: the sidebar with the instance, the pages and the account, and the current page. */
+/** The frame of the signed-in app: the sidebar with the pages and the account, and the current page. */
 export function AppShell() {
   const { t } = useTranslation();
   const { data: admin } = useCurrentAdmin();
@@ -22,9 +21,6 @@ export function AppShell() {
         <div className={styles.brand}>
           <AppLogo size={24} />
           <span className={styles.appName}>{t('app.shortTitle')}</span>
-        </div>
-        <div className={styles.instance}>
-          <InstanceBadge />
         </div>
         <div className={styles.links}>
           <NavLink to={CUSTOMERS_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>

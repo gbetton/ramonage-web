@@ -43,10 +43,6 @@
   font-weight: 700;
 }
 
-.instance {
-  padding: 0 8px;
-}
-
 .links {
   display: flex;
   flex-direction: column;

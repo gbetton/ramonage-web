@@ -6,7 +6,6 @@ import { SignInPage } from './SignInPage';
 function renderSignIn(url: string, me = notSignedIn) {
   stubApi({
     'GET /me': me,
-    'GET /instance': () => Response.json({ id: 'test' }),
   });
   return renderRoutes(
     [
@@ -25,8 +24,8 @@ describe('SignInPage', () => {
   it('offers to sign in with Gmail only', async () => {
     renderSignIn('/connexion');
 
-    expect(await screen.findByText('Instance test')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument();
+    expect(screen.queryByText(/instance/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Gmail' })).toHaveAttribute('href', '/oauth2/authorization/google');
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();

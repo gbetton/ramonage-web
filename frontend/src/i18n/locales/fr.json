@@ -3,10 +3,6 @@
     "title": "Ramonage Gestion",
     "shortTitle": "Ramonage"
   },
-  "instance": {
-    "test": "Instance test",
-    "production": "Instance production"
-  },
   "signIn": {
     "title": "Bienvenue",
     "intro": "Connectez-vous avec le compte Google d'un administrateur.",
@@ -45,8 +41,7 @@
   },
   "admins": {
     "title": "Administrateurs",
-    "intro_test": "Seuls ces comptes Google peuvent se connecter à l'instance Test.",
-    "intro_production": "Seuls ces comptes Google peuvent se connecter à l'instance Production.",
+    "intro": "Seuls ces comptes Google peuvent se connecter.",
     "loadError": "La liste des administrateurs n'a pas pu être chargée. Rechargez la page.",
     "column": {
       "email": "Compte Google",
@@ -65,8 +60,6 @@
     "removeDialog": {
       "title": "Retirer cet administrateur ?",
       "text": "{{email}} ne pourra plus se connecter.",
-      "text_test": "{{email}} ne pourra plus se connecter à l'instance Test.",
-      "text_production": "{{email}} ne pourra plus se connecter à l'instance Production.",
       "error": "Le retrait n'a pas abouti. Réessayez."
     },
     "add": {
