@@ -1,6 +1,6 @@
 package com.gbetton.ramonage.feature.auth
 
-import jakarta.servlet.http.Cookie
+import com.gbetton.ramonage.testing.withXsrfToken
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
@@ -19,17 +19,6 @@ class SessionControllerTest(
             it.claim("email", "admin@example.com")
             it.claim("name", "Alex Bernard")
         }
-
-    // Like the front end: read the XSRF-TOKEN cookie, then send it back in the X-XSRF-TOKEN header. The csrf()
-    // helper of Spring Security is not used: it replaces the token store of the context for the following tests.
-    private fun xsrfToken(): Cookie =
-        checkNotNull(
-            mockMvc
-                .get("/api/instance")
-                .andReturn()
-                .response
-                .getCookie("XSRF-TOKEN"),
-        )
 
     @Test
     fun `answers 401 when nobody is signed in`() {
@@ -60,9 +49,9 @@ class SessionControllerTest(
         mockMvc
             .post("/api/logout") {
                 with(admin)
-                val token = xsrfToken()
-                cookie(token)
-                header("X-XSRF-TOKEN", token.value)
+                // Like the front end. The csrf() helper of Spring Security is not used: it replaces the token store
+                // of the context for the following tests.
+                withXsrfToken(mockMvc)
             }.andExpect { status { isNoContent() } }
     }
 
@@ -79,9 +68,7 @@ class SessionControllerTest(
         mockMvc.get("/login").andExpect { status { isUnauthorized() } }
         mockMvc
             .post("/login") {
-                val token = xsrfToken()
-                cookie(token)
-                header("X-XSRF-TOKEN", token.value)
+                withXsrfToken(mockMvc)
                 param("username", "admin@example.com")
                 param("password", "secret")
             }.andExpect { status { isUnauthorized() } }

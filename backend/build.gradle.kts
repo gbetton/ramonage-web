@@ -79,6 +79,8 @@ dependencies {
     implementation(libs.spring.boot.starter.jdbc)
     implementation(libs.spring.boot.starter.flyway)
     implementation(libs.spring.boot.starter.security.oauth2.client)
+    // The sessions are kept in the database, so that they outlast a restart of the back end.
+    implementation(libs.spring.boot.starter.session.jdbc)
     implementation(libs.flyway.database.postgresql)
     implementation(libs.google.api.client)
     implementation(libs.jackson.module.kotlin)
