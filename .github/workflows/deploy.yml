@@ -1,0 +1,181 @@
+name: Deploy
+
+# The test instance is deployed after each push on main whose CI passed (or by hand: "Run workflow"); the production
+# instance when a version tag vX.Y.Z is pushed on a commit of main whose CI passed, once approved by a reviewer of the
+# production environment. Each instance has its own GitHub environment, with the variables printed by
+# scripts/gcp-setup.sh: see docs/DEPLOYMENT.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Before the approval, so that only a commit that may be deployed is submitted to it.
+  check:
+    name: Check the commit to deploy
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To read the CI runs of the tagged commit.
+      actions: read
+    outputs:
+      instance: ${{ steps.target.outputs.instance }}
+      sha: ${{ steps.target.outputs.sha }}
+      version: ${{ steps.target.outputs.version }}
+      deploy: ${{ steps.latest.outputs.deploy || 'true' }}
+    steps:
+      - name: Choose the instance and the commit
+        id: target
+        env:
+          # The commit whose CI passed, not the latest of main.
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # The version shown by /api/status: the tag's, without its "v", for production.
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            echo "instance=production" >> "$GITHUB_OUTPUT"
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "instance=test" >> "$GITHUB_OUTPUT"
+            echo "version=dev" >> "$GITHUB_OUTPUT"
+          fi
+          echo "sha=${RUN_SHA:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      # The CI runs may end out of order: an older commit whose CI ends last must not replace a newer one.
+      - name: Skip a commit that is no longer the latest of main
+        id: latest
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ $latest == "$RUN_SHA" ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$RUN_SHA is no longer the latest commit of main: the CI of $latest deploys it."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check that the tagged commit is on main and passed CI
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+          if [[ $status != identical && $status != behind ]]; then
+            echo "::error::$GITHUB_REF_NAME is not on main: tag a commit of main."
+            exit 1
+          fi
+          conclusion=$(gh run list -R "$GITHUB_REPOSITORY" --workflow CI --branch main --event push \
+            --commit "$GITHUB_SHA" --json conclusion --jq '.[0].conclusion // ""')
+          if [[ $conclusion != success ]]; then
+            echo "::error::The CI of $GITHUB_REF_NAME on main has not passed (${conclusion:-not finished}):" \
+              "wait for it, then re-run this workflow."
+            exit 1
+          fi
+
+  deploy:
+    name: Deploy the ${{ needs.check.outputs.instance }} instance
+    needs: check
+    if: needs.check.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ needs.check.outputs.instance }}
+    # One deployment of an instance at a time, the latest last.
+    concurrency:
+      group: deploy-${{ needs.check.outputs.instance }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      # The GitHub token that Google exchanges for the deployment account's, without a stored key.
+      id-token: write
+    env:
+      INSTANCE: ${{ needs.check.outputs.instance }}
+      PROJECT: ${{ vars.GCP_PROJECT }}
+      PROJECT_NUMBER: ${{ vars.GCP_PROJECT_NUMBER }}
+      REGION: europe-west1
+      SERVICE: ramonage-backend
+      # Updated by Renovate, through the custom manager of renovate.json5.
+      FIREBASE_TOOLS_VERSION: 15.40.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Build and push the back end's image
+        id: image
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          image="$REGION-docker.pkg.dev/$PROJECT/ramonage/backend:$(git rev-parse HEAD)"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -f backend/Dockerfile --build-arg "VERSION=$VERSION" -t "$image" .
+          docker push "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      # Public, as Firebase Hosting calls it for everyone; the requests are checked by the back end. A task may last
+      # up to 30 minutes (docs/CONVENTIONS.md, Background work). At most two instances, to keep within the free
+      # quotas and the database's connections.
+      - name: Deploy the back end on Cloud Run
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          # Each flag once, with its values separated by commas.
+          env_vars=(
+            "SPRING_PROFILES_ACTIVE=$INSTANCE"
+            "RAMONAGE_BACKGROUND_CLOUD_TASKS_QUEUE=projects/$PROJECT/locations/$REGION/queues/background"
+            "RAMONAGE_BACKGROUND_CLOUD_TASKS_SERVICE_URL=https://$SERVICE-$PROJECT_NUMBER.$REGION.run.app"
+            "RAMONAGE_BACKGROUND_CLOUD_TASKS_SERVICE_ACCOUNT=ramonage-tasks@$PROJECT.iam.gserviceaccount.com"
+          )
+          secrets=(
+            SPRING_DATASOURCE_URL=datasource-url:latest
+            SPRING_DATASOURCE_USERNAME=datasource-username:latest
+            SPRING_DATASOURCE_PASSWORD=datasource-password:latest
+            DEFAULT_ADMIN_EMAIL=default-admin-email:latest
+            GOOGLE_CLIENT_ID=google-client-id:latest
+            GOOGLE_CLIENT_SECRET=google-client-secret:latest
+            GOOGLE_CONTACTS_TOKEN_KEY=google-contacts-token-key:latest
+          )
+          gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$IMAGE" --quiet \
+            --service-account "ramonage-backend@$PROJECT.iam.gserviceaccount.com" \
+            --allow-unauthenticated --timeout 1800 --memory 1Gi --cpu 1 --cpu-boost \
+            --min-instances 0 --max-instances 2 \
+            --set-env-vars "$(IFS=,; echo "${env_vars[*]}")" \
+            --set-secrets "$(IFS=,; echo "${secrets[*]}")"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the front end
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy the front end on Firebase Hosting
+        run: npx --yes "firebase-tools@$FIREBASE_TOOLS_VERSION" deploy --only hosting --project "$PROJECT" --non-interactive
+
+      - name: Summary
+        run: echo "**${INSTANCE}** deployed on https://$PROJECT.web.app ($GITHUB_REF_NAME, $(git rev-parse --short HEAD))." >> "$GITHUB_STEP_SUMMARY"

@@ -22,6 +22,12 @@ cd frontend && npm install && npm run dev   # front end on http://localhost:5173
 Outside development, the back end reads its database connection from `SPRING_DATASOURCE_URL`,
 `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`.
 
+### Deployment
+
+The test and production instances run on Firebase Hosting, Cloud Run and Neon, deployed by GitHub Actions: the test
+instance after each push on `main`, the production instance on a version tag `vX.Y.Z`, once approved.
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) describes their setup, step by step.
+
 ### Instances
 
 The app runs as two separate instances, test and production, each deployed on its own with its own database.
@@ -64,8 +70,9 @@ instance's OAuth client:
 
 1. enable the [People API](https://console.cloud.google.com/apis/library/people.googleapis.com);
 2. in "Google Auth Platform", "Data access", add the scope `https://www.googleapis.com/auth/contacts`;
-3. while the app is in "Testing", add the instance's account to the test users in "Audience": Google then ends the
-   connection after 7 days, and the next sign-in of the account asks for it again;
+3. while the app is in "Testing", as locally, add the instance's account to the test users in "Audience": Google then
+   ends the connection after 7 days, and the next sign-in of the account asks for it again. The deployed instances
+   are published "In production", which keeps the connection (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md));
 4. add the authorized redirect URI `<address of the app>/oauth2/google-contacts/callback` to the OAuth client:
    `http://localhost:5173/oauth2/google-contacts/callback` locally.
 
