@@ -30,6 +30,8 @@ tags:
     description: >-
       The appointments of the customers: chimney-sweeping visits, shown in a weekly agenda. An appointment belongs to
       one customer and is deleted with it.
+  - name: next-appointments
+    description: The next appointment of every customer at once, for the list of the customers.
   - name: working-hours
     description: >-
       The working hours of the instance, a morning and an afternoon, set by the administrators: the appointments are
@@ -563,6 +565,25 @@ paths:
           description: Signed out.
         '403':
           description: The X-XSRF-TOKEN header is missing or wrong.
+  /customers/next-appointments:
+    get:
+      tags: [next-appointments]
+      operationId: listNextAppointments
+      summary: The next appointment of each customer
+      description: >-
+        For each customer with one, the first appointment that starts from now on; the customers without any are left
+        out.
+      responses:
+        '200':
+          description: One entry per customer that has a next appointment.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NextAppointment'
+        '401':
+          description: Nobody is signed in.
   /customers/{id}/appointment-dates:
     parameters:
       - name: id
@@ -1157,6 +1178,15 @@ components:
         next:
           $ref: '#/components/schemas/AppointmentDate'
         last:
+          $ref: '#/components/schemas/AppointmentDate'
+    NextAppointment:
+      type: object
+      required: [customerId, appointment]
+      properties:
+        customerId:
+          type: string
+          format: uuid
+        appointment:
           $ref: '#/components/schemas/AppointmentDate'
     AppointmentDate:
       type: object
