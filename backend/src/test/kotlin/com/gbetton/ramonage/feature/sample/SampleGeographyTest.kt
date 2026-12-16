@@ -61,4 +61,21 @@ class SampleGeographyTest {
 
         assertEquals(392.0, SampleGeography.kilometersBetween(paris, lyon), 2.0)
     }
+
+    @Test
+    fun `scales the groups and the distances with the area`() {
+        val area = SampleArea(customerCount = 20, maxKilometers = 6.0)
+        assertEquals(1, SampleGeography.groupOf(6, area))
+        assertNull(SampleGeography.groupOf(12, area))
+        val random = Random(9)
+        repeat(100) {
+            val first = SampleGeography.target(departure, 0, null, random, area)
+            assertTrue(SampleGeography.kilometersBetween(departure, first.coordinates) in 0.49..5.01)
+            val scattered = SampleGeography.target(departure, null, null, random, area)
+            assertTrue(SampleGeography.kilometersBetween(departure, scattered.coordinates) <= 5.71)
+        }
+        // A group never shrinks below half a kilometer, so that a few houses fit in it.
+        assertEquals(0.5, SampleArea(10, 1.0).groupRadiusKilometers)
+        assertEquals(4.0, SampleArea(10, 100.0).groupRadiusKilometers)
+    }
 }

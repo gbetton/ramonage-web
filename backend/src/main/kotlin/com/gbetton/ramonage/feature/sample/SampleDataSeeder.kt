@@ -32,7 +32,7 @@ class SampleDataSeeder(
     private val properties: SampleDataProperties,
     private val instance: InstanceProperties,
     private val geocoder: Geocoder,
-    private val reverse: ReverseGeocoder,
+    private val addresses: SampleAddresses,
     private val store: SampleDataStore,
     private val workingHours: WorkingHoursStore,
 ) {
@@ -94,15 +94,15 @@ class SampleDataSeeder(
 
     /** Adds the sample data, unless it is all there; throws [AddressServiceException] when the service fails. */
     internal fun seed(): Outcome {
-        if (store.count() == SampleGeography.CUSTOMER_COUNT) return Outcome.AlreadyThere
+        if (store.count() == SampleArea.LOCAL.customerCount) return Outcome.AlreadyThere
         val departure = geocoder.locate(properties.departureAddress)
         return if (departure == null) Outcome.DepartureNotFound else seedAround(departure)
     }
 
     private fun seedAround(departure: Coordinates): Outcome {
         val random = Random(RANDOM_SEED)
-        val addresses = findAddresses(departure, random)
-        return if (addresses == null) Outcome.AddressesNotFound else add(addresses, random)
+        val found = addresses.find(departure, SampleArea.LOCAL, random)
+        return if (found == null) Outcome.AddressesNotFound else add(found, random)
     }
 
     private fun add(
@@ -123,30 +123,6 @@ class SampleDataSeeder(
         return Outcome.Added(customers.size, appointments.size)
     }
 
-    /** A real address for each customer, all different, or null when too few are found. */
-    private fun findAddresses(
-        departure: Coordinates,
-        random: Random,
-    ): List<FoundAddress>? {
-        val found = mutableListOf<FoundAddress>()
-        val centers = mutableMapOf<Int, Coordinates>()
-        for (index in 0 until SampleGeography.CUSTOMER_COUNT) {
-            val group = SampleGeography.groupOf(index)
-            val center = group?.let { centers[it] }
-            val address =
-                generateSequence { SampleGeography.target(departure, group, center, random) }
-                    .take(ATTEMPTS)
-                    .mapNotNull { target -> reverse.addressNear(target.coordinates) }
-                    .map { (label, coordinates) -> FoundAddress(label, coordinates, group) }
-                    .firstOrNull { candidate ->
-                        SampleGeography.fits(candidate, departure, center) && found.none { it.label == candidate.label }
-                    } ?: return null
-            found += address
-            if (group != null && center == null) centers[group] = address.coordinates
-        }
-        return found
-    }
-
     /** What became of the sample data at start. */
     sealed interface Outcome {
         data class Added(
@@ -165,9 +141,6 @@ class SampleDataSeeder(
         // The same plan at each start, given the same addresses.
         const val RANDOM_SEED = 31_415
 
-        // Points tried for each customer: the service finds a house only a hundred meters or so around a point, and
-        // most points fall in fields, woods, lakes, mountains or abroad; 3 or so are enough, on average.
-        const val ATTEMPTS = 50
         const val TAKEN_DAYS_BEFORE = 400L
         const val TAKEN_DAYS_AFTER = 60L
         val FRANCE: ZoneId = ZoneId.of("Europe/Paris")

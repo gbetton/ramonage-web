@@ -34,7 +34,7 @@ class SampleDataSeederTest {
             properties,
             InstanceProperties(instance, "admin@example.com"),
             geocoder,
-            reverse,
+            SampleAddresses(reverse),
             store,
             InMemoryWorkingHoursStore(),
         ).apply { today = { LocalDate.of(2026, 12, 9) } }
