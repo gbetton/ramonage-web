@@ -204,9 +204,13 @@ a dashed border otherwise; each appointment is an orange block with its customer
 outside the working hours are gray. A free slot during an [absence](#administrators) is gray too, with "absent" and the
 text of the absence, such as "absent · Formation", but can still be chosen. A click on a free slot chooses it as the
 start. Once the customer is chosen, each
-appointment of another customer also shows the road by car to it, its length such as "12 km" or its driving time such as
-"25 min" as chosen in [Planification](#administrators), to group nearby visits: the customers' addresses are located a
-few seconds after they are saved, and a road is missing while an address is not located or cannot be found. The start
+appointment of another customer next to a free slot, just before or after it, also shows on its right the road by car
+to the customer, followed by **→**: its length such as "12 km →" or its driving time such as "25 min →" as chosen in
+[Planification](#administrators), to group nearby visits; a slot during an absence counts as free, the break does not.
+After the town, each appointment but the last of the day shows the road to the next one, as in the agenda, such as
+"· 4,2 km ↓". An appointment of an hour or more has the town and this road on a line of their own, and from an hour
+and a half its times too. The customers' addresses are located a few seconds after they are saved, and a road is
+missing while an address is not located or cannot be found. The start
 and the end can also be chosen in **Début** and **Fin**, in slots of 30 minutes within the morning or the afternoon of
 the working hours, so that an appointment never spans the break: the end is proposed an hour after the start, and the
 duration is shown under it. **Enregistrer** saves at once and shows the appointment in its week. Two appointments can
@@ -214,7 +218,9 @@ never overlap: one over an appointment already there is refused, with a message,
 **Supprimer** deletes the appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens
 the same form with that customer already chosen. An appointment is deleted with its customer.
 
-![The appointment form: the next free slot and the next near one suggested, the availability calendar colored by proximity, and the chosen day with its free slots, near or not, a training absence grayed, its appointments and the road to each](docs/images/appointment-form.png)
+![The appointment form: the next free slot and the next near one suggested, the availability calendar colored by
+proximity, and the chosen day with its free slots, near or not, a training absence grayed, its appointments with the
+road to the next one and, next to a free slot, to the customer](docs/images/appointment-form.png)
 
 ### History
 
