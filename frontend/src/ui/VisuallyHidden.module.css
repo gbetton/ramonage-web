@@ -1,0 +1,9 @@
+/* Text for screen readers only, such as the header of a column of buttons. */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

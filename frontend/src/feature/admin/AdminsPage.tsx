@@ -15,6 +15,7 @@ import dataTable from '../../ui/DataTable.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
 import styles from './AdminsPage.module.css';
 import { useAdmins, useRemoveAdmin } from './useAdmins';
+import hidden from '../../ui/VisuallyHidden.module.css';
 
 type Admin = components['schemas']['Admin'];
 
@@ -59,7 +60,7 @@ export function AdminsPage() {
                     <th scope="col">{t('admins.column.name')}</th>
                     <th scope="col">{t('admins.column.addedOn')}</th>
                     <th scope="col">
-                      <span className={styles.visuallyHidden}>{t('admins.column.actions')}</span>
+                      <span className={hidden.visuallyHidden}>{t('admins.column.actions')}</span>
                     </th>
                   </tr>
                 </thead>

@@ -9,6 +9,7 @@ import { absenceDateText, absenceTimesText } from './absenceForm';
 import { AbsenceFormDialog } from './AbsenceFormDialog';
 import styles from './AbsencesCard.module.css';
 import { useDeleteAbsence, useUpcomingAbsences, type Absence } from './useAbsences';
+import hidden from '../../ui/VisuallyHidden.module.css';
 
 /** The form being shown: none, a new absence, or the absence to change. */
 type Editing = { absence: Absence | undefined } | null;
@@ -61,7 +62,7 @@ export function AbsencesCard() {
                 <th scope="col">{t('absences.column.times')}</th>
                 <th scope="col">{t('absences.column.text')}</th>
                 <th scope="col">
-                  <span className={styles.visuallyHidden}>{t('absences.column.actions')}</span>
+                  <span className={hidden.visuallyHidden}>{t('absences.column.actions')}</span>
                 </th>
               </tr>
             </thead>
