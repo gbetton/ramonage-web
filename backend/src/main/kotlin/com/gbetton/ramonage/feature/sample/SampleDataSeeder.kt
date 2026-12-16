@@ -15,7 +15,6 @@ import org.springframework.context.event.EventListener
 import org.springframework.core.type.AnnotatedTypeMetadata
 import org.springframework.stereotype.Component
 import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.random.Random
 
 /**
@@ -143,7 +142,6 @@ class SampleDataSeeder(
 
         const val TAKEN_DAYS_BEFORE = 400L
         const val TAKEN_DAYS_AFTER = 60L
-        val FRANCE: ZoneId = ZoneId.of("Europe/Paris")
         val log = LoggerFactory.getLogger(SampleDataSeeder::class.java)
     }
 }
