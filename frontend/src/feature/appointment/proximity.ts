@@ -46,15 +46,18 @@ export function nearSlots(segments: readonly DaySegment[], hours: WorkingHours, 
 }
 
 /**
- * The customers whose road can change which free slots are near: those of the appointments in a morning or an
- * afternoon with a free slot. The roads to the others, in full half-days, need not be asked.
+ * The customers whose road can change which free slots are near, or is shown next to their appointment: those of the
+ * appointments just before or after a free slot of their morning or afternoon, the only ones a free slot looks at.
+ * The roads to the others, between two appointments or in full half-days, need not be asked.
  */
 export function customersBesideFreeSlots(segments: readonly DaySegment[], hours: WorkingHours): string[] {
   return periodsOf(hours).flatMap((period) => {
     const inPeriod = segments.filter((segment) => segment.start < period.end && segment.end > period.start);
-    return inPeriod.some((segment) => segment.kind === 'free')
-      ? inPeriod.filter(isAppointment).map((segment) => segment.appointment.customer.id)
-      : [];
+    return inPeriod.flatMap((segment, index) =>
+      isAppointment(segment) && (inPeriod[index - 1]?.kind === 'free' || inPeriod[index + 1]?.kind === 'free')
+        ? [segment.appointment.customer.id]
+        : [],
+    );
   });
 }
 

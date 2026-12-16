@@ -10,7 +10,7 @@ import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { dayTitle, hoursText, roadText, townOf } from './appointmentText';
 import styles from './DaySlots.module.css';
 import { daySegments, type DaySegment } from './daySegments';
-import { nearSlots } from './proximity';
+import { customersBesideFreeSlots, nearSlots } from './proximity';
 import { useAppointmentsOfMonth, useTravelsToNext } from './useAppointments';
 import { useNearness } from './useNearness';
 import { mondayOf, sameDay } from './week';
@@ -46,9 +46,8 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
   // Until the absences are known, or if they cannot be, the slots are shown without them: they stay bookable.
   const dayAbsences = absencesOf(day, useAbsencesOfMonth(firstOfMonth).data ?? []);
   const segments = appointments.isSuccess ? daySegments(day, workingHours, appointments.data, exceptId) : [];
-  const others = segments.flatMap((segment) =>
-    segment.kind === 'appointment' ? [segment.appointment.customer.id] : [],
-  );
+  // Only the roads a free slot or an appointment next to one shows or needs.
+  const others = [...new Set(customersBesideFreeSlots(segments, workingHours))];
   const distances = useDistances(customerId, others);
   const isNear = useNearness(customerId, others, nearness);
   const travelsToNext = useTravelsToNext(mondayOf(day)).data;

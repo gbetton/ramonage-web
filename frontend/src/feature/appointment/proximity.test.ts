@@ -83,6 +83,13 @@ describe('customersBesideFreeSlots', () => {
 
     expect(customersBesideFreeSlots(segments, hours)).toEqual(['morning']);
   });
+
+  it('gives only the customers of the appointments just before or after a free slot', () => {
+    // From 10 h to 12 h, the morning's end: the appointment of 10 h 30 has another before and after it.
+    const segments = segmentsOf([at(10, 0, 30, 'before'), at(10, 30, 60, 'between'), at(11, 30, 30, 'after')]);
+
+    expect(customersBesideFreeSlots(segments, hours)).toEqual(['before']);
+  });
 });
 
 describe('periodsProximity', () => {
