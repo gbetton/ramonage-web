@@ -193,6 +193,7 @@ The script picks among these checks:
 | Check | Command | Runs when these change |
 | --- | --- | --- |
 | Secrets (needs Docker) | `scripts/check-secrets.sh` | any file |
+| Duplicated code (jscpd) | `scripts/check-duplicates.sh` | any file |
 | Script tests | `scripts/*-test.sh` | `scripts/` |
 | Formatting of the other files | `./gradlew spotlessApply`, then `./gradlew spotlessCheck` | any other file |
 | Back end: format, then check | `./gradlew spotlessApply`, then `./gradlew spotlessCheck detekt :backend:build` | `backend/`, `api/`, Gradle files, `config/`, `.editorconfig` |
@@ -200,6 +201,10 @@ The script picks among these checks:
 
 `npm run check` generates the code once, then runs Prettier, the type check, ESLint, the tests and the build. Gradle
 reuses the results of a commit already checked (build cache), so checking commits again after a rebase is fast.
+
+The duplicate check runs [jscpd](https://github.com/kucherenko/jscpd) over the whole repository, with the options of
+the review in CI (5 lines and 50 tokens at least), and fails only when a duplicated block touches a line changed since
+the last commit: the duplicates already there and left untouched are not reported. It needs Node.js, like the front end.
 
 The back end tests that need PostgreSQL use Testcontainers: they are skipped without Docker, and always run in CI.
 

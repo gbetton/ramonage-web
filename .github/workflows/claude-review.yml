@@ -33,12 +33,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          npx --yes jscpd@5.4.3 . \
-            --reporters json \
-            --output "$RUNNER_TEMP/jscpd-report" \
-            --min-lines 5 --min-tokens 50 \
-            --ignore "**/node_modules/**,**/dist/**,**/build/**,**/coverage/**,**/.git/**" \
-            || true
+          scripts/check-duplicates.sh --report "$RUNNER_TEMP/jscpd-report" || true
           git diff --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed-files.txt"
 
       - uses: anthropics/claude-code-action@v1

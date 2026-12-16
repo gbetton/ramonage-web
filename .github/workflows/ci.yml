@@ -35,6 +35,26 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: scripts/check-commit-messages.sh "$BASE_SHA" "$HEAD_SHA"
 
+  duplicates:
+    name: Duplicated code (jscpd)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The base of the pull request, to find the lines it changes.
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Test the duplicate checker
+        run: scripts/check-duplicates-test.sh
+
+      - name: Check the changed lines for duplicated code
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: scripts/check-duplicates.sh "$BASE_SHA"
+
   secrets:
     name: Secrets (Gitleaks)
     runs-on: ubuntu-latest
