@@ -161,7 +161,7 @@ describe('DaySlots', () => {
   it('shows the road to the customer chosen only for the appointments next to a free slot', async () => {
     const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     const ines = { id: 'c3', lastName: 'Roux', phone: '04 50 44 55 66', address: '8 Place Avet 74230 Thônes' };
-    stubApi({
+    const fetchMock = stubApi({
       'GET /appointments': () =>
         Response.json([
           { ...visit(11, 0, 30, 'a2'), customer: paul },
@@ -179,6 +179,9 @@ describe('DaySlots', () => {
     expect(await screen.findByText('9,4 km →')).toBeInTheDocument();
     expect(screen.getByText('9,4 km du client choisi', { exact: false })).toBeInTheDocument();
     expect(screen.queryByText('20 km →')).not.toBeInTheDocument();
+    // The road to the customer between an appointment and the break is not even asked.
+    const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/distances'))?.[0];
+    expect(new URL(request?.url ?? '').searchParams.getAll('to')).toEqual(['c2']);
   });
 
   it('shows the road from the customer chosen to the customer of each other appointment', async () => {
