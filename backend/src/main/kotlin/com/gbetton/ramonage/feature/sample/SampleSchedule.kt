@@ -11,6 +11,9 @@ import java.time.ZoneId
 import java.util.UUID
 import kotlin.random.Random
 
+/** The time zone of the agenda, in which the sample appointments are planned. */
+internal val FRANCE: ZoneId = ZoneId.of("Europe/Paris")
+
 /** An appointment of a sample customer. */
 data class SampleAppointment(
     val id: UUID,

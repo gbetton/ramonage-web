@@ -11,6 +11,7 @@ enum class BackgroundWork(
 ) {
     CONTACT_SYNC("contact-sync"),
     ADDRESS_LOCATION("address-location"),
+    SAMPLE_DATA("sample-data"),
     ;
 
     companion object {
