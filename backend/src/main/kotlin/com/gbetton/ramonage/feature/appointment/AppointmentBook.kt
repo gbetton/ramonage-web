@@ -43,9 +43,7 @@ class AppointmentBook(
         from: Instant,
         to: Instant,
     ): List<StoredAppointment> {
-        if (!from.isBefore(to) || Duration.between(from, to) > MAX_PERIOD) {
-            throw InvalidAppointmentException("period")
-        }
+        checkPeriod(from, to)
         return store.findBetween(from, to)
     }
 
@@ -134,16 +132,28 @@ class AppointmentBook(
         // From 0 h 00 to 23 h 30 at most, since an appointment ends the day it starts.
         const val MAX_DURATION_MINUTES = 24 * 60 - 30
 
-        // The users' time zone, which decides what a day is.
-        val FRANCE: ZoneId = ZoneId.of("Europe/Paris")
         const val SLOT_MINUTES = 30
 
         // Every time zone in use in France is a whole number of hours from UTC: a slot in UTC is one in Paris too.
         const val SLOT_SECONDS = SLOT_MINUTES * 60L
         const val MAX_NOTES_LENGTH = 2000
+    }
+}
 
-        // A month of weeks, as the agenda shows one week at a time.
-        val MAX_PERIOD: Duration = Duration.ofDays(31)
+/** The users' time zone, which decides what a day is. */
+internal val FRANCE: ZoneId = ZoneId.of("Europe/Paris")
+
+// A month of weeks, as the agenda shows one week at a time.
+private const val MAX_PERIOD_DAYS = 31L
+private val MAX_PERIOD: Duration = Duration.ofDays(MAX_PERIOD_DAYS)
+
+/** Throws when the period asked for the agenda is empty, or longer than [MAX_PERIOD]. */
+internal fun checkPeriod(
+    from: Instant,
+    to: Instant,
+) {
+    if (!from.isBefore(to) || Duration.between(from, to) > MAX_PERIOD) {
+        throw InvalidAppointmentException("period")
     }
 }
 

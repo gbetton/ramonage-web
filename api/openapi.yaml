@@ -32,6 +32,11 @@ tags:
       one customer and is deleted with it.
   - name: next-appointments
     description: The next appointment of every customer at once, for the list of the customers.
+  - name: travels
+    description: >-
+      The road from each appointment to the next one of its day, by car, shown in the agenda. Measured once by the IGN
+      Géoplateforme routing service, then kept with the appointment until the appointments of the day or the
+      addresses change.
   - name: working-hours
     description: >-
       The working hours of the instance, a morning and an afternoon, set by the administrators: the appointments are
@@ -330,22 +335,8 @@ paths:
       summary: List the appointments of a period
       description: The appointments that start in the period, sorted by start.
       parameters:
-        - name: from
-          in: query
-          required: true
-          description: Start of the period, included.
-          schema:
-            type: string
-            format: date-time
-          example: '2026-12-07T00:00:00+01:00'
-        - name: to
-          in: query
-          required: true
-          description: End of the period, excluded; at most 31 days after its start.
-          schema:
-            type: string
-            format: date-time
-          example: '2026-12-14T00:00:00+01:00'
+        - $ref: '#/components/parameters/PeriodFrom'
+        - $ref: '#/components/parameters/PeriodTo'
       responses:
         '200':
           description: The appointments of the period.
@@ -382,6 +373,32 @@ paths:
           description: Nobody is signed in.
         '409':
           description: The appointment would overlap another one.
+  /appointments/travels:
+    get:
+      tags: [travels]
+      operationId: listTravelsToNext
+      summary: The road from each appointment to the next one of its day
+      description: >-
+        For each appointment that starts in the period, the road to the next appointment of the same day in the
+        period, in the users' time zone (Europe/Paris). Left out: the last appointment of each day, and those whose
+        road is not known, because one of the two addresses is not located or the routing service did not answer.
+        The roads not measured yet are measured during the request.
+      parameters:
+        - $ref: '#/components/parameters/PeriodFrom'
+        - $ref: '#/components/parameters/PeriodTo'
+      responses:
+        '200':
+          description: One entry per appointment whose road to the next one is known.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TravelToNext'
+        '400':
+          description: The period is not valid.
+        '401':
+          description: Nobody is signed in.
   /appointments/{id}:
     parameters:
       - name: id
@@ -1036,6 +1053,24 @@ paths:
           description: The primary administrator has no departure address, or it was not found on the map.
 components:
   parameters:
+    PeriodFrom:
+      name: from
+      in: query
+      required: true
+      description: Start of the period, included.
+      schema:
+        type: string
+        format: date-time
+      example: '2026-12-07T00:00:00+01:00'
+    PeriodTo:
+      name: to
+      in: query
+      required: true
+      description: End of the period, excluded; at most 31 days after its start.
+      schema:
+        type: string
+        format: date-time
+      example: '2026-12-14T00:00:00+01:00'
     AdminEmail:
       name: email
       in: path
@@ -1188,6 +1223,21 @@ components:
           format: uuid
         appointment:
           $ref: '#/components/schemas/AppointmentDate'
+    TravelToNext:
+      type: object
+      required: [appointmentId, meters, seconds]
+      properties:
+        appointmentId:
+          type: string
+          format: uuid
+        meters:
+          type: integer
+          minimum: 0
+          description: The length of the road to the next appointment, in meters.
+        seconds:
+          type: integer
+          minimum: 0
+          description: How long it takes to drive to the next appointment, in seconds.
     AppointmentDate:
       type: object
       required: [id, startsAt]

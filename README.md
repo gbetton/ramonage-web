@@ -147,20 +147,24 @@ its appliances are chosen, which is asked at its next change.
 **Rendez-vous**, in the sidebar, shows the appointments of a week, Monday to Saturday, during the [working
 hours](#administrators), at the time of the device; the break between the morning and the afternoon is shaded. Each
 appointment is a block on its time slot, with its times, its customer and the town, always in full: the text of a short
-appointment gets smaller to fit. Sunday and earlier or later hours are added when an appointment falls there. **‹** and
-**›** change the week, and **Aujourd'hui** comes back to the current one. Clicking the week, between the arrows, opens
-the calendar of its month, with the week shown highlighted and today in bold, and **‹** **›** for the other months: a
-click on a day, Monday to Saturday, shows its week, with that day circled in the agenda and offered first for a new
-appointment, until the week changes. Clicking an appointment highlights it and
-shows its details next to the agenda: day and times, the customer (a link to their details), duration, phone, address
-and notes. A free half hour of the grid, the break and the hours outside the working hours included, is lit when pointed
-at: a click on it opens the form of a new appointment of 30 minutes there. Holding the button down and moving over the
-next free half hours of the day makes it longer: they are lit as they are covered, and the form opens on release with
-that start and end. An [absence](#administrators) is a gray band on its time slot, with its text at the top; an
-absence of a whole day covers the whole column. It stays bookable: the half hours under it can still be clicked.
+appointment gets smaller to fit. After the town comes the road to the next appointment of the day, followed by **↓**:
+the distance, such as "12 km ↓", or the driving time, such as "18 min ↓", as your [planning settings](#administrators)
+say; there is none after the last appointment of the day, nor while the road is not known, such as when an address has
+not been located yet. The road is measured once, then kept with the appointment until the appointments of the day or the
+addresses change. Sunday and earlier or later hours are added when an appointment falls there. **‹** and **›** change
+the week, and **Aujourd'hui** comes back to the current one. Clicking the week, between the arrows, opens the calendar
+of its month, with the week shown highlighted and today in bold, and **‹** **›** for the other months: a click on a day,
+Monday to Saturday, shows its week, with that day circled in the agenda and offered first for a new appointment, until
+the week changes. Clicking an appointment highlights it and shows its details next to the agenda: day and times, the
+customer (a link to their details), duration, phone, address and notes. A free half hour of the grid, the break and the
+hours outside the working hours included, is lit when pointed at: a click on it opens the form of a new appointment of
+30 minutes there. Holding the button down and moving over the next free half hours of the day makes it longer: they are
+lit as they are covered, and the form opens on release with that start and end. An [absence](#administrators) is a gray
+band on its time slot, with its text at the top; an absence of a whole day covers the whole column. It stays bookable:
+the half hours under it can still be clicked.
 
-![The agenda of a week, with an absence of a whole day, an absence of an hour and the details of the selected
-appointment](docs/images/appointments.png)
+![The agenda of a week, with an absence of a whole day, an absence of an hour, the distance from appointments to the
+next ones of their day and the details of the selected appointment](docs/images/appointments.png)
 
 ![The calendar of the week, opened from the week's label: December 2026, the week shown highlighted and the day chosen
 filled](docs/images/appointments-calendar.png)
@@ -255,9 +259,9 @@ from 6 h 00 to 22 h 00, then **Enregistrer**. Each period must end after it star
 afternoon starts. Appointments already scheduled outside the new hours stay, and are still shown.
 
 Under the working hours, **Planification** chooses how the road to the other appointments of the day is shown in the
-appointment form: **Distance (km)**, the default, or **Temps de trajet (min)**, the driving time, such as "25 min" or
-"1 h 05", and the road of your [day routes](#appointments): the shortest, or the fastest. Choose one, then
-**Enregistrer**: the setting applies to your own account only, each administrator having theirs.
+appointment form and the agenda: **Distance (km)**, the default, or **Temps de trajet (min)**, the driving time, such
+as "25 min" or "1 h 05", and the road of your [day routes](#appointments): the shortest, or the fastest. Choose one,
+then **Enregistrer**: the setting applies to your own account only, each administrator having theirs.
 
 Under the planning settings, **Tournée** sets **Adresse de départ et de retour**, where your [day routes](#appointments)
 start and end, with the same suggestions as the address of a customer: choose **Enregistrer**. The address is located

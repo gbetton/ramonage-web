@@ -1,10 +1,14 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useTranslation } from 'react-i18next';
+import hidden from '../../ui/VisuallyHidden.module.css';
 import styles from './AppointmentsPage.module.css';
 
 interface AppointmentBlockProps {
   time: string;
   name: string;
   town: string;
+  /** The distance or driving time to the next appointment of the day, when known: shown after the town. */
+  travel?: string | undefined;
   selected: boolean;
   /** Where the block is in its column. */
   style: CSSProperties;
@@ -19,7 +23,8 @@ const STEP = 0.05;
  * An appointment in the agenda: its times, its customer and the town, never cut. The block keeps the height of its
  * time slot; its text gets smaller until everything fits, first on three lines, then on lines that run on.
  */
-export function AppointmentBlock({ time, name, town, selected, style, onClick }: AppointmentBlockProps) {
+export function AppointmentBlock({ time, name, town, travel, selected, style, onClick }: AppointmentBlockProps) {
+  const { t } = useTranslation();
   const block = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
@@ -51,7 +56,7 @@ export function AppointmentBlock({ time, name, town, selected, style, onClick }:
       fonts?.removeEventListener('loadingdone', fit);
       observer?.disconnect();
     };
-  }, [time, name, town]);
+  }, [time, name, town, travel]);
 
   return (
     <button
@@ -70,7 +75,18 @@ export function AppointmentBlock({ time, name, town, selected, style, onClick }:
       <span className={styles.separator} aria-hidden="true">
         {' · '}
       </span>
-      <span className={styles.blockTown}>{town}</span>
+      <span className={styles.blockTown}>
+        {town}
+        {travel !== undefined && (
+          <>
+            {/* The line may break before the road, never within it. */}{' '}
+            <span className={styles.blockTravel} aria-hidden="true">
+              {`· ${travel} ↓`}
+            </span>
+            <span className={hidden.visuallyHidden}>{t('appointments.travelToNext', { travel })}</span>
+          </>
+        )}
+      </span>
     </button>
   );
 }

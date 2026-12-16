@@ -11,7 +11,10 @@ import org.junit.jupiter.api.assertThrows
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.web.client.HttpClientErrorException
+import java.time.Clock
 import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -29,10 +32,6 @@ class DistancesTest {
     private val paul = UUID.randomUUID()
     private val ines = UUID.randomUUID()
     private val nowhere = UUID.randomUUID()
-    private val annecy = Coordinates(45.9, 6.12)
-    private val seynod = Coordinates(45.86, 6.07)
-    private val thones = Coordinates(45.88, 6.32)
-    private val toSeynod = Route(meters = 9362.5, seconds = 1724.9)
     private val tooMany =
         RouteServiceException(
             HttpClientErrorException.create(
@@ -157,6 +156,33 @@ class DistancesTest {
 
         assertEquals(listOf(paul to toSeynod, ines to null), again)
         verify(exactly = 1) { routes.between(annecy, seynod) }
+        verify(exactly = 1) { routes.between(annecy, thones) }
+    }
+
+    @Test
+    fun `asks again a road the service did not give only ten minutes later`() {
+        val start = Instant.parse("2026-12-16T10:00:00Z")
+        distances.clock = Clock.fixed(start, ZoneOffset.UTC)
+        val toThones = Route(meters = 21000.0, seconds = 1500.0)
+        every { routes.between(annecy, thones) } throws
+            RouteServiceException(IllegalStateException("timeout")) andThen toThones
+
+        assertEquals(listOf(null), distances.between(listOf(annecy to thones)))
+        distances.clock = Clock.fixed(start.plus(Duration.ofMinutes(9)), ZoneOffset.UTC)
+        assertEquals(listOf(null), distances.between(listOf(annecy to thones)))
+        distances.clock = Clock.fixed(start.plus(Duration.ofMinutes(10)), ZoneOffset.UTC)
+        assertEquals(listOf(toThones), distances.between(listOf(annecy to thones)))
         verify(exactly = 2) { routes.between(annecy, thones) }
+    }
+
+    @Test
+    fun `measures the road of each way, in order, none between the same place`() {
+        every { routes.between(annecy, seynod) } returns toSeynod
+        every { routes.between(seynod, thones) } throws RouteServiceException(IllegalStateException("timeout"))
+
+        assertEquals(
+            listOf(toSeynod, null, Route(0.0, 0.0)),
+            distances.between(listOf(annecy to seynod, seynod to thones, annecy to annecy)),
+        )
     }
 }

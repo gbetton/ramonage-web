@@ -9,10 +9,11 @@ import { useWorkingHours } from '../workinghours/useWorkingHours';
 import { AppointmentDetails } from './AppointmentDetails';
 import { AppointmentFormDialog } from './AppointmentFormDialog';
 import { appointmentsPath, savedAppointmentPath } from './appointmentPaths';
-import { dayTitle, weekText } from './appointmentText';
+import { dayTitle, roadText, weekText } from './appointmentText';
 import styles from './AppointmentsPage.module.css';
 import { useAbsencesOfWeek } from '../absence/useAbsences';
-import { useAppointments, useDeleteAppointment, type Appointment } from './useAppointments';
+import { usePlanningSettings } from '../planning/usePlanningSettings';
+import { useAppointments, useDeleteAppointment, useTravelsToNext, type Appointment } from './useAppointments';
 import { fromMinutes } from '../workinghours/workingHours';
 import { addDays, minutesOfDay, mondayOf, parseIsoDate, sameDay, toIsoDate } from './week';
 import { WeekGrid } from './WeekGrid';
@@ -38,6 +39,8 @@ export function AppointmentsPage() {
     chosenDay !== null && chosenDay.getDay() !== SUNDAY && sameDay(mondayOf(chosenDay), monday) ? chosenDay : undefined;
   const appointments = useAppointments(monday);
   const { data: workingHours } = useWorkingHours();
+  const travelsToNext = useTravelsToNext(monday).data;
+  const travel = usePlanningSettings().data?.travel;
   // Until the absences are known, or if they cannot be, the week is shown without them.
   const absences = useAbsencesOfWeek(monday).data ?? [];
   const deleteAppointment = useDeleteAppointment();
@@ -49,6 +52,12 @@ export function AppointmentsPage() {
   const selected = all.find((appointment) => appointment.id === selectedId);
   const hasSunday = all.some((appointment) => sameDay(new Date(appointment.startsAt), addDays(monday, 6)));
   const week = toIsoDate(monday);
+  // Shown once both the roads and how the administrator wants them are known: never a distance for a time.
+  const travels = new Map(
+    travel === undefined
+      ? []
+      : [...(travelsToNext?.values() ?? [])].map((road) => [road.appointmentId, roadText(t, travel, road)] as const),
+  );
   const day = activeDay && toIsoDate(activeDay);
 
   function showWeek(other: Date) {
@@ -127,6 +136,7 @@ export function AppointmentsPage() {
             appointments={all}
             absences={absences}
             workingHours={workingHours}
+            travels={travels}
             activeDay={activeDay}
             selectedId={selectedId}
             onSelect={(appointment) => {
