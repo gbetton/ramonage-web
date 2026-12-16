@@ -186,6 +186,7 @@
     "newAt": "Nouveau rendez-vous le {{day}} à {{time}}",
     "loadError": "Les rendez-vous n'ont pas pu être chargés. Rechargez la page.",
     "timeRange": "{{start}} – {{end}}",
+    "travelToNext": ", {{travel}} jusqu'au rendez-vous suivant",
     "when": "{{day}} · {{time}}",
     "time": {
       "hours": "{{hours}} h",

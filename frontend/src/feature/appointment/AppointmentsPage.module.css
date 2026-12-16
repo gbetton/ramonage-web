@@ -263,8 +263,15 @@
   color: var(--color-stone-600);
 }
 
+.blockTravel {
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--color-ember-dark);
+}
+
 .selectedBlock .blockTime,
-.selectedBlock .blockTown {
+.selectedBlock .blockTown,
+.selectedBlock .blockTravel {
   color: var(--color-ember-100);
 }
 

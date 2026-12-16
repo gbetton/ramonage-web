@@ -1,4 +1,6 @@
 import type { TFunction } from 'i18next';
+import { distanceText } from '../location/distanceText';
+import type { Travel } from '../planning/usePlanningSettings';
 
 const weekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' });
 const longDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -91,6 +93,11 @@ export function durationText(t: TFunction, totalMinutes: number): string {
 /** "25 min" under an hour, by the minute, at least 1; "1 h 05" beyond: a driving time. */
 export function travelTimeText(t: TFunction, seconds: number): string {
   return durationText(t, Math.max(1, Math.round(seconds / 60)));
+}
+
+/** The length of the road or its driving time, as the administrator's planning settings say: "12 km" or "18 min". */
+export function roadText(t: TFunction, travel: Travel, road: { meters: number; seconds: number }): string {
+  return travel === 'time' ? travelTimeText(t, road.seconds) : distanceText(t, road.meters);
 }
 
 /** "7–12 déc.", or "30 nov. – 5 déc." when the week spans two months: the year is left out. */

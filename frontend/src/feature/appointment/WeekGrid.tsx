@@ -28,6 +28,8 @@ interface WeekGridProps {
   absences: readonly Absence[];
   /** The working hours, once known: the grid shows their hours, with the break shaded. */
   workingHours: WorkingHours | undefined;
+  /** The distance or driving time from each appointment to the next one of its day, by appointment id, when known. */
+  travels: ReadonlyMap<string, string>;
   selectedId: string | undefined;
   onSelect: (appointment: Appointment) => void;
   /** Free half hours chosen, one or several in a row, to add an appointment over them. */
@@ -55,6 +57,7 @@ export function WeekGrid({
   appointments,
   absences,
   workingHours,
+  travels,
   selectedId,
   onSelect,
   onPickSlot,
@@ -229,6 +232,7 @@ export function WeekGrid({
                   time={time}
                   name={sortName(appointment.customer)}
                   town={townOf(appointment.customer.address)}
+                  travel={travels.get(appointment.id)}
                   selected={isSelected}
                   style={{
                     top: top(start),

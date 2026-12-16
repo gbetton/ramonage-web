@@ -6,6 +6,7 @@ import { addDays, toIsoDate, toOffsetDateTime } from './week';
 export type Appointment = components['schemas']['Appointment'];
 export type AppointmentDetails = components['schemas']['AppointmentDetails'];
 export type AppointmentDate = components['schemas']['AppointmentDate'];
+export type TravelToNext = components['schemas']['TravelToNext'];
 
 const APPOINTMENTS_QUERY_KEY = ['appointments'];
 
@@ -25,6 +26,30 @@ export function useAppointments(monday: Date) {
   return useQuery({
     queryKey: [...APPOINTMENTS_QUERY_KEY, toIsoDate(monday)],
     queryFn: () => listAppointments(monday, addDays(monday, 7)),
+  });
+}
+
+/** The road from each appointment of [from] to [to], excluded, to the next one of its day, when known. */
+async function listTravelsToNext(from: Date, to: Date): Promise<TravelToNext[]> {
+  const { data, response } = await apiClient.GET('/appointments/travels', {
+    params: { query: { from: toOffsetDateTime(from), to: toOffsetDateTime(to) } },
+  });
+  if (!response.ok || data === undefined) {
+    throw new Error(`Travels request failed with HTTP ${String(response.status)}`);
+  }
+  return data;
+}
+
+/**
+ * The road from each appointment of the week that starts on the given Monday to the next one of its day, by
+ * appointment id: none for the last of the day, nor when the road is not known. Asked again after every change of
+ * an appointment, as the next one of a day may change.
+ */
+export function useTravelsToNext(monday: Date) {
+  return useQuery({
+    queryKey: [...APPOINTMENTS_QUERY_KEY, 'travels', toIsoDate(monday)],
+    queryFn: () => listTravelsToNext(monday, addDays(monday, 7)),
+    select: (travels) => new Map(travels.map((travel) => [travel.appointmentId, travel])),
   });
 }
 

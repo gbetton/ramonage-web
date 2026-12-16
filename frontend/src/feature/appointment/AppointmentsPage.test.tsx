@@ -145,6 +145,38 @@ describe('AppointmentsPage', () => {
     expect(url.searchParams.get('to')).toBe('2026-12-14T00:00:00+01:00');
   });
 
+  it('shows the distance to the next appointment of the day after the town, as the planning settings say', async () => {
+    stubAgenda([camilleVisit, paulVisit], {
+      'GET /appointments/travels': () =>
+        Response.json([{ appointmentId: camilleVisit.id, meters: 12_400, seconds: 1080 }]),
+      'GET /planning-settings': () => Response.json({ travel: 'distance' }),
+    });
+    renderPage();
+
+    const camilleBlock = await screen.findByRole('button', { name: /12 km jusqu'au rendez-vous suivant/ });
+    expect(camilleBlock).toHaveTextContent('Annecy · 12 km ↓');
+    expect(screen.getByRole('button', { name: /Lefèvre Paul/ })).not.toHaveTextContent('↓');
+  });
+
+  it('shows the driving time to the next appointment when the planning settings ask for it', async () => {
+    stubAgenda([camilleVisit, paulVisit], {
+      'GET /appointments/travels': () =>
+        Response.json([{ appointmentId: camilleVisit.id, meters: 12_400, seconds: 1080 }]),
+      'GET /planning-settings': () => Response.json({ travel: 'time' }),
+    });
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: /Durand Camille/ })).toBeInTheDocument();
+    expect(await screen.findByText(/· 18 min ↓/)).toBeInTheDocument();
+  });
+
+  it('shows no road when the roads could not be loaded', async () => {
+    stubAgenda([camilleVisit, paulVisit], { 'GET /planning-settings': () => Response.json({ travel: 'distance' }) });
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: /Durand Camille/ })).not.toHaveTextContent('↓');
+  });
+
   it('links each day with appointments to its route', async () => {
     stubAgenda([camilleVisit, paulVisit]);
     const router = renderRoutes(

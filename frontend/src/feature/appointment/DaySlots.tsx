@@ -3,11 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { absenceAt, absencesOf } from '../absence/absenceSlots';
 import { useAbsencesOfMonth } from '../absence/useAbsences';
 import { sortName } from '../customer/customerText';
-import { distanceText } from '../location/distanceText';
 import { useDistances } from '../location/useDistances';
 import { usePlanningSettings } from '../planning/usePlanningSettings';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
-import { dayTitle, hoursText, townOf, travelTimeText } from './appointmentText';
+import { dayTitle, hoursText, roadText, townOf } from './appointmentText';
 import styles from './DaySlots.module.css';
 import { daySegments, type DaySegment } from './daySegments';
 import { nearSlots } from './proximity';
@@ -113,7 +112,7 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
               {road !== undefined && (
                 <span className={styles.distance}>
                   {t('appointments.daySlots.distance', {
-                    distance: travel === 'time' ? travelTimeText(t, road.seconds) : distanceText(t, road.meters),
+                    distance: roadText(t, travel, road),
                   })}
                 </span>
               )}
