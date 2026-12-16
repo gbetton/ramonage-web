@@ -57,6 +57,22 @@
   border-radius: 4px;
 }
 
+.actions {
+  width: 1%;
+  text-align: right;
+}
+
+.scheduleButton {
+  composes: secondary from '../../ui/Button.module.css';
+  width: var(--size-touch);
+  padding: 0;
+}
+
+/* On the icon: the color of the shared button comes after this module's. */
+.scheduleButton svg {
+  color: var(--color-ember-dark);
+}
+
 .noAppointment {
   color: var(--color-stone-600);
 }
