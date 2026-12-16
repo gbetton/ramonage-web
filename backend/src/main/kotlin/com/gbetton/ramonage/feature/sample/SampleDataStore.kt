@@ -7,8 +7,6 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
 
 /** Where the sample data of a local test instance is written. */
 interface SampleDataStore {
@@ -47,21 +45,7 @@ class JdbcSampleDataStore(
         from: Instant,
         to: Instant,
     ): List<TakenTime> =
-        jdbcClient
-            .sql(
-                """
-                SELECT starts_at, starts_at + duration_minutes * INTERVAL '1 minute' AS ends_at FROM appointment
-                WHERE starts_at < :to AND starts_at + duration_minutes * INTERVAL '1 minute' > :from
-                    AND customer_id NOT IN (SELECT customer_id FROM sample_customer)
-                """.trimIndent(),
-            ).param("from", from.atUtc())
-            .param("to", to.atUtc())
-            .query { rs, _ ->
-                TakenTime(
-                    rs.getObject("starts_at", OffsetDateTime::class.java).toInstant(),
-                    rs.getObject("ends_at", OffsetDateTime::class.java).toInstant(),
-                )
-            }.list()
+        jdbcClient.takenTimes(from, to, "AND customer_id NOT IN (SELECT customer_id FROM sample_customer)")
 
     @Transactional
     override fun replace(
@@ -129,5 +113,3 @@ private fun SampleCustomer.fields() =
         fluePipe = fluePipe,
         heatingSystems = heatingSystems,
     )
-
-private fun Instant.atUtc() = OffsetDateTime.ofInstant(this, ZoneOffset.UTC)

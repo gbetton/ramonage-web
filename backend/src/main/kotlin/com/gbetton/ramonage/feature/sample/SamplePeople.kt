@@ -148,9 +148,16 @@ object SamplePeople {
     /** The identifier of the sample customer [index]: always the same, so that adding them again duplicates none. */
     fun customerId(index: Int): UUID = UUID.nameUUIDFromBytes("ramonage-sample-customer-$index".toByteArray())
 
-    /** The fictitious customers living at the [addresses], one each, in their order. */
-    fun customers(addresses: List<FoundAddress>): List<SampleCustomer> =
-        addresses.mapIndexed { index, address ->
+    /**
+     * The fictitious customers living at the [addresses], one each, in their order; from [firstIndex] on, so that
+     * customers added later have other names and phones.
+     */
+    fun customers(
+        addresses: List<FoundAddress>,
+        firstIndex: Int = 0,
+    ): List<SampleCustomer> =
+        addresses.mapIndexed { position, address ->
+            val index = firstIndex + position
             val firstName = FIRST_NAMES[index % FIRST_NAMES.size]
             // Another step through the last names, so that no two customers have the same name.
             val lastName = LAST_NAMES[(index * 2 + index / LAST_NAMES.size) % LAST_NAMES.size]
@@ -159,7 +166,7 @@ object SamplePeople {
                 firstName = firstName,
                 lastName = lastName,
                 // In the 06 39 98 range, kept by the French regulator for fiction: it never rings anyone.
-                phone = "06 39 98 %02d %02d".format(index / PHONE_DIGITS, index % PHONE_DIGITS),
+                phone = "06 39 98 %02d %02d".format(index / PHONE_DIGITS % PHONE_DIGITS, index % PHONE_DIGITS),
                 email = if (index % EMAIL_EVERY == 0) "${ascii(firstName)}.${ascii(lastName)}@example.com" else null,
                 address = address,
                 notes = if (index % NOTES_EVERY == 1) NOTES[index / NOTES_EVERY % NOTES.size] else null,

@@ -38,4 +38,17 @@ class SamplePeopleTest {
         assertEquals(setOf(true, false), customers.map { it.fluePipe }.toSet())
         assertTrue(customers.count { it.notes != null } in 20..30)
     }
+
+    @Test
+    fun `gives the customers added later other names and phones`() {
+        val first = SamplePeople.customers(sampleAddresses().take(5))
+        val later = SamplePeople.customers(sampleAddresses().take(5), firstIndex = 5)
+
+        assertTrue(first.map { it.phone }.intersect(later.map { it.phone }.toSet()).isEmpty())
+        assertEquals("06 39 98 00 05", later.first().phone)
+        assertEquals(
+            "06 39 98 00 00",
+            SamplePeople.customers(sampleAddresses().take(1), firstIndex = 10_000).single().phone,
+        )
+    }
 }

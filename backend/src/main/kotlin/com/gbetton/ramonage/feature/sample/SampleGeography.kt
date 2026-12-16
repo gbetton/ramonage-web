@@ -21,45 +21,87 @@ data class FoundAddress(
 )
 
 /**
- * Where the sample customers live, around the departure: the first 60 in 10 groups of 6 close neighbors, between 5 and
- * 50 km from it, around the address of the first of each group, and the others scattered, all within 60 km.
+ * How many sample customers there are and how far from the departure they live: the bounds below scale with the
+ * distance, set for 60 km.
+ */
+data class SampleArea(
+    val customerCount: Int,
+    val maxKilometers: Double,
+) {
+    private val scale = maxKilometers / LOCAL_KILOMETERS
+
+    /** One customer in ten starts a group: 60 % of them live in groups. */
+    val groupCount = customerCount / CUSTOMERS_PER_GROUP
+    val minGroupKilometers = MIN_GROUP_KILOMETERS * scale
+    val maxGroupKilometers = MAX_GROUP_KILOMETERS * scale
+    val minScatteredKilometers = MIN_SCATTERED_KILOMETERS * scale
+    val maxScatteredKilometers = MAX_SCATTERED_KILOMETERS * scale
+
+    /** Never so small that no house fits, nor so large that the neighbors are far apart. */
+    val groupRadiusKilometers = (GROUP_RADIUS_KILOMETERS * scale).coerceIn(MIN_GROUP_RADIUS, GROUP_RADIUS_KILOMETERS)
+    val minNeighborKilometers = minOf(MIN_NEIGHBOR_KILOMETERS, groupRadiusKilometers / NEIGHBOR_PART)
+
+    companion object {
+        /** The sample data of a local test instance. */
+        val LOCAL = SampleArea(customerCount = 100, maxKilometers = 60.0)
+
+        private const val LOCAL_KILOMETERS = 60.0
+        private const val CUSTOMERS_PER_GROUP = 10
+        private const val MIN_GROUP_KILOMETERS = 5.0
+        private const val MAX_GROUP_KILOMETERS = 50.0
+        private const val MIN_SCATTERED_KILOMETERS = 2.0
+        private const val MAX_SCATTERED_KILOMETERS = 57.0
+        private const val GROUP_RADIUS_KILOMETERS = 4.0
+        private const val MIN_GROUP_RADIUS = 0.5
+        private const val MIN_NEIGHBOR_KILOMETERS = 0.3
+        private const val NEIGHBOR_PART = 4
+    }
+}
+
+/**
+ * Where the sample customers live, around the departure, in an [SampleArea]: the first ones in groups of 6 close
+ * neighbors, around the address of the first of each group, and the others scattered, all within the distance. For
+ * the local sample data: 60 customers in 10 groups between 5 and 50 km away, and 40 scattered, all within 60 km.
  */
 object SampleGeography {
-    const val CUSTOMER_COUNT = 100
-    const val MAX_KILOMETERS = 60.0
-    const val GROUP_COUNT = 10
     const val GROUP_SIZE = 6
-    const val GROUP_RADIUS_KILOMETERS = 4.0
 
-    private const val MIN_GROUP_KILOMETERS = 5.0
-    private const val MAX_GROUP_KILOMETERS = 50.0
-    private const val MIN_SCATTERED_KILOMETERS = 2.0
-    private const val MAX_SCATTERED_KILOMETERS = 57.0
-    private const val MIN_NEIGHBOR_KILOMETERS = 0.3
     private const val KILOMETERS_PER_DEGREE = 111.32
     private const val EARTH_RADIUS_KILOMETERS = 6371.0
 
     /** The group of the customer [index], or null for a scattered one. */
-    fun groupOf(index: Int): Int? = (index / GROUP_SIZE).takeIf { it < GROUP_COUNT }
+    fun groupOf(
+        index: Int,
+        area: SampleArea = SampleArea.LOCAL,
+    ): Int? = (index / GROUP_SIZE).takeIf { it < area.groupCount }
 
     /**
      * A point to look for a customer: near the [center] of its group, the address of its first customer; for that
-     * first customer, between 5 and 50 km from the departure; and anywhere within 57 km without a group.
+     * first customer, at a group's distance from the departure; and anywhere in the area without a group.
      */
     fun target(
         departure: Coordinates,
         group: Int?,
         center: Coordinates?,
         random: Random,
+        area: SampleArea = SampleArea.LOCAL,
     ): TargetPoint {
         val point =
             when {
                 center != null -> {
-                    pointAt(center, random.between(MIN_NEIGHBOR_KILOMETERS, GROUP_RADIUS_KILOMETERS), random.bearing())
+                    pointAt(
+                        center,
+                        random.between(area.minNeighborKilometers, area.groupRadiusKilometers),
+                        random.bearing(),
+                    )
                 }
 
                 group != null -> {
-                    pointAt(departure, random.between(MIN_GROUP_KILOMETERS, MAX_GROUP_KILOMETERS), random.bearing())
+                    pointAt(
+                        departure,
+                        random.between(area.minGroupKilometers, area.maxGroupKilometers),
+                        random.bearing(),
+                    )
                 }
 
                 else -> {
@@ -67,7 +109,8 @@ object SampleGeography {
                     val ratio = sqrt(random.nextDouble())
                     pointAt(
                         departure,
-                        MIN_SCATTERED_KILOMETERS + ratio * (MAX_SCATTERED_KILOMETERS - MIN_SCATTERED_KILOMETERS),
+                        area.minScatteredKilometers +
+                            ratio * (area.maxScatteredKilometers - area.minScatteredKilometers),
                         random.bearing(),
                     )
                 }
@@ -75,14 +118,15 @@ object SampleGeography {
         return TargetPoint(point, group)
     }
 
-    /** Whether an address fits: within 60 km of the departure, and close to the [center] of its group, if any. */
+    /** Whether an address fits: within the area, and close to the [center] of its group, if any. */
     fun fits(
         address: FoundAddress,
         departure: Coordinates,
         center: Coordinates?,
+        area: SampleArea = SampleArea.LOCAL,
     ): Boolean =
-        kilometersBetween(address.coordinates, departure) <= MAX_KILOMETERS &&
-            (center == null || kilometersBetween(address.coordinates, center) <= 2 * GROUP_RADIUS_KILOMETERS)
+        kilometersBetween(address.coordinates, departure) <= area.maxKilometers &&
+            (center == null || kilometersBetween(address.coordinates, center) <= 2 * area.groupRadiusKilometers)
 
     /** The distance as the crow flies, in kilometers. */
     fun kilometersBetween(
@@ -97,7 +141,7 @@ object SampleGeography {
         return 2 * EARTH_RADIUS_KILOMETERS * asin(sqrt(h))
     }
 
-    /** The point [kilometers] away from [from] towards [bearing], in radians: close enough over 60 km. */
+    /** The point [kilometers] away from [from] towards [bearing], in radians: close enough over 100 km. */
     private fun pointAt(
         from: Coordinates,
         kilometers: Double,
