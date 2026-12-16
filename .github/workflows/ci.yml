@@ -50,7 +50,7 @@ jobs:
       - name: Test the duplicate checker
         run: scripts/check-duplicates-test.sh
 
-      - name: Check the changed lines for duplicated code
+      - name: List the duplicated code in the changed lines (report only)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: scripts/check-duplicates.sh "$BASE_SHA"

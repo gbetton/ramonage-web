@@ -2,10 +2,13 @@
 # Finds duplicated code with jscpd, over the whole repository, with the options of the review in CI.
 #
 # Usage:
-#   scripts/check-duplicates.sh [<base>]        fails when a duplicate touches a line changed since <base> (HEAD by
+#   scripts/check-duplicates.sh [<base>]        lists the duplicates that touch a line changed since <base> (HEAD by
 #                                               default), in the working tree, untracked files included; the
-#                                               duplicates already there and left untouched are not reported
-#   scripts/check-duplicates.sh --report <dir>  writes the JSON report of every duplicate in <dir>, and fails on none
+#                                               duplicates already there and left untouched are not listed
+#   scripts/check-duplicates.sh --report <dir>  writes the JSON report of every duplicate in <dir>
+#
+# A report only: it never fails on duplicates. jscpd compares text, so it also finds the lines that are alike by
+# nature, such as imports and the set-up of tests; sharing the code is left to judgment.
 set -euo pipefail
 
 readonly JSCPD_VERSION=5.4.3
@@ -50,7 +53,7 @@ trap 'rm -rf "$work"' EXIT
 report "$work"
 changed_lines "$base" >"$work/changed.txt"
 
-# Each duplicate with a side over a changed line, as "<path>:<first>-<last> duplicates <path>:<first>-<last>".
+# Lists each duplicate with a side over a changed line, as "<path>:<first>-<last> duplicates <path>:<first>-<last>".
 node - "$work/jscpd-report.json" "$work/changed.txt" <<'EOF'
 const fs = require('node:fs');
 const [reportPath, changedPath] = process.argv.slice(2);
@@ -70,7 +73,6 @@ for (const duplicate of found) {
   console.log(`${where(duplicate.firstFile)} duplicates ${where(duplicate.secondFile)}`);
 }
 if (found.length > 0) {
-  console.log(`${found.length} duplicated block(s) in the changed lines: share the code instead of copying it.`);
-  process.exit(1);
+  console.log(`${found.length} duplicated block(s) in the changed lines: share the code where it is really copied.`);
 }
 EOF

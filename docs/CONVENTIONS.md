@@ -204,8 +204,10 @@ The script picks among these checks:
 reuses the results of a commit already checked (build cache), so checking commits again after a rebase is fast.
 
 The duplicate check runs [jscpd](https://github.com/kucherenko/jscpd) over the whole repository, with the options of
-the review in CI (5 lines and 50 tokens at least), and fails only when a duplicated block touches a line changed since
-the last commit: the duplicates already there and left untouched are not reported. It needs Node.js, like the front end.
+the review in CI (5 lines and 50 tokens at least), and lists the duplicated blocks that touch a line changed since the
+last commit: the duplicates already there and left untouched are not listed. It is a report only and never fails: jscpd
+compares text, so it also lists lines that are alike by nature, such as imports and the set-up of tests. Share the code
+of the blocks really copied. It needs Node.js, like the front end.
 
 The hosting check serves `firebase.json` with the Firebase Hosting emulator, at the Firebase CLI version of the
 deploy workflow, and checks the headers sent for the entry page, app routes and built files.

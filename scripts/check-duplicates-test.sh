@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests scripts/check-duplicates.sh on a throwaway repository: only the duplicates in the changed lines are reported.
+# Tests scripts/check-duplicates.sh on a throwaway repository: only the duplicates in the changed lines are listed,
+# and it never fails on them.
 set -euo pipefail
 
 readonly CHECK="$(cd "$(dirname "$0")" && pwd)/check-duplicates.sh"
@@ -24,10 +25,15 @@ export function $2(values: number[]): number {
 CODE
 }
 
-# expect <ok|fail> <description> <base>
+# expect <none|listed> <description> <base>
 expect() {
-  local outcome=ok
-  (cd "$repo" && "$CHECK" "$3" >/dev/null) || outcome=fail
+  local output outcome=none
+  if ! output=$(cd "$repo" && "$CHECK" "$3"); then
+    echo "FAIL $2: the check failed"
+    failures=$((failures + 1))
+    return
+  fi
+  [[ -n $output ]] && outcome=listed
   if [[ $outcome == "$1" ]]; then
     echo "ok   $2"
   else
@@ -42,14 +48,14 @@ function_in "$repo/first.ts" first
 git -C "$repo" add first.ts
 git -C "$repo" -c user.name=test -c user.email=test@example.com commit --quiet -m "feat: first"
 
-expect ok "nothing changed" HEAD
+expect none "nothing changed" HEAD
 function_in "$repo/second.ts" second
-expect fail "a new file copies an existing one" HEAD
+expect listed "a new file copies an existing one" HEAD
 git -C "$repo" add second.ts
 git -C "$repo" -c user.name=test -c user.email=test@example.com commit --quiet -m "feat: second"
-expect fail "a commit copies an existing file" HEAD~1
-expect ok "the duplicate is already there and left untouched" HEAD
+expect listed "a commit copies an existing file" HEAD~1
+expect none "the duplicate is already there and left untouched" HEAD
 echo "// Another file." >"$repo/third.ts"
-expect ok "a change elsewhere" HEAD
+expect none "a change elsewhere" HEAD
 
 ((failures == 0))
