@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import buttons from '../../ui/Button.module.css';
 import formCard from '../../ui/FormCard.module.css';
 import { AddressInput } from '../address/AddressInput';
-import styles from './RouteSettingsForm.module.css';
+import styles from '../../ui/FormFields.module.css';
 import { AddressServiceUnavailableError, useChangeRouteSettings, useRouteSettings } from './useRouteSettings';
 
 const MAX_ADDRESS_LENGTH = 500;

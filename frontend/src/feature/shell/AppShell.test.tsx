@@ -22,6 +22,7 @@ function renderShell() {
           { path: 'rendez-vous', element: <h1>Page des rendez-vous</h1> },
           { path: 'historique', element: <h1>Page de l'historique</h1> },
           { path: 'administrateurs', element: <h1>Page des administrateurs</h1> },
+          { path: 'donnees-de-test', element: <h1>Page des données de test</h1> },
         ],
       },
     ],
@@ -96,6 +97,33 @@ describe('AppShell', () => {
     expect(await screen.findByRole('heading', { name: 'Page des administrateurs' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/administrateurs');
     expect(screen.getByRole('link', { name: 'Administrateurs' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('leads to the test data page on the test instance only', async () => {
+    stubApi({
+      'GET /me': () => Response.json(signedInAdmin),
+      'GET /instance': () => Response.json({ id: 'test' }),
+    });
+    const router = renderShell();
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Données de test' }));
+
+    expect(await screen.findByRole('heading', { name: 'Page des données de test' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/donnees-de-test');
+  });
+
+  it('has no test data page on the production instance', async () => {
+    const fetchMock = stubApi({
+      'GET /me': () => Response.json(signedInAdmin),
+      'GET /instance': () => Response.json({ id: 'production' }),
+    });
+    renderShell();
+
+    expect(await screen.findByRole('link', { name: 'Administrateurs' })).toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(fetchMock.mock.calls.some(([request]) => request.url.endsWith('/api/instance'))).toBe(true);
+    });
+    expect(screen.queryByRole('link', { name: 'Données de test' })).not.toBeInTheDocument();
   });
 
   it('signs out and goes back to the sign-in screen', async () => {

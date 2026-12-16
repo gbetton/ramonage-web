@@ -42,7 +42,8 @@ at real addresses within 60 km of it, some in groups of close neighbors and the 
 appointments, from 5 weeks ago to 7 weeks ahead, plus a visit a year ago for some: empty days and half-days, half-days
 partly taken or full, and neighbors near or far from one another. It takes about a minute, in the background, and the
 log tells when it is done, or why not. The customers are added once, again only if some were deleted, and never sent
-to Google Contacts. The back end refuses to start with this setting on the production instance.
+to Google Contacts. The back end refuses to start with this setting on the production instance. To add more, at any
+time, use the [Données de test](#test-data) page instead.
 
 ### Google sign-in
 
@@ -270,7 +271,27 @@ bookable.
 | --- | --- |
 | ![The administrators page, scrolled to the route settings and the absences: a slot, a whole day and an afternoon, each with its text](docs/images/admins.png) | ![The form of a new absence: its date, a whole day or a slot with its start and end, and its text](docs/images/absence-form.png) |
 
+### Test data
+
+On the test instance only, locally too, **Données de test**, at the bottom of the sidebar, generates fictitious
+customers and appointments. **Générer des clients et rendez-vous** takes:
+
+- **Nombre de clients**, from 0 to 200: new customers at real addresses around the departure address of the primary
+  administrator (set in [Tournée](#administrators)), some in groups of close neighbors and the others scattered;
+- **Distance maximale à vol d'oiseau (km)**, from 1 to 100: the farthest they live from it;
+- **Ajouter des rendez-vous**: an appointment for each of them, within the working hours, around the appointments and
+  absences already there, from tomorrow to **Rendez-vous jusqu'à (jours après aujourd'hui)**, from 1 to 180.
+
+With 0 customers, an appointment is added to each existing customer without one to come. **Générer** starts the
+generation in the background: the customers are added as if typed, so they reach Google Contacts and the history,
+under your account. **Dernières générations** lists the latest ones, what they added so far, and their state: "En
+attente", "En cours", "Terminé" or "Échec", with the reason. Without a departure address for the primary
+administrator, the page says so and the form stays grayed.
+
+![The test data page: the form, with 20 customers within 30 km and appointments up to 60 days ahead, beside the latest generations](docs/images/test-data.png)
+
 ### Instance
 
-The screens do not say which instance is in use: only its address tells the test instance from the production one.
-Data entered in the test instance never appears in production.
+Apart from the [Données de test](#test-data) page, which only the test instance has, the screens do not say which
+instance is in use: only its address tells the test instance from the production one. Data entered in the test
+instance never appears in production.

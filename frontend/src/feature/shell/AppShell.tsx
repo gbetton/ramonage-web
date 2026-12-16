@@ -3,6 +3,8 @@ import { NavLink, Outlet } from 'react-router';
 import { ADMINS_PATH } from '../admin/AdminsPage';
 import { APPOINTMENTS_PATH } from '../appointment/appointmentPaths';
 import { HISTORY_PATH } from '../contacts/contactSyncPaths';
+import { useInstance } from '../instance/useInstance';
+import { SAMPLE_DATA_PATH } from '../sample/samplePaths';
 import { CUSTOMERS_PATH } from '../customer/customerPaths';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
 import { useSignOut } from '../auth/useSignOut';
@@ -14,6 +16,7 @@ export function AppShell() {
   const { t } = useTranslation();
   const { data: admin } = useCurrentAdmin();
   const signOut = useSignOut();
+  const { data: instance } = useInstance();
 
   return (
     <div className={styles.shell}>
@@ -35,6 +38,15 @@ export function AppShell() {
           <NavLink to={ADMINS_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
             {t('shell.links.admins')}
           </NavLink>
+          {/* On the test instance only: the production instance refuses the sample data. */}
+          {instance?.id === 'test' && (
+            <>
+              <hr className={styles.divider} />
+              <NavLink to={SAMPLE_DATA_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
+                {t('shell.links.sampleData')}
+              </NavLink>
+            </>
+          )}
         </div>
         <div className={styles.account}>
           <span className={styles.email}>{admin?.email}</span>
