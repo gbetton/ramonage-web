@@ -195,6 +195,7 @@ The script picks among these checks:
 | Secrets (needs Docker) | `scripts/check-secrets.sh` | any file |
 | Duplicated code (jscpd) | `scripts/check-duplicates.sh` | any file |
 | Script tests | `scripts/*-test.sh` | `scripts/` |
+| Hosting headers (needs Node.js and jq) | `scripts/check-hosting.sh` | `firebase.json`, `scripts/check-hosting.sh`, `.github/workflows/deploy.yml` |
 | Formatting of the other files | `./gradlew spotlessApply`, then `./gradlew spotlessCheck` | any other file |
 | Back end: format, then check | `./gradlew spotlessApply`, then `./gradlew spotlessCheck detekt :backend:build` | `backend/`, `api/`, Gradle files, `config/`, `.editorconfig` |
 | Front end: format, then check | `npm run format`, then `npm run check` (in `frontend/`) | `frontend/`, `api/`, `.editorconfig` |
@@ -205,6 +206,9 @@ reuses the results of a commit already checked (build cache), so checking commit
 The duplicate check runs [jscpd](https://github.com/kucherenko/jscpd) over the whole repository, with the options of
 the review in CI (5 lines and 50 tokens at least), and fails only when a duplicated block touches a line changed since
 the last commit: the duplicates already there and left untouched are not reported. It needs Node.js, like the front end.
+
+The hosting check serves `firebase.json` with the Firebase Hosting emulator, at the Firebase CLI version of the
+deploy workflow, and checks the headers sent for the entry page, app routes and built files.
 
 The back end tests that need PostgreSQL use Testcontainers: they are skipped without Docker, and always run in CI.
 
