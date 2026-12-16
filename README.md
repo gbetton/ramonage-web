@@ -101,8 +101,9 @@ Once signed in, the app opens on the customers. The sidebar shows the pages and 
 
 ### Customers
 
-**Clients** lists the customers by name, with their phone and address. The search box finds a customer by name,
-phone, e-mail or address. Clicking a customer shows its details next to the list: phone, e-mail, address, the
+**Clients** lists the customers by name, with their phone, address, insert types and **Prochain rendez-vous**: a link
+that opens it in the agenda, or "Aucun" when none is scheduled. The search box finds a customer by name, phone,
+e-mail or address. Clicking a customer shows its details next to the list: phone, e-mail, address, the
 **Prochain rendez-vous** and the **Dernier rendez-vous**, appliances and notes. Each of the two appointments is a link
 that opens it in the agenda, or reads "Aucun" when there is none; an appointment in progress is the last one.
 **Planifier**, in the details, schedules an appointment for the customer (see [Appointments](#appointments)). Next to

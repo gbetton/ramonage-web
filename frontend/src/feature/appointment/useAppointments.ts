@@ -76,6 +76,22 @@ export function useAppointmentDates(customerId: string) {
   });
 }
 
+/**
+ * The next appointment of each customer that has one, by customer; refreshed with the agenda, after each change.
+ */
+export function useNextAppointments() {
+  return useQuery({
+    queryKey: [...APPOINTMENTS_QUERY_KEY, 'next'],
+    queryFn: async () => {
+      const { data, response } = await apiClient.GET('/customers/next-appointments');
+      if (!response.ok || data === undefined) {
+        throw new Error(`Next appointments request failed with HTTP ${String(response.status)}`);
+      }
+      return new Map(data.map((next) => [next.customerId, next.appointment]));
+    },
+  });
+}
+
 /** There is no such customer, or it was deleted. */
 export class UnknownCustomerError extends Error {
   constructor() {

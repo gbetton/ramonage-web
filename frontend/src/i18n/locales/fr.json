@@ -99,7 +99,9 @@
     "column": {
       "name": "Nom",
       "phone": "Téléphone",
-      "address": "Adresse"
+      "address": "Adresse",
+      "inserts": "Inserts",
+      "nextAppointment": "Prochain rendez-vous"
     },
     "field": {
       "missing": "—",
