@@ -119,11 +119,16 @@
   white-space: nowrap;
 }
 
-.distance {
+.toNext {
+  color: var(--color-soot);
+}
+
+/* The road to the customer chosen, on the right of the first line, always shown. */
+.toCustomer {
   flex: none;
-  font-weight: 500;
-  /* Keeps the space before the middle dot, which a flex item would drop. */
-  white-space: pre;
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--color-soot);
 }
 
 .busyTime {

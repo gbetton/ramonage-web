@@ -298,7 +298,9 @@
       "busy": "{{name}} – {{town}}",
       "break": "pause",
       "outside": "hors horaires",
-      "distance": " · {{distance}}"
+      "toNext": "· {{road}} ↓",
+      "toCustomer": "{{road}} →",
+      "toCustomerText": ", {{road}} du client choisi"
     }
   },
   "address": {

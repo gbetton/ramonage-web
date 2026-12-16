@@ -52,9 +52,13 @@ describe('DaySlots', () => {
     expect(await screen.findByRole('button', { name: 'Commencer à 8 h' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: 'Commencer à 8 h 30' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('button', { name: 'Commencer à 9 h' })).not.toBeInTheDocument();
+    // Room for the town on a line of its own, and for the times.
     const busy = screen.getAllByRole('listitem')[2];
-    expect(busy).toContainElement(screen.getAllByText('Durand – Annecy')[0] ?? null);
+    expect(busy).toContainElement(screen.getByText('Durand'));
+    expect(busy).toContainElement(screen.getByText('Annecy'));
     expect(busy).toContainElement(screen.getByText('9 h – 10 h 30'));
+    // Half an hour: the customer and the town on one line.
+    expect(screen.getByText('Durand – Annecy')).toBeInTheDocument();
     expect(screen.getByText('pause')).toBeInTheDocument();
     // A single slot shows no times.
     expect(screen.queryByText('14 h – 14 h 30')).not.toBeInTheDocument();
@@ -118,6 +122,65 @@ describe('DaySlots', () => {
     expect(screen.getByText('hors horaires')).toBeInTheDocument();
   });
 
+  it('shows the road to the next appointment of the day, but after the last one', async () => {
+    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
+    const fetchMock = stubApi({
+      'GET /appointments': () => Response.json([visit(9, 0, 30), { ...visit(14, 0, 60, 'a2'), customer: paul }]),
+      'GET /appointments/travels': () => Response.json([{ appointmentId: 'a1', meters: 12_400, seconds: 1080 }]),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    });
+    renderDay('');
+
+    expect(await screen.findByText('· 12 km ↓')).toBeInTheDocument();
+    expect(screen.getByText("12 km jusqu'au rendez-vous suivant", { exact: false })).toBeInTheDocument();
+    expect(screen.getAllByText(/↓$/)).toHaveLength(1);
+    const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/travels'))?.[0];
+    expect(new URL(request?.url ?? '').searchParams.get('from')).toBe('2026-12-07T00:00:00+01:00');
+  });
+
+  it('shows no road to the appointment being changed, which leaves its slot free', async () => {
+    stubApi({
+      'GET /appointments': () =>
+        Response.json([visit(9, 0, 30), visit(10, 0, 30, 'changed'), visit(11, 0, 30, 'a3'), visit(14, 0, 30, 'a4')]),
+      'GET /appointments/travels': () =>
+        Response.json([
+          { appointmentId: 'a1', meters: 12_400, seconds: 1080 },
+          { appointmentId: 'changed', meters: 5_000, seconds: 600 },
+          { appointmentId: 'a3', meters: 7_000, seconds: 700 },
+        ]),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    });
+    renderDay('10:00', vi.fn(), 'changed');
+
+    // The road from 11 h to 14 h shows; the one from 9 h led to the appointment being changed, its slot now free.
+    expect(await screen.findByText('· 7 km ↓')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Commencer à 10 h', pressed: true })).toBeInTheDocument();
+    expect(screen.getAllByText(/↓$/)).toHaveLength(1);
+  });
+
+  it('shows the road to the customer chosen only for the appointments next to a free slot', async () => {
+    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
+    const ines = { id: 'c3', lastName: 'Roux', phone: '04 50 44 55 66', address: '8 Place Avet 74230 Thônes' };
+    stubApi({
+      'GET /appointments': () =>
+        Response.json([
+          { ...visit(11, 0, 30, 'a2'), customer: paul },
+          // Between an appointment and the break: no free slot next to it.
+          { ...visit(11, 30, 30, 'a3'), customer: ines },
+        ]),
+      'GET /customers/c1/distances': () =>
+        Response.json([
+          { customerId: 'c2', meters: 9363, seconds: 1724 },
+          { customerId: 'c3', meters: 20_000, seconds: 1500 },
+        ]),
+    });
+    renderDay('', vi.fn(), undefined, 'c1');
+
+    expect(await screen.findByText('9,4 km →')).toBeInTheDocument();
+    expect(screen.getByText('9,4 km du client choisi', { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText('20 km →')).not.toBeInTheDocument();
+  });
+
   it('shows the road from the customer chosen to the customer of each other appointment', async () => {
     const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     const ines = { id: 'c3', lastName: 'Roux', phone: '04 50 44 55 66', address: '8 Place Avet 74230 Thônes' };
@@ -133,9 +196,9 @@ describe('DaySlots', () => {
     });
     renderDay('', vi.fn(), undefined, 'c1');
 
-    expect(await screen.findByText('· 9,4 km')).toBeInTheDocument();
+    expect(await screen.findByText('9,4 km →')).toBeInTheDocument();
     // The customer chosen's own appointment, and one whose road is not known, show none.
-    expect(screen.getAllByText(/ km$/)).toHaveLength(1);
+    expect(screen.getAllByText(/→$/)).toHaveLength(1);
     const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/distances'))?.[0];
     expect(new URL(request?.url ?? '').searchParams.getAll('to')).toEqual(['c2', 'c3']);
   });
@@ -144,7 +207,7 @@ describe('DaySlots', () => {
     const fetchMock = stubApi({ 'GET /appointments': () => Response.json([visit(9, 0, 60)]) });
     renderDay('');
 
-    await screen.findByText('Durand – Annecy');
+    await screen.findByText('Durand');
     expect(fetchMock.mock.calls.some(([request]) => request.url.includes('/distances'))).toBe(false);
   });
 
@@ -198,7 +261,7 @@ describe('DaySlots', () => {
     });
     renderDay('', vi.fn(), undefined, 'c1');
 
-    expect(await screen.findByText('· 29 min')).toBeInTheDocument();
-    expect(screen.queryByText(/ km$/)).not.toBeInTheDocument();
+    expect(await screen.findByText('29 min →')).toBeInTheDocument();
+    expect(screen.queryByText(/ km →$/)).not.toBeInTheDocument();
   });
 });
