@@ -1,14 +1,18 @@
 package com.gbetton.ramonage.feature.contacts
 
+import com.gbetton.ramonage.feature.auth.SignInFailureHandler
 import com.gbetton.ramonage.feature.auth.signedInAdmin
 import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 import jakarta.servlet.http.HttpSession
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -20,7 +24,8 @@ import java.net.URI
  * Connects the Google account of the instance, as [ContactsConsentAtSignIn] asks when it signs in: sends the browser
  * to Google for the consent, then keeps the access it gives, and goes on to the front end. When it fails, the history
  * page of the front end tells why: `connexion=autre-compte` (with the account chosen in `compte`) for an account other
- * than the configured one, `connexion=echec` otherwise.
+ * than the configured one, `connexion=echec` otherwise. When the consent was asked at the sign-in of the configured
+ * account, a failure signs it out instead, and the sign-in screen tells it to grant every permission.
  */
 @Controller
 class GoogleContactsConnectionController(
@@ -43,8 +48,12 @@ class GoogleContactsConnectionController(
     fun callback(
         @RequestParam code: String?,
         @RequestParam state: String?,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
         session: HttpSession,
     ): ResponseEntity<Unit> {
+        val pending = session.getAttribute(ContactsConsentAtSignIn.PENDING_ATTRIBUTE) as? String
+        session.removeAttribute(ContactsConsentAtSignIn.PENDING_ATTRIBUTE)
         // Used once: the same answer from Google cannot be replayed.
         val authorization = session.getAttribute(SESSION_ATTRIBUTE) as? OAuth2AuthorizationRequest
         session.removeAttribute(SESSION_ATTRIBUTE)
@@ -56,7 +65,22 @@ class GoogleContactsConnectionController(
                 log.warn("Could not connect Google Contacts: no valid answer from Google")
                 null
             }
-        return if (grant == null) failed() else connect(grant)
+        val failure = if (grant == null) historyPage("echec", null) else connect(grant)
+        return when {
+            failure == null -> redirect(URI.create(ContactsConsentAtSignIn.APP_PAGE))
+            pending != null -> signOut(request, response, pending)
+            else -> redirect(failure)
+        }
+    }
+
+    private fun signOut(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        account: String,
+    ): ResponseEntity<Unit> {
+        log.warn("Signing out {}: it did not grant every permission asked", account)
+        SecurityContextLogoutHandler().logout(request, response, SecurityContextHolder.getContext().authentication)
+        return redirect(URI.create(SignInFailureHandler.signInPage(SignInFailureHandler.MISSING_PERMISSIONS, account)))
     }
 
     private fun exchange(
@@ -73,17 +97,18 @@ class GoogleContactsConnectionController(
             null
         }
 
-    private fun connect(grant: GoogleGrant): ResponseEntity<Unit> {
+    /** Keeps the access that [grant] gives, or returns the page that tells why it cannot. */
+    private fun connect(grant: GoogleGrant): URI? {
         val account = properties.account.lowercase()
         return when {
             grant.email == null || !grant.contactsGranted || grant.refreshToken == null -> {
                 log.warn("Could not connect Google Contacts: no verified address, contacts or refresh token")
-                failed()
+                historyPage("echec", null)
             }
 
             grant.email != account -> {
                 log.warn("Refused to connect {} to Google Contacts: {} is expected", grant.email, account)
-                redirect(historyPage("autre-compte", grant.email))
+                historyPage("autre-compte", grant.email)
             }
 
             else -> {
@@ -92,12 +117,10 @@ class GoogleContactsConnectionController(
                 accounts.save(account, grant.refreshToken, by)
                 log.info("Connected {} to Google Contacts", account)
                 events.publishEvent(GoogleContactsConnected(by))
-                redirect(URI.create(ContactsConsentAtSignIn.APP_PAGE))
+                null
             }
         }
     }
-
-    private fun failed(): ResponseEntity<Unit> = redirect(historyPage("echec", null))
 
     private fun historyPage(
         result: String,

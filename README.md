@@ -87,8 +87,8 @@ The main features are described here, with screenshots and made-up data, as they
 
 ### Signing in
 
-Open the app and choose **Gmail**, then the Google account of an administrator. No other way to sign in is offered.
-An account that is not an administrator of the instance is refused.
+Open the app and choose **Gmail**, then the Google account of an administrator: Google asks which account every time.
+No other way to sign in is offered. An account that is not an administrator of the instance is refused.
 
 | Sign-in screen | Account that is not an administrator |
 | --- | --- |
@@ -214,9 +214,10 @@ the same form with that customer already chosen. An appointment is deleted with 
 
 Each customer added, changed or deleted is copied a few seconds later to the contacts of the instance's Google
 account. That account connects when it signs in to the app: Google then asks it for access to its contacts, once, and
-the app opens, while the customers already in the app are copied too, one every few seconds. If the access is withdrawn,
-the next sign-in of the account asks again. A contact with the same e-mail or phone is updated instead of duplicated,
-unless it is already the contact of another customer.
+the app opens, while the customers already in the app are copied too, one every few seconds. Until it grants every
+permission asked, the contacts included, that account cannot get into the app: the sign-in screen says so
+("Autorisations manquantes"). If the access is withdrawn, the next sign-in of the account asks again. A contact with the
+same e-mail or phone is updated instead of duplicated, unless it is already the contact of another customer.
 
 **Historique**, in the sidebar, lists the latest changes to the customers and the appointments, the latest first:
 when, **Client** or **Rendez-vous**, the customer, the action (**Création**, **Modification**, **Déplacé** for an

@@ -52,6 +52,16 @@ describe('SignInPage', () => {
     expect(alert).not.toHaveTextContent('example.com');
   });
 
+  it('tells that the account did not grant every permission', async () => {
+    renderSignIn('/connexion?erreur=autorisations&compte=ramonage%40example.com');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Autorisations manquantes');
+    expect(alert).toHaveTextContent(
+      "Le compte ramonage@example.com n'a pas accordé toutes les autorisations demandées. Reconnectez-vous et cochez toutes les cases, dont l'accès aux contacts.",
+    );
+  });
+
   it('tells that the sign-in failed', async () => {
     renderSignIn('/connexion?erreur=echec');
 

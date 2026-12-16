@@ -13,6 +13,11 @@
       "text": "Ce compte n'est pas administrateur de cette instance.",
       "textWithAccount": "Le compte {{account}} n'est pas administrateur de cette instance."
     },
+    "missingPermissions": {
+      "title": "Autorisations manquantes",
+      "text": "Ce compte n'a pas accordé toutes les autorisations demandées. Reconnectez-vous et cochez toutes les cases, dont l'accès aux contacts.",
+      "textWithAccount": "Le compte {{account}} n'a pas accordé toutes les autorisations demandées. Reconnectez-vous et cochez toutes les cases, dont l'accès aux contacts."
+    },
     "failed": {
       "title": "Connexion impossible",
       "text": "La connexion avec Google n'a pas abouti. Réessayez."
