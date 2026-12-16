@@ -34,6 +34,16 @@ function SignInError({ error, account }: { error: string; account: string | null
       </div>
     );
   }
+  if (error === 'autorisations') {
+    return (
+      <div role="alert" className={styles.alert}>
+        <strong className={styles.alertTitle}>{t('signIn.missingPermissions.title')}</strong>
+        {account === null
+          ? t('signIn.missingPermissions.text')
+          : t('signIn.missingPermissions.textWithAccount', { account })}
+      </div>
+    );
+  }
   return (
     <div role="alert" className={styles.alert}>
       <strong className={styles.alertTitle}>{t('signIn.failed.title')}</strong>

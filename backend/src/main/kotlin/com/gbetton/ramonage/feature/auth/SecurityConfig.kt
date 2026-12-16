@@ -2,10 +2,14 @@ package com.gbetton.ramonage.feature.auth
 
 import com.gbetton.ramonage.feature.admin.AdminDirectory
 import com.gbetton.ramonage.feature.contacts.ContactsConsentAtSignIn
+import com.gbetton.ramonage.feature.contacts.PendingContactsConsentFilter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpStatus
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.access.intercept.AuthorizationFilter
 import org.springframework.security.web.authentication.HttpStatusEntryPoint
@@ -17,7 +21,9 @@ import org.springframework.security.web.csrf.CsrfFilter
  * The API answers 401 instead of redirecting: the front end shows its own sign-in screen.
  */
 @Configuration
-class SecurityConfig {
+class SecurityConfig(
+    private val registrations: ClientRegistrationRepository,
+) {
     @Bean
     fun securityFilterChain(
         http: HttpSecurity,
@@ -47,7 +53,9 @@ class SecurityConfig {
             }.oauth2Login {
                 it
                     .loginPage(SignInFailureHandler.SIGN_IN_PAGE)
-                    .userInfoEndpoint { userInfo -> userInfo.oidcUserService(adminOidcUserService) }
+                    .authorizationEndpoint { endpoint ->
+                        endpoint.authorizationRequestResolver(accountChooser())
+                    }.userInfoEndpoint { userInfo -> userInfo.oidcUserService(adminOidcUserService) }
                     .successHandler(contactsConsentAtSignIn)
                     .failureHandler(signInFailureHandler)
             }.exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
@@ -64,5 +72,21 @@ class SecurityConfig {
             }.addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
             // An administrator removed by another is signed out at the next request, before any page or data.
             .addFilterBefore(RemovedAdminFilter(admins), AuthorizationFilter::class.java)
+            // The configured account that left its contacts consent is signed out too, before any page or data.
+            .addFilterBefore(PendingContactsConsentFilter(), AuthorizationFilter::class.java)
             .build()
+
+    /**
+     * Has Google ask which account signs in every time, rather than take the one signed in to the browser without
+     * a word: another administrator's account could then sign in in place of the intended one.
+     */
+    private fun accountChooser() =
+        DefaultOAuth2AuthorizationRequestResolver(
+            registrations,
+            OAuth2AuthorizationRequestRedirectFilter.DEFAULT_AUTHORIZATION_REQUEST_BASE_URI,
+        ).apply {
+            setAuthorizationRequestCustomizer { request ->
+                request.additionalParameters { it["prompt"] = "select_account" }
+            }
+        }
 }

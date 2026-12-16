@@ -56,10 +56,11 @@ class SessionControllerTest(
     }
 
     @Test
-    fun `starts the sign-in at Google`() {
+    fun `starts the sign-in at Google, which asks which account to use`() {
         mockMvc.get("/oauth2/authorization/google").andExpect {
             status { is3xxRedirection() }
             redirectedUrlPattern("https://accounts.google.com/**")
+            header { string("Location", org.hamcrest.Matchers.containsString("prompt=select_account")) }
         }
     }
 

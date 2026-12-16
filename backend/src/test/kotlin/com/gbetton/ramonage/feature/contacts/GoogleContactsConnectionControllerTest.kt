@@ -5,6 +5,7 @@ import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -42,7 +43,7 @@ class GoogleContactsConnectionControllerTest(
     private val accounts = accounts as InMemoryGoogleAccountStore
 
     // The same browser session from the start of the consent to the return from Google.
-    private val browser = MockHttpSession()
+    private var browser = MockHttpSession()
 
     // The primary administrator: see WithAppSecurity.
     private val admin = oidcLogin().idToken { it.claim("email", "admin@example.com") }
@@ -125,6 +126,39 @@ class GoogleContactsConnectionControllerTest(
         }
 
         assertNull(accounts.find())
+    }
+
+    @Test
+    fun `signs out the configured account that did not grant every permission at its sign-in`() {
+        listOf<GoogleGrant?>(
+            GoogleGrant("ramonage@example.com", "1//refresh-token", contactsGranted = false),
+            GoogleGrant("camille@example.com", "1//refresh-token", contactsGranted = true),
+            null,
+        ).forEach { grant ->
+            startTheConsent()
+            browser.setAttribute(ContactsConsentAtSignIn.PENDING_ATTRIBUTE, "ramonage@example.com")
+            every { google.exchange(any(), any()) } returns (grant ?: GoogleGrant(null, null, false))
+
+            comeBack(code = if (grant == null) null else "code-1").andExpect {
+                header { string("Location", "/connexion?erreur=autorisations&compte=ramonage%40example.com") }
+            }
+
+            assertTrue(browser.isInvalid)
+            browser = MockHttpSession()
+        }
+        assertNull(accounts.find())
+    }
+
+    @Test
+    fun `opens the app for the configured account that granted every permission at its sign-in`() {
+        browser.setAttribute(ContactsConsentAtSignIn.PENDING_ATTRIBUTE, "ramonage@example.com")
+        every { google.exchange(authorization, "code-1") } returns
+            GoogleGrant("ramonage@example.com", "1//refresh-token", contactsGranted = true)
+
+        comeBack().andExpect { header { string("Location", "/") } }
+
+        assertNull(browser.getAttribute(ContactsConsentAtSignIn.PENDING_ATTRIBUTE))
+        assertEquals("1//refresh-token", accounts.find()?.refreshToken)
     }
 
     @Test

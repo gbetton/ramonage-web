@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.contacts
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
@@ -20,6 +21,8 @@ class ContactsConsentAtSignInTest {
     @Test
     fun `asks the configured account for its contacts while they are not connected`() {
         assertEquals("/oauth2/google-contacts", redirectAfterSignIn("ramonage@example.com"))
+        // Its session is only good for the consent until it is given.
+        assertEquals("ramonage@example.com", request.session.getAttribute(ContactsConsentAtSignIn.PENDING_ATTRIBUTE))
     }
 
     @Test
@@ -35,9 +38,13 @@ class ContactsConsentAtSignInTest {
         accounts.save("ramonage@example.com", "1//refresh-token", by = "ramonage@example.com")
 
         assertEquals("/", redirectAfterSignIn("ramonage@example.com"))
+        assertNull(request.getSession(false)?.getAttribute(ContactsConsentAtSignIn.PENDING_ATTRIBUTE))
     }
 
+    private var request = MockHttpServletRequest()
+
     private fun redirectAfterSignIn(email: String): String? {
+        request = MockHttpServletRequest()
         val token =
             OidcIdToken
                 .withTokenValue("id-token")
@@ -49,7 +56,7 @@ class ContactsConsentAtSignInTest {
         val user = DefaultOidcUser(emptyList(), token)
         val response = MockHttpServletResponse()
         handler.onAuthenticationSuccess(
-            MockHttpServletRequest(),
+            request,
             response,
             OAuth2AuthenticationToken(user, user.authorities, "google"),
         )
