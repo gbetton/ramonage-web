@@ -4,6 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { AppointmentFormDialog } from '../appointment/AppointmentFormDialog';
 import { savedAppointmentPath } from '../appointment/appointmentPaths';
+import { dateAndTime } from '../appointment/appointmentText';
+import { useNextAppointments } from '../appointment/useAppointments';
 import { LastSyncPill } from '../contacts/LastSyncPill';
 import { CustomerDetails } from './CustomerDetails';
 import { CustomerFormDialog } from './CustomerFormDialog';
@@ -12,6 +14,8 @@ import buttons from '../../ui/Button.module.css';
 import dataTable from '../../ui/DataTable.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
 import styles from './CustomersPage.module.css';
+import { INSERT_TYPES } from './customerForm';
+import { Tags } from './Tags';
 import { fullName, matchesSearch, sortName } from './customerText';
 import { useCustomers, useDeleteCustomer, type Customer } from './useCustomers';
 
@@ -21,6 +25,7 @@ export function CustomersPage() {
   const navigate = useNavigate();
   const { customerId } = useParams();
   const customers = useCustomers();
+  const nextAppointments = useNextAppointments();
   const deleteCustomer = useDeleteCustomer();
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -84,6 +89,8 @@ export function CustomersPage() {
                   <th scope="col">{t('customers.column.name')}</th>
                   <th scope="col">{t('customers.column.phone')}</th>
                   <th scope="col">{t('customers.column.address')}</th>
+                  <th scope="col">{t('customers.column.inserts')}</th>
+                  <th scope="col">{t('customers.column.nextAppointment')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -109,6 +116,17 @@ export function CustomersPage() {
                       </td>
                       <td className={styles.phone}>{customer.phone}</td>
                       <td>{customer.address}</td>
+                      <td>
+                        <Tags
+                          className={styles.insertTag}
+                          labels={INSERT_TYPES.filter((type) => customer.inserts.includes(type)).map((type) =>
+                            t(`customers.appliance.insert.${type}`),
+                          )}
+                        />
+                      </td>
+                      <td>
+                        <NextAppointment next={nextAppointments} customerId={customer.id} />
+                      </td>
                     </tr>
                   );
                 })}
@@ -177,5 +195,29 @@ export function CustomersPage() {
         {selected !== undefined && t('customers.deleteDialog.text', { name: fullName(selected) })}
       </ConfirmDialog>
     </>
+  );
+}
+
+/** The next appointment of a customer: a link to the agenda on it, "Aucun", or a dash while it is not known. */
+function NextAppointment({ next, customerId }: { next: ReturnType<typeof useNextAppointments>; customerId: string }) {
+  const { t } = useTranslation();
+  if (!next.isSuccess) {
+    return t('customers.field.missing');
+  }
+  const appointment = next.data.get(customerId);
+  if (appointment === undefined) {
+    return <span className={styles.noAppointment}>{t('appointments.customerDates.none')}</span>;
+  }
+  return (
+    <Link
+      to={savedAppointmentPath(appointment)}
+      className={styles.appointmentLink}
+      // The agenda, not the customer that the row selects.
+      onClick={(event) => {
+        event.stopPropagation();
+      }}
+    >
+      {dateAndTime(t, new Date(appointment.startsAt))}
+    </Link>
   );
 }

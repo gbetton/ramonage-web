@@ -6,6 +6,7 @@ import { CustomerAppointmentDates } from '../appointment/CustomerAppointmentDate
 import buttons from '../../ui/Button.module.css';
 import styles from './CustomersPage.module.css';
 import { HEATING_SYSTEMS, INSERT_TYPES } from './customerForm';
+import { Tags } from './Tags';
 import { fullName } from './customerText';
 import type { Customer } from './useCustomers';
 
@@ -87,22 +88,5 @@ export function CustomerDetails({ customer, onSchedule, onEdit, onDelete }: Cust
         {t('appointments.customerHistory.open')}
       </Link>
     </section>
-  );
-}
-
-/** The appliances chosen, as tags, or a dash for the customers added before they were recorded. */
-function Tags({ labels, className }: { labels: string[]; className: string | undefined }) {
-  const { t } = useTranslation();
-  if (labels.length === 0) {
-    return <span className={styles.noAppliance}>{t('customers.field.missing')}</span>;
-  }
-  return (
-    <ul className={styles.tags}>
-      {labels.map((label) => (
-        <li key={label} className={className}>
-          {label}
-        </li>
-      ))}
-    </ul>
   );
 }

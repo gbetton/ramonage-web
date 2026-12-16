@@ -57,6 +57,31 @@ describe('CustomersPage', () => {
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
 
+  it('shows the insert types and the next appointment of each customer, which opens the agenda on it', async () => {
+    stubCustomers([camille, paul], {
+      'GET /customers/next-appointments': () =>
+        Response.json([
+          {
+            customerId: camille.id,
+            appointment: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', startsAt: '2026-12-10T08:00:00Z' },
+          },
+        ]),
+    });
+    const router = renderPage();
+
+    const next = await screen.findByRole('link', { name: 'jeu. 10 déc. 2026, 9 h' });
+    const [, camilleRow, paulRow] = screen.getAllByRole('row');
+    expect(camilleRow).toContainElement(next);
+    expect(camilleRow).toHaveTextContent('BoisGaz');
+    // Added before the appliances were recorded, and nothing scheduled.
+    expect(paulRow).toHaveTextContent('—');
+    expect(paulRow).toHaveTextContent('Aucun');
+
+    await userEvent.click(next);
+    expect(router.state.location.pathname).toBe('/rendez-vous');
+    expect(router.state.location.search).toBe('?semaine=2026-12-07&rdv=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  });
+
   it('tells the last synchronization with Google Contacts above the list', async () => {
     stubCustomers([camille], {
       'GET /contact-sync': () => Response.json({ account: 'ramonage@example.com', connected: true }),
