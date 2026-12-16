@@ -11,6 +11,8 @@ import { CUSTOMERS_PATH } from './feature/customer/customerPaths';
 import { CustomersPage } from './feature/customer/CustomersPage';
 import { ROUTE_PATH } from './feature/route/routePaths';
 import { RoutePage } from './feature/route/RoutePage';
+import { SampleDataPage } from './feature/sample/SampleDataPage';
+import { SAMPLE_DATA_PATH } from './feature/sample/samplePaths';
 import { AppShell } from './feature/shell/AppShell';
 
 const router = createBrowserRouter([
@@ -32,6 +34,7 @@ const router = createBrowserRouter([
       { path: ROUTE_PATH, element: <RoutePage /> },
       { path: HISTORY_PATH, element: <HistoryPage /> },
       { path: ADMINS_PATH, element: <AdminsPage /> },
+      { path: SAMPLE_DATA_PATH, element: <SampleDataPage /> },
     ],
   },
 ]);

@@ -1,3 +1,4 @@
+/* The fields of a form, one under the other, each with its label and its hint, and the form's button. */
 .form {
   display: flex;
   flex-direction: column;

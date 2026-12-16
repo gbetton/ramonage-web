@@ -25,7 +25,8 @@
       "customers": "Clients",
       "appointments": "Rendez-vous",
       "history": "Historique",
-      "admins": "Administrateurs"
+      "admins": "Administrateurs",
+      "sampleData": "Données de test"
     }
   },
   "dialog": {
@@ -488,6 +489,51 @@
       "saved": "Adresse de départ enregistrée.",
       "failed": "L'enregistrement n'a pas abouti. Réessayez.",
       "unavailable": "Le service d'adresses ne répond pas. Réessayez dans un instant."
+    }
+  },
+  "sampleData": {
+    "title": "Données de test",
+    "intro": "Cette page n'existe que sur l'instance de test.",
+    "loadError": "Les données de test n'ont pas pu être chargées. Rechargez la page.",
+    "form": {
+      "title": "Générer des clients et rendez-vous",
+      "help": "Autour de {{departure}}, l'adresse de départ de l'administrateur principal. Les clients sont envoyés dans Google Contacts. Avec 0 client, des rendez-vous sont ajoutés aux clients existants qui n'en ont pas.",
+      "noDeparture": "L'administrateur principal n'a pas d'adresse de départ trouvée sur la carte : les clients sont placés autour d'elle.",
+      "noDepartureLink": "La renseigner dans Administrateurs, Tournée.",
+      "customerCount": "Nombre de clients",
+      "maxKilometers": "Distance maximale à vol d'oiseau (km)",
+      "withAppointments": "Ajouter des rendez-vous",
+      "days": "Rendez-vous jusqu'à (jours après aujourd'hui)",
+      "limits": "De {{min}} à {{max}}",
+      "nothingToDo": "Avec 0 client, cochez « Ajouter des rendez-vous » : sinon il n'y a rien à générer.",
+      "failed": "La génération n'a pas pu être lancée. Réessayez.",
+      "started": "Génération lancée : elle apparaît dans « Dernières générations ».",
+      "submit": "Générer"
+    },
+    "runs": {
+      "title": "Dernières générations",
+      "none": "Aucune génération pour l'instant.",
+      "customers_one": "{{count}} client, {{km}} km, sans rendez-vous",
+      "customers_other": "{{count}} clients, {{km}} km, sans rendez-vous",
+      "customersWithAppointments_one": "{{count}} client, {{km}} km, rendez-vous sur {{days}} jours",
+      "customersWithAppointments_other": "{{count}} clients, {{km}} km, rendez-vous sur {{days}} jours",
+      "existing": "Rendez-vous des clients existants sur {{days}} jours",
+      "added": "Ajoutés : {{customers}}, {{appointments}}",
+      "addedCustomers_one": "{{count}} client",
+      "addedCustomers_other": "{{count}} clients",
+      "addedAppointments": "{{count}} rendez-vous",
+      "state": {
+        "PENDING": "En attente",
+        "RUNNING": "En cours",
+        "DONE": "Terminé",
+        "FAILED": "Échec"
+      },
+      "failure": {
+        "NO_DEPARTURE": "pas d'adresse de départ",
+        "ADDRESSES_NOT_FOUND": "trop peu d'adresses trouvées dans cette distance",
+        "ADDRESS_SERVICE": "le service d'adresses ne répond pas",
+        "INTERRUPTED": "interrompue"
+      }
     }
   }
 }

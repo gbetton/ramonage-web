@@ -1,0 +1,89 @@
+/* The form beside the latest generations, as wide as each other, one under the other on a narrow window. */
+.columns {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.formCard,
+.runsCard {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.checkbox {
+  min-height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.checkbox input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-ember);
+}
+
+.runs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run {
+  padding: 14px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-stone-100);
+}
+
+.run:last-child {
+  border-bottom: 0;
+}
+
+.runDate {
+  flex: 0 0 120px;
+  font-weight: 600;
+}
+
+.runText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--color-stone-700);
+}
+
+.runAdded {
+  font-size: 13px;
+  color: var(--color-stone-600);
+}
+
+.badge {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.PENDING,
+.RUNNING {
+  background: var(--color-ember-100);
+  color: var(--color-ember-dark);
+}
+
+.DONE {
+  background: var(--color-success-wash);
+  color: var(--color-success);
+}
+
+.FAILED {
+  background: var(--color-danger-wash);
+  color: var(--color-error);
+}
