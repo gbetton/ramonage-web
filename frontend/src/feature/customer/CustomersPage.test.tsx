@@ -35,6 +35,33 @@ function stubCustomers(initial: Customer[], overrides: ApiResponses = {}) {
   });
 }
 
+/**
+ * A back end that saves the appointments of [customer], on Tuesday 8 December 2026: the calendar opens on that month.
+ * Only the date is faked, so that the timers still run.
+ */
+function stubScheduling(customer: Customer) {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-08T09:00:00Z'));
+  stubCustomers([camille, paul], {
+    'POST /appointments': async (request) => {
+      const details = (await request.clone().json()) as { startsAt: string; durationMinutes: number };
+      return Response.json({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', customer, ...details }, { status: 201 });
+    },
+  });
+}
+
+/** Checks the customer chosen in the open appointment form, saves it on Thursday 10 at 9 h, then waits for the agenda. */
+async function saveAtNine(customer: string, router: ReturnType<typeof renderPage>) {
+  const dialog = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
+  expect(within(dialog).getByRole('combobox', { name: 'Client *' })).toHaveValue(customer);
+  await userEvent.click(within(dialog).getByRole('button', { name: /^jeudi 10 décembre 2026/ }));
+  await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Début *' }), '09:00');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+  await vi.waitFor(() => {
+    expect(router.state.location.pathname).toBe('/rendez-vous');
+  });
+}
+
 describe('CustomersPage', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -208,18 +235,7 @@ describe('CustomersPage', () => {
   });
 
   it('schedules an appointment for the customer shown, then opens it in the agenda', async () => {
-    // Tuesday 8 December 2026: the calendar opens on that month. Only the date is faked, so that the timers still run.
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-08T09:00:00Z'));
-    stubCustomers([camille, paul], {
-      'POST /appointments': async (request) => {
-        const details = (await request.clone().json()) as { startsAt: string; durationMinutes: number };
-        return Response.json(
-          { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', customer: camille, ...details },
-          { status: 201 },
-        );
-      },
-    });
+    stubScheduling(camille);
     const router = renderPage(`/clients/${camille.id}`);
 
     const details = await screen.findByRole('region', { name: 'Camille Durand' });
@@ -230,16 +246,26 @@ describe('CustomersPage', () => {
         .compareDocumentPosition(within(details).getByRole('heading', { name: 'Camille Durand' })),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await userEvent.click(within(details).getByRole('button', { name: 'Planifier' }));
-    const dialog = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
-    expect(within(dialog).getByRole('combobox', { name: 'Client *' })).toHaveValue('Durand Camille - Annecy');
-    await userEvent.click(within(dialog).getByRole('button', { name: /^jeudi 10 décembre 2026/ }));
-    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Début *' }), '09:00');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    await saveAtNine('Durand Camille - Annecy', router);
 
-    await vi.waitFor(() => {
-      expect(router.state.location.pathname).toBe('/rendez-vous');
-    });
     expect(router.state.location.search).toBe('?semaine=2026-12-07&rdv=cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+  });
+
+  it('schedules an appointment from a customer row, without opening its details', async () => {
+    stubScheduling(paul);
+    const router = renderPage();
+
+    await screen.findByText('Lefèvre Paul');
+    const camilleRow = screen.getByRole('row', { name: /Durand Camille/ });
+    const paulRow = screen.getByRole('row', { name: /Lefèvre Paul/ });
+    expect(
+      within(camilleRow).getByRole('button', { name: 'Planifier un rendez-vous pour Camille Durand' }),
+    ).toBeInTheDocument();
+    await userEvent.click(within(paulRow).getByRole('button', { name: 'Planifier un rendez-vous pour Paul Lefèvre' }));
+
+    expect(router.state.location.pathname).toBe('/clients');
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    await saveAtNine('Lefèvre Paul - Seynod', router);
   });
 
   it('closes the appointment form without scheduling', async () => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
+import { CalendarIcon } from '../../ui/CalendarIcon';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { AppointmentFormDialog } from '../appointment/AppointmentFormDialog';
 import { savedAppointmentPath } from '../appointment/appointmentPaths';
@@ -13,6 +14,7 @@ import { customerPath, CUSTOMERS_PATH } from './customerPaths';
 import buttons from '../../ui/Button.module.css';
 import dataTable from '../../ui/DataTable.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
+import hidden from '../../ui/VisuallyHidden.module.css';
 import styles from './CustomersPage.module.css';
 import { INSERT_TYPES } from './customerForm';
 import { Tags } from './Tags';
@@ -29,7 +31,8 @@ export function CustomersPage() {
   const deleteCustomer = useDeleteCustomer();
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState(false);
-  const [scheduling, setScheduling] = useState(false);
+  // The customer for whom an appointment is being scheduled, from its row or its details.
+  const [scheduling, setScheduling] = useState<Customer | null>(null);
   // The form shown: { customer: undefined } to add one, null for none.
   const [form, setForm] = useState<{ customer: Customer | undefined } | null>(null);
 
@@ -91,6 +94,9 @@ export function CustomersPage() {
                   <th scope="col">{t('customers.column.address')}</th>
                   <th scope="col">{t('customers.column.inserts')}</th>
                   <th scope="col">{t('customers.column.nextAppointment')}</th>
+                  <th scope="col">
+                    <span className={hidden.visuallyHidden}>{t('customers.column.actions')}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -127,6 +133,21 @@ export function CustomersPage() {
                       <td>
                         <NextAppointment next={nextAppointments} customerId={customer.id} />
                       </td>
+                      <td className={styles.actions}>
+                        <button
+                          type="button"
+                          className={styles.scheduleButton}
+                          aria-label={t('customers.scheduleFor', { name: fullName(customer) })}
+                          title={t('customers.schedule')}
+                          // The form, not the customer that the row selects.
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setScheduling(customer);
+                          }}
+                        >
+                          <CalendarIcon />
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -138,7 +159,7 @@ export function CustomersPage() {
           <CustomerDetails
             customer={selected}
             onSchedule={() => {
-              setScheduling(true);
+              setScheduling(selected);
             }}
             onEdit={() => {
               setForm({ customer: selected });
@@ -161,15 +182,15 @@ export function CustomersPage() {
           }}
         />
       )}
-      {scheduling && selected !== undefined && (
+      {scheduling !== null && (
         <AppointmentFormDialog
           appointment={undefined}
-          customer={selected}
+          customer={scheduling}
           onClose={() => {
-            setScheduling(false);
+            setScheduling(null);
           }}
           onSaved={(saved) => {
-            setScheduling(false);
+            setScheduling(null);
             void navigate(savedAppointmentPath(saved));
           }}
         />

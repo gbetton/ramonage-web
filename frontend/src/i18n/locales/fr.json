@@ -101,7 +101,8 @@
       "phone": "Téléphone",
       "address": "Adresse",
       "inserts": "Inserts",
-      "nextAppointment": "Prochain rendez-vous"
+      "nextAppointment": "Prochain rendez-vous",
+      "actions": "Actions"
     },
     "field": {
       "missing": "—",
@@ -168,7 +169,8 @@
         "cesa": "CESA system"
       }
     },
-    "schedule": "Planifier"
+    "schedule": "Planifier",
+    "scheduleFor": "Planifier un rendez-vous pour {{name}}"
   },
   "appointments": {
     "title": "Rendez-vous",
