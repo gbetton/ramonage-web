@@ -10,7 +10,7 @@
 # Every commit of a branch, for example after a rebase: git rebase --exec 'scripts/check.sh HEAD~1' origin/main
 set -euo pipefail
 
-# Prints the checks needed for the paths read on stdin: secrets, scripts, format, backend, frontend.
+# Prints the checks needed for the paths read on stdin: secrets, duplicates, scripts, format, backend, frontend.
 plan() {
   local path secrets=0 scripts=0 format=0 backend=0 frontend=0
   while IFS= read -r path; do
@@ -26,6 +26,8 @@ plan() {
     esac
   done
   ((secrets)) && echo secrets
+  # Over the whole repository, like the secrets: a copy can come from any file.
+  ((secrets)) && echo duplicates
   ((scripts)) && echo scripts
   # The back end check runs spotlessCheck too.
   ((format && !backend)) && echo format
@@ -62,6 +64,7 @@ run() {
 for check in $checks; do
   case $check in
     secrets) run scripts/check-secrets.sh ;;
+    duplicates) run scripts/check-duplicates.sh "$base" ;;
     scripts)
       for test in scripts/*-test.sh; do
         run "$test"

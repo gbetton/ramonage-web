@@ -19,16 +19,16 @@ expect() {
 }
 
 expect "" ""
-expect "secrets format" README.md
-expect "secrets format" .github/workflows/ci.yml
-expect "secrets scripts" scripts/check.sh
-expect "secrets backend" backend/src/main/kotlin/Foo.kt
-expect "secrets backend" gradle/libs.versions.toml
-expect "secrets backend" build.gradle.kts
-expect "secrets frontend" frontend/src/App.tsx
-expect "secrets backend frontend" api/openapi.yaml
-expect "secrets backend frontend" .editorconfig
-expect "secrets format frontend" docs/CONVENTIONS.md frontend/package.json
-expect "secrets scripts backend frontend" scripts/check.sh backend/build.gradle.kts frontend/src/App.tsx
+expect "secrets duplicates format" README.md
+expect "secrets duplicates format" .github/workflows/ci.yml
+expect "secrets duplicates scripts" scripts/check.sh
+expect "secrets duplicates backend" backend/src/main/kotlin/Foo.kt
+expect "secrets duplicates backend" gradle/libs.versions.toml
+expect "secrets duplicates backend" build.gradle.kts
+expect "secrets duplicates frontend" frontend/src/App.tsx
+expect "secrets duplicates backend frontend" api/openapi.yaml
+expect "secrets duplicates backend frontend" .editorconfig
+expect "secrets duplicates format frontend" docs/CONVENTIONS.md frontend/package.json
+expect "secrets duplicates scripts backend frontend" scripts/check.sh backend/build.gradle.kts frontend/src/App.tsx
 
 ((failures == 0))
