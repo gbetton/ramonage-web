@@ -10,9 +10,10 @@
 # Every commit of a branch, for example after a rebase: git rebase --exec 'scripts/check.sh HEAD~1' origin/main
 set -euo pipefail
 
-# Prints the checks needed for the paths read on stdin: secrets, duplicates, scripts, format, backend, frontend.
+# Prints the checks needed for the paths read on stdin: secrets, duplicates, scripts, hosting, format, backend,
+# frontend.
 plan() {
-  local path secrets=0 scripts=0 format=0 backend=0 frontend=0
+  local path secrets=0 scripts=0 hosting=0 format=0 backend=0 frontend=0
   while IFS= read -r path; do
     [[ -z $path ]] && continue
     secrets=1
@@ -21,6 +22,10 @@ plan() {
       api/* | .editorconfig) backend=1 frontend=1 format=1 ;;
       frontend/*) frontend=1 ;;
       backend/* | config/* | gradle/* | *.gradle.kts | gradle.properties | gradlew*) backend=1 format=1 ;;
+      # The hosting configuration, its check, and the deploy workflow that sets the Firebase CLI version.
+      firebase.json) hosting=1 format=1 ;;
+      scripts/check-hosting.sh) hosting=1 scripts=1 ;;
+      .github/workflows/deploy.yml) hosting=1 format=1 ;;
       scripts/*) scripts=1 ;;
       *) format=1 ;;
     esac
@@ -29,6 +34,7 @@ plan() {
   # Over the whole repository, like the secrets: a copy can come from any file.
   ((secrets)) && echo duplicates
   ((scripts)) && echo scripts
+  ((hosting)) && echo hosting
   # The back end check runs spotlessCheck too.
   ((format && !backend)) && echo format
   ((backend)) && echo backend
@@ -70,6 +76,7 @@ for check in $checks; do
         run "$test"
       done
       ;;
+    hosting) run scripts/check-hosting.sh ;;
     format)
       ((format_first)) && run ./gradlew spotlessApply
       run ./gradlew spotlessCheck

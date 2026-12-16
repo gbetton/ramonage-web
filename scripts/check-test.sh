@@ -22,6 +22,9 @@ expect "" ""
 expect "secrets duplicates format" README.md
 expect "secrets duplicates format" .github/workflows/ci.yml
 expect "secrets duplicates scripts" scripts/check.sh
+expect "secrets duplicates hosting format" firebase.json
+expect "secrets duplicates scripts hosting" scripts/check-hosting.sh
+expect "secrets duplicates hosting format" .github/workflows/deploy.yml
 expect "secrets duplicates backend" backend/src/main/kotlin/Foo.kt
 expect "secrets duplicates backend" gradle/libs.versions.toml
 expect "secrets duplicates backend" build.gradle.kts
