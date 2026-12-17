@@ -108,7 +108,7 @@ jobs:
       REGION: europe-west1
       SERVICE: ramonage-backend
       # Updated by Renovate, through the custom manager of renovate.json5. Also read by scripts/check-hosting.sh.
-      FIREBASE_TOOLS_VERSION: 15.40.0
+      FIREBASE_TOOLS_VERSION: 16.0.0
     steps:
       - uses: actions/checkout@v7
         with:
