@@ -175,7 +175,19 @@ class CustomerControllerTest(
     }
 
     @Test
+    fun `reads a customer`() {
+        val stored = customers.create(camille, "admin@example.com")
+
+        mockMvc.get("/api/customers/{id}", stored.id) { with(admin) }.andExpect {
+            status { isOk() }
+            jsonPath("$.id") { value(stored.id.toString()) }
+            jsonPath("$.lastName") { value("Durand") }
+        }
+    }
+
+    @Test
     fun `tells when there is no such customer`() {
+        mockMvc.get("/api/customers/{id}", UUID.randomUUID()) { with(admin) }.andExpect { status { isNotFound() } }
         mockMvc
             .put("/api/customers/{id}", UUID.randomUUID()) {
                 json(

@@ -37,6 +37,23 @@ class CustomerBook(
 ) {
     fun list(): List<StoredCustomer> = store.findAll()
 
+    fun find(id: UUID): StoredCustomer = store.find(id) ?: throw UnknownCustomerException(id)
+
+    /**
+     * The page [number] of the customers, from 1, [PAGE_SIZE] at most, with how many there are in all; only those
+     * that match [search], if it has more than spaces.
+     */
+    fun page(
+        number: Int,
+        search: String?,
+    ): StoredPage {
+        if (number < 1) throw InvalidCustomerException("page")
+        if ((search?.length ?: 0) > MAX_SEARCH_LENGTH) throw InvalidCustomerException("search")
+        val wanted = search?.takeIf { it.isNotBlank() }
+        // In Long: the offset of the last pages would overflow an Int.
+        return store.findPage(wanted, (number - 1L) * PAGE_SIZE, PAGE_SIZE)
+    }
+
     /** Adds a customer, on behalf of the signed-in administrator [by]. */
     @Transactional
     fun create(
@@ -147,10 +164,12 @@ class CustomerBook(
 
     private fun String?.optional(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
 
-    private companion object {
-        const val MAX_NAME_LENGTH = 100
-        const val MAX_ADDRESS_LENGTH = 300
-        const val MAX_NOTES_LENGTH = 2000
+    companion object {
+        const val PAGE_SIZE = 10
+        private const val MAX_NAME_LENGTH = 100
+        private const val MAX_ADDRESS_LENGTH = 300
+        private const val MAX_NOTES_LENGTH = 2000
+        private const val MAX_SEARCH_LENGTH = 200
     }
 }
 

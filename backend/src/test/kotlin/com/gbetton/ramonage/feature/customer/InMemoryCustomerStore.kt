@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import java.text.Normalizer
 import java.time.Instant
 import java.util.UUID
 
@@ -13,6 +14,41 @@ class InMemoryCustomerStore : CustomerStore {
         )
 
     override fun find(id: UUID): StoredCustomer? = customers[id]
+
+    override fun findPage(
+        search: String?,
+        offset: Long,
+        limit: Int,
+    ): StoredPage {
+        val found =
+            findAll().filter { customer ->
+                val fields = customer.fields
+                search == null ||
+                    listOfNotNull(
+                        listOfNotNull(fields.lastName, fields.firstName).joinToString(" "),
+                        fields.fullName(),
+                        fields.phone,
+                        fields.email,
+                        fields.address,
+                    ).any { it.simplified().contains(search.simplified()) }
+            }
+        return StoredPage(
+            found
+                .asSequence()
+                .drop(offset.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                .take(limit)
+                .toList(),
+            found.size,
+        )
+    }
+
+    // As the database's simplified(): lower case, without accents nor spaces.
+    private fun String.simplified() =
+        Normalizer
+            .normalize(this, Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}"), "")
+            .lowercase()
+            .replace(Regex("\\s+"), "")
 
     override fun insert(
         fields: CustomerFields,

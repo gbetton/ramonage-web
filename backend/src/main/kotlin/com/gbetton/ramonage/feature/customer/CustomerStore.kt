@@ -33,12 +33,29 @@ data class StoredCustomer(
     val updatedAt: Instant,
 )
 
+/** Some of the customers, with how many there are in all. */
+data class StoredPage(
+    val customers: List<StoredCustomer>,
+    val total: Int,
+)
+
 /** Where the customers are kept. */
 interface CustomerStore {
     /** Every customer, sorted by last name, then first name, ignoring the case. */
     fun findAll(): List<StoredCustomer>
 
     fun find(id: UUID): StoredCustomer?
+
+    /**
+     * At most [limit] customers after the first [offset], sorted like [findAll], with how many there are in all; only
+     * those whose name, phone, e-mail or address contains [search], if any, ignoring the case, the accents and the
+     * spaces.
+     */
+    fun findPage(
+        search: String?,
+        offset: Long,
+        limit: Int,
+    ): StoredPage
 
     fun insert(
         fields: CustomerFields,
