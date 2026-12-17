@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubApi } from '../../test/api';
-import { renderCustomersPage as renderPage } from './testing';
+import { customerReads, renderCustomersPage as renderPage } from './testing';
 import type { Customer } from './useCustomers';
 
 const camille: Customer = {
@@ -34,7 +34,7 @@ const created: Customer = {
 function stubCustomers(initial: Customer = camille) {
   let customers = [initial];
   return stubApi({
-    'GET /customers': () => Response.json(customers),
+    ...customerReads(() => customers, [camille, created]),
     'POST /customers': () => {
       customers = [...customers, created];
       return Response.json(created, { status: 201 });
@@ -346,7 +346,7 @@ describe('CustomerFormDialog', () => {
 
   it('keeps the form open when saving failed', async () => {
     stubApi({
-      'GET /customers': () => Response.json([]),
+      ...customerReads(() => [], []),
       'POST /customers': () => new Response(null, { status: 500 }),
     });
     renderPage();

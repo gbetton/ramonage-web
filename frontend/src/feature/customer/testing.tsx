@@ -1,4 +1,6 @@
-import { renderRoutes } from '../../test/api';
+import { renderRoutes, type ApiResponses } from '../../test/api';
+import { matchesSearch, sortName } from './customerText';
+import type { Customer } from './useCustomers';
 import { CustomersPage } from './CustomersPage';
 
 /**
@@ -17,4 +19,32 @@ export function renderCustomersPage(url = '/clients') {
     ],
     url,
   );
+}
+
+/**
+ * The reads of a back end whose customers are [current] at each request: the whole list, the pages of ten, searched as
+ * the front end did, and each of [known] by its id, until it is gone.
+ */
+export function customerReads(current: () => Customer[], known: Customer[]): ApiResponses {
+  const one = Object.fromEntries(
+    known.map((customer) => [
+      `GET /customers/${customer.id}`,
+      () => {
+        const found = current().find((candidate) => candidate.id === customer.id);
+        return found === undefined ? new Response(null, { status: 404 }) : Response.json(found);
+      },
+    ]),
+  );
+  return {
+    'GET /customers': () => Response.json(current()),
+    'GET /customers/page': (request) => {
+      const query = new URL(request.url).searchParams;
+      const page = Number(query.get('page') ?? '1');
+      const found = current()
+        .filter((customer) => matchesSearch(customer, query.get('search') ?? ''))
+        .sort((a, b) => sortName(a).localeCompare(sortName(b)));
+      return Response.json({ customers: found.slice((page - 1) * 10, page * 10), total: found.length, pageSize: 10 });
+    },
+    ...one,
+  };
 }

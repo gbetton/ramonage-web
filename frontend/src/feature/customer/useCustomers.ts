@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 
 export type Customer = components['schemas']['Customer'];
 export type CustomerDetails = components['schemas']['CustomerDetails'];
+export type CustomerPage = components['schemas']['CustomerPage'];
 
 export const CUSTOMERS_QUERY_KEY = ['customers'];
 
@@ -18,6 +19,47 @@ export function useCustomers() {
       }
       return data;
     },
+  });
+}
+
+/**
+ * The page [page] of the customers, from 1, that match [search], with how many there are; the previous page stays
+ * shown while the next one loads.
+ */
+export function useCustomerPage(page: number, search: string) {
+  const wanted = search.trim();
+  return useQuery({
+    queryKey: [...CUSTOMERS_QUERY_KEY, 'page', page, wanted],
+    queryFn: async () => {
+      const { data, response } = await apiClient.GET('/customers/page', {
+        params: { query: wanted === '' ? { page } : { page, search: wanted } },
+      });
+      if (!response.ok || data === undefined) {
+        throw new Error(`Customer page request failed with HTTP ${String(response.status)}`);
+      }
+      return data;
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The customer [id], null once it is gone; not asked without an id. */
+export function useCustomer(id: string | undefined) {
+  return useQuery({
+    queryKey: [...CUSTOMERS_QUERY_KEY, 'one', id],
+    queryFn: async () => {
+      const { data, response } = await apiClient.GET('/customers/{id}', {
+        params: { path: { id: id ?? '' } },
+      });
+      if (response.status === 404) {
+        return null;
+      }
+      if (!response.ok || data === undefined) {
+        throw new Error(`Customer request failed with HTTP ${String(response.status)}`);
+      }
+      return data;
+    },
+    enabled: id !== undefined,
   });
 }
 

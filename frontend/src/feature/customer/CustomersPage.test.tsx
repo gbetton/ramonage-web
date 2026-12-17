@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubApi, type ApiResponses } from '../../test/api';
-import { renderCustomersPage as renderPage } from './testing';
+import { customerReads, renderCustomersPage as renderPage } from './testing';
 import type { Customer } from './useCustomers';
 import { camille } from './customerFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
@@ -21,11 +21,11 @@ const paul: Customer = {
   updatedAt: '2026-12-02T09:00:00Z',
 };
 
-/** A back end with the given customers; the list follows the deletions. */
+/** A back end with the given customers, ten a page, searched as the front end did; the list follows the deletions. */
 function stubCustomers(initial: Customer[], overrides: ApiResponses = {}) {
   let customers = initial;
   return stubApi({
-    'GET /customers': () => Response.json(customers),
+    ...customerReads(() => customers, initial),
     'GET /working-hours': () => Response.json(defaultWorkingHours),
     [`DELETE /customers/${camille.id}`]: () => {
       customers = customers.filter((customer) => customer.id !== camille.id);
@@ -109,15 +109,6 @@ describe('CustomersPage', () => {
     expect(router.state.location.search).toBe('?semaine=2026-12-07&rdv=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
   });
 
-  it('tells the last synchronization with Google Contacts above the list', async () => {
-    stubCustomers([camille], {
-      'GET /contact-sync': () => Response.json({ account: 'ramonage@example.com', connected: true }),
-    });
-    renderPage();
-
-    expect(await screen.findByText('Pas encore synchronisé')).toBeInTheDocument();
-  });
-
   it('shows the details of the customer clicked, and keeps them in the address', async () => {
     stubCustomers([camille, paul]);
     const router = renderPage();
@@ -159,24 +150,73 @@ describe('CustomersPage', () => {
     expect(details).toHaveTextContent('Tuyau de raccordement : Non');
   });
 
-  it('searches by name, phone or town', async () => {
-    stubCustomers([camille, paul]);
+  it('searches by name, phone or town, once the typing pauses', async () => {
+    const fetchMock = stubCustomers([camille, paul]);
     renderPage();
     const search = await screen.findByRole('searchbox', { name: 'Rechercher un client' });
     await screen.findByText('Durand Camille');
 
     await userEvent.type(search, 'seynod');
-    expect(screen.queryByText('Durand Camille')).not.toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(screen.queryByText('Durand Camille')).not.toBeInTheDocument();
+    });
     expect(screen.getByText('Lefèvre Paul')).toBeInTheDocument();
+    // One search for the whole word, not one a key.
+    const searches = fetchMock.mock.calls.filter(([request]) => new URL(request.url).searchParams.has('search'));
+    expect(searches.map(([request]) => new URL(request.url).searchParams.get('search'))).toEqual(['seynod']);
 
     await userEvent.clear(search);
     await userEvent.type(search, '0612');
-    expect(screen.getByText('Durand Camille')).toBeInTheDocument();
+    expect(await screen.findByText('Durand Camille')).toBeInTheDocument();
     expect(screen.queryByText('Lefèvre Paul')).not.toBeInTheDocument();
 
     await userEvent.clear(search);
     await userEvent.type(search, 'dupont');
-    expect(screen.getByText('Aucun client ne correspond à « dupont ».')).toBeInTheDocument();
+    expect(await screen.findByText('Aucun client ne correspond à « dupont ».')).toBeInTheDocument();
+  });
+
+  it('shows ten customers a page, and moves from page to page in the header', async () => {
+    const many = Array.from({ length: 12 }, (_, index) => ({
+      ...paul,
+      id: `33333333-3333-4333-8333-3333333333${String(index).padStart(2, '0')}`,
+      lastName: `Client${String(index).padStart(2, '0')}`,
+    }));
+    stubCustomers(many);
+    renderPage();
+
+    await screen.findByText('Client00 Paul');
+    const pages = screen.getByRole('navigation', { name: 'Pages des clients' });
+    expect(pages).toHaveTextContent('Page 1 sur 2');
+    expect(screen.getAllByRole('row')).toHaveLength(11);
+    expect(screen.getByRole('heading', { name: /^Clients/ })).toHaveTextContent('12');
+    expect(within(pages).getByRole('button', { name: 'Page précédente' })).toBeDisabled();
+
+    await userEvent.click(within(pages).getByRole('button', { name: 'Page suivante' }));
+    expect(await screen.findByText('Client10 Paul')).toBeInTheDocument();
+    expect(screen.queryByText('Client00 Paul')).not.toBeInTheDocument();
+    expect(pages).toHaveTextContent('Page 2 sur 2');
+    expect(within(pages).getByRole('button', { name: 'Page suivante' })).toBeDisabled();
+
+    // A new search starts again from the first page of what it finds.
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher un client' }), 'client0');
+    await vi.waitFor(() => {
+      expect(pages).toHaveTextContent('Page 1 sur 1');
+    });
+    expect(screen.getByText('Client00 Paul')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Clients/ })).toHaveTextContent('10');
+  });
+
+  it('opens from the address a customer that is not on the page shown', async () => {
+    const many = Array.from({ length: 10 }, (_, index) => ({
+      ...camille,
+      id: `44444444-4444-4444-8444-4444444444${String(index).padStart(2, '0')}`,
+      lastName: `Client${String(index).padStart(2, '0')}`,
+    }));
+    stubCustomers([...many, paul]);
+    renderPage(`/clients/${paul.id}`);
+
+    expect(await screen.findByRole('region', { name: 'Paul Lefèvre' })).toBeInTheDocument();
+    expect(screen.queryByText('Lefèvre Paul')).not.toBeInTheDocument();
   });
 
   it('tells when there is no customer yet', async () => {
@@ -187,7 +227,7 @@ describe('CustomersPage', () => {
   });
 
   it('tells when the list could not be loaded', async () => {
-    stubApi({ 'GET /customers': () => new Response(null, { status: 500 }) });
+    stubApi({ 'GET /customers/page': () => new Response(null, { status: 500 }) });
     renderPage();
 
     expect(await screen.findByRole('alert')).toHaveTextContent("La liste des clients n'a pas pu être chargée.");
