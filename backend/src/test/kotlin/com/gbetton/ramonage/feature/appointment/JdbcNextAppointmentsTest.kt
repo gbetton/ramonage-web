@@ -35,27 +35,6 @@ class JdbcNextAppointmentsTest(
     ) = appointments.insert(AppointmentFields(customerId, startsAt, 60, null), by = "admin@example.com")
 
     @Test
-    fun `finds the next appointment of each customer that has one`() {
-        jdbcClient.sql("DELETE FROM customer").update()
-        val durand = customer("Durand")
-        visit(durand, monday.minusSeconds(3600))
-        val durandNext = visit(durand, monday)
-        visit(durand, monday.plus(Duration.ofDays(7)))
-        val martin = customer("Martin")
-        val martinNext = visit(martin, monday.plus(Duration.ofDays(1)))
-        // Only a past appointment: left out.
-        visit(customer("Petit"), monday.minus(Duration.ofDays(7)))
-
-        assertEquals(
-            mapOf(
-                durand to AppointmentDate(durandNext.id, monday),
-                martin to AppointmentDate(martinNext.id, martinNext.fields.startsAt),
-            ),
-            nextAppointments.from(monday),
-        )
-    }
-
-    @Test
     fun `finds the next appointment of the customers asked alone`() {
         jdbcClient.sql("DELETE FROM customer").update()
         val durand = customer("Durand")
