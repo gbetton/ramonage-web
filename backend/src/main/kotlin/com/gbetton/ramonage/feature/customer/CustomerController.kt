@@ -18,9 +18,6 @@ import java.util.UUID
 class CustomerController(
     private val customers: CustomerBook,
 ) : CustomersApi {
-    override fun listCustomers(): ResponseEntity<List<Customer>> =
-        ResponseEntity.ok(customers.list().map { it.toApi() })
-
     override fun getCustomer(id: UUID): ResponseEntity<Customer> = ResponseEntity.ok(customers.find(id).toApi())
 
     override fun createCustomer(customerDetails: CustomerDetails): ResponseEntity<Customer> =

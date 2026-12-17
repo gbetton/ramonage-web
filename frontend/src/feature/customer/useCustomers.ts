@@ -8,20 +8,6 @@ export type CustomerPage = components['schemas']['CustomerPage'];
 
 export const CUSTOMERS_QUERY_KEY = ['customers'];
 
-/** Every customer, sorted by last name, then first name. */
-export function useCustomers() {
-  return useQuery({
-    queryKey: CUSTOMERS_QUERY_KEY,
-    queryFn: async () => {
-      const { data, response } = await apiClient.GET('/customers');
-      if (!response.ok || data === undefined) {
-        throw new Error(`Customers request failed with HTTP ${String(response.status)}`);
-      }
-      return data;
-    },
-  });
-}
-
 /**
  * The page [page] of the customers, from 1, that match [search], with how many there are; the previous page stays
  * shown while the next one loads; not asked unless [enabled].

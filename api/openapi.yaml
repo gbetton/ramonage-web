@@ -249,22 +249,6 @@ paths:
         '409':
           description: The primary administrator and the signed-in administrator cannot be removed.
   /customers:
-    get:
-      tags: [customers]
-      operationId: listCustomers
-      summary: List the customers
-      description: Sorted by last name, then first name, ignoring the case.
-      responses:
-        '200':
-          description: Every customer.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Customer'
-        '401':
-          description: Nobody is signed in.
     post:
       tags: [customers]
       operationId: createCustomer
