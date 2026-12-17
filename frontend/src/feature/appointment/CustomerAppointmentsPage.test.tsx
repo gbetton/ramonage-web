@@ -69,7 +69,7 @@ function renderPage() {
 function stubHistory(initial: Appointment[], overrides: ApiResponses = {}) {
   let appointments = initial;
   return stubApi({
-    'GET /customers': () => Response.json([camille]),
+    [`GET /customers/${camille.id}`]: () => Response.json(camille),
     [`GET /customers/${camille.id}/appointments`]: () => Response.json(appointments),
     [`DELETE /appointments/${upcoming.id}`]: () => {
       appointments = appointments.filter((appointment) => appointment.id !== upcoming.id);
@@ -158,7 +158,7 @@ describe('CustomerAppointmentsPage', () => {
 
   it('tells when the customer does not exist, or the appointments could not be loaded', async () => {
     stubHistory([], {
-      'GET /customers': () => Response.json([]),
+      [`GET /customers/${camille.id}`]: () => new Response(null, { status: 404 }),
       [`GET /customers/${camille.id}/appointments`]: () => new Response(null, { status: 404 }),
     });
     renderPage();

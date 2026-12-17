@@ -4,7 +4,7 @@ import dataTable from '../../ui/DataTable.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
 import { customerPath } from '../customer/customerPaths';
 import { fullName } from '../customer/customerText';
-import { useCustomers } from '../customer/useCustomers';
+import { useCustomer } from '../customer/useCustomers';
 import { savedAppointmentPath } from './appointmentPaths';
 import { shortDateText, timeText } from './appointmentText';
 import backLink from '../../ui/BackLink.module.css';
@@ -19,7 +19,8 @@ import { addMinutes } from './week';
 export function CustomerAppointmentsPage() {
   const { t } = useTranslation();
   const customerId = useParams().customerId ?? '';
-  const customer = useCustomers().data?.find((candidate) => candidate.id === customerId);
+  // Null once the back end says it does not exist.
+  const customer = useCustomer(customerId).data ?? undefined;
   const appointments = useCustomerAppointments(customerId);
 
   return (
