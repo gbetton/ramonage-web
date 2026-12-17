@@ -81,7 +81,7 @@ function GenerateForm({ departure, loading }: { departure: string | undefined; l
     if (customerCount === null || maxKilometers === null || days === null) return null;
     return { customerCount, maxKilometers, withAppointments, days };
   })();
-  const nothingToDo = request !== null && request.customerCount === 0 && !request.withAppointments;
+  const nothingToDo = request?.customerCount === 0 && !request.withAppointments;
 
   function change(field: NumberField, text: string) {
     setValues((current) => ({ ...current, [field]: text }));
