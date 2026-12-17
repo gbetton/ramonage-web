@@ -154,6 +154,43 @@ class JdbcCustomerStoreTest(
         assertTrue(store.findAll().isEmpty())
     }
 
+    @Test
+    fun `gives a page of the customers in the order of the list, with how many there are`() {
+        val names = listOf("Martin", "Durand", "Petit", "Bernard", "Roux")
+        names.forEach { store.insert(customer("Camille", it), by = "admin@example.com") }
+
+        val page = store.findPage(null, offset = 2, limit = 2)
+
+        assertEquals(listOf("Martin", "Petit"), page.customers.map { it.fields.lastName })
+        assertEquals(5, page.total)
+        assertEquals(emptyList<StoredCustomer>(), store.findPage(null, offset = 10, limit = 2).customers)
+        assertEquals(emptyList<StoredCustomer>(), store.findPage(null, offset = Long.MAX_VALUE, limit = 2).customers)
+    }
+
+    @Test
+    fun `searches the name either way, the phone, the e-mail and the address, ignoring case, accents and spaces`() {
+        val elise =
+            store.insert(
+                camilleFields.copy(
+                    firstName = "Élise",
+                    lastName = "Martin",
+                    phone = "06 98 76 54 32",
+                    email = "elise@example.com",
+                    address = "8 Place de l'Église 74150 Rumilly",
+                ),
+                by = "admin@example.com",
+            )
+        store.insert(customer("Paul", "Lefèvre"), by = "admin@example.com")
+
+        listOf("elise martin", "MARTIN Élise", "0698", "ELISE@", "eglise", "rumilly").forEach { search ->
+            val page = store.findPage(search, offset = 0, limit = 10)
+            assertEquals(listOf(elise.id), page.customers.map { it.id }, search)
+            assertEquals(1, page.total, search)
+        }
+        assertEquals(2, store.findPage("e", offset = 0, limit = 10).total)
+        assertEquals(0, store.findPage("Durand", offset = 0, limit = 10).total)
+    }
+
     companion object {
         @Container
         @ServiceConnection

@@ -24,6 +24,28 @@ class JdbcCustomerStore(
             .optional()
             .orElse(null)
 
+    override fun findPage(
+        search: String?,
+        offset: Long,
+        limit: Int,
+    ): StoredPage {
+        val customers =
+            jdbcClient
+                .sql("SELECT $COLUMNS FROM customer WHERE $MATCHES $ORDER LIMIT :limit OFFSET :offset")
+                .param("search", search)
+                .param("limit", limit)
+                .param("offset", offset)
+                .query { rs, _ -> rs.toStoredCustomer() }
+                .list()
+        val total =
+            jdbcClient
+                .sql("SELECT count(*) FROM customer WHERE $MATCHES")
+                .param("search", search)
+                .query(Int::class.java)
+                .single()
+        return StoredPage(customers, total)
+    }
+
     override fun insert(
         fields: CustomerFields,
         by: String,
@@ -91,8 +113,19 @@ class JdbcCustomerStore(
                 "created_at, updated_at"
 
         // In the order of the customer_list_order index, so that the list is read from it without sorting.
-        const val FIND_ALL =
-            "SELECT $COLUMNS FROM customer ORDER BY lower(last_name), lower(first_name) NULLS FIRST, id"
+        const val ORDER = "ORDER BY lower(last_name), lower(first_name) NULLS FIRST, id"
+        const val FIND_ALL = "SELECT $COLUMNS FROM customer $ORDER"
+
+        // The name both ways, as the list shows it and as it is said; simplified() comes from V25.
+        const val MATCHES =
+            """
+            (CAST(:search AS TEXT) IS NULL OR EXISTS (
+                SELECT 1 FROM unnest(ARRAY[
+                    concat_ws(' ', last_name, first_name), concat_ws(' ', first_name, last_name), phone, email, address
+                ]) AS field
+                WHERE strpos(simplified(field), simplified(:search)) > 0
+            ))
+            """
     }
 }
 
