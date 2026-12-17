@@ -55,6 +55,26 @@ class JdbcNextAppointmentsTest(
         )
     }
 
+    @Test
+    fun `finds the next appointment of the customers asked alone`() {
+        jdbcClient.sql("DELETE FROM customer").update()
+        val durand = customer("Durand")
+        visit(durand, monday.minusSeconds(3600))
+        val durandNext = visit(durand, monday)
+        visit(durand, monday.plus(Duration.ofDays(7)))
+        // Not asked: left out, whatever its appointments.
+        visit(customer("Martin"), monday.plus(Duration.ofDays(1)))
+        // Only a past appointment: left out.
+        val petit = customer("Petit")
+        visit(petit, monday.minus(Duration.ofDays(7)))
+
+        assertEquals(
+            mapOf(durand to AppointmentDate(durandNext.id, monday)),
+            nextAppointments.of(listOf(durand, petit), monday),
+        )
+        assertEquals(emptyMap<UUID, AppointmentDate>(), nextAppointments.of(emptyList(), monday))
+    }
+
     companion object {
         @Container
         @ServiceConnection

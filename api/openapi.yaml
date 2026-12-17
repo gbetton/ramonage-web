@@ -297,7 +297,9 @@ paths:
           example: Durand
       responses:
         '200':
-          description: The customers of the page, with how many there are in all.
+          description: >-
+            The customers of the page, with how many there are in all, and the next appointment of each of them that
+            has one.
           content:
             application/json:
               schema:
@@ -1419,7 +1421,7 @@ components:
             has not verified its address.
     CustomerPage:
       type: object
-      required: [customers, total, pageSize]
+      required: [customers, total, pageSize, nextAppointments]
       properties:
         customers:
           type: array
@@ -1437,6 +1439,13 @@ components:
           format: int32
           description: How many customers a page holds at most.
           example: 10
+        nextAppointments:
+          type: array
+          description: >-
+            For each customer of the page with one, the first appointment that starts from now on; the customers of the
+            page without any, and those of the other pages, are left out.
+          items:
+            $ref: '#/components/schemas/NextAppointment'
     Customer:
       allOf:
         - $ref: '#/components/schemas/CustomerDetails'
