@@ -96,6 +96,30 @@ class JdbcContactSyncTest(
     }
 
     @Test
+    fun `keeps one operation for a change sent again after it failed`() {
+        val change = SentChange(camille, "Camille Durand", SyncAction.CREATE, "admin@example.com", 7)
+        history.add(change, SyncFailureReason.GOOGLE_REFUSED)
+        history.add(change, SyncFailureReason.GOOGLE_UNAVAILABLE)
+        history.add(SentChange(camille, "Camille Durand", SyncAction.CREATE, "admin@example.com"), null)
+        history.add(change.copy(action = SyncAction.UPDATE, changeId = 8), SyncFailureReason.GOOGLE_UNAVAILABLE)
+        history.add(change.copy(action = SyncAction.UPDATE, changeId = 8), null)
+        history.add(change.copy(action = SyncAction.UPDATE, changeId = 8), SyncFailureReason.GOOGLE_UNAVAILABLE)
+
+        val kept =
+            jdbcClient
+                .sql("SELECT failure, change_id FROM contact_sync WHERE customer_id = :id ORDER BY id")
+                .param("id", camille)
+                .query { rs, _ -> rs.getString("failure") to rs.getObject("change_id") }
+                .list()
+
+        // A success, or another change, is kept apart; a failure sent again replaces the last one.
+        assertEquals(
+            listOf("google-unavailable" to 7L, null to null, null to 8L, "google-unavailable" to 8L),
+            kept,
+        )
+    }
+
+    @Test
     fun `tells when a change last reached Google Contacts, whatever failed after`() {
         assertNull(history.lastSuccess())
         history.add(

@@ -138,7 +138,7 @@ class ContactSyncTest {
         every { customers.list() } returns listOf(camille, jules, paul)
         every { people.create(any(), any()) } returnsMany listOf("people/c2", "people/c3")
 
-        catchUp.catchUp("admin@example.com")
+        assertEquals(SendingPass(2, null), catchUp.catchUp("admin@example.com"))
 
         verify(exactly = 0) { people.update(any(), "people/c1", any()) }
         assertEquals("people/c2", links.find(jules.id))
@@ -147,7 +147,8 @@ class ContactSyncTest {
         assertEquals(listOf(SyncAction.CREATE, SyncAction.CREATE), history.operations.map { it.action })
         // Sent without a change of the history.
         assertEquals(listOf(null, null), history.operations.map { it.changeId })
-        assertEquals(2, pauses.size)
+        // Between the two, not after the last.
+        assertEquals(listOf(Duration.ofSeconds(3)), pauses)
     }
 
     @Test
@@ -178,6 +179,18 @@ class ContactSyncTest {
             history.operations.map { it.failure },
         )
         verify(exactly = 0) { people.create(any(), marc.fields) }
+    }
+
+    @Test
+    fun `stops while Google cannot be reached, and says so`() {
+        val (jules, paul) = listOf("Petit", "Lefèvre").map { camille.withName(it) }
+        every { customers.list() } returns listOf(jules, paul)
+        every { people.create(any(), jules.fields) } throws SyncFailure(SyncFailureReason.GOOGLE_UNAVAILABLE)
+
+        assertEquals(SendingPass(0, SyncFailureReason.GOOGLE_UNAVAILABLE), catchUp.catchUp("admin@example.com"))
+
+        verify(exactly = 0) { people.create(any(), paul.fields) }
+        assertNull(links.find(jules.id))
     }
 
     @Test

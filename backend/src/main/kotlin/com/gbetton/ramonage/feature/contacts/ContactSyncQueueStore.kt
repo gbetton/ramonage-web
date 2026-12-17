@@ -38,6 +38,7 @@ sealed interface QueuedSync {
 interface ContactSyncQueueStore {
     fun addChange(change: CustomerChanged)
 
+    /** Adds a sending of the customers without a contact, on behalf of [by], unless one already waits. */
     fun addCatchUp(by: String)
 
     /** Adds a deletion of the contacts of deleted customers, unless one already waits. */
@@ -45,6 +46,9 @@ interface ContactSyncQueueStore {
 
     /** The first that waits, or null when nothing does. */
     fun next(): QueuedSync?
+
+    /** Counts one more failed attempt to send [id], and returns how many it had. */
+    fun failed(id: Long): Int
 
     fun remove(id: Long)
 }
@@ -63,8 +67,12 @@ class JdbcContactSyncQueueStore(
 
     override fun addCatchUp(by: String) {
         jdbcClient
-            .sql("INSERT INTO contact_sync_queue (kind, done_by) VALUES ('catch-up', :by)")
-            .param("by", by)
+            .sql(
+                """
+                INSERT INTO contact_sync_queue (kind, done_by)
+                SELECT 'catch-up', :by WHERE NOT EXISTS (SELECT 1 FROM contact_sync_queue WHERE kind = 'catch-up')
+                """,
+            ).param("by", by)
             .update()
     }
 
@@ -103,6 +111,13 @@ class JdbcContactSyncQueueStore(
         } catch (error: JacksonException) {
             QueuedSync.Unreadable(id)
         }
+
+    override fun failed(id: Long): Int =
+        jdbcClient
+            .sql("UPDATE contact_sync_queue SET attempts = attempts + 1 WHERE id = :id RETURNING attempts")
+            .param("id", id)
+            .query(Int::class.java)
+            .single()
 
     override fun remove(id: Long) {
         jdbcClient.sql("DELETE FROM contact_sync_queue WHERE id = :id").param("id", id).update()
