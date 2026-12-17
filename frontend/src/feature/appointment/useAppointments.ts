@@ -1,14 +1,24 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
+import { CUSTOMERS_QUERY_KEY } from '../customer/useCustomers';
 import { addDays, toIsoDate, toOffsetDateTime } from './week';
 
 export type Appointment = components['schemas']['Appointment'];
 export type AppointmentDetails = components['schemas']['AppointmentDetails'];
 export type AppointmentDate = components['schemas']['AppointmentDate'];
+export type NextAppointment = components['schemas']['NextAppointment'];
 export type TravelToNext = components['schemas']['TravelToNext'];
 
 const APPOINTMENTS_QUERY_KEY = ['appointments'];
+
+/** The agenda, and the pages of the customers, which give the next appointment of each: asked again after a change. */
+function refreshAppointments(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: APPOINTMENTS_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: [...CUSTOMERS_QUERY_KEY, 'page'] }),
+  ]);
+}
 
 /** The appointments from [from] to [to], excluded, sorted by start. */
 async function listAppointments(from: Date, to: Date): Promise<Appointment[]> {
@@ -169,7 +179,7 @@ export function useSaveAppointment() {
       }
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: APPOINTMENTS_QUERY_KEY }),
+    onSuccess: () => refreshAppointments(queryClient),
   });
 }
 
@@ -183,6 +193,6 @@ export function useDeleteAppointment() {
         throw new Error(`Deleting an appointment failed with HTTP ${String(response.status)}`);
       }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: APPOINTMENTS_QUERY_KEY }),
+    onSettled: () => refreshAppointments(queryClient),
   });
 }

@@ -1,5 +1,6 @@
 import { renderRoutes, type ApiResponses } from '../../test/api';
 import { fullName, sortName } from './customerText';
+import type { NextAppointment } from '../appointment/useAppointments';
 import type { Customer } from './useCustomers';
 import { CustomersPage } from './CustomersPage';
 
@@ -22,10 +23,14 @@ export function renderCustomersPage(url = '/clients') {
 }
 
 /**
- * The reads of a back end whose customers are [current] at each request: the pages of ten, searched as
- * the back end does, and each of [known] by its id, until it is gone.
+ * The reads of a back end whose customers are [current] at each request: the pages of ten, searched as the back end
+ * does, with the [next] appointments of their customers alone, and each of [known] by its id, until it is gone.
  */
-export function customerReads(current: () => Customer[], known: Customer[]): ApiResponses {
+export function customerReads(
+  current: () => Customer[],
+  known: Customer[],
+  next: NextAppointment[] = [],
+): ApiResponses {
   const one = Object.fromEntries(
     known.map((customer) => [
       `GET /customers/${customer.id}`,
@@ -42,11 +47,12 @@ export function customerReads(current: () => Customer[], known: Customer[]): Api
       const found = current()
         .filter((customer) => matchesSearch(customer, query.get('search') ?? ''))
         .sort((a, b) => sortName(a).localeCompare(sortName(b)));
+      const customers = found.slice((page - 1) * 10, page * 10);
       return Response.json({
-        customers: found.slice((page - 1) * 10, page * 10),
+        customers,
         total: found.length,
         pageSize: 10,
-        nextAppointments: [],
+        nextAppointments: next.filter((appointment) => customers.some(({ id }) => id === appointment.customerId)),
       });
     },
     ...one,
