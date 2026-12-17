@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { AppointmentFormDialog } from '../appointment/AppointmentFormDialog';
 import { savedAppointmentPath } from '../appointment/appointmentPaths';
 import { dateAndTime } from '../appointment/appointmentText';
-import { useNextAppointments } from '../appointment/useAppointments';
+import type { AppointmentDate } from '../appointment/useAppointments';
 import { CustomerDetails } from './CustomerDetails';
 import { CustomerFormDialog } from './CustomerFormDialog';
 import { customerPath, CUSTOMERS_PATH } from './customerPaths';
@@ -32,7 +32,6 @@ export function CustomersPage() {
   const navigate = useNavigate();
   const { customerId } = useParams();
   const [page, setPage] = useState(1);
-  const nextAppointments = useNextAppointments();
   const deleteCustomer = useDeleteCustomer();
   const [search, setSearch] = useState('');
   // Searched once the typing pauses, not at every key.
@@ -52,6 +51,11 @@ export function CustomersPage() {
   const [form, setForm] = useState<{ customer: Customer | undefined } | null>(null);
 
   const shown = customers.data?.customers ?? [];
+  // The next appointments of the customers shown, given with their page; undefined while it loads.
+  const nextAppointments =
+    customers.data === undefined
+      ? undefined
+      : new Map(customers.data.nextAppointments.map((next) => [next.customerId, next.appointment]));
   const total = customers.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / (customers.data?.pageSize ?? 1)));
   const onPage = shown.find((customer) => customer.id === customerId);
@@ -275,12 +279,12 @@ export function CustomersPage() {
 }
 
 /** The next appointment of a customer: a link to the agenda on it, "Aucun", or a dash while it is not known. */
-function NextAppointment({ next, customerId }: { next: ReturnType<typeof useNextAppointments>; customerId: string }) {
+function NextAppointment({ next, customerId }: { next: Map<string, AppointmentDate> | undefined; customerId: string }) {
   const { t } = useTranslation();
-  if (!next.isSuccess) {
+  if (next === undefined) {
     return t('customers.field.missing');
   }
-  const appointment = next.data.get(customerId);
+  const appointment = next.get(customerId);
   if (appointment === undefined) {
     return <span className={styles.noAppointment}>{t('appointments.customerDates.none')}</span>;
   }

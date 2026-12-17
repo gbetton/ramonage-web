@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubApi, type ApiResponses } from '../../test/api';
 import { customerReads, renderCustomersPage as renderPage } from './testing';
+import type { NextAppointment } from '../appointment/useAppointments';
 import type { Customer } from './useCustomers';
 import { camille } from './customerFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
@@ -22,10 +23,10 @@ const paul: Customer = {
 };
 
 /** A back end with the given customers, ten a page, searched as the front end did; the list follows the deletions. */
-function stubCustomers(initial: Customer[], overrides: ApiResponses = {}) {
+function stubCustomers(initial: Customer[], overrides: ApiResponses = {}, next: NextAppointment[] = []) {
   let customers = initial;
   return stubApi({
-    ...customerReads(() => customers, initial),
+    ...customerReads(() => customers, initial, next),
     'GET /working-hours': () => Response.json(defaultWorkingHours),
     [`DELETE /customers/${camille.id}`]: () => {
       customers = customers.filter((customer) => customer.id !== camille.id);
@@ -85,15 +86,12 @@ describe('CustomersPage', () => {
   });
 
   it('shows the insert types and the next appointment of each customer, which opens the agenda on it', async () => {
-    stubCustomers([camille, paul], {
-      'GET /customers/next-appointments': () =>
-        Response.json([
-          {
-            customerId: camille.id,
-            appointment: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', startsAt: '2026-12-10T08:00:00Z' },
-          },
-        ]),
-    });
+    stubCustomers([camille, paul], {}, [
+      {
+        customerId: camille.id,
+        appointment: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', startsAt: '2026-12-10T08:00:00Z' },
+      },
+    ]);
     const router = renderPage();
 
     const next = await screen.findByRole('link', { name: 'jeu. 10 déc. 2026, 9 h' });
