@@ -101,14 +101,16 @@ Once signed in, the app opens on the customers. The sidebar shows the pages and 
 
 ### Customers
 
-**Clients** lists the customers by name, with their phone, address, insert types and **Prochain rendez-vous**: a link
-that opens it in the agenda, or "Aucun" when none is scheduled. The calendar button at the end of a row opens the form
-of a new appointment for that customer, without opening its details. The search box finds a customer by name, phone,
-e-mail or address. Clicking a customer shows its details next to the list: phone, e-mail, address, the
-**Prochain rendez-vous** and the **Dernier rendez-vous**, appliances and notes. Each of the two appointments is a link
-that opens it in the agenda, or reads "Aucun" when there is none; an appointment in progress is the last one.
-**Planifier**, in the details, schedules an appointment for the customer (see [Appointments](#appointments)); **×**,
-beside the name, closes the details.
+**Clients** lists the customers by name, ten at a time, with their phone, address, insert types and **Prochain
+rendez-vous**: a link that opens it in the agenda, or "Aucun" when none is scheduled. The count beside the title gives
+how many there are; "Page 1 sur 2" and the arrows ‹ and ›, left of the search box, move from page to page. The calendar
+button at the end of a row opens the form of a new appointment for that customer, without opening its details. The
+search box finds a customer among all of them by name, phone, e-mail or address, whatever the accents, the capitals and
+the spaces, and starts again from the first page of what it finds. Clicking a customer shows its details next to the
+list: phone, e-mail, address, the **Prochain rendez-vous** and the **Dernier rendez-vous**, appliances and notes. Each
+of the two appointments is a link that opens it in the agenda, or reads "Aucun" when there is none; an appointment in
+progress is the last one. **Planifier**, in the details, schedules an appointment for the customer (see
+[Appointments](#appointments)); **×**, beside the name, closes the details.
 
 ![The customers page: a page of the list and the details of the selected customer](docs/images/customers.png)
 
