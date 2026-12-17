@@ -182,19 +182,20 @@ address, the page links to where to enter it; a day without any appointment says
 ![The route of a day: the appointments in order between the departure and the return, and the road on the Plan IGN map](docs/images/day-route.png)
 
 **+ Nouveau rendez-vous** adds an appointment, and **Modifier** changes the one shown. Type a name, a phone or a town in
-**Client** and pick the customer in the suggestions, with a click or with the arrows and **Entrée**: the field then
-shows the customer's name and town, such as "Durand Camille - Annecy". Above the calendar, **Proche jusqu'à** sets with
-a slider, from 10 to 60 by tens, up to how many kilometers or minutes, as the road shown, another appointment is near:
-10 at each opening of the form. Under it, **Prochains créneaux** suggests two free slots of 30 minutes, from the next
-half hour on and within the next 3 months, without those during an absence: **Le plus tôt**, in orange, the earliest
-free slot, and **Le plus tôt à moins de** the nearness chosen, in green, the earliest near another appointment, by the
-same rule as the colors below. A click on one chooses its day and its start, and the calendar shows its month. Without a
-customer, the second one asks to choose one first; while the roads are measured, it reads "Recherche…"; when no slot
-fits within the 3 months, it says so, and nothing can be clicked. When an appointment is changed, its own slot is not
-suggested. Then choose the day in the calendar, which opens on the month of the day proposed: **‹**
-and **›** change month. Under each day, a bar for its morning and one for its afternoon tell how busy it is: green when
-free, orange when it already has appointments, gray when it has no free time left; a day with no free time left at all
-is circled in gray. Once the customer is chosen, the colors also tell where a visit would be near another one: a bar is
+**Client**: the first ten customers that match are suggested, and the pill at the right end of the field tells how many
+match, such as "37 clients". Pick the customer in the suggestions, with a click or with the arrows and **Entrée**: the
+field then shows the customer's name and town, such as "Durand Camille - Annecy". Above the calendar, **Proche jusqu'à**
+sets with a slider, from 10 to 60 by tens, up to how many kilometers or minutes, as the road shown, another appointment
+is near: 10 at each opening of the form. Under it, **Prochains créneaux** suggests two free slots of 30 minutes, from
+the next half hour on and within the next 3 months, without those during an absence: **Le plus tôt**, in orange, the
+earliest free slot, and **Le plus tôt à moins de** the nearness chosen, in green, the earliest near another appointment,
+by the same rule as the colors below. A click on one chooses its day and its start, and the calendar shows its month.
+Without a customer, the second one asks to choose one first; while the roads are measured, it reads "Recherche…"; when
+no slot fits within the 3 months, it says so, and nothing can be clicked. When an appointment is changed, its own slot
+is not suggested. Then choose the day in the calendar, which opens on the month of the day proposed: **‹** and **›**
+change month. Under each day, a bar for its morning and one for its afternoon tell how busy it is: green when free,
+orange when it already has appointments, gray when it has no free time left; a day with no free time left at all is
+circled in gray. Once the customer is chosen, the colors also tell where a visit would be near another one: a bar is
 green when the half-day has a free slot next to an appointment of that customer or of a customer near it, and orange
 when it has free slots but none near; a morning or an afternoon without any appointment is green, free for the visit,
 and a day with a green bar is circled in green. The days gone by show no bars. Sundays cannot be chosen. Under the
@@ -203,20 +204,19 @@ the customer is chosen, green only when the appointment before or after it in it
 a dashed border otherwise; each appointment is an orange block with its customer and town, and the break and the times
 outside the working hours are gray. A free slot during an [absence](#administrators) is gray too, with "absent" and the
 text of the absence, such as "absent · Formation", but can still be chosen. A click on a free slot chooses it as the
-start. Once the customer is chosen, each
-appointment of another customer next to a free slot, just before or after it, also shows on its right the road by car
-to the customer, followed by **→**: its length such as "12 km →" or its driving time such as "25 min →" as chosen in
-[Planification](#administrators), to group nearby visits; a slot during an absence counts as free, the break does not.
-After the town, each appointment but the last of the day shows the road to the next one, as in the agenda, such as
-"· 4,2 km ↓". An appointment of an hour or more has the town and this road on a line of their own, and from an hour
-and a half its times too. The customers' addresses are located a few seconds after they are saved, and a road is
-missing while an address is not located or cannot be found. The start
-and the end can also be chosen in **Début** and **Fin**, in slots of 30 minutes within the morning or the afternoon of
-the working hours, so that an appointment never spans the break: the end is proposed an hour after the start, and the
-duration is shown under it. **Enregistrer** saves at once and shows the appointment in its week. Two appointments can
-never overlap: one over an appointment already there is refused, with a message, and another time must be chosen.
-**Supprimer** deletes the appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens
-the same form with that customer already chosen. An appointment is deleted with its customer.
+start. Once the customer is chosen, each appointment of another customer next to a free slot, just before or after it,
+also shows on its right the road by car to the customer, followed by **→**: its length such as "12 km →" or its driving
+time such as "25 min →" as chosen in [Planification](#administrators), to group nearby visits; a slot during an absence
+counts as free, the break does not. After the town, each appointment but the last of the day shows the road to the next
+one, as in the agenda, such as "· 4,2 km ↓". An appointment of an hour or more has the town and this road on a line of
+their own, and from an hour and a half its times too. The customers' addresses are located a few seconds after they are
+saved, and a road is missing while an address is not located or cannot be found. The start and the end can also be
+chosen in **Début** and **Fin**, in slots of 30 minutes within the morning or the afternoon of the working hours, so
+that an appointment never spans the break: the end is proposed an hour after the start, and the duration is shown under
+it. **Enregistrer** saves at once and shows the appointment in its week. Two appointments can never overlap: one over an
+appointment already there is refused, with a message, and another time must be chosen. **Supprimer** deletes the
+appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens the same form with that
+customer already chosen. An appointment is deleted with its customer.
 
 ![The appointment form: the next free slot and the next near one suggested, the availability calendar colored by
 proximity, and the chosen day with its free slots, near or not, a training absence grayed, its appointments with the

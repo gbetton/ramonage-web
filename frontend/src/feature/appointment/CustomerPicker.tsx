@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDebouncedValue } from '../../common/useDebouncedValue';
 import { Combobox } from '../../ui/Combobox';
 import combobox from '../../ui/Combobox.module.css';
-import { matchesSearch, sortName } from '../customer/customerText';
-import { useCustomers, type Customer } from '../customer/useCustomers';
+import { sortName } from '../customer/customerText';
+import { useCustomerPage, type Customer } from '../customer/useCustomers';
 
 interface CustomerPickerProps {
   id: string;
@@ -16,18 +17,22 @@ interface CustomerPickerProps {
   describedBy: string | undefined;
 }
 
-/** At most this many customers are suggested. */
-const MAX_SUGGESTIONS = 8;
+/** The back end is asked once the typing pauses, not at every key. */
+const SEARCH_DELAY_MS = 300;
 
-/** A field that suggests the customers whose name, phone, e-mail or address contains the text typed. */
+/**
+ * A field that suggests the first customers, ten at most, whose name, phone, e-mail or address contains the text typed,
+ * and tells how many match.
+ */
 export function CustomerPicker({ id, value, onType, onPick, invalid, describedBy }: CustomerPickerProps) {
   const { t } = useTranslation();
-  const customers = useCustomers();
   const [typing, setTyping] = useState(false);
-  const options =
-    typing && value.trim() !== ''
-      ? (customers.data ?? []).filter((customer) => matchesSearch(customer, value)).slice(0, MAX_SUGGESTIONS)
-      : [];
+  const searched = useDebouncedValue(value.trim(), SEARCH_DELAY_MS);
+  const searching = typing && value.trim() !== '' && searched !== '';
+  const found = useCustomerPage(1, searched, searching);
+  // Only the answer to the text shown: none while the typing goes on, nor the previous search kept while loading.
+  const answer = searched === value.trim() && !found.isPlaceholderData ? found.data : undefined;
+  const options = searching ? (answer?.customers ?? []) : [];
 
   return (
     <Combobox
@@ -44,6 +49,9 @@ export function CustomerPicker({ id, value, onType, onPick, invalid, describedBy
         </>
       )}
       listLabel={t('appointments.form.customerSuggestions')}
+      badge={
+        searching && answer !== undefined ? t('appointments.form.customerCount', { count: answer.total }) : undefined
+      }
       onInput={(text) => {
         onType(text);
         setTyping(true);

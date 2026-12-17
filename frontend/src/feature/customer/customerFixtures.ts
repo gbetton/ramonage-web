@@ -15,3 +15,18 @@ export const camille: Customer = {
   createdAt: '2026-12-01T09:00:00Z',
   updatedAt: '2026-12-01T09:00:00Z',
 };
+
+/** Another made-up customer, with an accented name and the address of another town. */
+export const elise: Customer = {
+  id: '1',
+  firstName: 'Élise',
+  lastName: 'Martin',
+  phone: '06 98 76 54 32',
+  email: 'elise.martin@example.com',
+  address: "8 Place de l'Église 74150 Rumilly",
+  inserts: ['gas'],
+  fluePipe: false,
+  heatingSystems: ['oil-boiler'],
+  createdAt: '2026-12-01T09:00:00Z',
+  updatedAt: '2026-12-01T09:00:00Z',
+};
