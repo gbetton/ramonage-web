@@ -107,7 +107,8 @@ of a new appointment for that customer, without opening its details. The search 
 e-mail or address. Clicking a customer shows its details next to the list: phone, e-mail, address, the
 **Prochain rendez-vous** and the **Dernier rendez-vous**, appliances and notes. Each of the two appointments is a link
 that opens it in the agenda, or reads "Aucun" when there is none; an appointment in progress is the last one.
-**Planifier**, in the details, schedules an appointment for the customer (see [Appointments](#appointments)).
+**Planifier**, in the details, schedules an appointment for the customer (see [Appointments](#appointments)); **×**,
+beside the name, closes the details.
 
 ![The customers page: a page of the list and the details of the selected customer](docs/images/customers.png)
 

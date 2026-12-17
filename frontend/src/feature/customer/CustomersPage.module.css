@@ -132,6 +132,23 @@
   gap: 14px;
 }
 
+.detailsTitleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Closes the details, at the end of the line of the name. */
+.closeDetails {
+  composes: secondary from '../../ui/Button.module.css';
+  flex-shrink: 0;
+  width: var(--size-touch);
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+
 .detailsTitle {
   margin: 0;
   font-size: 22px;
