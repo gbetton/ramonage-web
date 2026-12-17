@@ -22,7 +22,7 @@ export function renderCustomersPage(url = '/clients') {
 }
 
 /**
- * The reads of a back end whose customers are [current] at each request: the whole list, the pages of ten, searched as
+ * The reads of a back end whose customers are [current] at each request: the pages of ten, searched as
  * the back end does, and each of [known] by its id, until it is gone.
  */
 export function customerReads(current: () => Customer[], known: Customer[]): ApiResponses {
@@ -36,7 +36,6 @@ export function customerReads(current: () => Customer[], known: Customer[]): Api
     ]),
   );
   return {
-    'GET /customers': () => Response.json(current()),
     'GET /customers/page': (request) => {
       const query = new URL(request.url).searchParams;
       const page = Number(query.get('page') ?? '1');

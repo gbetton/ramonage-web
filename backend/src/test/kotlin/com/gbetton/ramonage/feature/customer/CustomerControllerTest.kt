@@ -59,28 +59,37 @@ class CustomerControllerTest(
     private val appliances = """"inserts": ["oil"], "fluePipe": false, "heatingSystems": ["oil-boiler"]"""
 
     @Test
-    fun `lists the customers`() {
-        customers.create(camille.copy(email = "camille.durand@example.com", notes = "Chien."), "admin@example.com")
-        customers.create(camille.copy(firstName = null, lastName = "Martin"), "admin@example.com")
+    fun `reads every detail of a customer, leaving out the empty ones`() {
+        val durand =
+            customers.create(camille.copy(email = "camille.durand@example.com", notes = "Chien."), "admin@example.com")
+        val martin = customers.create(camille.copy(firstName = null, lastName = "Martin"), "admin@example.com")
 
-        mockMvc.get("/api/customers") { with(admin) }.andExpect {
+        mockMvc.get("/api/customers/{id}", durand.id) { with(admin) }.andExpect {
             status { isOk() }
-            jsonPath("$.length()") { value(2) }
-            jsonPath("$[0].id") { exists() }
-            jsonPath("$[0].firstName") { value("Camille") }
-            jsonPath("$[0].lastName") { value("Durand") }
-            jsonPath("$[0].phone") { value("06 12 34 56 78") }
-            jsonPath("$[0].email") { value("camille.durand@example.com") }
-            jsonPath("$[0].address") { value("12 Rue des Lilas 74000 Annecy") }
-            jsonPath("$[0].notes") { value("Chien.") }
-            jsonPath("$[0].inserts") { value(contains("wood", "gas")) }
-            jsonPath("$[0].fluePipe") { value(true) }
-            jsonPath("$[0].heatingSystems") { value(contains("wood-stove", "cesa")) }
-            jsonPath("$[0].createdAt") { exists() }
-            jsonPath("$[1].lastName") { value("Martin") }
-            // Left out rather than null: doesNotExist() would also accept a null.
-            jsonPath("$[1]") { value(not(hasKey("firstName"))) }
+            jsonPath("$.id") { exists() }
+            jsonPath("$.firstName") { value("Camille") }
+            jsonPath("$.lastName") { value("Durand") }
+            jsonPath("$.phone") { value("06 12 34 56 78") }
+            jsonPath("$.email") { value("camille.durand@example.com") }
+            jsonPath("$.address") { value("12 Rue des Lilas 74000 Annecy") }
+            jsonPath("$.notes") { value("Chien.") }
+            jsonPath("$.inserts") { value(contains("wood", "gas")) }
+            jsonPath("$.fluePipe") { value(true) }
+            jsonPath("$.heatingSystems") { value(contains("wood-stove", "cesa")) }
+            jsonPath("$.createdAt") { exists() }
         }
+        mockMvc.get("/api/customers/{id}", martin.id) { with(admin) }.andExpect {
+            jsonPath("$.lastName") { value("Martin") }
+            // Left out rather than null: doesNotExist() would also accept a null.
+            jsonPath("$") { value(not(hasKey("firstName"))) }
+        }
+    }
+
+    @Test
+    fun `never gives every customer at once`() {
+        customers.create(camille, "admin@example.com")
+
+        mockMvc.get("/api/customers") { with(admin) }.andExpect { status { isMethodNotAllowed() } }
     }
 
     @Test
@@ -205,7 +214,7 @@ class CustomerControllerTest(
 
     @Test
     fun `is closed to anybody who is not signed in`() {
-        mockMvc.get("/api/customers").andExpect { status { isUnauthorized() } }
+        mockMvc.get("/api/customers/{id}", UUID.randomUUID()).andExpect { status { isUnauthorized() } }
         mockMvc
             .post("/api/customers") {
                 withXsrfToken(mockMvc)
