@@ -1,5 +1,5 @@
 import { renderRoutes, type ApiResponses } from '../../test/api';
-import { matchesSearch, sortName } from './customerText';
+import { fullName, sortName } from './customerText';
 import type { Customer } from './useCustomers';
 import { CustomersPage } from './CustomersPage';
 
@@ -23,7 +23,7 @@ export function renderCustomersPage(url = '/clients') {
 
 /**
  * The reads of a back end whose customers are [current] at each request: the whole list, the pages of ten, searched as
- * the front end did, and each of [known] by its id, until it is gone.
+ * the back end does, and each of [known] by its id, until it is gone.
  */
 export function customerReads(current: () => Customer[], known: Customer[]): ApiResponses {
   const one = Object.fromEntries(
@@ -47,4 +47,24 @@ export function customerReads(current: () => Customer[], known: Customer[]): Api
     },
     ...one,
   };
+}
+
+/** As the back end's simplified(): lower case, without accents nor spaces, "Élise  Martin" as "elise martin". */
+function simplify(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/\s+/g, '');
+}
+
+/** Whether the customer's name, phone, e-mail or address contains the text searched, as the back end searches. */
+export function matchesSearch(customer: Customer, search: string): boolean {
+  const wanted = simplify(search);
+  if (wanted === '') {
+    return true;
+  }
+  return [fullName(customer), sortName(customer), customer.phone, customer.email ?? '', customer.address].some(
+    (field) => simplify(field).includes(wanted),
+  );
 }

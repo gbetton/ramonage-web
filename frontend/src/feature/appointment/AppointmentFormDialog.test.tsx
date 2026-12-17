@@ -7,6 +7,7 @@ import { AppointmentFormDialog } from './AppointmentFormDialog';
 import { camille } from '../customer/customerFixtures';
 import { defaultPlanningSettings } from '../planning/planningFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
+import { customerReads } from '../customer/testing';
 
 const elise: Customer = {
   ...camille,
@@ -59,7 +60,7 @@ describe('AppointmentFormDialog', () => {
   it('tells which fields are missing, and goes to the first one', async () => {
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      'GET /customers': () => Response.json([camille]),
+      ...customerReads(() => [camille], [camille]),
     });
     const dialog = renderDialog();
 
@@ -74,7 +75,7 @@ describe('AppointmentFormDialog', () => {
   it('wants a customer from the list', async () => {
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      'GET /customers': () => Response.json([camille]),
+      ...customerReads(() => [camille], [camille]),
     });
     const dialog = renderDialog();
 
@@ -89,7 +90,7 @@ describe('AppointmentFormDialog', () => {
   it('offers slots of 30 minutes within the working hours, the end after the start, never across the break', async () => {
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      'GET /customers': () => Response.json([camille]),
+      ...customerReads(() => [camille], [camille]),
     });
     const dialog = renderDialog();
     const start = within(dialog).getByRole('combobox', { name: 'Début *' });
@@ -128,7 +129,7 @@ describe('AppointmentFormDialog', () => {
   it('picks a customer with the keyboard, among those that match', async () => {
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      'GET /customers': () => Response.json([camille, elise]),
+      ...customerReads(() => [camille, elise], [camille, elise]),
     });
     const dialog = renderDialog();
     const field = within(dialog).getByRole('combobox', { name: 'Client *' });
@@ -144,6 +145,49 @@ describe('AppointmentFormDialog', () => {
     await userEvent.keyboard('{Escape}');
     expect(within(dialog).queryByRole('listbox')).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Nouveau rendez-vous' })).toBeInTheDocument();
+  });
+
+  it('suggests the first ten customers that match, asked once the typing pauses, and tells how many match', async () => {
+    const many = Array.from({ length: 12 }, (_, index) => ({
+      ...camille,
+      id: `33333333-3333-4333-8333-3333333333${String(index).padStart(2, '0')}`,
+      lastName: `Client${String(index).padStart(2, '0')}`,
+    }));
+    const fetchMock = stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      ...customerReads(() => [...many, elise], [...many, elise]),
+    });
+    const dialog = renderDialog();
+    const field = within(dialog).getByRole('combobox', { name: 'Client *' });
+
+    await userEvent.type(field, 'client');
+    const options = within(await within(dialog).findByRole('listbox')).getAllByRole('option');
+    expect(options).toHaveLength(10);
+    expect(options[0]).toHaveTextContent('Client00 Camille');
+    expect(dialog).toHaveTextContent('12 clients');
+    // One request for the whole word, never the full list.
+    const searches = fetchMock.mock.calls.map(([request]) => new URL(request.url));
+    expect(
+      searches.filter((url) => url.searchParams.has('search')).map((url) => url.searchParams.get('search')),
+    ).toEqual(['client']);
+    expect(searches.some((url) => url.pathname === '/api/customers')).toBe(false);
+
+    // While the typing goes on, the suggestions and the count of the previous search are gone.
+    await userEvent.type(field, '1');
+    expect(within(dialog).queryByRole('listbox')).not.toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent('12 clients');
+    await userEvent.type(field, '1');
+    expect(within(await within(dialog).findByRole('listbox')).getByRole('option')).toHaveTextContent(
+      'Client11 Camille',
+    );
+    expect(dialog).toHaveTextContent('1 client');
+
+    await userEvent.clear(field);
+    await userEvent.type(field, 'personne');
+    await vi.waitFor(() => {
+      expect(dialog).toHaveTextContent('Aucun client');
+    });
+    expect(within(dialog).queryByRole('listbox')).not.toBeInTheDocument();
   });
 
   it('colors the slots near another appointment, up to 10 km at each opening, or as far as chosen', async () => {
@@ -313,7 +357,7 @@ describe('AppointmentFormDialog', () => {
   it('starts with the customer given', () => {
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      'GET /customers': () => Response.json([camille]),
+      ...customerReads(() => [camille], [camille]),
     });
     const dialog = renderDialog(vi.fn(), camille);
 
@@ -323,7 +367,7 @@ describe('AppointmentFormDialog', () => {
   it('closes at once without change, and after a confirmation with one', async () => {
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      'GET /customers': () => Response.json([camille]),
+      ...customerReads(() => [camille], [camille]),
     });
     const onClose = vi.fn();
     const dialog = renderDialog(onClose);
@@ -348,7 +392,7 @@ describe('AppointmentFormDialog', () => {
   it('tells when saving failed', async () => {
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      'GET /customers': () => Response.json([camille]),
+      ...customerReads(() => [camille], [camille]),
       'POST /appointments': () => new Response(null, { status: 500 }),
     });
     const dialog = renderDialog(vi.fn(), camille);
@@ -363,7 +407,7 @@ describe('AppointmentFormDialog', () => {
   it('tells when the slot is already taken', async () => {
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      'GET /customers': () => Response.json([camille]),
+      ...customerReads(() => [camille], [camille]),
       'POST /appointments': () => new Response(null, { status: 409 }),
     });
     const dialog = renderDialog(vi.fn(), camille);

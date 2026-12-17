@@ -8,6 +8,7 @@ import styles from './AppointmentsPage.module.css';
 import type { Appointment, AppointmentDetails } from './useAppointments';
 import { camille } from '../customer/customerFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
+import { customerReads } from '../customer/testing';
 
 const paul: Customer = {
   ...camille,
@@ -45,7 +46,7 @@ function stubAgenda(initial: Appointment[], overrides: ApiResponses = {}) {
   let appointments = initial;
   return stubApi({
     'GET /appointments': () => Response.json(appointments),
-    'GET /customers': () => Response.json([camille, paul]),
+    ...customerReads(() => [camille, paul], [camille, paul]),
     'GET /working-hours': () => Response.json(defaultWorkingHours),
     'POST /appointments': async (request) => {
       const details = (await request.clone().json()) as AppointmentDetails;

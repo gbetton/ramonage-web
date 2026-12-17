@@ -24,9 +24,9 @@ export function useCustomers() {
 
 /**
  * The page [page] of the customers, from 1, that match [search], with how many there are; the previous page stays
- * shown while the next one loads.
+ * shown while the next one loads; not asked unless [enabled].
  */
-export function useCustomerPage(page: number, search: string) {
+export function useCustomerPage(page: number, search: string, enabled = true) {
   const wanted = search.trim();
   return useQuery({
     queryKey: [...CUSTOMERS_QUERY_KEY, 'page', page, wanted],
@@ -40,6 +40,7 @@ export function useCustomerPage(page: number, search: string) {
       return data;
     },
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

@@ -23,6 +23,8 @@ interface ComboboxProps<T> {
   placeholder?: string;
   /** Shown under the suggestions, such as where they come from. */
   footer?: ReactNode;
+  /** Shown at the right end of the field, such as how many values match. */
+  badge?: ReactNode;
 }
 
 /**
@@ -44,6 +46,7 @@ export function Combobox<T>({
   maxLength,
   placeholder,
   footer,
+  badge,
 }: ComboboxProps<T>) {
   const listId = useId();
   const [active, setActive] = useState(-1);
@@ -90,7 +93,7 @@ export function Combobox<T>({
         id={id}
         type="text"
         role="combobox"
-        className={`${textField.input} ${styles.input}`}
+        className={`${textField.input} ${styles.input} ${badge === undefined ? '' : styles.withBadge}`}
         value={value}
         maxLength={maxLength}
         placeholder={placeholder}
@@ -108,6 +111,10 @@ export function Combobox<T>({
         onKeyDown={onKeyDown}
         onBlur={dismiss}
       />
+      {/* Always there, so that screen readers announce the badge when it comes. */}
+      <span className={styles.badge} aria-live="polite">
+        {badge}
+      </span>
       {open && (
         <div className={styles.popup}>
           <ul id={listId} role="listbox" aria-label={listLabel} className={styles.list}>

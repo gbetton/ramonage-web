@@ -12,6 +12,31 @@
   border: 2px solid var(--color-ember);
 }
 
+/* Leaves room for the badge at the right end of the field. */
+.withBadge {
+  padding-right: 120px;
+}
+
+/* At the right end of the field, such as how many values match. */
+.badge {
+  position: absolute;
+  top: calc(var(--size-touch) / 2);
+  right: 10px;
+  transform: translateY(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-stone-100);
+  color: var(--color-stone-700);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.badge:empty {
+  display: none;
+}
+
 /* Repeated after the open state, so that an invalid address stays red while suggestions are shown. */
 .input[aria-invalid='true'] {
   border: 2px solid var(--color-error);
