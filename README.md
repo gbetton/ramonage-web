@@ -107,12 +107,9 @@ of a new appointment for that customer, without opening its details. The search 
 e-mail or address. Clicking a customer shows its details next to the list: phone, e-mail, address, the
 **Prochain rendez-vous** and the **Dernier rendez-vous**, appliances and notes. Each of the two appointments is a link
 that opens it in the agenda, or reads "Aucun" when there is none; an appointment in progress is the last one.
-**Planifier**, in the details, schedules an appointment for the customer (see [Appointments](#appointments)). Next to
-the search box, a pill tells when a customer last reached Google Contacts (see [History](#history)), such as
-"Synchronisé aujourd'hui à 10:42", or "Pas encore synchronisé", in grey, before any success or while the account is
-not connected.
+**Planifier**, in the details, schedules an appointment for the customer (see [Appointments](#appointments)).
 
-![The customers page: the last synchronization, the list and the details of the selected customer](docs/images/customers.png)
+![The customers page: a page of the list and the details of the selected customer](docs/images/customers.png)
 
 **Historique des rendez-vous**, at the bottom of the details, opens a page with all the appointments of the
 customer, the most recent first: the upcoming ones at the top, then the past ones. Each shows its day, its times and

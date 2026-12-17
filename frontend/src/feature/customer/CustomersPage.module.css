@@ -9,7 +9,27 @@
 .tools {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pageNumber {
+  font-size: 14px;
+  color: var(--color-stone-600);
+  white-space: nowrap;
+}
+
+.arrow {
+  composes: secondary from '../../ui/Button.module.css';
+  width: var(--size-touch);
+  padding: 0;
+  font-size: 18px;
 }
 
 .search {

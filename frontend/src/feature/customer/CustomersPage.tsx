@@ -7,7 +7,6 @@ import { AppointmentFormDialog } from '../appointment/AppointmentFormDialog';
 import { savedAppointmentPath } from '../appointment/appointmentPaths';
 import { dateAndTime } from '../appointment/appointmentText';
 import { useNextAppointments } from '../appointment/useAppointments';
-import { LastSyncPill } from '../contacts/LastSyncPill';
 import { CustomerDetails } from './CustomerDetails';
 import { CustomerFormDialog } from './CustomerFormDialog';
 import { customerPath, CUSTOMERS_PATH } from './customerPaths';
@@ -18,27 +17,54 @@ import hidden from '../../ui/VisuallyHidden.module.css';
 import styles from './CustomersPage.module.css';
 import { INSERT_TYPES } from './customerForm';
 import { Tags } from './Tags';
-import { fullName, matchesSearch, sortName } from './customerText';
-import { useCustomers, useDeleteCustomer, type Customer } from './useCustomers';
+import { fullName, sortName } from './customerText';
+import { useDebouncedValue } from '../../common/useDebouncedValue';
+import { useCustomer, useCustomerPage, useDeleteCustomer, type Customer } from './useCustomers';
 
-/** The customers: a searchable table, and the details of the one selected (from the address) next to it. */
+const SEARCH_DELAY_MS = 300;
+
+/**
+ * The customers: a searchable table, a page at a time, and the details of the one selected (from the address) next to
+ * it, on the page or not.
+ */
 export function CustomersPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { customerId } = useParams();
-  const customers = useCustomers();
+  const [page, setPage] = useState(1);
   const nextAppointments = useNextAppointments();
   const deleteCustomer = useDeleteCustomer();
   const [search, setSearch] = useState('');
+  // Searched once the typing pauses, not at every key.
+  const searched = useDebouncedValue(search, SEARCH_DELAY_MS);
+  // A new search starts again from the first page, once it is sent: set while rendering, as React advises for a
+  // state that follows another.
+  const [pagedSearch, setPagedSearch] = useState(searched);
+  if (searched !== pagedSearch) {
+    setPagedSearch(searched);
+    setPage(1);
+  }
+  const customers = useCustomerPage(page, searched);
   const [deleting, setDeleting] = useState(false);
   // The customer for whom an appointment is being scheduled, from its row or its details.
   const [scheduling, setScheduling] = useState<Customer | null>(null);
   // The form shown: { customer: undefined } to add one, null for none.
   const [form, setForm] = useState<{ customer: Customer | undefined } | null>(null);
 
-  const all = customers.data ?? [];
-  const shown = all.filter((customer) => matchesSearch(customer, search));
-  const selected = all.find((customer) => customer.id === customerId);
+  const shown = customers.data?.customers ?? [];
+  const total = customers.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / (customers.data?.pageSize ?? 1)));
+  const onPage = shown.find((customer) => customer.id === customerId);
+  // Read on its own only when it is not on the page shown, such as from a link.
+  const alone = useCustomer(onPage === undefined ? customerId : undefined);
+  const selected = onPage ?? alone.data ?? undefined;
+  const searching = searched.trim() !== '';
+
+  // Back to the last page when the one shown no longer exists, such as once its last customer is deleted: set while
+  // rendering, as React advises for a state that follows another.
+  if (customers.isSuccess && !customers.isPlaceholderData && page > pages) {
+    setPage(pages);
+  }
 
   function closeDeleteDialog() {
     setDeleting(false);
@@ -50,10 +76,36 @@ export function CustomersPage() {
       <div className={styles.header}>
         <h1 className={pageHeader.title}>
           {t('customers.title')}
-          {customers.isSuccess && <span className={pageHeader.count}>{all.length}</span>}
+          {customers.isSuccess && <span className={pageHeader.count}>{total}</span>}
         </h1>
         <div className={styles.tools}>
-          <LastSyncPill />
+          {customers.isSuccess && total > 0 && (
+            <nav className={styles.pages} aria-label={t('customers.pages')}>
+              <span className={styles.pageNumber}>{t('customers.page', { page, pages })}</span>
+              <button
+                type="button"
+                className={styles.arrow}
+                aria-label={t('customers.previousPage')}
+                disabled={page <= 1}
+                onClick={() => {
+                  setPage(page - 1);
+                }}
+              >
+                <span aria-hidden="true">{t('customers.previousSymbol')}</span>
+              </button>
+              <button
+                type="button"
+                className={styles.arrow}
+                aria-label={t('customers.nextPage')}
+                disabled={page >= pages}
+                onClick={() => {
+                  setPage(page + 1);
+                }}
+              >
+                <span aria-hidden="true">{t('customers.nextSymbol')}</span>
+              </button>
+            </nav>
+          )}
           <input
             type="search"
             className={styles.search}
@@ -81,10 +133,10 @@ export function CustomersPage() {
             <p role="alert" className={styles.message}>
               {t('customers.loadError')}
             </p>
-          ) : customers.isSuccess && all.length === 0 ? (
+          ) : customers.isSuccess && total === 0 && !searching ? (
             <p className={styles.message}>{t('customers.empty')}</p>
-          ) : customers.isSuccess && shown.length === 0 ? (
-            <p className={styles.message}>{t('customers.noMatch', { search: search.trim() })}</p>
+          ) : customers.isSuccess && total === 0 ? (
+            <p className={styles.message}>{t('customers.noMatch', { search: searched.trim() })}</p>
           ) : (
             <table className={dataTable.table}>
               <thead>
