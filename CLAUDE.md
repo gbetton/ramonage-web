@@ -16,6 +16,7 @@ tests) may be made without an issue: skip the issue-related steps below.
    A feature's summary is a user story: "As <user>, I want to <action>, in order to <goal>".
 2. Start from an up-to-date `main`: `git fetch origin && git switch -c <type>/<n>-<short-description> origin/main`
    (`type`: feature, fix, chore, docs, refactor, test; drop `<n>-` without an issue). Never commit on `main`.
+   Set the issue's status to "In progress" in the "Ramonage" project (`gh project item-edit`).
 3. Make small, focused commits. Each one must build and pass the checks on its own. Its message follows
    [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as detailed in CONTRIBUTING.md:
    `<type>[(<scope>)][!]: <description>` (`feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`...),
@@ -28,6 +29,7 @@ tests) may be made without an issue: skip the issue-related steps below.
    user confirms it works; if they report a problem, fix it in the relevant commit and ask again.
 6. Rebase on `origin/main` before pushing, then open a pull request with `gh pr create` that fills in
    `.github/pull_request_template.md`: `Closes #<n>` (or `None` without an issue), what changed, and how to test it.
+   Then set the issue's status to "In review" in the project.
 7. Review comments (read them with `gh api`, including pending reviews): never add new commits for them.
    Fold each change into the commit it belongs to (`git commit --fixup=<sha>` + `git rebase -i --autosquash
    origin/main`, or `edit` in an interactive rebase), rerun the checks on every rewritten commit

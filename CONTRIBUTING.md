@@ -12,12 +12,14 @@ change is enough. Create an issue anyway when the change needs discussion or app
 1. For a feature, a bug fix or an upgrade, pick or create an issue that describes the change. Create it from one of
    the [issue templates](.github/ISSUE_TEMPLATE) (Feature, Bug or Upgrade): they add the issue to the "Ramonage"
    project. Blank issues are disabled.
-2. Create a branch for it from an up-to-date `main` (see [Branches](#branches)).
+2. Create a branch for it from an up-to-date `main` (see [Branches](#branches)), and set the issue's status to
+   "In progress" in the "Ramonage" project.
 3. Make small, focused commits (see [Commits](#commits)).
 4. Run the local checks with `scripts/check.sh --format`: formatting, lint, tests and build of the parts you
    changed (back, front, API), as described in [docs/CONVENTIONS.md](docs/CONVENTIONS.md#local-checks), and
    `scripts/check-commit-messages.sh origin/main HEAD`.
-5. Push the branch and open a pull request (see [Pull requests](#pull-requests)).
+5. Push the branch and open a pull request (see [Pull requests](#pull-requests)), then set the issue's status to
+   "In review" in the project.
 6. Address review comments by rewriting the branch's commits (see [Review feedback](#review-feedback)), keep CI green,
    and merge once reviewed.
 
