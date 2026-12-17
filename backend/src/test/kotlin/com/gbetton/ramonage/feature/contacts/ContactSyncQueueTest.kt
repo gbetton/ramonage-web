@@ -221,7 +221,7 @@ class ContactSyncQueueTest {
         publish(change)
         store.failRemoval = true
 
-        runCatching { queue.run() }
+        assertThrows<IllegalStateException> { queue.run() }
         store.failRemoval = false
         queue.run()
 
