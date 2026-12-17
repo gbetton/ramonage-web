@@ -11,8 +11,7 @@ enum class SyncFailureReason(
     ACCESS_REVOKED("access-revoked"),
 
     /**
-     * Google did not answer, or not in time: the customer goes at its next change, or at the next connection if it has
-     * no contact yet. The contact of a deleted customer is deleted at the next connection or start of the back end.
+     * Google did not answer, not in time, or refused for too many requests: the change waits and is sent again later.
      */
     GOOGLE_UNAVAILABLE("google-unavailable"),
 

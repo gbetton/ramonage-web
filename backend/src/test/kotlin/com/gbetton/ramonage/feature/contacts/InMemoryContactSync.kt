@@ -35,6 +35,13 @@ class InMemoryContactSyncHistory : ContactSyncHistory {
         change: SentChange,
         failure: SyncFailureReason?,
     ) {
+        val latest = operations.lastOrNull { it.customerId == change.customerId }
+        // A failure sent again: replaced, as the database does.
+        if (latest?.failure != null && latest.action == change.action && latest.changeId == change.changeId) {
+            operations[operations.indexOf(latest)] =
+                latest.copy(customerName = change.customerName, failure = failure, doneBy = change.by)
+            return
+        }
         operations +=
             SyncOperation(
                 operations.size + 1L,

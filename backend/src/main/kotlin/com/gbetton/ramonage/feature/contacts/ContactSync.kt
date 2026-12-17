@@ -74,7 +74,13 @@ class ContactSync(
         } catch (error: SyncFailure) {
             // A refused token may be one the account withdrew: the next change asks for a new one.
             if (error.reason == SyncFailureReason.ACCESS_REVOKED) tokens.forget()
-            log.warn("Customer {} not sent to Google Contacts: {}", customerId, error.reason.value)
+            // Only the kind of the cause: its message may hold the request, and so the customer's details.
+            log.warn(
+                "Customer {} not sent to Google Contacts: {} ({})",
+                customerId,
+                error.reason.value,
+                error.cause?.javaClass?.simpleName,
+            )
             error.reason
         }
 
@@ -151,21 +157,19 @@ class ContactCatchUp(
     internal var pause: (Duration) -> Unit = Thread::sleep
 
     /** Deletes the contacts of deleted customers, then sends those without a contact, on behalf of [by]. */
-    fun catchUp(by: String) {
+    fun catchUp(by: String): SendingPass {
         val all = customers.list()
         val linked = links.all()
         val sampleIds = samples.ids()
         val unlinked = all.filter { it.id !in linked && it.id !in sampleIds }
         log.info("Sending {} customers to Google Contacts", unlinked.size)
-        oneAtATime(
+        return oneAtATime(
             deletions(all) + unlinked.map { { sync.send(CustomerChanged(it, CustomerChanged.Change.CREATED, by)) } },
         )
     }
 
     /** Deletes again the contacts of the customers deleted while Google could not be reached. */
-    fun deleteOrphans() {
-        oneAtATime(deletions(customers.list()))
-    }
+    fun deleteOrphans(): SendingPass = oneAtATime(deletions(customers.list()))
 
     private fun deletions(all: List<StoredCustomer>): List<() -> SyncFailureReason?> {
         val known = all.mapTo(mutableSetOf()) { it.id }
@@ -180,19 +184,25 @@ class ContactCatchUp(
      * Runs one task after the other, with a pause between them to stay within the requests Google accepts per
      * minute. Stops when the account cannot be reached any more: the others go at the next connection or start.
      */
-    private fun oneAtATime(tasks: List<() -> SyncFailureReason?>) {
-        for (task in tasks) {
-            if (task() in UNREACHABLE) break
-            pause(PAUSE)
+    private fun oneAtATime(tasks: List<() -> SyncFailureReason?>): SendingPass {
+        var sent = 0
+        tasks.forEachIndexed { index, task ->
+            if (index > 0) pause(SEND_PAUSE)
+            val failure = task()
+            if (failure in UNREACHABLE) return SendingPass(sent, failure)
+            if (failure == null) sent++
         }
+        return SendingPass(sent, null)
     }
 
     private companion object {
-        // About 80 requests a minute at most: a customer takes up to four, searches included.
-        val PAUSE: Duration = Duration.ofSeconds(3)
-
-        // Failures that every next customer would meet too.
-        val UNREACHABLE = setOf(SyncFailureReason.NOT_CONNECTED, SyncFailureReason.ACCESS_REVOKED)
+        // Failures that every next customer would meet too, such as Google refusing for too many requests.
+        val UNREACHABLE =
+            setOf(
+                SyncFailureReason.NOT_CONNECTED,
+                SyncFailureReason.ACCESS_REVOKED,
+                SyncFailureReason.GOOGLE_UNAVAILABLE,
+            )
         val log = LoggerFactory.getLogger(ContactCatchUp::class.java)
     }
 }
@@ -200,8 +210,10 @@ class ContactCatchUp(
 /**
  * Sends each customer change to Google Contacts in the background, once it is stored: saving a customer never waits
  * for Google. The changes wait in the database, in the same transaction as the customer, and go one at a time, in
- * order, so that a contact is created before it is changed or deleted. The changes of the sample customers of a local
- * test instance are not sent.
+ * order, so that a contact is created before it is changed or deleted, with a pause between two: many changes at once,
+ * such as sample customers generated, stay within the requests Google accepts. A change Google refuses for too many
+ * requests, or cannot take for now, waits for the next run, [MAX_ATTEMPTS] times at most. The changes of the sample
+ * customers of a local test instance are not sent.
  */
 @Component
 class ContactSyncQueue(
@@ -212,6 +224,9 @@ class ContactSyncQueue(
     private val dispatcher: BackgroundDispatcher,
 ) : BackgroundWorker {
     override val work = BackgroundWork.CONTACT_SYNC
+
+    /** Waits between two things sent. */
+    internal var pause: (Duration) -> Unit = Thread::sleep
 
     // In the transaction of the change, so that a change rolled back never reaches Google.
     @EventListener
@@ -246,42 +261,74 @@ class ContactSyncQueue(
         dispatcher.dispatch(work)
     }
 
-    /** Sends all that waits, in order. */
+    /**
+     * Sends all that waits, in order, with a pause between two. Throws when Google refuses a change for too many
+     * requests or cannot take it for now: the change waits, and the work runs again later, Cloud Tasks trying again
+     * with its own delays, or locally at the next change or start.
+     */
     override fun run() {
+        var first = true
         while (true) {
             val next = queue.next() ?: return
-            try {
-                when (next) {
-                    is QueuedSync.Change -> {
-                        sync.send(next.change)
-                    }
-
-                    is QueuedSync.CatchUp -> {
-                        catchUp.catchUp(next.by)
-                    }
-
-                    is QueuedSync.DeleteOrphans -> {
-                        catchUp.deleteOrphans()
-                    }
-
-                    // Dropped, so that the others still go.
-                    is QueuedSync.Unreadable -> {
-                        log.error(
-                            "Unreadable entry {} of the contact sync queue dropped",
-                            next.id,
-                        )
-                    }
-                }
-            } catch (
-                // Anything else, such as a customer Google cannot take: logged, and the next ones still go. When the
-                // database is down, removing it fails too: the work stops, and runs again later.
-                @Suppress("TooGenericExceptionCaught") error: Exception,
-            ) {
-                log.error("{} not sent to Google Contacts", next.describe(), error)
+            if (!first) pause(SEND_PAUSE)
+            first = false
+            val pass = sent(next)
+            if (pass.failure == SyncFailureReason.GOOGLE_UNAVAILABLE && !givenUp(next, pass)) {
+                throw GoogleUnavailableException()
             }
+            // When the database is down, this fails too: the work stops, and runs again later.
             queue.remove(next.id)
         }
     }
+
+    /**
+     * Counts one more failed attempt of [next], unless its [pass] sent some, such as a catch-up that goes on where it
+     * stopped; and tells whether it was the last: then it is dropped, so that one Google never takes does not hold
+     * back the others.
+     */
+    private fun givenUp(
+        next: QueuedSync,
+        pass: SendingPass,
+    ): Boolean =
+        (pass.sent == 0 && queue.failed(next.id) >= MAX_ATTEMPTS).also { last ->
+            if (last) {
+                log.error(
+                    "{} not sent to Google Contacts after {} attempts: dropped",
+                    next.describe(),
+                    MAX_ATTEMPTS,
+                )
+            }
+        }
+
+    /** Sends one thing that waits, and returns what reached Google, and why it stopped. */
+    private fun sent(next: QueuedSync): SendingPass =
+        try {
+            when (next) {
+                is QueuedSync.Change -> {
+                    sync.send(next.change).let { SendingPass(if (it == null) 1 else 0, it) }
+                }
+
+                is QueuedSync.CatchUp -> {
+                    catchUp.catchUp(next.by)
+                }
+
+                is QueuedSync.DeleteOrphans -> {
+                    catchUp.deleteOrphans()
+                }
+
+                // Dropped, so that the others still go.
+                is QueuedSync.Unreadable -> {
+                    log.error("Unreadable entry {} of the contact sync queue dropped", next.id)
+                    SendingPass(0, null)
+                }
+            }
+        } catch (
+            // Anything else, such as a customer Google cannot take: logged, and the next ones still go.
+            @Suppress("TooGenericExceptionCaught") error: Exception,
+        ) {
+            log.error("{} not sent to Google Contacts", next.describe(), error)
+            SendingPass(0, null)
+        }
 
     private fun QueuedSync.describe() =
         when (this) {
@@ -292,6 +339,21 @@ class ContactSyncQueue(
         }
 
     private companion object {
+        // About 40 minutes with the delays of Cloud Tasks, between 10 s and 10 minutes.
+        const val MAX_ATTEMPTS = 10
         val log = LoggerFactory.getLogger(ContactSyncQueue::class.java)
     }
 }
+
+// About 80 requests a minute at most, within what Google accepts: a customer takes up to four, searches included.
+private const val SEND_PAUSE_SECONDS = 3L
+internal val SEND_PAUSE: Duration = Duration.ofSeconds(SEND_PAUSE_SECONDS)
+
+/** What a sending did: how many reached Google Contacts, and why it stopped before the end, or null. */
+data class SendingPass(
+    val sent: Int,
+    val failure: SyncFailureReason?,
+)
+
+/** Google refused a change for too many requests, or could not take it for now: it waits for the next run. */
+class GoogleUnavailableException : RuntimeException("Google Contacts unavailable: the change waits for the next run")

@@ -26,6 +26,7 @@ import java.util.UUID
 class JdbcContactSyncQueueStoreTest(
     @Autowired private val store: JdbcContactSyncQueueStore,
     @Autowired private val jdbcClient: JdbcClient,
+    @Autowired private val accounts: JdbcGoogleAccountStore,
 ) {
     // Nothing runs the queue meanwhile, as the back end would at start. Only there to replace the bean: the test
     // never calls it.
@@ -36,6 +37,7 @@ class JdbcContactSyncQueueStoreTest(
     @BeforeEach
     fun emptyTheQueue() {
         jdbcClient.sql("DELETE FROM contact_sync_queue").update()
+        jdbcClient.sql("DELETE FROM google_contacts_account").update()
     }
 
     private fun takeAll(): List<QueuedSync> = generateSequence { store.next()?.also { store.remove(it.id) } }.toList()
@@ -85,6 +87,42 @@ class JdbcContactSyncQueueStoreTest(
         store.addDeleteOrphans()
         assertEquals(1, takeAll().size)
     }
+
+    @Test
+    fun `keeps one sending of the customers without a contact at a time`() {
+        store.addCatchUp("admin@example.com")
+        store.addCatchUp("other@example.com")
+
+        val taken = takeAll()
+        assertEquals(1, taken.size)
+        assertEquals("admin@example.com", (taken[0] as QueuedSync.CatchUp).by)
+        store.addCatchUp("other@example.com")
+        assertEquals(1, takeAll().size)
+    }
+
+    @Test
+    fun `counts the failed attempts of each`() {
+        store.addDeleteOrphans()
+        store.addCatchUp("admin@example.com")
+        val (first, second) = takeAllIds()
+
+        assertEquals(listOf(1, 2, 1), listOf(store.failed(first), store.failed(first), store.failed(second)))
+    }
+
+    @Test
+    fun `queues once the sending of the customers without a contact on behalf of whoever connected the account`() {
+        val migration = checkNotNull(javaClass.getResource("/db/migration/V24__catch_up_contacts_once.sql")).readText()
+        jdbcClient.sql(migration).update()
+        assertNull(store.next())
+
+        accounts.save("ramonage@example.com", "refresh-token", "admin@example.com")
+        repeat(2) { jdbcClient.sql(migration).update() }
+
+        assertEquals(listOf(QueuedSync.CatchUp(checkNotNull(store.next()).id, "admin@example.com")), takeAll())
+    }
+
+    private fun takeAllIds(): List<Long> =
+        jdbcClient.sql("SELECT id FROM contact_sync_queue ORDER BY id").query { rs, _ -> rs.getLong("id") }.list()
 
     companion object {
         @Container

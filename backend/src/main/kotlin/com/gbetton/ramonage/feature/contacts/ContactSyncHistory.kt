@@ -46,8 +46,9 @@ data class SentChange(
 /** The history of the customer changes sent to Google Contacts. */
 interface ContactSyncHistory {
     /**
-     * Keeps what became of a change, and forgets the operations older than [ChangeLog.RETENTION], like the changes
-     * they are shown with.
+     * Keeps what became of a change: in place of the customer's latest operation when it is a failure of the same
+     * change, sent again, so that each attempt does not add one. Also forgets the operations older than
+     * [ChangeLog.RETENTION], like the changes they are shown with.
      */
     fun add(
         change: SentChange,
@@ -69,6 +70,36 @@ class JdbcContactSyncHistory(
         change: SentChange,
         failure: SyncFailureReason?,
     ) {
+        val replaced =
+            jdbcClient
+                .sql(
+                    """
+                    UPDATE contact_sync
+                    SET customer_name = :customerName, failure = :failure, done_by = :by, done_at = now()
+                    WHERE id = (
+                        SELECT id FROM contact_sync WHERE customer_id = :customerId
+                        ORDER BY done_at DESC, id DESC LIMIT 1
+                    )
+                    AND failure IS NOT NULL AND action = :action AND change_id IS NOT DISTINCT FROM CAST(:changeId AS BIGINT)
+                    """.trimIndent(),
+                ).param("customerId", change.customerId)
+                .param("customerName", change.customerName)
+                .param("action", change.action.value)
+                .param("failure", failure?.value)
+                .param("by", change.by)
+                .param("changeId", change.changeId)
+                .update()
+        if (replaced == 0) insert(change, failure)
+        jdbcClient
+            .sql("DELETE FROM contact_sync WHERE done_at < now() - :retention * interval '1 day'")
+            .param("retention", ChangeLog.RETENTION.toDays())
+            .update()
+    }
+
+    private fun insert(
+        change: SentChange,
+        failure: SyncFailureReason?,
+    ) {
         jdbcClient
             .sql(
                 """
@@ -81,10 +112,6 @@ class JdbcContactSyncHistory(
             .param("failure", failure?.value)
             .param("by", change.by)
             .param("changeId", change.changeId)
-            .update()
-        jdbcClient
-            .sql("DELETE FROM contact_sync WHERE done_at < now() - :retention * interval '1 day'")
-            .param("retention", ChangeLog.RETENTION.toDays())
             .update()
     }
 

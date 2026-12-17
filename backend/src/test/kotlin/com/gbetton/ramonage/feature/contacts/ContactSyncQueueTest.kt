@@ -6,13 +6,14 @@ import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.sample.InMemorySampleCustomers
 import io.mockk.every
-import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -22,7 +23,11 @@ class ContactSyncQueueTest {
     private val samples = InMemorySampleCustomers()
     private val store = InMemoryContactSyncQueueStore()
     private val dispatched = mutableListOf<BackgroundWork>()
-    private val queue = ContactSyncQueue(sync, catchUp, samples, store) { dispatched += it }
+    private val pauses = mutableListOf<Duration>()
+    private val queue =
+        ContactSyncQueue(sync, catchUp, samples, store) { dispatched += it }.also {
+            it.pause = { pause -> pauses += pause }
+        }
 
     private fun change(
         lastName: String,
@@ -64,6 +69,50 @@ class ContactSyncQueueTest {
     }
 
     @Test
+    fun `waits a few seconds between two changes sent, but not before the first`() {
+        val changes = listOf("Durand", "Lefèvre", "Martin").map(::change)
+        changes.forEach { every { sync.send(it) } returns null }
+
+        changes.forEach(::publish)
+        queue.run()
+
+        assertEquals(List(2) { Duration.ofSeconds(3) }, pauses)
+    }
+
+    @Test
+    fun `keeps a change Google cannot take for now, and the next ones, for the next run`() {
+        val (first, second) = listOf("Durand", "Lefèvre").map(::change)
+        every { sync.send(first) } returns SyncFailureReason.GOOGLE_UNAVAILABLE andThen null
+        every { sync.send(second) } returns null
+        listOf(first, second).forEach(::publish)
+
+        assertThrows<GoogleUnavailableException> { queue.run() }
+        verify(exactly = 0) { sync.send(second) }
+        queue.run()
+
+        verifyOrder {
+            sync.send(first)
+            sync.send(first)
+            sync.send(second)
+        }
+        assertNull(store.next())
+    }
+
+    @Test
+    fun `drops a change Google refused, and sends the next ones`() {
+        val (first, second) = listOf("Durand", "Lefèvre").map(::change)
+        every { sync.send(first) } returns SyncFailureReason.GOOGLE_REFUSED
+        every { sync.send(second) } returns null
+        listOf(first, second).forEach(::publish)
+
+        queue.run()
+
+        verify(exactly = 1) { sync.send(first) }
+        verify { sync.send(second) }
+        assertNull(store.next())
+    }
+
+    @Test
     fun `never sends the changes of a sample customer`() {
         val (sample, real) = listOf("Exemple", "Durand").map(::change)
         val deleted = change("Exemple", CustomerChanged.Change.DELETED)
@@ -83,7 +132,7 @@ class ContactSyncQueueTest {
     fun `sends the customers without a contact once the account is connected, after the changes queued`() {
         val change = change("Durand")
         every { sync.send(change) } returns null
-        justRun { catchUp.catchUp("admin@example.com") }
+        every { catchUp.catchUp("admin@example.com") } returns SendingPass(0, null)
 
         publish(change)
         queue.queue(GoogleContactsConnected("admin@example.com"))
@@ -97,8 +146,52 @@ class ContactSyncQueueTest {
     }
 
     @Test
+    fun `gives up a change Google is never able to take after ten attempts, and sends the next ones`() {
+        val (first, second) = listOf("Durand", "Lefèvre").map(::change)
+        every { sync.send(first) } returns SyncFailureReason.GOOGLE_UNAVAILABLE
+        every { sync.send(second) } returns null
+        listOf(first, second).forEach(::publish)
+
+        repeat(9) { assertThrows<GoogleUnavailableException> { queue.run() } }
+        verify(exactly = 0) { sync.send(second) }
+        queue.run()
+
+        verify(exactly = 10) { sync.send(first) }
+        verify { sync.send(second) }
+        assertNull(store.next())
+    }
+
+    @Test
+    fun `keeps the sending of the customers without a contact while Google cannot be reached, for the next run`() {
+        every { catchUp.catchUp("admin@example.com") } returns
+            SendingPass(0, SyncFailureReason.GOOGLE_UNAVAILABLE) andThen SendingPass(0, null)
+
+        queue.queue(GoogleContactsConnected("admin@example.com"))
+        queue.sendOnceConnected()
+        assertThrows<GoogleUnavailableException> { queue.run() }
+        queue.run()
+
+        verify(exactly = 2) { catchUp.catchUp("admin@example.com") }
+        assertNull(store.next())
+    }
+
+    @Test
+    fun `never gives up the sending of the customers without a contact while it goes on`() {
+        // Stopped by Google twelve times, each time after sending some.
+        every { catchUp.catchUp("admin@example.com") } returnsMany
+            List(12) { SendingPass(5, SyncFailureReason.GOOGLE_UNAVAILABLE) } + SendingPass(5, null)
+
+        queue.queue(GoogleContactsConnected("admin@example.com"))
+        repeat(12) { assertThrows<GoogleUnavailableException> { queue.run() } }
+        queue.run()
+
+        verify(exactly = 13) { catchUp.catchUp("admin@example.com") }
+        assertNull(store.next())
+    }
+
+    @Test
     fun `deletes again the contacts of deleted customers at start, once however many starts`() {
-        justRun { catchUp.deleteOrphans() }
+        every { catchUp.deleteOrphans() } returns SendingPass(0, null)
 
         queue.onStart()
         queue.onStart()
@@ -150,7 +243,7 @@ class InMemoryContactSyncQueueStore : ContactSyncQueueStore {
     }
 
     override fun addCatchUp(by: String) {
-        waiting += QueuedSync.CatchUp(nextId++, by)
+        if (waiting.none { it is QueuedSync.CatchUp }) waiting += QueuedSync.CatchUp(nextId++, by)
     }
 
     override fun addDeleteOrphans() {
@@ -163,6 +256,10 @@ class InMemoryContactSyncQueueStore : ContactSyncQueueStore {
     }
 
     override fun next(): QueuedSync? = waiting.firstOrNull()
+
+    private val attempts = mutableMapOf<Long, Int>()
+
+    override fun failed(id: Long): Int = attempts.merge(id, 1, Int::plus)!!
 
     override fun remove(id: Long) {
         check(!failRemoval) { "database down" }
