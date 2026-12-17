@@ -1,16 +1,27 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.feature.appointment.AppointmentDate
+import com.gbetton.ramonage.feature.appointment.NextAppointments
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.history.InMemoryChangeLogConfig
+import com.ninjasquad.springmockk.MockkBean
+import io.mockk.every
+import io.mockk.slot
 import org.hamcrest.Matchers.contains
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.annotation.DirtiesContext
+import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.UUID
 
 // Each test starts from an empty list of customers: the in-memory store is part of the context.
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
@@ -20,30 +31,49 @@ import org.springframework.test.web.servlet.get
 class CustomerPageControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val customers: CustomerBook,
+    @Autowired controller: CustomerPageController,
 ) {
+    @MockkBean
+    private lateinit var nextAppointments: NextAppointments
+
+    private val now = Instant.parse("2026-12-07T10:00:00Z")
+
+    // The customers whose next appointments were asked, at the last page asked.
+    private val asked = slot<Collection<UUID>>()
+
+    init {
+        controller.clock = Clock.fixed(now, ZoneOffset.UTC)
+    }
+
     // The primary administrator: see WithAppSecurity.
     private val admin = oidcLogin().idToken { it.claim("email", "admin@example.com") }
 
     private fun add(vararg lastNames: String) =
-        lastNames.forEach { name ->
-            customers.create(
-                CustomerInput(
-                    firstName = "Camille",
-                    lastName = name,
-                    phone = "06 12 34 56 78",
-                    email = null,
-                    address = "12 Rue des Lilas 74000 Annecy",
-                    notes = null,
-                    inserts = setOf(Insert.WOOD),
-                    fluePipe = true,
-                    heatingSystems = setOf(HeatingSystem.WOOD_STOVE),
-                ),
-                "admin@example.com",
-            )
+        lastNames.map { name ->
+            customers
+                .create(
+                    CustomerInput(
+                        firstName = "Camille",
+                        lastName = name,
+                        phone = "06 12 34 56 78",
+                        email = null,
+                        address = "12 Rue des Lilas 74000 Annecy",
+                        notes = null,
+                        inserts = setOf(Insert.WOOD),
+                        fluePipe = true,
+                        heatingSystems = setOf(HeatingSystem.WOOD_STOVE),
+                    ),
+                    "admin@example.com",
+                ).id
         }
+
+    private fun noNextAppointment() {
+        every { nextAppointments.of(capture(asked), now) } returns emptyMap()
+    }
 
     @Test
     fun `gives ten customers a page, the first page by default, with how many there are`() {
+        noNextAppointment()
         add(*Array(12) { "Client%02d".format(it) })
 
         mockMvc.get("/api/customers/page") { with(admin) }.andExpect {
@@ -60,6 +90,7 @@ class CustomerPageControllerTest(
 
     @Test
     fun `gives only the customers that match the search, every one when it is blank`() {
+        noNextAppointment()
         add("Durand", "Lefèvre", "Martin")
 
         mockMvc.get("/api/customers/page?search=lefevre") { with(admin) }.andExpect {
@@ -82,13 +113,37 @@ class CustomerPageControllerTest(
 
     @Test
     fun `gives an empty page past the last one, even the last page there can be`() {
+        noNextAppointment()
         add("Durand")
 
         mockMvc.get("/api/customers/page?page=${Int.MAX_VALUE}") { with(admin) }.andExpect {
             status { isOk() }
             jsonPath("$.customers.length()") { value(0) }
             jsonPath("$.total") { value(1) }
+            jsonPath("$.nextAppointments.length()") { value(0) }
         }
+    }
+
+    @Test
+    fun `gives the next appointment of the customers of the page alone, from now on`() {
+        val ids = add(*Array(12) { "Client%02d".format(it) })
+        val appointmentId = UUID.fromString("0f8e2d7a-4b1c-4e9d-8a6f-3c2b1a0d9e8f")
+        every { nextAppointments.of(capture(asked), now) } returns
+            mapOf(ids[1] to AppointmentDate(appointmentId, Instant.parse("2026-12-10T13:30:00Z")))
+
+        mockMvc.get("/api/customers/page") { with(admin) }.andExpect {
+            status { isOk() }
+            content {
+                json(
+                    """
+                    {"nextAppointments": [{"customerId": "${ids[1]}",
+                      "appointment": {"id": "$appointmentId", "startsAt": "2026-12-10T13:30:00Z"}}]}
+                    """,
+                    JsonCompareMode.LENIENT,
+                )
+            }
+        }
+        assertEquals(ids.take(10).toSet(), asked.captured.toSet())
     }
 
     @Test

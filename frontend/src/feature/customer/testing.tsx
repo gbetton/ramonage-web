@@ -42,7 +42,12 @@ export function customerReads(current: () => Customer[], known: Customer[]): Api
       const found = current()
         .filter((customer) => matchesSearch(customer, query.get('search') ?? ''))
         .sort((a, b) => sortName(a).localeCompare(sortName(b)));
-      return Response.json({ customers: found.slice((page - 1) * 10, page * 10), total: found.length, pageSize: 10 });
+      return Response.json({
+        customers: found.slice((page - 1) * 10, page * 10),
+        total: found.length,
+        pageSize: 10,
+        nextAppointments: [],
+      });
     },
     ...one,
   };
