@@ -15,10 +15,11 @@ interface CustomerDetailsProps {
   onSchedule: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onClose: () => void;
 }
 
-/** The details of the selected customer, next to the list. */
-export function CustomerDetails({ customer, onSchedule, onEdit, onDelete }: CustomerDetailsProps) {
+/** The details of the selected customer, next to the list, with a button that closes them. */
+export function CustomerDetails({ customer, onSchedule, onEdit, onDelete, onClose }: CustomerDetailsProps) {
   const { t } = useTranslation();
   return (
     <section className={styles.details} aria-labelledby="customer-details-title">
@@ -35,9 +36,19 @@ export function CustomerDetails({ customer, onSchedule, onEdit, onDelete }: Cust
             {t('customers.delete')}
           </button>
         </div>
-        <h2 id="customer-details-title" className={styles.detailsTitle}>
-          {fullName(customer)}
-        </h2>
+        <div className={styles.detailsTitleRow}>
+          <h2 id="customer-details-title" className={styles.detailsTitle}>
+            {fullName(customer)}
+          </h2>
+          <button
+            type="button"
+            className={styles.closeDetails}
+            aria-label={t('customers.closeDetails', { name: fullName(customer) })}
+            onClick={onClose}
+          >
+            <span aria-hidden="true">{t('customers.closeSymbol')}</span>
+          </button>
+        </div>
       </div>
       <dl className={styles.fields}>
         <div>

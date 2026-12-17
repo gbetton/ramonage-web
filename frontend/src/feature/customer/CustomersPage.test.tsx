@@ -138,6 +138,18 @@ describe('CustomersPage', () => {
     expect(screen.getByRole('link', { name: 'Durand Camille' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('closes the details with the button beside the name', async () => {
+    stubCustomers([camille, paul]);
+    const router = renderPage(`/clients/${camille.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Camille Durand' });
+    await userEvent.click(within(details).getByRole('button', { name: 'Fermer la fiche de Camille Durand' }));
+
+    expect(router.state.location.pathname).toBe('/clients');
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    expect(screen.getByText('Durand Camille')).toBeInTheDocument();
+  });
+
   it('opens a customer from the address, as after a reload', async () => {
     stubCustomers([camille, paul]);
     renderPage(`/clients/${paul.id}`);

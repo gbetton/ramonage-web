@@ -219,6 +219,9 @@ export function CustomersPage() {
             onDelete={() => {
               setDeleting(true);
             }}
+            onClose={() => {
+              void navigate(CUSTOMERS_PATH);
+            }}
           />
         )}
       </div>
