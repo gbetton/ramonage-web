@@ -10,9 +10,6 @@ import java.util.UUID
 
 /** The next appointment of the customers, for the list of the customers. */
 interface NextAppointments {
-    /** For each customer with one, the first appointment that starts from [at] on, by customer. */
-    fun from(at: Instant): Map<UUID, AppointmentDate>
-
     /** For each of [customerIds] with one, the first appointment that starts from [at] on, by customer. */
     fun of(
         customerIds: Collection<UUID>,
@@ -24,18 +21,6 @@ interface NextAppointments {
 class JdbcNextAppointments(
     private val jdbcClient: JdbcClient,
 ) : NextAppointments {
-    override fun from(at: Instant): Map<UUID, AppointmentDate> =
-        jdbcClient
-            .sql(
-                """
-                SELECT DISTINCT ON (customer_id) customer_id, id, starts_at FROM appointment
-                WHERE starts_at >= :at ORDER BY customer_id, starts_at, id
-                """.trimIndent(),
-            ).param("at", OffsetDateTime.ofInstant(at, ZoneOffset.UTC))
-            .query(nextAppointment)
-            .list()
-            .toMap()
-
     override fun of(
         customerIds: Collection<UUID>,
         at: Instant,
