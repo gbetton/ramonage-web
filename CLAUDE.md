@@ -98,10 +98,11 @@ its own branch and pull request, following the workflow above.
 
 ## Technical decisions
 
-The stack is recorded in [docs/CONVENTIONS.md](docs/CONVENTIONS.md#technical-decisions): Kotlin with Spring Boot
-and PostgreSQL for the back end, a REST API described by OpenAPI, React with strict TypeScript for the front end, and
-later a native Kotlin Android app. For any decision not recorded there (libraries, tools, formatting, tests...), do
-not pick on your own: propose options with their trade-offs and wait for the user's choice, then record it there.
+The stack is recorded in [docs/CONVENTIONS.md](docs/CONVENTIONS.md#technical-decisions): Kotlin with Spring Boot and
+PostgreSQL for the back end, a REST API described by OpenAPI, React with strict TypeScript for the front end; the native
+Kotlin Android app lives in its own repository, ramonage-android. For any decision not recorded there (libraries, tools,
+formatting, tests...), do not pick on your own: propose options with their trade-offs and wait for the user's choice,
+then record it there.
 
 ## Code
 

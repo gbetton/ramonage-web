@@ -4,7 +4,7 @@ These are the defaults for this project. Change them through a pull request that
 
 ## Technical decisions
 
-The web app has three parts: a back end, a front end and an API, and an Android app is planned for later. Each
+The web app has three parts: a back end, a front end and an API; the Android app lives in ramonage-android. Each
 decision is recorded here, with its reason, in the pull request that introduces it. The code is mostly written with
 an AI assistant and little reviewed by hand, so the stack favors strict typing and compile-time checks: the compiler,
 static analysis and tests catch most mistakes instead of a human reviewer.
@@ -29,7 +29,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Empty fields (API) | An empty optional field is left out of the JSON, never `null` (`spring.jackson.default-property-inclusion: non_null`) | As `api/openapi.yaml` and the generated TypeScript types describe it |
 | Instances | One deployment per instance (test, production) of the same app, each with its own PostgreSQL database; selected by the Spring profile | Test data can never reach production |
 | Hosting | One Google Cloud and Firebase project per instance (`ramonage-betton-test`, `ramonage-betton`); the front end on Firebase Hosting (`<project>.web.app`), which forwards the back end's paths to the back end on Cloud Run in Belgium (`europe-west1`); the database on Neon in Frankfurt (`aws-eu-central-1`), through a direct connection; the background work through Cloud Tasks, in the same region; the secrets in Secret Manager; the back end's container image built from a multi-stage `Dockerfile` (Gradle build, then a JRE-only image); deployed by GitHub Actions through Workload Identity Federation, the test instance on every merge on `main`, the production instance on a version tag `vX.Y.Z` of a commit of `main`, after a manual approval, the tag giving the version of the back end (`dev` elsewhere) | No cost within the free quotas; no server to maintain; data in the European Union; no stored key; `europe-west1` rather than Paris, which has no Cloud Tasks and which Firebase Hosting does not recommend for its forwarding; the advisory locks and the migrations need a session that a pooled connection does not keep; an image built the same way locally (`docker build`) and in CI |
-| Android app (later) | Native Kotlin with Jetpack Compose | Same language as the back end |
+| Android app (ramonage-android) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
 | Static analysis | detekt (Kotlin), ESLint (TypeScript), warnings as errors | Catches code smells early |
 | Tests | JUnit 5, MockK, Testcontainers; Vitest, Testing Library; Playwright | Replace most manual review |
@@ -44,8 +44,8 @@ Details:
   (appointment reminders) and e-mail built in. Kotlin adds null safety checked at compile time.
 - **Database:** customers, homes, flues, appointments and interventions are relational data; constraints are enforced
   by the database and every schema change is a versioned migration.
-- **API:** contract-first. The OpenAPI contract is written first and reviewed in pull requests; the Spring
-  interfaces, the TypeScript client and later the Android client are generated from it, so a gap between the code and
+- **API:** contract-first. The OpenAPI contract is written first and reviewed in pull requests; the Spring interfaces,
+  the TypeScript client and the Android client of ramonage-android are generated from it, so a gap between the code and
   the contract fails the build instead of failing in production.
 - **Front end:** JavaScript is unavoidable on the web; strict TypeScript and the generated API client give checks close
   to Kotlin's. TypeScript stays on 5.9 until openapi-typescript and typescript-eslint support newer versions.
@@ -164,8 +164,10 @@ Details:
   is listed here, to remove once the parent asks for a fixed version itself:
   - `typed-css-modules` → `glob` 15 (#64): typed-css-modules 0.9.1 still asks for glob 10, which brings a
     vulnerable minimatch.
-- **Android app:** planned for later. Models and validation may be shared with the back end through a Kotlin
-  Multiplatform module.
+- **Android app:** in its own repository, ramonage-android, with its own conventions. It shares only the API contract
+  with this repository: it generates its client from `api/openapi.yaml`, at the commit it pins
+  (`ramonage.api.commit`), so a change to the contract reaches it once it moves that commit. No Kotlin Multiplatform
+  module is shared.
 
 ## Repository layout
 
