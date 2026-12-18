@@ -12,7 +12,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Topic | Decision | Reason |
 | --- | --- | --- |
 | Back end | Kotlin with Spring Boot 4, on Java 25 | Strict typing; batteries included; same language as Android |
-| Build | Gradle Kotlin DSL with a version catalog (`gradle/libs.versions.toml`); the Java toolchain is downloaded by Gradle | Same build as the Android app; one place for dependency versions |
+| Build | Gradle Kotlin DSL with a version catalog (`gradle/libs.versions.toml`); the Java toolchain is downloaded by Gradle | The same kind of build as the Android app of ramonage-android; one place for dependency versions |
 | Database | PostgreSQL, migrations with Flyway | Relational data; versioned schema |
 | API | REST over JSON, contract-first: `api/openapi.yaml` generates the Spring interfaces (openapi-generator) and the TypeScript types (openapi-typescript + openapi-fetch) | One API for web and Android |
 | Front end | React with TypeScript in strict mode, built with Vite; React Router for navigation, TanStack Query for API calls | Compile-time checks on the web too; the most common React setup |
