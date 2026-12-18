@@ -4,6 +4,28 @@ Web app (back end, front end and API) for chimney sweeping.
 The full rules are in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/CONVENTIONS.md](docs/CONVENTIONS.md);
 follow them on every change. The essentials:
 
+## Working with the user
+
+- Write chat replies in French. Code, commits, pull requests, issues and the README stay in English.
+- Words the user uses as commands:
+  - "next": take the next ramonage-web issue whose status is "Ready" in the "Ramonage" project, listed live with
+    `gh issue list` (issues are added between two "next"). Never start a ramonage-android issue on your own; if no web
+    issue is Ready, say so.
+  - "comment": handle the review threads of the open pull request (step 7 below), then reply to each and resolve it.
+  - "relance": restart the local back end: stop the one running, then `./gradlew :backend:bootRun` again.
+- Each issue starts from a fresh context, to save tokens: Claude cannot clear its own context, so once the pull
+  request of an issue is merged, end the reply by asking the user to type `/clear`, then "next". Everything a new
+  session needs is in this repository and the issues, never only in the conversation.
+- Put every link (mockups, pull request...) in a chat message. Never ask a question that needs a link in a question
+  dialog: the dialog hides the text written before it. Ask in plain text, with the link, and wait for the answer.
+- No workarounds: fix the cause of a problem. When it comes from outside (a hosted service, a rate limit, a tool's
+  quirk), do not patch around it in the code or the configuration: wait, or propose a clean, lasting option and let
+  the user choose.
+- Commands the user runs by hand must work in zsh (`read -rs "v?Prompt: "`, not the bash-only `read -rsp`). Say
+  plainly which `<placeholders>` to replace.
+- Never ask the user to paste a secret (OAuth client secret, connection string, key) in the chat: they enter it
+  themselves, for example into Secret Manager. When reading `config/application-local.yaml`, mask its values.
+
 ## Workflow for every change
 
 A change that affects features (new or changed user-visible behavior, a bug fix, or a dependency or toolchain
@@ -34,7 +56,11 @@ tests) may be made without an issue: skip the issue-related steps below.
    Fold each change into the commit it belongs to (`git commit --fixup=<sha>` + `git rebase -i --autosquash
    origin/main`, or `edit` in an interactive rebase), rerun the checks on every rewritten commit
    (`git rebase --exec 'scripts/check.sh HEAD~1' origin/main`), then
-   `git push --force-with-lease`.
+   `git push --force-with-lease` (never a plain `--force`, never on `main`). In a linked git worktree, do not use
+   `git rebase --exec`: the script tests would write to the shared `.git/config`; check each commit with
+   `git switch --detach <sha> && scripts/check.sh HEAD~1` instead.
+   After opening a pull request or pushing to one, wait 3 minutes, then read the unresolved review threads and the
+   last review comment and handle them without being asked; repeat after each push until no new thread comes.
 8. Never merge a pull request yourself: the user merges it with "Rebase and merge" (never squash or merge
    commit) once CI passes and it has been reviewed, possibly by its author. After a base pull request is merged,
    move stacked branches onto `origin/main` with `git rebase --onto` and force-push them with lease.
@@ -42,9 +68,10 @@ tests) may be made without an issue: skip the issue-related steps below.
 ## User interface choices
 
 For every new screen, component or visual element, and for every change to an existing one (icon, colors, layout,
-wording, images, and so on), propose several options to the user before implementing it, for example as mockups,
-screenshots or short descriptions, and wait for their choice. Do not pick a design on your own, even for a small
-change.
+wording, images, and so on), propose several options to the user before implementing it, and wait for their choice.
+Do not pick a design on your own, even for a small change. Show the options as real mockups, not ASCII drawings: a
+Design canvas artifact on claude.ai, with the app's colors and fonts and one artboard per option, linked in a chat
+message as above.
 
 When the user chooses between user interface options (icon, colors, layout, wording, images, and so on), record
 the decision in the description of the related GitHub issue, in a dedicated `## User interface choices` section:
