@@ -8,9 +8,11 @@ follow them on every change. The essentials:
 
 - Write chat replies in French. Code, commits, pull requests, issues and the README stay in English.
 - Words the user uses as commands:
-  - "next": take the next ramonage-web issue whose status is "Ready" in the "Ramonage" project, listed live with
-    `gh issue list` (issues are added between two "next"). Never start a ramonage-android issue on your own; if no web
-    issue is Ready, say so.
+  - "next": take the ramonage-web issue that is highest among the "Ready" ones on the board of the "Ramonage"
+    project. Read the order live (issues are added and moved between two "next") with `gh api graphql`, as
+    `gh issue list` does not give it: sort the project's items by their "Priority" field (P0, P1, P2, then none), like
+    the board, and by `POSITION` within the same priority. Skip Renovate's "Dependency Dashboard", which is not an
+    issue to work on. Never start a ramonage-android issue on your own; if no web issue is Ready, say so.
   - "comment": handle the review threads of the open pull request (step 7 below), then reply to each and resolve it.
   - "relance": restart the local back end: stop the one running, then `./gradlew :backend:bootRun` again.
 - Each issue starts from a fresh context, to save tokens: Claude cannot clear its own context, so once the pull
