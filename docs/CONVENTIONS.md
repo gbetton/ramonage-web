@@ -18,7 +18,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Front end | React with TypeScript in strict mode, built with Vite; React Router for navigation, TanStack Query for API calls | Compile-time checks on the web too; the most common React setup |
 | Styles | CSS Modules, typed by typed-css-modules; design tokens in `frontend/src/styles/global.css`; fonts from Fontsource | Plain CSS scoped per component; an unknown class fails the type check |
 | Sign-in | Google account only (OpenID Connect) through Spring Security `oauth2Login`; sessions kept in the database by Spring Session JDBC, under the `__session` cookie; CSRF token kept in the session and given to the front end in the `XSRF-TOKEN` cookie | No password to store; administrators already have Google accounts; a session outlasts a restart of the back end, and `__session` is the only cookie Firebase Hosting forwards |
-| Sign-in from the Android app | A Google ID token obtained by Credential Manager, checked by the back end with Google's library (`com.google.api-client`, `GoogleIdTokenVerifier`), which then opens the same session as the web sign-in (`POST /api/sign-in/google`) | Google's own check of its tokens; the app then uses the API exactly as the browser does |
+| Sign-in from the Android app | A Google ID token obtained by Credential Manager, checked by the back end with Google's library (`com.google.api-client`, `GoogleIdTokenVerifier`), which then opens the same session as the web sign-in (`POST /api/sign-in/google`); to sign in again without a panel, a one-time server code that the back end exchanges for an ID token (`POST /api/sign-in/google/code`) | Google's own check of its tokens; the app then uses the API exactly as the browser does |
 | Address suggestions | Base Adresse Nationale, through the IGN Géoplateforme geocoding service (`data.geopf.fr/geocodage`), asked by the back end (`GET /api/addresses`) | Free and official; the IGN never sees the users' IP addresses, and its URL lives in one place |
 | Road distances | Customers' addresses located by the same IGN geocoding service, in the background, and kept in `customer_location`; the road by car between two customers measured by the IGN Géoplateforme routing service (`data.geopf.fr/navigation/itineraire`, `bdtopo-osrm`), asked by the back end (`GET /api/customers/{id}/distances`) | Free, official and without a key, like the addresses; gives the driving time too; the IGN never sees the users' IP addresses |
 | Day route map | Leaflet with react-leaflet; the Plan IGN v2 tiles of the IGN Géoplateforme (WMTS, Web Mercator), asked by the back end (`GET /api/map-tiles/{z}/{x}/{y}`); the road through the day's customers measured by the same IGN routing service (`GET /api/day-route`) | Light and common map library; free and official tiles without a key, from the same provider as the addresses and the roads; the IGN never sees the users' IP addresses |
@@ -86,6 +86,15 @@ Details:
   every change, the request sends back the `XSRF-TOKEN` cookie of an earlier answer (such as `GET /api/instance`) in
   the `X-XSRF-TOKEN` header: no exception to the CSRF protection. The token is never logged nor sent back. The tests
   sign made-up tokens with a made-up key, kept in `backend/src/test/resources/auth/`.
+- **Signing the Android app in again:** once the session has ended, the app asks Google, without showing anything, for a
+  one-time server code of its last account (`AuthorizationClient`, `setAccount`, `requestOfflineAccess` with the same
+  client ID, scopes `openid`, `email` and `profile`), and sends it to `POST /api/sign-in/google/code`. The back end
+  exchanges it at Google's token endpoint with the instance's client ID and secret, then treats the ID token it gets
+  exactly as above. The access token, and the refresh token if Google gives one, are dropped at once; the code is never
+  logged nor sent back. It answers 401 for a code that is not valid, expired or already used, and 503 when Google cannot
+  be reached or refuses the back end itself. The app must not ask for a new refresh token each time
+  (`forceCodeForRefreshToken`): Google keeps a limited number per account and client, and drops the oldest, which could
+  be the one of the contacts.
 - **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or
   is in the `admin` table, managed in the app. Addresses are stored and compared in lower case. Each request checks
   that the signed-in account is still an administrator, so a removed one is signed out at once.

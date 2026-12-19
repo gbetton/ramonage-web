@@ -32,7 +32,7 @@ import java.time.Instant
 
 @WebMvcTest(GoogleSignInController::class, SessionController::class)
 @WithAppSecurity
-@Import(FakeGoogleIdTokens::class)
+@Import(FakeGoogleIdTokens::class, FakeGoogleCodes::class)
 @ExtendWith(OutputCaptureExtension::class)
 class GoogleSignInControllerTest(
     @Autowired private val mockMvc: MockMvc,
@@ -40,18 +40,7 @@ class GoogleSignInControllerTest(
 ) {
     @Test
     fun `opens a session for an administrator`() {
-        val session =
-            signIn(ADMIN_TOKEN)
-                .andExpect {
-                    status { isOk() }
-                    jsonPath("$.email") { value("admin@example.com") }
-                    jsonPath("$.name") { value("Alex Bernard") }
-                }.httpSession()
-
-        mockMvc.get("/api/me") { this.session = checkNotNull(session) }.andExpect {
-            status { isOk() }
-            jsonPath("$.email") { value("admin@example.com") }
-        }
+        assertOpensSessionOfAdmin(signIn(ADMIN_TOKEN))
     }
 
     @Test
@@ -161,22 +150,105 @@ class GoogleSignInControllerTest(
         signIn(GUEST_TOKEN).andExpect { content { string(not(containsString(GUEST_TOKEN))) } }
     }
 
+    @Test
+    fun `opens the same session with a one-time code`() {
+        assertOpensSessionOfAdmin(signInWithCode(codeOf(ADMIN_TOKEN)))
+    }
+
+    @Test
+    fun `refuses the code of an account that is not an administrator`() {
+        val session =
+            signInWithCode(codeOf(GUEST_TOKEN))
+                .andExpect {
+                    status { isForbidden() }
+                    jsonPath("$.code") { value("not_admin") }
+                }.httpSession()
+
+        assertNoSignedInSession(session)
+    }
+
+    @Test
+    fun `refuses a code that is not valid, or whose ID token is not`() {
+        val codes = listOf("invalid-code", codeOf("invalid-token"))
+
+        codes.forEach { code ->
+            val session = signInWithCode(code).andExpect { status { isUnauthorized() } }.httpSession()
+            assertNoSignedInSession(session)
+        }
+    }
+
+    @Test
+    fun `answers 503 when Google cannot exchange the code`() {
+        signInWithCode(UNREACHABLE_CODE).andExpect { status { isServiceUnavailable() } }
+    }
+
+    @Test
+    fun `refuses a request without a code`() {
+        post(CODE_PATH, "{}").andExpect { status { isBadRequest() } }
+        signInWithCode("").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `refuses a code without the CSRF token`() {
+        mockMvc
+            .post(CODE_PATH) {
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"code":"${codeOf(ADMIN_TOKEN)}"}"""
+            }.andExpect {
+                status { isForbidden() }
+                jsonPath("$.code") { doesNotExist() }
+            }
+    }
+
+    @Test
+    fun `never logs the code nor sends it back`(output: CapturedOutput) {
+        listOf(codeOf(ADMIN_TOKEN), codeOf(GUEST_TOKEN), "invalid-code", UNREACHABLE_CODE).forEach { code ->
+            signInWithCode(code).andExpect { content { string(not(containsString(code))) } }
+            assertFalse(output.out.contains(code))
+        }
+        assertTrue(output.out.contains("the Google code is not valid"))
+        assertFalse(output.out.contains(GUEST_TOKEN))
+    }
+
+    private fun signInWithCode(code: String) = post(CODE_PATH, """{"code":"$code"}""")
+
     private fun signIn(
         idToken: String,
+        session: MockHttpSession? = null,
+    ) = post("/api/sign-in/google", """{"idToken":"$idToken"}""", session)
+
+    private fun post(
+        path: String,
+        body: String,
         session: MockHttpSession? = null,
     ): ResultActionsDsl {
         // Like the Android app: reads the XSRF-TOKEN cookie of an earlier answer, then sends it back in the
         // X-XSRF-TOKEN header.
         val token = mockMvc.xsrfToken(session ?: MockHttpSession())
-        return mockMvc.post("/api/sign-in/google") {
+        return mockMvc.post(path) {
             withXsrfToken(token)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"idToken":"$idToken"}"""
+            content = body
         }
     }
 
     private fun ResultActionsDsl.httpSession(): MockHttpSession? =
         andReturn().request.getSession(false) as MockHttpSession?
+
+    private fun assertOpensSessionOfAdmin(signIn: ResultActionsDsl) {
+        val session =
+            signIn
+                .andExpect {
+                    status { isOk() }
+                    jsonPath("$.email") { value("admin@example.com") }
+                    jsonPath("$.name") { value("Alex Bernard") }
+                }.httpSession()
+
+        mockMvc.get("/api/me") { this.session = checkNotNull(session) }.andExpect {
+            status { isOk() }
+            jsonPath("$.email") { value("admin@example.com") }
+        }
+    }
 
     private fun assertNoSignedInSession(session: MockHttpSession?) {
         assertNull(session?.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY))
@@ -188,6 +260,12 @@ class GoogleSignInControllerTest(
         const val GUEST_TOKEN = "made-up-token-of-guest"
         const val UNVERIFIED_TOKEN = "made-up-token-unverified"
         const val UNREACHABLE_TOKEN = "made-up-token-while-google-is-down"
+        const val UNREACHABLE_CODE = "made-up-exchange-while-google-is-down"
+        const val CODE_PATH = "/api/sign-in/google/code"
+        const val CODE_PREFIX = "one-time-code-for-"
+
+        /** The made-up code that [FakeGoogleCodes] exchanges for [idToken]. */
+        fun codeOf(idToken: String) = CODE_PREFIX + idToken
     }
 }
 
@@ -218,4 +296,26 @@ class FakeGoogleIdTokens {
         val now = Instant.now()
         return DefaultOidcUser(emptyList(), OidcIdToken(idToken, now, now.plusSeconds(3600), claims))
     }
+}
+
+/** Made-up codes instead of Google's: see [GoogleTokenEndpointTest] for the exchange. */
+@TestConfiguration
+class FakeGoogleCodes {
+    @Bean
+    fun googleCodeExchange() =
+        GoogleCodeExchange { code ->
+            when {
+                code == GoogleSignInControllerTest.UNREACHABLE_CODE -> {
+                    throw GoogleUnreachableException(IOException("down"))
+                }
+
+                code.startsWith(GoogleSignInControllerTest.CODE_PREFIX) -> {
+                    code.removePrefix(GoogleSignInControllerTest.CODE_PREFIX)
+                }
+
+                else -> {
+                    null
+                }
+            }
+        }
 }

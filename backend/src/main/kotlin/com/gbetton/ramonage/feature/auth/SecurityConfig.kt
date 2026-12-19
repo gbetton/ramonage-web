@@ -35,13 +35,14 @@ class SecurityConfig(
         http
             .authorizeHttpRequests {
                 // Before anyone signs in: the state of the server, the instance (which the Android app calls
-                // first, for its CSRF token), and the sign-in of the Android app with a Google ID token, checked by
-                // its controller.
+                // first, for its CSRF token), and the sign-in of the Android app with a Google ID token or a one-time
+                // code, checked by its controller.
                 it
                     .requestMatchers(
                         "/api/status",
                         "/api/instance",
                         "/api/sign-in/google",
+                        "/api/sign-in/google/code",
                         "/actuator/health",
                         "/error",
                     ).permitAll()
