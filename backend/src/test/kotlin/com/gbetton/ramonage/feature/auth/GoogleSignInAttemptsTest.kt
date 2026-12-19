@@ -1,0 +1,49 @@
+package com.gbetton.ramonage.feature.auth
+
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+
+class GoogleSignInAttemptsTest {
+    private val start = Instant.parse("2026-12-19T10:00:00Z")
+    private val attempts = GoogleSignInAttempts().apply { clock = at(Duration.ZERO) }
+
+    @Test
+    fun `refuses the attempts beyond the limit, for this client only`() {
+        useUp("a")
+
+        assertFalse(attempts.allow("a"))
+        assertTrue(attempts.allow("b"))
+    }
+
+    @Test
+    fun `allows the client again once the period is over, even if it kept trying`() {
+        useUp("a")
+        attempts.clock = at(GoogleSignInAttempts.PERIOD.minusSeconds(1))
+        assertFalse(attempts.allow("a"))
+
+        attempts.clock = at(GoogleSignInAttempts.PERIOD)
+
+        useUp("a")
+        assertFalse(attempts.allow("a"))
+    }
+
+    @Test
+    fun `forgets the oldest client beyond the number kept`() {
+        useUp("oldest")
+        useUp("next")
+
+        repeat(GoogleSignInAttempts.MAX_CLIENTS - 1) { attempts.allow("other $it") }
+
+        assertFalse(attempts.allow("next"))
+        assertTrue(attempts.allow("oldest"))
+    }
+
+    private fun useUp(client: String) = repeat(GoogleSignInAttempts.MAX_ATTEMPTS) { assertTrue(attempts.allow(client)) }
+
+    private fun at(elapsed: Duration): Clock = Clock.fixed(start + elapsed, ZoneOffset.UTC)
+}

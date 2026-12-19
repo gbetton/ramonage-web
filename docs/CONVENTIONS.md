@@ -19,6 +19,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Styles | CSS Modules, typed by typed-css-modules; design tokens in `frontend/src/styles/global.css`; fonts from Fontsource | Plain CSS scoped per component; an unknown class fails the type check |
 | Sign-in | Google account only (OpenID Connect) through Spring Security `oauth2Login`; sessions kept in the database by Spring Session JDBC, under the `__session` cookie; CSRF token kept in the session and given to the front end in the `XSRF-TOKEN` cookie | No password to store; administrators already have Google accounts; a session outlasts a restart of the back end, and `__session` is the only cookie Firebase Hosting forwards |
 | Sign-in from the Android app | A Google ID token obtained by Credential Manager, checked by the back end with Google's library (`com.google.api-client`, `GoogleIdTokenVerifier`), which then opens the same session as the web sign-in (`POST /api/sign-in/google`); to sign in again without a panel, a one-time server code that the back end exchanges for an ID token (`POST /api/sign-in/google/code`) | Google's own check of its tokens; the app then uses the API exactly as the browser does |
+| Sign-in attempts | At most 20 sign-ins with a Google code per client address (per /64 network in IPv6) in 10 minutes, the web and the Android app together, counted in memory by the back end, without a library; no limit for all the clients together | Made-up codes sent in a loop cannot have Google limit the OAuth client; a count in the database would let robots keep it awake, one in front of Cloud Run needs a paid load balancer, and a limit for everyone would let one robot block every administrator |
 | Address suggestions | Base Adresse Nationale, through the IGN Géoplateforme geocoding service (`data.geopf.fr/geocodage`), asked by the back end (`GET /api/addresses`) | Free and official; the IGN never sees the users' IP addresses, and its URL lives in one place |
 | Road distances | Customers' addresses located by the same IGN geocoding service, in the background, and kept in `customer_location`; the road by car between two customers measured by the IGN Géoplateforme routing service (`data.geopf.fr/navigation/itineraire`, `bdtopo-osrm`), asked by the back end (`GET /api/customers/{id}/distances`) | Free, official and without a key, like the addresses; gives the driving time too; the IGN never sees the users' IP addresses |
 | Day route map | Leaflet with react-leaflet; the Plan IGN v2 tiles of the IGN Géoplateforme (WMTS, Web Mercator), asked by the back end (`GET /api/map-tiles/{z}/{x}/{y}`); the road through the day's customers measured by the same IGN routing service (`GET /api/day-route`) | Light and common map library; free and official tiles without a key, from the same provider as the addresses and the roads; the IGN never sees the users' IP addresses |
@@ -95,6 +96,14 @@ Details:
   be reached or refuses the back end itself. The app must not ask for a new refresh token each time
   (`forceCodeForRefreshToken`): Google keeps a limited number per account and client, and drops the oldest, which could
   be the one of the contacts.
+- **Sign-in attempts:** beyond the limit, [`GoogleSignInLimitFilter`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/GoogleSignInLimitFilter.kt)
+  refuses the return of the web sign-in (`/connexion?erreur=trop-de-tentatives`) and `POST /api/sign-in/google/code`
+  (429) without calling Google. Every attempt counts, whatever its outcome, and the count starts again ten minutes after
+  the first one. Each of the two Cloud Run instances at most counts on its own, and forgets when it stops. The client's
+  address is read from the end of `X-Forwarded-For`, as measured on the test project in December 2026: Firebase Hosting
+  drops the header a client sends and gives `client, Google proxy`; Cloud Run, which anyone can also call directly, adds
+  the address of its caller at the end. So the last address is the client, or the one before when the last is a proxy of
+  Firebase Hosting. An attack from very many addresses stays possible.
 - **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or
   is in the `admin` table, managed in the app. Addresses are stored and compared in lower case. Each request checks
   that the signed-in account is still an administrator, so a removed one is signed out at once.

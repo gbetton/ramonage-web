@@ -23,6 +23,7 @@ import org.springframework.security.web.csrf.CsrfFilter
 @Configuration
 class SecurityConfig(
     private val registrations: ClientRegistrationRepository,
+    private val googleSignInAttempts: GoogleSignInAttempts,
 ) {
     @Bean
     fun securityFilterChain(
@@ -71,6 +72,8 @@ class SecurityConfig(
                 // The tasks come from Cloud Tasks, not from a browser: no session, no cookie, an ID token instead.
                 it.spa().csrfTokenRepository(SessionCsrfTokenRepository()).ignoringRequestMatchers("/tasks/**")
             }.addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
+            // Once the CSRF token is checked, and before the code of a sign-in is sent to Google.
+            .addFilterAfter(GoogleSignInLimitFilter(googleSignInAttempts), CsrfFilter::class.java)
             // An administrator removed by another is signed out at the next request, before any page or data.
             .addFilterBefore(RemovedAdminFilter(admins), AuthorizationFilter::class.java)
             // The configured account that left its contacts consent is signed out too, before any page or data.

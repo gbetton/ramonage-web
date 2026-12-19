@@ -62,6 +62,14 @@ describe('SignInPage', () => {
     );
   });
 
+  it('tells to wait after too many attempts', async () => {
+    renderSignIn('/connexion?erreur=trop-de-tentatives');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Trop de tentatives');
+    expect(alert).toHaveTextContent('Patientez dix minutes, puis réessayez.');
+  });
+
   it('tells that the sign-in failed', async () => {
     renderSignIn('/connexion?erreur=echec');
 

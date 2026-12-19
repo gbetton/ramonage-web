@@ -18,6 +18,10 @@
       "text": "Ce compte n'a pas accordé toutes les autorisations demandées. Reconnectez-vous et cochez toutes les cases, dont l'accès aux contacts.",
       "textWithAccount": "Le compte {{account}} n'a pas accordé toutes les autorisations demandées. Reconnectez-vous et cochez toutes les cases, dont l'accès aux contacts."
     },
+    "tooManyAttempts": {
+      "title": "Trop de tentatives",
+      "text": "Patientez dix minutes, puis réessayez."
+    },
     "failed": {
       "title": "Connexion impossible",
       "text": "La connexion avec Google n'a pas abouti. Réessayez."

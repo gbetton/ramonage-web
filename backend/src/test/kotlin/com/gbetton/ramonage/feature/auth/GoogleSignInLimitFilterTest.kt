@@ -1,0 +1,80 @@
+package com.gbetton.ramonage.feature.auth
+
+import com.gbetton.ramonage.testing.withXsrfToken
+import com.gbetton.ramonage.testing.xsrfToken
+import com.ninjasquad.springmockk.MockkBean
+import io.mockk.Called
+import io.mockk.every
+import io.mockk.verify
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
+import org.springframework.http.MediaType
+import org.springframework.mock.web.MockHttpSession
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+
+/** Each test signs in from its own addresses, as the count outlasts a test. */
+@WebMvcTest(GoogleSignInController::class)
+@WithAppSecurity
+class GoogleSignInLimitFilterTest(
+    @Autowired private val mockMvc: MockMvc,
+) {
+    @MockkBean
+    private lateinit var codes: GoogleCodeExchange
+
+    @MockkBean
+    private lateinit var tokens: GoogleIdTokenCheck
+
+    @Test
+    fun `answers 429 to the app beyond the limit, without calling Google`() {
+        every { codes.idToken(any()) } returns null
+        repeat(MAX_ATTEMPTS) { signInFromApp("203.0.113.$it,198.51.100.1").andExpect { status { isUnauthorized() } } }
+
+        signInFromApp("203.0.113.99,198.51.100.1").andExpect { status { isTooManyRequests() } }
+
+        verify(exactly = MAX_ATTEMPTS) { codes.idToken(any()) }
+        verify { tokens wasNot Called }
+        signInFromApp("198.51.100.2").andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    fun `sends the browser back to the sign-in screen beyond the limit`() {
+        repeat(MAX_ATTEMPTS) { returnFromGoogle("198.51.100.3").andExpect { redirectedUrl("/connexion?erreur=echec") } }
+
+        returnFromGoogle("198.51.100.3").andExpect { redirectedUrl("/connexion?erreur=trop-de-tentatives") }
+    }
+
+    @Test
+    fun `counts the web and the app together, and leaves the other routes alone`() {
+        repeat(MAX_ATTEMPTS) { returnFromGoogle("198.51.100.4") }
+
+        signInFromApp("198.51.100.4").andExpect { status { isTooManyRequests() } }
+
+        mockMvc
+            .get("/api/me") { header(FORWARDED_FOR, "198.51.100.4") }
+            .andExpect { status { isUnauthorized() } }
+        mockMvc
+            .get("/oauth2/authorization/google") { header(FORWARDED_FOR, "198.51.100.4") }
+            .andExpect { status { is3xxRedirection() } }
+    }
+
+    private fun returnFromGoogle(forwardedFor: String) =
+        mockMvc.get("/login/oauth2/code/google?code=made-up&state=made-up") { header(FORWARDED_FOR, forwardedFor) }
+
+    private fun signInFromApp(forwardedFor: String) =
+        mockMvc.xsrfToken(MockHttpSession()).let { token ->
+            mockMvc.post("/api/sign-in/google/code") {
+                withXsrfToken(token)
+                header(FORWARDED_FOR, forwardedFor)
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"code":"made-up"}"""
+            }
+        }
+
+    private companion object {
+        const val FORWARDED_FOR = "X-Forwarded-For"
+        const val MAX_ATTEMPTS = GoogleSignInAttempts.MAX_ATTEMPTS
+    }
+}
