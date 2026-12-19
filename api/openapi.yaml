@@ -151,15 +151,43 @@ paths:
         '401':
           description: The ID token is not valid, has expired, or was not issued by Google for this instance.
         '403':
-          description: >-
-            The account is not an administrator of this instance, or Google has not verified its address: the answer
-            gives the code not_admin. Without a body: the X-XSRF-TOKEN header is missing or wrong.
+          $ref: '#/components/responses/SignInRefused'
+        '503':
+          description: Google's keys, needed to check the ID token, cannot be reached.
+  /sign-in/google/code:
+    post:
+      tags: [sign-in]
+      operationId: signInWithGoogleCode
+      summary: Sign in with a one-time Google server code
+      description: >-
+        For the Android app, to sign its last account in again without showing anything: Google gives the app a
+        one-time server code of the account it names (AuthorizationClient, requestOfflineAccess with the instance's
+        Google OAuth client ID, scopes openid, email and profile). The back end exchanges the code with Google for an
+        ID token, then goes on as POST /sign-in/google does: same checks, same rules, same session, same
+        X-XSRF-TOKEN header. The other tokens Google gives with the ID token are dropped at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleCodeSignIn'
+      responses:
+        '200':
+          description: Signed in. The answer sets the session cookie.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SignInRefusal'
+                $ref: '#/components/schemas/CurrentAdmin'
+        '400':
+          description: The request has no code.
+        '401':
+          description: >-
+            The code is not valid, has expired, was already used, or was not issued by Google for this instance with
+            the scope openid.
+        '403':
+          $ref: '#/components/responses/SignInRefused'
         '503':
-          description: Google's keys, needed to check the ID token, cannot be reached.
+          description: Google cannot be reached, or cannot exchange the code for now.
   /admins:
     get:
       tags: [admins]
@@ -1097,6 +1125,15 @@ components:
       schema:
         type: string
       example: secretariat@example.com
+  responses:
+    SignInRefused:
+      description: >-
+        The account is not an administrator of this instance, or Google has not verified its address: the answer
+        gives the code not_admin. Without a body: the X-XSRF-TOKEN header is missing or wrong.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SignInRefusal'
   schemas:
     Admin:
       type: object
@@ -1388,6 +1425,14 @@ components:
           type: string
           minLength: 1
           description: The Google ID token obtained by the app, a signed JWT. Never logged nor sent back.
+    GoogleCodeSignIn:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          description: The one-time server code Google gave to the app. Never logged nor sent back.
     SignInRefusal:
       type: object
       required: [code]

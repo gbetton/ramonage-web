@@ -28,10 +28,10 @@ fun interface GoogleIdTokenCheck {
     fun verify(idToken: String): OidcUser?
 }
 
-/** Google's keys cannot be fetched, so no ID token can be checked for now. */
+/** Google does not answer, or not as expected, so nobody can sign in from the app for now. */
 class GoogleUnreachableException(
     cause: Exception,
-) : RuntimeException("Google's keys cannot be fetched", cause)
+) : RuntimeException("Google cannot be reached", cause)
 
 /**
  * Checks the token with Google's own library: signature against Google's keys (cached until they expire), issuer,
