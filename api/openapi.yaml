@@ -186,6 +186,10 @@ paths:
             the scope openid.
         '403':
           $ref: '#/components/responses/SignInRefused'
+        '429':
+          description: >-
+            Too many sign-ins from the same address, whatever their outcome. The code was not sent to Google; the
+            sign-in works again by itself within ten minutes.
         '503':
           description: Google cannot be reached, or cannot exchange the code for now.
   /admins:

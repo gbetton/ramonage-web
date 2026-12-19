@@ -25,6 +25,7 @@ import org.springframework.test.context.TestPropertySource
     AdminOidcUserService::class,
     AdminDirectory::class,
     SignInFailureHandler::class,
+    GoogleSignInAttempts::class,
     InMemoryAdminStoreConfig::class,
     SignInSuccessConfig::class,
 )

@@ -44,6 +44,14 @@ function SignInError({ error, account }: { error: string; account: string | null
       </div>
     );
   }
+  if (error === 'trop-de-tentatives') {
+    return (
+      <div role="alert" className={styles.alert}>
+        <strong className={styles.alertTitle}>{t('signIn.tooManyAttempts.title')}</strong>
+        {t('signIn.tooManyAttempts.text')}
+      </div>
+    );
+  }
   return (
     <div role="alert" className={styles.alert}>
       <strong className={styles.alertTitle}>{t('signIn.failed.title')}</strong>

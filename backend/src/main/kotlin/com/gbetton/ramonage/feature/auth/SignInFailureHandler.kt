@@ -13,7 +13,8 @@ import org.springframework.web.util.UriComponentsBuilder
  * Sends the browser back to the sign-in screen of the front end, which shows why the sign-in failed:
  * `erreur=acces-refuse` (with the account in `compte`) for an account that is not an administrator,
  * `erreur=echec` for any other failure (cancelled at Google, Google unreachable...). The contacts consent that follows
- * the sign-in of the configured account sends it there too, with `erreur=autorisations`, when it is not given.
+ * the sign-in of the configured account sends it there too, with `erreur=autorisations`, when it is not given, and so
+ * does [GoogleSignInLimitFilter], with `erreur=trop-de-tentatives`, beyond the limit.
  */
 @Component
 class SignInFailureHandler : AuthenticationFailureHandler {
@@ -44,6 +45,9 @@ class SignInFailureHandler : AuthenticationFailureHandler {
 
         /** The configured account did not grant every permission asked. */
         const val MISSING_PERMISSIONS = "autorisations"
+
+        /** Too many sign-ins from the same client. */
+        const val TOO_MANY_ATTEMPTS = "trop-de-tentatives"
 
         private const val FAILED = "echec"
         private val logger = LoggerFactory.getLogger(SignInFailureHandler::class.java)
