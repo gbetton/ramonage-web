@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
+import { noAnswer, renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import type { Customer } from '../customer/useCustomers';
 import { AppointmentsPage } from './AppointmentsPage';
 import styles from './AppointmentsPage.module.css';
@@ -82,6 +82,24 @@ describe('AppointmentsPage', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it('shows that the week is being loaded', async () => {
+    stubAgenda([], { 'GET /appointments': noAnswer });
+    renderPage();
+
+    expect(await screen.findAllByTestId('appointment-loading')).not.toHaveLength(0);
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement…');
+  });
+
+  it('shows no outline once the week is loaded, even without an appointment', async () => {
+    stubAgenda([]);
+    renderPage();
+
+    await vi.waitFor(() => {
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
+    expect(screen.queryByTestId('appointment-loading')).not.toBeInTheDocument();
   });
 
   it('shows the working hours, with the break shaded in every day', async () => {

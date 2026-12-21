@@ -69,6 +69,21 @@ describe('CustomersPage', () => {
     vi.unstubAllGlobals();
   });
 
+  it('shows that the customers are being loaded, not that there are none', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    stubCustomers([], { 'GET /customers/page': () => new Promise((resolve) => (answer = resolve)) });
+    renderPage();
+
+    expect(await screen.findByTestId('customers-loading')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement…');
+    expect(screen.queryByText(/Aucun client/)).not.toBeInTheDocument();
+
+    answer(Response.json({ customers: [], nextAppointments: [], total: 0, pageSize: 10 }));
+    expect(await screen.findByText(/Aucun client/)).toBeInTheDocument();
+    expect(screen.queryByTestId('customers-loading')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
   it('lists the customers, without details until one is selected', async () => {
     stubCustomers([camille, paul]);
     renderPage();

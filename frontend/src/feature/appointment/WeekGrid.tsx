@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { MapIcon } from '../../ui/MapIcon';
+import skeleton from '../../ui/Skeleton.module.css';
 import { absencesOf } from '../absence/absenceSlots';
 import type { Absence } from '../absence/useAbsences';
 import { sortName } from '../customer/customerText';
@@ -18,12 +19,17 @@ import { addMinutes, sameDay, toIsoDate } from './week';
 /** The height of an hour of the grid, in pixels. */
 const HOUR_HEIGHT = 52;
 
+/** The outlines shown while the appointments load: for each day from Monday, hours after the first one of the grid. */
+const LOADING_BLOCKS: readonly (readonly number[])[] = [[1, 5], [3], [0, 5], [2], [4], []];
+
 interface WeekGridProps {
   monday: Date;
   today: Date;
   /** The day chosen in the calendar of the week, circled, if any. */
   activeDay: Date | undefined;
   appointments: readonly Appointment[];
+  /** Whether the appointments are still being loaded: outlines are shown in their place. */
+  loading: boolean;
   /** The absences of the week: each a gray band, under the appointments, that leaves its half hours bookable. */
   absences: readonly Absence[];
   /** The working hours, once known: the grid shows their hours, with the break shaded. */
@@ -55,6 +61,7 @@ export function WeekGrid({
   today,
   activeDay,
   appointments,
+  loading,
   absences,
   workingHours,
   travels,
@@ -148,7 +155,7 @@ export function WeekGrid({
             </div>
           ))}
         </div>
-        {columns.map(({ day, placed }) => (
+        {columns.map(({ day, placed }, dayIndex) => (
           <div key={day.getTime()} className={styles.column}>
             {hours.map((hour) => (
               <div key={hour} className={styles.slot} />
@@ -218,6 +225,16 @@ export function WeekGrid({
                 style={{ top: top(range.first), height: ((range.last - range.first + HALF_HOUR) / 60) * HOUR_HEIGHT }}
               />
             )}
+            {loading &&
+              LOADING_BLOCKS[dayIndex]?.map((hour) => (
+                <span
+                  key={hour}
+                  className={`${skeleton.bone} ${styles.loadingBlock}`}
+                  data-testid="appointment-loading"
+                  aria-hidden="true"
+                  style={{ top: hour * HOUR_HEIGHT + 2, height: HOUR_HEIGHT - 4 }}
+                />
+              ))}
             {placed.map(({ appointment, start, end, lane, lanes }) => {
               const startsAt = new Date(appointment.startsAt);
               const isSelected = appointment.id === selectedId;

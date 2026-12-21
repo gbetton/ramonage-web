@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { LoadingNotice } from '../../ui/LoadingNotice';
 import buttons from '../../ui/Button.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
 import { fullName } from '../customer/customerText';
@@ -123,6 +124,7 @@ export function AppointmentsPage() {
           </button>
         </div>
       </div>
+      <LoadingNotice loading={appointments.isPending} />
       <div className={styles.columns}>
         <div className={styles.agenda}>
           {appointments.isError && (
@@ -134,6 +136,7 @@ export function AppointmentsPage() {
             monday={monday}
             today={today}
             appointments={all}
+            loading={appointments.isPending}
             absences={absences}
             workingHours={workingHours}
             travels={travels}

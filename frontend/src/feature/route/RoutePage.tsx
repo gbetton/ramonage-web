@@ -8,10 +8,12 @@ import { dayTitle, timeText, townOf, travelTimeText } from '../appointment/appoi
 import { addDays, addMinutes, mondayOf, parseIsoDate, toIsoDate } from '../appointment/week';
 import { sortName } from '../customer/customerText';
 import { distanceText } from '../location/distanceText';
+import { LoadingNotice } from '../../ui/LoadingNotice';
 import { RouteMap, type MapStop } from './RouteMap';
 import backLink from '../../ui/BackLink.module.css';
 import styles from './RoutePage.module.css';
 import { routePath } from './routePaths';
+import { RouteSkeleton } from './RouteSkeleton';
 import { useDayRoute, type DayRoute } from './useDayRoute';
 
 /**
@@ -74,12 +76,15 @@ export function RoutePage() {
           </div>
         </div>
       </div>
+      <LoadingNotice loading={route.isPending} />
       <div className={styles.card}>
         {route.isError ? (
           <p role="alert" className={styles.alert}>
             {t('route.loadError')}
           </p>
-        ) : route.data === undefined ? null : (
+        ) : route.data === undefined ? (
+          <RouteSkeleton />
+        ) : (
           <RouteContent key={toIsoDate(day)} route={route.data} />
         )}
       </div>

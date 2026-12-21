@@ -178,6 +178,15 @@
   pointer-events: none;
 }
 
+/* The outline of an appointment, while the week loads: the half hours under it can still be chosen. */
+.column .loadingBlock {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
 .block,
 .selectedBlock {
   position: absolute;
