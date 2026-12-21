@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router';
-import { AppLogo } from '../shell/AppLogo';
+import { AuthScreen } from './AuthScreen';
 import { GmailIcon } from './GmailIcon';
 import styles from './SignInPage.module.css';
 import { useCurrentAdmin } from './useCurrentAdmin';
@@ -70,11 +70,7 @@ export function SignInPage() {
     return <Navigate to="/" replace />;
   }
   return (
-    <main className={styles.page}>
-      <div className={styles.brand}>
-        <AppLogo size={40} />
-        <span className={styles.appName}>{t('app.title')}</span>
-      </div>
+    <AuthScreen>
       <div className={styles.card}>
         <h1 className={styles.title}>{t('signIn.title')}</h1>
         <p className={styles.intro}>{t('signIn.intro')}</p>
@@ -86,6 +82,6 @@ export function SignInPage() {
         {error !== null && <SignInError error={error} account={refusedAccount(searchParams.get('compte'))} />}
       </div>
       <p className={styles.footer}>{t('signIn.footer')}</p>
-    </main>
+    </AuthScreen>
   );
 }

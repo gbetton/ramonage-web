@@ -51,6 +51,40 @@
   color: var(--color-stone-300);
 }
 
+/* The wait, while the app opens. */
+.opening {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--color-stone-300);
+}
+
+.unreachable {
+  composes: card;
+  padding: 24px;
+  gap: 16px;
+}
+
+.unreachableTitle {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.retry {
+  composes: button from '../../ui/Button.module.css';
+  min-height: 48px;
+  border: 0;
+  background: var(--color-stone-50);
+  font-size: 15px;
+  color: var(--color-soot);
+}
+
+.retry:hover {
+  background: var(--color-stone-200);
+}
+
 .gmail {
   height: 48px;
   display: flex;
