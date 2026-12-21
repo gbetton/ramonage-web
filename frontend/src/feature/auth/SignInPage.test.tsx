@@ -1,9 +1,10 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { notSignedIn, renderRoutes, signedInAdmin, stubApi } from '../../test/api';
+import { noAnswer, notSignedIn, renderRoutes, signedInAdmin, stubApi, type ApiResponses } from '../../test/api';
 import { SignInPage } from './SignInPage';
 
-function renderSignIn(url: string, me = notSignedIn) {
+function renderSignIn(url: string, me: ApiResponses[string] = notSignedIn) {
   stubApi({
     'GET /me': me,
   });
@@ -18,6 +19,7 @@ function renderSignIn(url: string, me = notSignedIn) {
 
 describe('SignInPage', () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -26,7 +28,7 @@ describe('SignInPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument();
     expect(screen.queryByText(/instance/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Gmail' })).toHaveAttribute('href', '/oauth2/authorization/google');
+    expect(await screen.findByRole('link', { name: 'Gmail' })).toHaveAttribute('href', '/oauth2/authorization/google');
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -76,6 +78,33 @@ describe('SignInPage', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Connexion impossible');
     expect(alert).toHaveTextContent("La connexion avec Google n'a pas abouti. Réessayez.");
+  });
+
+  it('offers to sign in only once the server answers, and tells when it is waking up', async () => {
+    vi.useFakeTimers();
+    renderSignIn('/connexion', noAnswer);
+
+    expect(screen.getByRole('button', { name: 'Gmail' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Gmail' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+    await act(() => vi.advanceTimersByTimeAsync(3100));
+    expect(screen.getByRole('status')).toHaveTextContent('Le serveur se réveille, encore quelques secondes.');
+  });
+
+  it('tells that the server cannot be reached, and offers to sign in once it answers', async () => {
+    let me = () => new Response(null, { status: 503 });
+    renderSignIn('/connexion?erreur=echec', () => me());
+
+    expect(await screen.findByText('Serveur injoignable')).toBeInTheDocument();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: 'Gmail' })).not.toBeInTheDocument();
+
+    me = notSignedIn;
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+
+    expect(await screen.findByRole('link', { name: 'Gmail' })).toBeInTheDocument();
+    expect(screen.queryByText('Serveur injoignable')).not.toBeInTheDocument();
   });
 
   it('goes to the app when already signed in', async () => {

@@ -99,7 +99,23 @@
   text-decoration: none;
 }
 
-.gmail:hover {
+/* The same button while the server does not answer: not available yet. */
+.gmailWaiting {
+  composes: gmail;
+  border: 0;
+  background: var(--color-soot-border);
+  font-family: inherit;
+  color: var(--color-stone-300);
+}
+
+.waking {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ember-light);
+}
+
+.gmail:not(:disabled):hover {
   background: var(--color-stone-200);
 }
 
