@@ -45,7 +45,7 @@
     },
     {
       // PostgreSQL stays on 18 until Flyway is verified with PostgreSQL 19 (#14).
-      matchManagers: ['docker-compose'],
+      matchManagers: ['docker-compose', 'dockerfile'],
       matchPackageNames: ['postgres'],
       matchUpdateTypes: ['major'],
       enabled: false,
