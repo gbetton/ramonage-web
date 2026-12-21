@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router';
+import { useLongWait } from '../../common/useLongWait';
+import spinner from '../../ui/Spinner.module.css';
+import hidden from '../../ui/VisuallyHidden.module.css';
 import { AuthScreen } from './AuthScreen';
 import { GmailIcon } from './GmailIcon';
 import styles from './SignInPage.module.css';
@@ -63,7 +66,11 @@ function SignInError({ error, account }: { error: string; account: string | null
 export function SignInPage() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
-  const { data: admin } = useCurrentAdmin();
+  const { data: admin, isPending, isError, isFetching, refetch } = useCurrentAdmin();
+  const longWait = useLongWait(isFetching);
+  // The link goes through the back end: it is offered once the server has answered, and withdrawn if it falls asleep.
+  const waiting = isPending || longWait || (isError && isFetching);
+  const unreachable = isError && !waiting;
   const error = searchParams.get('erreur');
 
   if (admin) {
@@ -74,12 +81,41 @@ export function SignInPage() {
       <div className={styles.card}>
         <h1 className={styles.title}>{t('signIn.title')}</h1>
         <p className={styles.intro}>{t('signIn.intro')}</p>
-        {/* A link, not a fetch: the browser itself goes to Google and back. */}
-        <a className={styles.gmail} href={GOOGLE_SIGN_IN_URL}>
-          <GmailIcon />
-          {t('signIn.gmail')}
-        </a>
-        {error !== null && <SignInError error={error} account={refusedAccount(searchParams.get('compte'))} />}
+        {unreachable ? (
+          <button
+            type="button"
+            className={styles.retry}
+            onClick={() => {
+              void refetch();
+            }}
+          >
+            {t('server.retry')}
+          </button>
+        ) : waiting ? (
+          <button type="button" className={styles.gmailWaiting} disabled>
+            <span className={spinner.onDark} aria-hidden="true" />
+            {t('signIn.gmail')}
+          </button>
+        ) : (
+          // A link, not a fetch: the browser itself goes to Google and back.
+          <a className={styles.gmail} href={GOOGLE_SIGN_IN_URL}>
+            <GmailIcon />
+            {t('signIn.gmail')}
+          </a>
+        )}
+        {/* Always there, so that screen readers announce the message when it comes. */}
+        <p role="status" className={longWait ? styles.waking : hidden.visuallyHidden}>
+          {longWait && t('server.waking')}
+        </p>
+        {unreachable && (
+          <div role="alert" className={styles.alert}>
+            <strong className={styles.alertTitle}>{t('server.unreachable.title')}</strong>
+            {t('server.unreachable.text')}
+          </div>
+        )}
+        {error !== null && !unreachable && (
+          <SignInError error={error} account={refusedAccount(searchParams.get('compte'))} />
+        )}
       </div>
       <p className={styles.footer}>{t('signIn.footer')}</p>
     </AuthScreen>
