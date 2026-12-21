@@ -1,0 +1,20 @@
+/* The gray outline of a text or a block still being loaded; decorative, a LoadingNotice says it. */
+.bone {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--color-stone-200);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+}

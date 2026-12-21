@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderRoutes, stubApi } from '../../test/api';
+import { noAnswer, renderRoutes, stubApi } from '../../test/api';
 import type { Appointment } from '../appointment/useAppointments';
 import type { MapStop } from './RouteMap';
 import { RoutePage } from './RoutePage';
@@ -66,6 +66,14 @@ function renderPage(url = '/rendez-vous/tournee/2026-12-10') {
 describe('RoutePage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('shows that the route is being loaded', async () => {
+    stubApi({ 'GET /day-route': noAnswer });
+    renderPage();
+
+    expect(await screen.findByTestId('route-loading')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement…');
   });
 
   it('shows the stops of the day in order, between the departure and the return, with the road', async () => {

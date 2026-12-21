@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { CalendarIcon } from '../../ui/CalendarIcon';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { LoadingNotice } from '../../ui/LoadingNotice';
 import { AppointmentFormDialog } from '../appointment/AppointmentFormDialog';
 import { savedAppointmentPath } from '../appointment/appointmentPaths';
 import { dateAndTime } from '../appointment/appointmentText';
 import type { AppointmentDate } from '../appointment/useAppointments';
 import { CustomerDetails } from './CustomerDetails';
+import { CustomerRowsSkeleton } from './CustomerRowsSkeleton';
 import { CustomerFormDialog } from './CustomerFormDialog';
 import { customerPath, CUSTOMERS_PATH } from './customerPaths';
 import buttons from '../../ui/Button.module.css';
@@ -131,6 +133,7 @@ export function CustomersPage() {
           </button>
         </div>
       </div>
+      <LoadingNotice loading={customers.isPending} />
       <div className={styles.columns}>
         <div className={`${dataTable.card} ${styles.tableCard}`}>
           {customers.isError ? (
@@ -155,6 +158,7 @@ export function CustomersPage() {
                   </th>
                 </tr>
               </thead>
+              {customers.isPending && <CustomerRowsSkeleton />}
               <tbody>
                 {shown.map((customer) => {
                   const isSelected = customer.id === customerId;
