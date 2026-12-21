@@ -1,0 +1,29 @@
+/* A turning ring; decorative, a text next to it says what is waited for. */
+.spinner {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 3px solid var(--color-ember-light);
+  border-top-color: var(--color-ember);
+  border-radius: 50%;
+  animation: turn 1s linear infinite;
+}
+
+.onDark {
+  composes: spinner;
+  border-color: var(--color-stone-500);
+  border-top-color: var(--color-ember-bright);
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

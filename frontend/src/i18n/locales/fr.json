@@ -3,6 +3,15 @@
     "title": "Ramonage Gestion",
     "shortTitle": "Ramonage"
   },
+  "server": {
+    "loading": "Chargement…",
+    "waking": "Le serveur se réveille, encore quelques secondes.",
+    "unreachable": {
+      "title": "Serveur injoignable",
+      "text": "L'application n'a pas pu joindre le serveur. Vérifiez votre connexion internet, puis réessayez."
+    },
+    "retry": "Réessayer"
+  },
   "signIn": {
     "title": "Bienvenue",
     "intro": "Connectez-vous avec le compte Google d'un administrateur.",
