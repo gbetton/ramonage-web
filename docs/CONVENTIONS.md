@@ -29,14 +29,15 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Appointment times | Start stored as `TIMESTAMPTZ` with a duration in minutes; ISO 8601 date-times with an offset in the API; shown in the browser's time zone | One unambiguous instant, even at the clock changes; the end always follows the start |
 | Empty fields (API) | An empty optional field is left out of the JSON, never `null` (`spring.jackson.default-property-inclusion: non_null`) | As `api/openapi.yaml` and the generated TypeScript types describe it |
 | Instances | One deployment per instance (test, production) of the same app, each with its own PostgreSQL database; selected by the Spring profile | Test data can never reach production |
-| Hosting | One Google Cloud and Firebase project per instance (`ramonage-betton-test`, `ramonage-betton`); the front end on Firebase Hosting (`<project>.web.app`), which forwards the back end's paths to the back end on Cloud Run in Belgium (`europe-west1`); the database on Neon in Frankfurt (`aws-eu-central-1`), through a direct connection; the background work through Cloud Tasks, in the same region; the secrets in Secret Manager; the back end's container image built from a multi-stage `Dockerfile` (Gradle build, then a JRE-only image); deployed by GitHub Actions through Workload Identity Federation, the test instance on every merge on `main`, the production instance on a version tag `vX.Y.Z` of a commit of `main`, after a manual approval, the tag giving the version of the back end (`dev` elsewhere) | No cost within the free quotas; no server to maintain; data in the European Union; no stored key; `europe-west1` rather than Paris, which has no Cloud Tasks and which Firebase Hosting does not recommend for its forwarding; the advisory locks and the migrations need a session that a pooled connection does not keep; an image built the same way locally (`docker build`) and in CI |
+| Hosting | One Google Cloud and Firebase project per instance (`ramonage-betton-test`, `ramonage-betton`); the front end on Firebase Hosting (`<project>.web.app`), which forwards the back end's paths to the back end on Cloud Run in Belgium (`europe-west1`); the database on Neon in Frankfurt (`aws-eu-central-1`), through a direct connection; the background work through Cloud Tasks, in the same region; the secrets in Secret Manager; the back end's container image built from a multi-stage `Dockerfile` (Gradle build, a training run that writes the JVM's AOT cache, then a JRE-only image, see "Back end start"); deployed by GitHub Actions through Workload Identity Federation, the test instance on every merge on `main`, the production instance on a version tag `vX.Y.Z` of a commit of `main`, after a manual approval, the tag giving the version of the back end (`dev` elsewhere) | No cost within the free quotas; no server to maintain; data in the European Union; no stored key; `europe-west1` rather than Paris, which has no Cloud Tasks and which Firebase Hosting does not recommend for its forwarding; the advisory locks and the migrations need a session that a pooled connection does not keep; an image built the same way locally (`docker build`) and in CI |
+| Back end start | An AOT cache of the JVM, written by a training run while the image is built, and only the JVM's quick compiler (`-XX:TieredStopAtLevel=1`) | The back end stops when nobody uses it: the first answer comes sooner, without an instance billed all the time; long computations would be slower, but the back end mostly waits for the database and other services |
 | Android app (ramonage-android) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
 | Static analysis | detekt (Kotlin), ESLint (TypeScript), warnings as errors | Catches code smells early |
 | Tests | JUnit 5, MockK, Testcontainers; Vitest, Testing Library; Playwright | Replace most manual review |
 | Test coverage | Kover (Kotlin), Vitest with its v8 provider (front end); the checks fail below 80 % of the lines | Understands Kotlin; built into Vitest; untested code is visible |
 | User-facing strings | react-i18next; `messages.properties` (Spring); `strings.xml` (Android) | Typed keys |
-| Dependency updates | Renovate (Gradle, npm, GitHub Actions, Docker Compose), listed in its Dependency Dashboard issue, minor updates grouped | A pull request only for the updates chosen; commit messages in Conventional Commits |
+| Dependency updates | Renovate (Gradle, npm, GitHub Actions, Docker Compose, Dockerfile), listed in its Dependency Dashboard issue, minor updates grouped | A pull request only for the updates chosen; commit messages in Conventional Commits |
 | Secret detection | Gitleaks, run from its Docker image over the whole Git history and the staged changes | Widely used; same check locally and in CI |
 
 Details:
@@ -182,6 +183,14 @@ Details:
   is listed here, to remove once the parent asks for a fixed version itself:
   - `typed-css-modules` → `glob` 15 (#64): typed-css-modules 0.9.1 still asks for glob 10, which brings a
     vulnerable minimatch.
+- **Back end start:** the `training` stage of [`backend/Dockerfile`](../backend/Dockerfile) runs
+  [`backend/train-aot-cache.sh`](../backend/train-aot-cache.sh): the application starts on an empty, temporary
+  PostgreSQL with made-up values, answers a few requests and stops, and the JVM writes its cache (`app.aot`, about
+  110 MB, 27 MB once compressed). No secret of an instance is needed, nor ends up in the image. The cache only works
+  with the same JVM, the same jars at the same path and the same garbage collector, so the final image takes the jars
+  and the cache together from that stage, and the build fails if the final image cannot use it. At run time, the JVM
+  ignores a cache it cannot use: the back end then starts more slowly, with a warning in its logs. To see that it is
+  used, set `JAVA_TOOL_OPTIONS=-Xlog:aot` on the service.
 - **Android app:** in its own repository, ramonage-android, with its own conventions. It shares only the API contract
   with this repository: it generates its client from `api/openapi.yaml`, at the commit it pins
   (`ramonage.api.commit`), so a change to the contract reaches it once it moves that commit. No Kotlin Multiplatform
