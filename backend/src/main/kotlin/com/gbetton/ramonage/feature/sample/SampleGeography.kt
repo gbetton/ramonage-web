@@ -1,7 +1,6 @@
 package com.gbetton.ramonage.feature.sample
 
 import com.gbetton.ramonage.feature.location.Coordinates
-import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -67,7 +66,6 @@ object SampleGeography {
     const val GROUP_SIZE = 6
 
     private const val KILOMETERS_PER_DEGREE = 111.32
-    private const val EARTH_RADIUS_KILOMETERS = 6371.0
 
     /** The group of the customer [index], or null for a scattered one. */
     fun groupOf(
@@ -132,14 +130,7 @@ object SampleGeography {
     fun kilometersBetween(
         a: Coordinates,
         b: Coordinates,
-    ): Double {
-        val dLat = Math.toRadians(b.latitude - a.latitude)
-        val dLon = Math.toRadians(b.longitude - a.longitude)
-        val h =
-            sin(dLat / 2) * sin(dLat / 2) +
-                cos(Math.toRadians(a.latitude)) * cos(Math.toRadians(b.latitude)) * sin(dLon / 2) * sin(dLon / 2)
-        return 2 * EARTH_RADIUS_KILOMETERS * asin(sqrt(h))
-    }
+    ): Double = a.kilometersTo(b)
 
     /** The point [kilometers] away from [from] towards [bearing], in radians: close enough over 100 km. */
     private fun pointAt(
