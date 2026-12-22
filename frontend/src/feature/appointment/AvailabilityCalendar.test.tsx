@@ -186,6 +186,26 @@ describe('AvailabilityCalendar', () => {
     expect(empty.className).toMatch(/near/);
     const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/distances'))?.[0];
     expect(new URL(request?.url ?? '').searchParams.getAll('to')).toEqual(['c1']);
+    // Those beyond 10 km as the crow flies are answered at once as far, without measuring their road.
+    expect(new URL(request?.url ?? '').searchParams.get('withinMeters')).toBe('10000');
+  });
+
+  it('in minutes, shows as far another appointment answered far as the crow flies', async () => {
+    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
+    const fetchMock = stubApi({
+      'GET /appointments': () => Response.json([{ ...visit(8, 9, 60), customer: paul }, visit(8, 14, 60)]),
+      'GET /customers/c2/distances': () => Response.json([{ customerId: 'c1', far: true }]),
+      'GET /planning-settings': () => Response.json({ ...defaultPlanningSettings, travel: 'time' }),
+    });
+    const calendar = renderCalendar('2026-12-08', vi.fn(), undefined, 'c2');
+
+    expect(
+      await within(calendar).findByRole('button', {
+        name: 'mardi 8 décembre 2026 : matin avec un créneau proche, après-midi sans créneau proche',
+      }),
+    ).toBeInTheDocument();
+    const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/distances'))?.[0];
+    expect(new URL(request?.url ?? '').searchParams.get('withinSeconds')).toBe('600');
   });
 
   it('shows no availability for the days gone by, and asks only the roads that can change the colors', async () => {

@@ -202,8 +202,11 @@ describe('DaySlots', () => {
     expect(await screen.findByText('9,4 km →')).toBeInTheDocument();
     // The customer chosen's own appointment, and one whose road is not known, show none.
     expect(screen.getAllByText(/→$/)).toHaveLength(1);
-    const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/distances'))?.[0];
-    expect(new URL(request?.url ?? '').searchParams.getAll('to')).toEqual(['c2', 'c3']);
+    const requests = fetchMock.mock.calls.filter(([candidate]) => candidate.url.includes('/distances'));
+    expect(new URL(requests[0]?.[0].url ?? '').searchParams.getAll('to')).toEqual(['c2', 'c3']);
+    // The exact roads, shown and used for the colors, in one request: none left out as far as the crow flies.
+    expect(requests).toHaveLength(1);
+    expect(new URL(requests[0]?.[0].url ?? '').searchParams.has('withinMeters')).toBe(false);
   });
 
   it('asks no road without a customer chosen', async () => {

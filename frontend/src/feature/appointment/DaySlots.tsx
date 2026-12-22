@@ -49,7 +49,8 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
   // Only the roads a free slot or an appointment next to one shows or needs.
   const others = [...new Set(customersBesideFreeSlots(segments, workingHours))];
   const distances = useDistances(customerId, others);
-  const isNear = useNearness(customerId, others, nearness);
+  // The same exact roads as shown: one request for both.
+  const isNear = useNearness(customerId, others, nearness, true);
   const travelsToNext = useTravelsToNext(mondayOf(day)).data;
   // The appointments of the day in their order, the one being changed included, as the roads to the next one were
   // measured with it.
