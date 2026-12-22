@@ -56,6 +56,22 @@ class Distances(
     }
 
     /**
+     * The [others] beyond the [limit] from the customer, as the crow flies: their road need not be measured.
+     * None when the customer is not located; an other not located is not among them.
+     */
+    fun farAsTheCrowFlies(
+        customerId: UUID,
+        others: List<UUID>,
+        limit: RoadLimit,
+    ): Set<UUID> {
+        val located = locations.locationsOf(others + customerId)
+        val start = located[customerId] ?: return emptySet()
+        return others.filterTo(mutableSetOf()) { other ->
+            located[other]?.let { limit.isBeyond(start.kilometersTo(it)) } == true
+        }
+    }
+
+    /**
      * The road of each of the [ways], from the first place to the second, in their order: null when the routing
      * service did not answer. Asked at the same time, at the pace the routing service accepts.
      */

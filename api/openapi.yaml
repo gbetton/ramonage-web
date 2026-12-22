@@ -692,7 +692,10 @@ paths:
       description: >-
         By car, from the address of the customer to the address of each other customer asked, in the order asked. The
         distance and the time are missing when one of the two addresses is not located yet or could not be found, or
-        when the routing service did not answer.
+        when the routing service did not answer. With a maximum, in meters or in seconds, a customer beyond it as the
+        crow flies is answered at once as far, without asking the routing service: in meters, when farther as the crow
+        flies, surely, as no road is shorter; in seconds, when the straight line, driven at 70 km/h, takes longer, an
+        estimate that may leave out a customer reached by a fast road.
       parameters:
         - name: to
           in: query
@@ -704,6 +707,20 @@ paths:
             items:
               type: string
               format: uuid
+        - name: withinMeters
+          in: query
+          required: false
+          description: The longest road wanted, in meters; not with withinSeconds.
+          schema:
+            type: integer
+            minimum: 0
+        - name: withinSeconds
+          in: query
+          required: false
+          description: The longest drive wanted, in seconds; not with withinMeters.
+          schema:
+            type: integer
+            minimum: 0
       responses:
         '200':
           description: One entry per customer asked.
@@ -714,7 +731,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/CustomerDistance'
         '400':
-          description: More than 50 customers, or one that is not a UUID.
+          description: More than 50 customers, one that is not a UUID, or both maximums.
         '401':
           description: Nobody is signed in.
   /customers/{id}/appointments:
@@ -1175,6 +1192,11 @@ components:
           type: integer
           minimum: 0
           description: How long it takes to drive, in seconds.
+        far:
+          type: boolean
+          description: >-
+            True when the customer is beyond the maximum asked, as the crow flies: surely in meters, as an estimate
+            in seconds. The road is then not measured, and the distance and the time are missing.
     AddressSuggestion:
       type: object
       required: [label]

@@ -16,14 +16,32 @@ class DistanceController(
     override fun listCustomerDistances(
         to: List<UUID>,
         id: UUID,
-    ): ResponseEntity<List<CustomerDistance>> =
-        ResponseEntity.ok(
-            distances.from(id, to).map { (customerId, route) ->
-                CustomerDistance(
-                    customerId = customerId,
-                    meters = route?.meters?.roundToInt(),
-                    seconds = route?.seconds?.roundToInt(),
-                )
+        withinMeters: Int?,
+        withinSeconds: Int?,
+    ): ResponseEntity<List<CustomerDistance>> {
+        val limit =
+            when {
+                withinMeters != null && withinSeconds != null -> return ResponseEntity.badRequest().build()
+                withinMeters != null -> RoadLimit.Meters(withinMeters)
+                withinSeconds != null -> RoadLimit.Seconds(withinSeconds)
+                else -> null
+            }
+        // The customers far as the crow flies are answered at once: only the roads of the others are measured.
+        val far = limit?.let { distances.farAsTheCrowFlies(id, to, it) }.orEmpty()
+        val roads = distances.from(id, to.filterNot { it in far }).toMap()
+        return ResponseEntity.ok(
+            to.map { customerId ->
+                if (customerId in far) {
+                    CustomerDistance(customerId = customerId, far = true)
+                } else {
+                    val route = roads[customerId]
+                    CustomerDistance(
+                        customerId = customerId,
+                        meters = route?.meters?.roundToInt(),
+                        seconds = route?.seconds?.roundToInt(),
+                    )
+                }
             },
         )
+    }
 }
