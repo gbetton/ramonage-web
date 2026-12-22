@@ -47,6 +47,24 @@ class DistancesTest {
     fun stop() = pace.close()
 
     @Test
+    fun `puts beyond the limit the others farther as the crow flies, without asking their road`() {
+        every { locations.locationsOf(any()) } returns mapOf(camille to annecy, paul to seynod, ines to thones)
+
+        assertEquals(
+            setOf(ines),
+            distances.farAsTheCrowFlies(camille, listOf(paul, ines, nowhere), RoadLimit.Meters(10_000)),
+        )
+        verify(exactly = 0) { routes.between(any(), any()) }
+    }
+
+    @Test
+    fun `puts nobody beyond the limit from a customer not located`() {
+        every { locations.locationsOf(any()) } returns mapOf(ines to thones)
+
+        assertEquals(emptySet<UUID>(), distances.farAsTheCrowFlies(camille, listOf(ines), RoadLimit.Meters(1)))
+    }
+
+    @Test
     fun `never waits forever for a road that failed unexpectedly`() {
         every { locations.locationsOf(any()) } returns mapOf(camille to annecy, paul to seynod)
         every { routes.between(annecy, seynod) } throws IllegalStateException("unexpected") andThen toSeynod

@@ -49,6 +49,56 @@ class DistanceControllerTest(
     }
 
     @Test
+    fun `answers as far the customers beyond the road wanted, measuring only the others`() {
+        every { distances.farAsTheCrowFlies(camille, listOf(paul, ines), RoadLimit.Meters(10_000)) } returns setOf(ines)
+        every { distances.from(camille, listOf(paul)) } returns listOf(paul to Route(meters = 9362.5, seconds = 1724.4))
+
+        mockMvc
+            .get("/api/customers/$camille/distances") {
+                with(admin)
+                param("to", paul.toString(), ines.toString())
+                param("withinMeters", "10000")
+            }.andExpect {
+                status { isOk() }
+                content {
+                    json(
+                        """
+                        [{"customerId": "$paul", "meters": 9363, "seconds": 1724}, {"customerId": "$ines", "far": true}]
+                        """.trimIndent(),
+                        JsonCompareMode.STRICT,
+                    )
+                }
+            }
+    }
+
+    @Test
+    fun `answers as far the customers beyond the drive wanted`() {
+        every { distances.farAsTheCrowFlies(camille, listOf(paul), RoadLimit.Seconds(900)) } returns setOf(paul)
+        every { distances.from(camille, emptyList()) } returns emptyList()
+
+        mockMvc
+            .get("/api/customers/$camille/distances") {
+                with(admin)
+                param("to", paul.toString())
+                param("withinSeconds", "900")
+            }.andExpect {
+                status { isOk() }
+                content { json("""[{"customerId": "$paul", "far": true}]""", JsonCompareMode.STRICT) }
+            }
+    }
+
+    @Test
+    fun `refuses a road and a drive wanted at once`() {
+        mockMvc
+            .get("/api/customers/$camille/distances") {
+                with(admin)
+                param("to", paul.toString())
+                param("withinMeters", "10000")
+                param("withinSeconds", "900")
+            }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `refuses more than 50 customers`() {
         mockMvc
             .get("/api/customers/$camille/distances") {
