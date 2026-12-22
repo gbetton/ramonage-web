@@ -198,7 +198,10 @@ orange when it already has appointments, gray when it has no free time left; a d
 circled in gray. Once the customer is chosen, the colors also tell where a visit would be near another one: a bar is
 green when the half-day has a free slot next to an appointment of that customer or of a customer near it, and orange
 when it has free slots but none near; a morning or an afternoon without any appointment is green, free for the visit,
-and a day with a green bar is circled in green. The days gone by show no bars. Sundays cannot be chosen. Under the
+and a day with a green bar is circled in green. For the suggestion and these colors, a customer farther as the crow
+flies than the nearness is far without its road being measured; as a time, one whose straight line takes longer than
+the nearness at 70 km/h, an estimate that may leave out a customer reached by a fast road. The days gone by show no
+bars. Sundays cannot be chosen. Under the
 calendar, the chosen day is shown as a column, like a day of the agenda: each free slot of 30 minutes is green, or once
 the customer is chosen, green only when the appointment before or after it in its half-day is near, and pale orange with
 a dashed border otherwise; each appointment is an orange block with its customer and town, and the break and the times

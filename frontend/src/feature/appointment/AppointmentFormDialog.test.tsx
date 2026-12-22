@@ -246,9 +246,10 @@ describe('AppointmentFormDialog', () => {
     await userEvent.click(earliest);
     expect(within(dialog).getByRole('combobox', { name: 'Début *' })).toHaveValue('09:00');
 
+    // Another maximum asks the roads again: the customers answered as far may now be near.
     fireEvent.change(within(dialog).getByRole('slider', { name: "Proche jusqu'à" }), { target: { value: '30' } });
     expect(
-      within(suggestions).getByRole('button', { name: 'Le plus tôt à moins de 30 km Mar. 15 déc. · 9 h' }),
+      await within(suggestions).findByRole('button', { name: 'Le plus tôt à moins de 30 km Mar. 15 déc. · 9 h' }),
     ).toBeInTheDocument();
   });
 
@@ -301,6 +302,11 @@ describe('AppointmentFormDialog', () => {
       .map((url) => url.searchParams.getAll('to'));
     // The first ten, in the order of their days; the eleventh is never asked on its own.
     expect(asked).toContainEqual(others.slice(0, 10).map((other) => other.id));
+    // Those beyond 10 km as the crow flies are answered at once as far.
+    const first = fetchMock.mock.calls
+      .map(([request]) => new URL(request.url))
+      .find((url) => url.pathname.endsWith('/distances') && url.searchParams.getAll('to').length === 10);
+    expect(first?.searchParams.get('withinMeters')).toBe('10000');
     expect(asked).not.toContainEqual(['c01']);
   });
 

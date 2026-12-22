@@ -48,8 +48,8 @@ const ROADS_AT_A_TIME = 10;
 /**
  * The earliest free slot of 30 minutes from now on, and the earliest near another appointment of the customer chosen,
  * within the next 3 months, without the slots during an absence. The roads are asked in the order of the slots, a few
- * at a time, and the near slot shows as soon as every free slot before it is known to be far: the next roads are then
- * not asked.
+ * at a time, those far as the crow flies answered at once, and the near slot shows as soon as every free slot
+ * before it is known to be far: the next roads are then not asked.
  */
 export function useNextSlots({ workingHours, customerId, nearness, changed }: NextSlotsOptions): NextSlots {
   // The search starts when the form opens: it does not move while the form stays open.
@@ -70,7 +70,12 @@ export function useNextSlots({ workingHours, customerId, nearness, changed }: Ne
       ? undefined
       : { now, hours: workingHours, appointments: appointments.data, absences: absences.data, changed };
   const others = search === undefined ? [] : customersBesideSlots(days, search).filter((other) => other !== customerId);
-  const roads = useDistancesInOrder(customerId, others, ROADS_AT_A_TIME, batches);
+  // Asked once the settings say whether the maximum is in kilometers or minutes: the others beyond it as the
+  // crow flies are answered at once as far.
+  const roads = useDistancesInOrder(travel === undefined ? undefined : customerId, others, ROADS_AT_A_TIME, batches, {
+    travel: travel ?? 'distance',
+    maximum: nearness,
+  });
 
   if (search === undefined) {
     return { earliest: { kind: 'searching' }, near: { kind: 'searching' }, lastDay };
