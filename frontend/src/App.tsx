@@ -1,9 +1,11 @@
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { AdminsPage, ADMINS_PATH } from './feature/admin/AdminsPage';
+import { ADMINS_PATH } from './feature/admin/adminPaths';
+import { AdminsPage } from './feature/admin/AdminsPage';
 import { APPOINTMENTS_PATH } from './feature/appointment/appointmentPaths';
 import { AppointmentsPage } from './feature/appointment/AppointmentsPage';
 import { CustomerAppointmentsPage } from './feature/appointment/CustomerAppointmentsPage';
-import { RequireAdmin, SIGN_IN_PATH } from './feature/auth/RequireAdmin';
+import { RequireAdmin } from './feature/auth/RequireAdmin';
+import { SIGN_IN_PATH } from './feature/auth/signInPath';
 import { SignInPage } from './feature/auth/SignInPage';
 import { HISTORY_PATH } from './feature/contacts/contactSyncPaths';
 import { HistoryPage } from './feature/history/HistoryPage';

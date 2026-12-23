@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { OpeningScreen } from './OpeningScreen';
+import { SIGN_IN_PATH } from './signInPath';
 import { useCurrentAdmin } from './useCurrentAdmin';
-
-export const SIGN_IN_PATH = '/connexion';
 
 /**
  * Shows its content to a signed-in administrator only, and sends anybody else to the sign-in screen, once the back end
