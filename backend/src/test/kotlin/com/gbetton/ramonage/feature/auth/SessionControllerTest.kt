@@ -4,10 +4,14 @@ import com.gbetton.ramonage.testing.withXsrfToken
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import java.util.UUID
 
 @WebMvcTest(SessionController::class)
 @WithAppSecurity
@@ -19,6 +23,10 @@ class SessionControllerTest(
             it.claim("email", "admin@example.com")
             it.claim("name", "Alex Bernard")
         }
+    private val customer =
+        authentication(
+            UsernamePasswordAuthenticationToken.authenticated(SignedInCustomer(UUID.randomUUID()), null, emptyList()),
+        )
 
     @Test
     fun `answers 401 when nobody is signed in`() {
@@ -32,6 +40,22 @@ class SessionControllerTest(
             jsonPath("$.email") { value("admin@example.com") }
             jsonPath("$.name") { value("Alex Bernard") }
         }
+    }
+
+    @Test
+    fun `answers 403 to a signed-in customer, who can only sign out`() {
+        mockMvc.get("/api/me") { with(customer) }.andExpect { status { isForbidden() } }
+        mockMvc
+            .delete("/api/customers/${UUID.randomUUID()}") {
+                with(customer)
+                withXsrfToken(mockMvc)
+            }.andExpect { status { isForbidden() } }
+        // With the same token: the refusal above is not about it.
+        mockMvc
+            .post("/api/logout") {
+                with(customer)
+                withXsrfToken(mockMvc)
+            }.andExpect { status { isNoContent() } }
     }
 
     @Test
