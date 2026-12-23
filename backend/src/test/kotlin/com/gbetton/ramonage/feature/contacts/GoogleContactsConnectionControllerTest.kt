@@ -15,8 +15,6 @@ import org.springframework.context.annotation.Import
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException
 import org.springframework.security.oauth2.core.OAuth2Error
-import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.event.ApplicationEvents
 import org.springframework.test.context.event.RecordApplicationEvents
@@ -45,29 +43,17 @@ class GoogleContactsConnectionControllerTest(
     // The same browser session from the start of the consent to the return from Google.
     private var browser = MockHttpSession()
 
-    // The primary administrator: see WithAppSecurity.
-    private val admin = oidcLogin().idToken { it.claim("email", "admin@example.com") }
-
-    private val authorization =
-        OAuth2AuthorizationRequest
-            .authorizationCode()
-            .authorizationUri("https://accounts.google.com/o/oauth2/v2/auth")
-            .clientId("test-client-id")
-            .redirectUri("http://localhost/oauth2/google-contacts/callback")
-            .state("state-1")
-            .build()
-
     @BeforeEach
     fun startTheConsent() {
         accounts.account = null
-        every { google.authorizationRequest(any()) } returns authorization
+        every { google.authorizationRequest(any()) } returns contactsAuthorization
         mockMvc
             .get("/oauth2/google-contacts") {
-                with(admin)
+                with(primaryAdmin)
                 session = browser
             }.andExpect {
                 status { isFound() }
-                header { string("Location", authorization.authorizationRequestUri) }
+                header { string("Location", contactsAuthorization.authorizationRequestUri) }
             }
     }
 
@@ -75,7 +61,7 @@ class GoogleContactsConnectionControllerTest(
         code: String? = "code-1",
         state: String? = "state-1",
     ) = mockMvc.get("/oauth2/google-contacts/callback") {
-        with(admin)
+        with(primaryAdmin)
         session = browser
         code?.let { param("code", it) }
         state?.let { param("state", it) }
@@ -83,7 +69,7 @@ class GoogleContactsConnectionControllerTest(
 
     @Test
     fun `connects the configured account`() {
-        every { google.exchange(authorization, "code-1") } returns
+        every { google.exchange(contactsAuthorization, "code-1") } returns
             GoogleGrant("ramonage@example.com", "1//refresh-token", contactsGranted = true)
 
         comeBack().andExpect {
@@ -152,7 +138,7 @@ class GoogleContactsConnectionControllerTest(
     @Test
     fun `opens the app for the configured account that granted every permission at its sign-in`() {
         browser.setAttribute(ContactsConsentAtSignIn.PENDING_ATTRIBUTE, "ramonage@example.com")
-        every { google.exchange(authorization, "code-1") } returns
+        every { google.exchange(contactsAuthorization, "code-1") } returns
             GoogleGrant("ramonage@example.com", "1//refresh-token", contactsGranted = true)
 
         comeBack().andExpect { header { string("Location", "/") } }

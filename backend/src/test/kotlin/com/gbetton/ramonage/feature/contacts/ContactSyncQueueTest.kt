@@ -135,8 +135,7 @@ class ContactSyncQueueTest {
         every { catchUp.catchUp("admin@example.com") } returns SendingPass(0, null)
 
         publish(change)
-        queue.queue(GoogleContactsConnected("admin@example.com"))
-        queue.sendOnceConnected()
+        queue.onConnected(GoogleContactsConnected("admin@example.com"))
         queue.run()
 
         verifyOrder {
@@ -166,8 +165,7 @@ class ContactSyncQueueTest {
         every { catchUp.catchUp("admin@example.com") } returns
             SendingPass(0, SyncFailureReason.GOOGLE_UNAVAILABLE) andThen SendingPass(0, null)
 
-        queue.queue(GoogleContactsConnected("admin@example.com"))
-        queue.sendOnceConnected()
+        queue.onConnected(GoogleContactsConnected("admin@example.com"))
         assertThrows<GoogleUnavailableException> { queue.run() }
         queue.run()
 
@@ -181,7 +179,7 @@ class ContactSyncQueueTest {
         every { catchUp.catchUp("admin@example.com") } returnsMany
             List(12) { SendingPass(5, SyncFailureReason.GOOGLE_UNAVAILABLE) } + SendingPass(5, null)
 
-        queue.queue(GoogleContactsConnected("admin@example.com"))
+        queue.onConnected(GoogleContactsConnected("admin@example.com"))
         repeat(12) { assertThrows<GoogleUnavailableException> { queue.run() } }
         queue.run()
 

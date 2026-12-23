@@ -234,21 +234,21 @@ class ContactSyncQueue(
         if (!samples.isSample(change.customer.id)) queue.addChange(change)
     }
 
-    /** Catches up on what did not reach the contacts once the account is connected, after the changes queued. */
+    /**
+     * Catches up on what did not reach the contacts once the account is connected, after the changes queued. In one
+     * listener: the connection has no transaction, and two listeners would run in no set order, so that the work could
+     * run before the catch-up waits, and miss it.
+     */
     @EventListener
-    fun queue(connected: GoogleContactsConnected) {
+    fun onConnected(connected: GoogleContactsConnected) {
         queue.addCatchUp(connected.by)
+        dispatcher.dispatch(work)
     }
 
     // Once the change is committed, so that the work finds it.
     @TransactionalEventListener(fallbackExecution = true)
     fun send(change: CustomerChanged) {
         if (!samples.isSample(change.customer.id)) dispatcher.dispatch(work)
-    }
-
-    @TransactionalEventListener(GoogleContactsConnected::class, fallbackExecution = true)
-    fun sendOnceConnected() {
-        dispatcher.dispatch(work)
     }
 
     /**
