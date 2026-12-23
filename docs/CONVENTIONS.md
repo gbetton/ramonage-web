@@ -75,8 +75,8 @@ Details:
   Git), so TypeScript rejects a class that does not exist. Colors, fonts and sizes come from the CSS variables of
   `global.css` (style "Suie et braise"). The fonts (Space Grotesk, Inter) come from the Fontsource npm packages and are
   served by the app: no request to Google Fonts, which would send every visitor's IP address to Google.
-- **Sign-in:** the browser goes to `/oauth2/authorization/google` and comes back to `/` with a session cookie, or
-  to `/connexion?erreur=...` on failure. The API answers 401 instead of redirecting, and the front end shows its
+- **Sign-in:** the browser goes to `/oauth2/authorization/google` and comes back to `/clients` with a session cookie,
+  or to `/connexion?erreur=...` on failure. The API answers 401 instead of redirecting, and the front end shows its
   own sign-in screen. Every request that changes data sends back the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN`
   header (done by the API client); the back end checks it against the token kept in the session, as Firebase Hosting
   forwards no cookie but `__session`. Only a session already open keeps a token, and only `GET /api/instance` opens

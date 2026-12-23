@@ -42,10 +42,10 @@ class ContactsConsentAtSignInTest {
 
     @Test
     fun `opens the app for the configured account once connected, and for any other administrator`() {
-        assertEquals("/", redirectAfterSignIn("admin@example.com"))
+        assertEquals("/clients", redirectAfterSignIn("admin@example.com"))
         accounts.save("ramonage@example.com", "1//refresh-token", by = "ramonage@example.com")
 
-        assertEquals("/", redirectAfterSignIn("ramonage@example.com"))
+        assertEquals("/clients", redirectAfterSignIn("ramonage@example.com"))
         assertNull(request.getSession(false)?.getAttribute(ContactsConsentAtSignIn.PENDING_ATTRIBUTE))
     }
 
