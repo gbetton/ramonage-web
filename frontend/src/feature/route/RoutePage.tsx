@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import pageHeader from '../../ui/PageHeader.module.css';
-import { ADMINS_PATH } from '../admin/AdminsPage';
+import { ADMINS_PATH } from '../admin/adminPaths';
 import { appointmentsPath } from '../appointment/appointmentPaths';
 import { dayTitle, timeText, townOf, travelTimeText } from '../appointment/appointmentText';
 import { addDays, addMinutes, mondayOf, parseIsoDate, toIsoDate } from '../appointment/week';
