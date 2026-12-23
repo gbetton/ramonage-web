@@ -19,8 +19,6 @@ import hidden from '../../ui/VisuallyHidden.module.css';
 
 type Admin = components['schemas']['Admin'];
 
-export const ADMINS_PATH = '/administrateurs';
-
 const ADDED_ON_FORMAT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** The Google accounts allowed to sign in to the instance, and the form to add one. */

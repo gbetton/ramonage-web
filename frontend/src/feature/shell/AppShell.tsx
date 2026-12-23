@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
-import { ADMINS_PATH } from '../admin/AdminsPage';
+import { ADMINS_PATH } from '../admin/adminPaths';
 import { APPOINTMENTS_PATH } from '../appointment/appointmentPaths';
 import { HISTORY_PATH } from '../contacts/contactSyncPaths';
 import { useInstance } from '../instance/useInstance';
