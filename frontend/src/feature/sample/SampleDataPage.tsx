@@ -5,7 +5,7 @@ import buttons from '../../ui/Button.module.css';
 import formCard from '../../ui/FormCard.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
 import textField from '../../ui/TextField.module.css';
-import { ADMINS_PATH } from '../admin/AdminsPage';
+import { ADMINS_PATH } from '../admin/adminPaths';
 import fields from '../../ui/FormFields.module.css';
 import styles from './SampleDataPage.module.css';
 import {
