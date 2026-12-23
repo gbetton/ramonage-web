@@ -6,6 +6,7 @@ import { APPOINTMENTS_PATH } from './feature/appointment/appointmentPaths';
 import { SIGN_IN_PATH } from './feature/auth/signInPath';
 import { HISTORY_PATH } from './feature/contacts/contactSyncPaths';
 import { CUSTOMERS_PATH } from './feature/customer/customerPaths';
+import { HOME_PATH } from './feature/home/homePath';
 import { ROUTE_PATH } from './feature/route/routePaths';
 import { SAMPLE_DATA_PATH } from './feature/sample/samplePaths';
 import { AreaErrorScreen } from './ui/AreaErrorScreen';
@@ -30,7 +31,7 @@ const router = createBrowserRouter([
         HydrateFallback: DarkBackground,
         errorElement: <AreaErrorScreen brand="company.name" />,
         children: [
-          { path: '/', lazy: publicSite(({ HomePage }) => ({ element: <HomePage appPath={CUSTOMERS_PATH} /> })) },
+          { path: HOME_PATH, lazy: publicSite(({ HomePage }) => ({ element: <HomePage appPath={CUSTOMERS_PATH} /> })) },
         ],
       },
       {
@@ -39,7 +40,9 @@ const router = createBrowserRouter([
         children: [
           {
             path: SIGN_IN_PATH,
-            lazy: adminApp(({ SignInPage }) => ({ element: <SignInPage appPath={CUSTOMERS_PATH} /> })),
+            lazy: adminApp(({ SignInPage }) => ({
+              element: <SignInPage appPath={CUSTOMERS_PATH} homePath={HOME_PATH} />,
+            })),
           },
           {
             lazy: adminApp(({ RequireAdmin, AppShell }) => ({

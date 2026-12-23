@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Navigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { useLongWait } from '../../common/useLongWait';
 import { BrandScreen } from '../../ui/BrandScreen';
 import brandScreen from '../../ui/BrandScreen.module.css';
 import buttons from '../../ui/Button.module.css';
+import darkLink from '../../ui/DarkLink.module.css';
 import spinner from '../../ui/Spinner.module.css';
 import hidden from '../../ui/VisuallyHidden.module.css';
 import { GmailIcon } from './GmailIcon';
@@ -65,8 +66,11 @@ function SignInError({ error, account }: { error: string; account: string | null
   );
 }
 
-/** The sign-in of the administrators. One already signed in goes on to the app, at the given address. */
-export function SignInPage({ appPath }: { appPath: string }) {
+/**
+ * The sign-in of the administrators. One already signed in goes on to the app, at [appPath]; anybody else can go back to
+ * the public home page, at [homePath].
+ */
+export function SignInPage({ appPath, homePath }: { appPath: string; homePath: string }) {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const { data: admin, isPending, isError, isFetching, refetch } = useCurrentAdmin();
@@ -121,6 +125,9 @@ export function SignInPage({ appPath }: { appPath: string }) {
         )}
       </div>
       <p className={styles.footer}>{t('signIn.footer')}</p>
+      <Link className={darkLink.link} to={homePath}>
+        {t('signIn.backHome')}
+      </Link>
     </BrandScreen>
   );
 }
