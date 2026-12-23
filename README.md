@@ -148,8 +148,8 @@ its appliances are chosen, which is asked at its next change.
 
 **Rendez-vous**, in the sidebar, shows the appointments of a week, Monday to Saturday, during the [working
 hours](#administrators), at the time of the device; the break between the morning and the afternoon is shaded. Each
-appointment is a block on its time slot, with its times, its customer and the town, always in full: the text of a short
-appointment gets smaller to fit. After the town comes the road to the next appointment of the day, followed by **↓**:
+appointment is a block on its time slot, with its customer and the town, in the same text size whatever its duration: a
+text too long ends with "…". After the town comes the road to the next appointment of the day, followed by **↓**:
 the distance, such as "12 km ↓", or the driving time, such as "18 min ↓", as your [planning settings](#administrators)
 say; there is none after the last appointment of the day, nor while the road is not known, such as when an address has
 not been located yet. The road is measured once, then kept with the appointment until the appointments of the day or the
