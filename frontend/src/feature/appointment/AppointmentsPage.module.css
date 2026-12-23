@@ -290,16 +290,9 @@
 }
 
 .when {
-  margin: 0;
+  margin: 0 0 4px;
   font-size: 13px;
   font-weight: 600;
-}
-
-.detailsTitle {
-  margin: 4px 0 0;
-  font-size: 22px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
 }
 
 .customerLink {
@@ -326,11 +319,6 @@
 .fields .notes {
   font-weight: 400;
   white-space: pre-line;
-}
-
-.actions {
-  display: flex;
-  gap: 8px;
 }
 
 /* The link to the route of a day with appointments, after its date. */

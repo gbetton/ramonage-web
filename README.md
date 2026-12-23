@@ -158,12 +158,12 @@ the week, and **Aujourd'hui** comes back to the current one. Clicking the week, 
 of its month, with the week shown highlighted and today in bold, and **‹** **›** for the other months: a click on a day,
 Monday to Saturday, shows its week, with that day circled in the agenda and offered first for a new appointment, until
 the week changes. Clicking an appointment highlights it and shows its details next to the agenda: day and times, the
-customer (a link to their details), duration, phone, address and notes. A free half hour of the grid, the break and the
-hours outside the working hours included, is lit when pointed at: a click on it opens the form of a new appointment of
-30 minutes there. Holding the button down and moving over the next free half hours of the day makes it longer: they are
-lit as they are covered, and the form opens on release with that start and end. An [absence](#administrators) is a gray
-band on its time slot, with its text at the top; an absence of a whole day covers the whole column. It stays bookable:
-the half hours under it can still be clicked.
+customer (a link to their details), duration, phone, address and notes; **×** closes them. A free half hour of the grid,
+the break and the hours outside the working hours included, is lit when pointed at: a click on it opens the form of a
+new appointment of 30 minutes there. Holding the button down and moving over the next free half hours of the day makes
+it longer: they are lit as they are covered, and the form opens on release with that start and end. An
+[absence](#administrators) is a gray band on its time slot, with its text at the top; an absence of a whole day covers
+the whole column. It stays bookable: the half hours under it can still be clicked.
 
 ![The agenda of a week, with an absence of a whole day, an absence of an hour, the distance from appointments to the
 next ones of their day and the details of the selected appointment](docs/images/appointments.png)

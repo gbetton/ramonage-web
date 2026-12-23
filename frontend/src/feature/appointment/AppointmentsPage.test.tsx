@@ -236,6 +236,18 @@ describe('AppointmentsPage', () => {
     expect(await screen.findByRole('heading', { name: 'Page du client' })).toBeInTheDocument();
   });
 
+  it('closes the details with the button beside the name, and stays on the week and the day chosen', async () => {
+    stubAgenda([camilleVisit, paulVisit]);
+    const router = renderPage(`/rendez-vous?semaine=2026-12-07&jour=2026-12-10&rdv=${paulVisit.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Paul Lefèvre' });
+    await userEvent.click(within(details).getByRole('button', { name: 'Fermer le rendez-vous de Paul Lefèvre' }));
+
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe('?semaine=2026-12-07&jour=2026-12-10');
+    expect(screen.getByRole('button', { name: /Lefèvre Paul/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('changes week, and comes back to the current one', async () => {
     stubAgenda([]);
     const router = renderPage();

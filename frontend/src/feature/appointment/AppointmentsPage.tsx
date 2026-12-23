@@ -159,6 +159,9 @@ export function AppointmentsPage() {
             onDelete={() => {
               setDeleting(true);
             }}
+            onClose={() => {
+              void navigate(appointmentsPath({ week, day }));
+            }}
           />
         )}
       </div>
