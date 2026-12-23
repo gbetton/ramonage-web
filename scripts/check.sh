@@ -10,10 +10,10 @@
 # Every commit of a branch, for example after a rebase: git rebase --exec 'scripts/check.sh HEAD~1' origin/main
 set -euo pipefail
 
-# Prints the checks needed for the paths read on stdin: secrets, duplicates, scripts, hosting, format, backend,
-# frontend.
+# Prints the checks needed for the paths read on stdin: secrets, duplicates, scripts, hosting, backup, format,
+# backend, frontend.
 plan() {
-  local path secrets=0 scripts=0 hosting=0 format=0 backend=0 frontend=0
+  local path secrets=0 scripts=0 hosting=0 backup=0 format=0 backend=0 frontend=0
   while IFS= read -r path; do
     [[ -z $path ]] && continue
     secrets=1
@@ -26,6 +26,7 @@ plan() {
       firebase.json) hosting=1 format=1 ;;
       scripts/check-hosting.sh) hosting=1 scripts=1 ;;
       .github/workflows/deploy.yml) hosting=1 format=1 ;;
+      backup/*) backup=1 format=1 ;;
       scripts/*) scripts=1 ;;
       *) format=1 ;;
     esac
@@ -35,6 +36,7 @@ plan() {
   ((secrets)) && echo duplicates
   ((scripts)) && echo scripts
   ((hosting)) && echo hosting
+  ((backup)) && echo backup
   # The back end check runs spotlessCheck too.
   ((format && !backend)) && echo format
   ((backend)) && echo backend
@@ -77,6 +79,7 @@ for check in $checks; do
       done
       ;;
     hosting) run scripts/check-hosting.sh ;;
+    backup) run backup/backup-test.sh ;;
     format)
       ((format_first)) && run ./gradlew spotlessApply
       run ./gradlew spotlessCheck
