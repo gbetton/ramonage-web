@@ -110,6 +110,12 @@ Details:
 - **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or
   is in the `admin` table, managed in the app. Addresses are stored and compared in lower case. Each request checks
   that the signed-in account is still an administrator, so a removed one is signed out at once.
+- **Who can call a route:** the session holds an administrator (their Google account) or a customer
+  ([`SignedInCustomer`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/SignedInCustomer.kt)), never both.
+  Each route is declared in [`RouteAccess`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/RouteAccess.kt)
+  as public or for administrators; one that is not is refused to everyone, and fails `RouteAccessTest`. The customer
+  routes start with `/api/customer-space/` and take the customer from the session (`signedInCustomer()`), never from the
+  request.
 - **Address suggestions:** the back end asks `ramonage.address.search-url` (the IGN service, which replaced
   `api-adresse.data.gouv.fr` in January 2026) for at most five addresses, and gives up after three seconds: the
   address can always be typed in full. The front end waits for a pause in the typing before asking.
