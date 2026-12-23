@@ -10,11 +10,12 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.stereotype.Component
 
 /**
- * After a sign-in, sends the browser to the front end; but first to Google's consent for the contacts when the
- * account signed in is the one of the configuration and its contacts are not connected, or not any more: the
- * synchronization then starts without anyone asking for it. The other administrators never see that consent.
- * Until that account gives it, its session is only good for the consent: [PendingContactsConsentFilter] and
- * [GoogleContactsConnectionController] sign it out otherwise, so that it never gets into the app without it.
+ * After a sign-in, sends the browser to the front end; but first to Google's consent for the contacts and the calendar
+ * when the account signed in is the one of the configuration and is not connected, not any more, or was before the app
+ * asked for the calendar: the synchronization then starts without anyone asking for it. The other administrators never
+ * see that consent. Until that account gives it, its session is only good for the consent:
+ * [PendingContactsConsentFilter] and [GoogleContactsConnectionController] sign it out otherwise, so that it never gets
+ * into the app without it.
  */
 @Component
 class ContactsConsentAtSignIn(
@@ -31,8 +32,8 @@ class ContactsConsentAtSignIn(
         val account = properties.account.lowercase()
         val signedIn = (authentication.principal as? OidcUser)?.email?.lowercase()
         val target =
-            if (signedIn == account && accounts.find()?.email != account) {
-                log.info("Asking {} for its contacts", account)
+            if (signedIn == account && !connected(account)) {
+                log.info("Asking {} for its contacts and calendar", account)
                 request.getSession(true).setAttribute(PENDING_ATTRIBUTE, account)
                 GoogleContactsConnectionController.START_PATH
             } else {
@@ -40,6 +41,10 @@ class ContactsConsentAtSignIn(
             }
         redirectStrategy.sendRedirect(request, response, target)
     }
+
+    /** Whether [account] gave every permission. */
+    private fun connected(account: String): Boolean =
+        accounts.find()?.let { it.email == account && it.calendarGranted } == true
 
     companion object {
         /** The front end, which opens on its first page. */

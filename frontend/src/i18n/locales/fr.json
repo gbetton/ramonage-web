@@ -24,8 +24,8 @@
     },
     "missingPermissions": {
       "title": "Autorisations manquantes",
-      "text": "Ce compte n'a pas accordé toutes les autorisations demandées. Reconnectez-vous et cochez toutes les cases, dont l'accès aux contacts.",
-      "textWithAccount": "Le compte {{account}} n'a pas accordé toutes les autorisations demandées. Reconnectez-vous et cochez toutes les cases, dont l'accès aux contacts."
+      "text": "Ce compte n'a pas accordé toutes les autorisations demandées. Reconnectez-vous et cochez toutes les cases, dont l'accès aux contacts et à l'agenda.",
+      "textWithAccount": "Le compte {{account}} n'a pas accordé toutes les autorisations demandées. Reconnectez-vous et cochez toutes les cases, dont l'accès aux contacts et à l'agenda."
     },
     "tooManyAttempts": {
       "title": "Trop de tentatives",

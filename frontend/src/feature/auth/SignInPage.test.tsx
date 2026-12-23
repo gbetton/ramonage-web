@@ -60,7 +60,7 @@ describe('SignInPage', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Autorisations manquantes');
     expect(alert).toHaveTextContent(
-      "Le compte ramonage@example.com n'a pas accordé toutes les autorisations demandées. Reconnectez-vous et cochez toutes les cases, dont l'accès aux contacts.",
+      "Le compte ramonage@example.com n'a pas accordé toutes les autorisations demandées. Reconnectez-vous et cochez toutes les cases, dont l'accès aux contacts et à l'agenda.",
     );
   });
 

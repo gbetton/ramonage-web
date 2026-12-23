@@ -33,6 +33,14 @@ class ContactsConsentAtSignInTest {
     }
 
     @Test
+    fun `asks again an account connected before the app asked for its calendar`() {
+        accounts.save("ramonage@example.com", "1//refresh-token", by = "ramonage@example.com")
+        accounts.account = accounts.account?.copy(calendarGranted = false)
+
+        assertEquals("/oauth2/google-contacts", redirectAfterSignIn("ramonage@example.com"))
+    }
+
+    @Test
     fun `opens the app for the configured account once connected, and for any other administrator`() {
         assertEquals("/", redirectAfterSignIn("admin@example.com"))
         accounts.save("ramonage@example.com", "1//refresh-token", by = "ramonage@example.com")

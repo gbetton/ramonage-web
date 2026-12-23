@@ -51,7 +51,7 @@ class ContactsCatchUpOnConnectionTest(
         every { dispatcher.dispatch(any()) } answers { runs.runAlone(firstArg()) }
         every { google.authorizationRequest(any()) } returns contactsAuthorization
         every { google.exchange(contactsAuthorization, "code-1") } returns
-            GoogleGrant("admin@example.com", "1//refresh-token", contactsGranted = true)
+            GoogleGrant("admin@example.com", "1//refresh-token", everythingGranted = true)
         every { google.refresh("1//refresh-token") } returns
             GoogleAccessToken("ya29.access", Instant.now().plusSeconds(3600))
         every { people.search(any(), any()) } returns emptyList()

@@ -6,8 +6,8 @@ import java.time.Clock
 import java.time.Duration
 
 /**
- * The access tokens to the contacts of the connected account. Google gives one for about an hour from the refresh
- * token kept at the connection; it is kept until shortly before it expires.
+ * The access tokens to the contacts and the calendar of the connected account. Google gives one for about an hour
+ * from the refresh token kept at the connection; it is kept until shortly before it expires.
  */
 @Component
 class GoogleAccessTokens(
@@ -32,6 +32,12 @@ class GoogleAccessTokens(
                     refreshToken == account.refreshToken && token.expiresAt > clock.instant().plus(MARGIN)
                 }?.second ?: refreshed(account)
         return token.value
+    }
+
+    /** Like [current], for an account that also let the app manage a calendar. */
+    fun currentForCalendar(): String {
+        if (accounts.find()?.calendarGranted != true) throw SyncFailure(SyncFailureReason.NOT_CONNECTED)
+        return current()
     }
 
     /** Forgets the access token, which Google refused: the next call asks for a new one. */

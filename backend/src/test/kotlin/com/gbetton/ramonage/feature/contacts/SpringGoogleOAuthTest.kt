@@ -38,13 +38,16 @@ class SpringGoogleOAuthTest {
         )
 
     @Test
-    fun `asks for the contacts and a lasting access, for the configured account`() {
+    fun `asks for the contacts, a calendar and a lasting access, for the configured account`() {
         val consent = UriComponentsBuilder.fromUriString(startConsent().authorizationRequestUri).build()
         val asked = consent.queryParams.toSingleValueMap()
 
         assertEquals("accounts.google.com", consent.host)
         assertEquals("test-client-id", asked["client_id"])
-        assertEquals("email%20https://www.googleapis.com/auth/contacts", asked["scope"])
+        assertEquals(
+            "email%20https://www.googleapis.com/auth/contacts%20https://www.googleapis.com/auth/calendar.app.created",
+            asked["scope"],
+        )
         assertEquals("http://localhost:5173/oauth2/google-contacts/callback", asked["redirect_uri"])
         assertEquals("offline", asked["access_type"])
         assertEquals("consent", asked["prompt"])
@@ -60,7 +63,7 @@ class SpringGoogleOAuthTest {
 
         val grant = oauth.exchange(startConsent(), "code-1")
 
-        assertEquals(GoogleGrant("ramonage@example.com", "1//refresh-token", contactsGranted = true), grant)
+        assertEquals(GoogleGrant("ramonage@example.com", "1//refresh-token", everythingGranted = true), grant)
         val sent = google.received.getValue("/token").single()
         assertTrue(sent.contains("code=code-1"))
         // The proof of the PKCE challenge sent with the consent.
@@ -68,14 +71,14 @@ class SpringGoogleOAuthTest {
     }
 
     @Test
-    fun `gives no address that Google has not verified, and tells when the contacts were not granted`() {
-        google.answer("/token", TOKENS.replace("https://www.googleapis.com/auth/contacts ", ""))
+    fun `gives no address that Google has not verified, and tells when a permission was not granted`() {
+        google.answer("/token", TOKENS.replace("https://www.googleapis.com/auth/calendar.app.created ", ""))
         google.answer("/userinfo", """{"sub": "42", "email": "ramonage@example.com", "email_verified": false}""")
 
         val grant = oauth.exchange(startConsent(), "code-1")
 
         assertNull(grant.email)
-        assertFalse(grant.contactsGranted)
+        assertFalse(grant.everythingGranted)
     }
 
     @Test
@@ -119,8 +122,9 @@ class SpringGoogleOAuthTest {
     }
 
     private companion object {
-        const val TOKENS =
+        val TOKENS =
             """{"access_token": "ya29.access", "token_type": "Bearer", "expires_in": 3599,
-            "refresh_token": "1//refresh-token", "scope": "https://www.googleapis.com/auth/contacts openid email"}"""
+            "refresh_token": "1//refresh-token", "scope": "https://www.googleapis.com/auth/contacts
+            https://www.googleapis.com/auth/calendar.app.created openid email"}""".replace(Regex("\\s+"), " ")
     }
 }

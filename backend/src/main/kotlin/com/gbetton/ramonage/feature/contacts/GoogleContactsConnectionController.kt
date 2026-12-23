@@ -101,8 +101,10 @@ class GoogleContactsConnectionController(
     private fun connect(grant: GoogleGrant): URI? {
         val account = properties.account.lowercase()
         return when {
-            grant.email == null || !grant.contactsGranted || grant.refreshToken == null -> {
-                log.warn("Could not connect Google Contacts: no verified address, contacts or refresh token")
+            grant.email == null || !grant.everythingGranted || grant.refreshToken == null -> {
+                log.warn(
+                    "Could not connect Google Contacts: no verified address, permission missing or no refresh token",
+                )
                 historyPage("echec", null)
             }
 

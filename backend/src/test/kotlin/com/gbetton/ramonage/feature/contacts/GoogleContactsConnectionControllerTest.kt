@@ -70,7 +70,7 @@ class GoogleContactsConnectionControllerTest(
     @Test
     fun `connects the configured account`() {
         every { google.exchange(contactsAuthorization, "code-1") } returns
-            GoogleGrant("ramonage@example.com", "1//refresh-token", contactsGranted = true)
+            GoogleGrant("ramonage@example.com", "1//refresh-token", everythingGranted = true)
 
         comeBack().andExpect {
             status { isFound() }
@@ -88,7 +88,7 @@ class GoogleContactsConnectionControllerTest(
     @Test
     fun `refuses another account`() {
         every { google.exchange(any(), any()) } returns
-            GoogleGrant("camille+perso@example.com", "1//refresh-token", contactsGranted = true)
+            GoogleGrant("camille+perso@example.com", "1//refresh-token", everythingGranted = true)
 
         comeBack().andExpect {
             header { string("Location", "/historique?connexion=autre-compte&compte=camille%2Bperso%40example.com") }
@@ -101,9 +101,9 @@ class GoogleContactsConnectionControllerTest(
     @Test
     fun `refuses an account without the access to its contacts, an unverified one or no refresh token`() {
         listOf(
-            GoogleGrant("ramonage@example.com", "1//refresh-token", contactsGranted = false),
-            GoogleGrant(null, "1//refresh-token", contactsGranted = true),
-            GoogleGrant("ramonage@example.com", null, contactsGranted = true),
+            GoogleGrant("ramonage@example.com", "1//refresh-token", everythingGranted = false),
+            GoogleGrant(null, "1//refresh-token", everythingGranted = true),
+            GoogleGrant("ramonage@example.com", null, everythingGranted = true),
         ).forEach { grant ->
             startTheConsent()
             every { google.exchange(any(), any()) } returns grant
@@ -117,8 +117,8 @@ class GoogleContactsConnectionControllerTest(
     @Test
     fun `signs out the configured account that did not grant every permission at its sign-in`() {
         listOf<GoogleGrant?>(
-            GoogleGrant("ramonage@example.com", "1//refresh-token", contactsGranted = false),
-            GoogleGrant("camille@example.com", "1//refresh-token", contactsGranted = true),
+            GoogleGrant("ramonage@example.com", "1//refresh-token", everythingGranted = false),
+            GoogleGrant("camille@example.com", "1//refresh-token", everythingGranted = true),
             null,
         ).forEach { grant ->
             startTheConsent()
@@ -139,7 +139,7 @@ class GoogleContactsConnectionControllerTest(
     fun `opens the app for the configured account that granted every permission at its sign-in`() {
         browser.setAttribute(ContactsConsentAtSignIn.PENDING_ATTRIBUTE, "ramonage@example.com")
         every { google.exchange(contactsAuthorization, "code-1") } returns
-            GoogleGrant("ramonage@example.com", "1//refresh-token", contactsGranted = true)
+            GoogleGrant("ramonage@example.com", "1//refresh-token", everythingGranted = true)
 
         comeBack().andExpect { header { string("Location", "/") } }
 
@@ -160,7 +160,7 @@ class GoogleContactsConnectionControllerTest(
     @Test
     fun `accepts the answer of Google only once`() {
         every { google.exchange(any(), any()) } returns
-            GoogleGrant("ramonage@example.com", "1//refresh-token", contactsGranted = true)
+            GoogleGrant("ramonage@example.com", "1//refresh-token", everythingGranted = true)
         comeBack()
         accounts.account = null
 
