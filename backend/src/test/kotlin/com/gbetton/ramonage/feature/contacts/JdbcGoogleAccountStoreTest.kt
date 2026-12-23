@@ -36,6 +36,17 @@ class JdbcGoogleAccountStoreTest(
     }
 
     @Test
+    fun `tells an account connected before the calendar was asked for, until it connects again`() {
+        store.save("ramonage@example.com", "1//refresh-token", by = "admin@example.com")
+        jdbcClient.sql("UPDATE google_contacts_account SET calendar_granted = DEFAULT").update()
+        assertEquals(false, store.find()?.calendarGranted)
+
+        store.save("ramonage@example.com", "1//refresh-token", by = "admin@example.com")
+
+        assertEquals(true, store.find()?.calendarGranted)
+    }
+
+    @Test
     fun `keeps the refresh token encrypted`() {
         store.save("ramonage@example.com", "1//refresh-token", by = "admin@example.com")
 

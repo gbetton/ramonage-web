@@ -15,13 +15,15 @@ class JdbcGoogleAccountStore(
 
     override fun find(): ConnectedAccount? =
         jdbcClient
-            .sql("SELECT email, refresh_token, connected_by, connected_at FROM google_contacts_account")
-            .query { rs, _ ->
+            .sql(
+                "SELECT $COLUMNS FROM google_contacts_account",
+            ).query { rs, _ ->
                 ConnectedAccount(
                     email = rs.getString("email"),
                     refreshToken = cipher.decrypt(rs.getString("refresh_token")),
                     connectedBy = rs.getString("connected_by"),
                     connectedAt = rs.getObject("connected_at", OffsetDateTime::class.java).toInstant(),
+                    calendarGranted = rs.getBoolean("calendar_granted"),
                 )
             }.optional()
             .orElse(null)
@@ -34,9 +36,10 @@ class JdbcGoogleAccountStore(
         jdbcClient
             .sql(
                 """
-                INSERT INTO google_contacts_account (email, refresh_token, connected_by) VALUES (:email, :token, :by)
+                INSERT INTO google_contacts_account (email, refresh_token, connected_by, calendar_granted)
+                VALUES (:email, :token, :by, true)
                 ON CONFLICT (singleton) DO UPDATE SET email = :email, refresh_token = :token, connected_by = :by,
-                    connected_at = now()
+                    connected_at = now(), calendar_granted = true
                 """.trimIndent(),
             ).param("email", email)
             .param("token", cipher.encrypt(refreshToken))
@@ -51,5 +54,9 @@ class JdbcGoogleAccountStore(
             .sql("DELETE FROM google_contacts_account WHERE connected_at = :connectedAt")
             .param("connectedAt", OffsetDateTime.ofInstant(account.connectedAt, ZoneOffset.UTC))
             .update()
+    }
+
+    private companion object {
+        const val COLUMNS = "email, refresh_token, connected_by, connected_at, calendar_granted"
     }
 }

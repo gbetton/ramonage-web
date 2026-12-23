@@ -38,6 +38,18 @@ class GoogleAccessTokensTest {
     }
 
     @Test
+    fun `gives no access to the calendar of an account that was only asked for its contacts`() {
+        every { google.refresh(any()) } returns GoogleAccessToken("ya29.first", now.plusSeconds(3600))
+        connect()
+        assertEquals("ya29.first", tokens.currentForCalendar())
+
+        accounts.account = accounts.account?.copy(calendarGranted = false)
+
+        assertEquals("ya29.first", tokens.current())
+        assertEquals(SyncFailureReason.NOT_CONNECTED, failure { tokens.currentForCalendar() })
+    }
+
+    @Test
     fun `keeps an access token until shortly before it expires`() {
         connect()
         every { google.refresh("1//refresh-token") } returnsMany
