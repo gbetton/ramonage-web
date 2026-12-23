@@ -23,4 +23,5 @@ Closes #
 - [ ] Formatting, lint, tests and build pass locally
 - [ ] Tests are added or updated for the change
 - [ ] Documentation is updated if needed
+- [ ] For the customer interface (#148): the change follows docs/ARCHITECTURE.md, or updates it with the reason
 - [ ] For a feature or user interface change: the user guide in README.md and its screenshots are updated

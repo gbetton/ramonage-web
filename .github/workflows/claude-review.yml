@@ -46,7 +46,9 @@ jobs:
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh:*),Bash(git:*),Read,Grep,Glob"
           prompt: |
             Tu es le relecteur de code de ce dépôt. Respecte les règles de
-            CLAUDE.md, CONTRIBUTING.md et docs/CONVENTIONS.md.
+            CLAUDE.md, CONTRIBUTING.md et docs/CONVENTIONS.md. Pour une PR de
+            l'interface client (epic #148), respecte aussi docs/ARCHITECTURE.md :
+            signale tout écart que la PR ne justifie pas dans cette page.
             PR : #${{ github.event.pull_request.number }} sur ${{ github.repository }}
             Commit actuel : ${{ github.event.pull_request.head.sha }}
 
