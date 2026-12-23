@@ -4,9 +4,9 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-/** Refuses the imports whose path matches, and says why. */
+/** Refuses the imports whose path matches, and says why; the screens of an area are only for the router. */
 function refuseImports(regex, message) {
-  return { 'no-restricted-imports': ['error', { patterns: [{ regex, message }] }] };
+  return { 'no-restricted-imports': ['error', { patterns: [{ regex: `${regex}|/(adminApp|publicSite)$`, message }] }] };
 }
 
 /** From the files of a feature, refuses the imports of any other feature than the given ones. */
@@ -64,6 +64,13 @@ export default tseslint.config(
   {
     files: ['src/ui/**', 'src/common/**', 'src/api/**'],
     rules: refuseImports('/feature/', 'Every area uses this folder: it uses no feature.'),
+  },
+  {
+    files: ['src/App.tsx'],
+    rules: refuseImports(
+      '/feature/(?!.*Paths?$)',
+      'The router only imports addresses: a screen is downloaded with its area (publicSite.ts, adminApp.ts).',
+    ),
   },
   {
     files: ['eslint.config.js'],
