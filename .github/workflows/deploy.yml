@@ -121,16 +121,21 @@ jobs:
 
       - uses: google-github-actions/setup-gcloud@v3
 
-      - name: Build and push the back end's image
+      - name: Build and push the images of the back end and of the backup
         id: image
         env:
           VERSION: ${{ needs.check.outputs.version }}
         run: |
-          image="$REGION-docker.pkg.dev/$PROJECT/ramonage/backend:$(git rev-parse HEAD)"
+          registry="$REGION-docker.pkg.dev/$PROJECT/ramonage"
+          image="$registry/backend:$(git rev-parse HEAD)"
+          backup_image="$registry/backup:$(git rev-parse HEAD)"
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
           docker build -f backend/Dockerfile --build-arg "VERSION=$VERSION" -t "$image" .
           docker push "$image"
+          docker build -t "$backup_image" backup
+          docker push "$backup_image"
           echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "backup_image=$backup_image" >> "$GITHUB_OUTPUT"
 
       # Public, as Firebase Hosting calls it for everyone; the requests are checked by the back end. A task may last
       # up to 30 minutes (docs/CONVENTIONS.md, Background work). At most two instances, to keep within the free
@@ -161,6 +166,37 @@ jobs:
             --min-instances 0 --max-instances 2 \
             --set-env-vars "$(IFS=,; echo "${env_vars[*]}")" \
             --set-secrets "$(IFS=,; echo "${secrets[*]}")"
+
+      # Started every night by Cloud Scheduler (scripts/gcp-setup.sh). Its files stay in memory: 1 GiB for the export
+      # and its encrypted copy.
+      - name: Deploy the database backup job on Cloud Run
+        env:
+          IMAGE: ${{ steps.image.outputs.backup_image }}
+        run: |
+          env_vars=(
+            "BACKUP_INSTANCE=$INSTANCE"
+            "BACKUP_DESTINATION=drive:ramonage-backups-$INSTANCE"
+            RCLONE_CONFIG_DRIVE_TYPE=drive
+            # Only the files created by the backup itself.
+            RCLONE_CONFIG_DRIVE_SCOPE=drive.file
+          )
+          secrets=(
+            DATABASE_URL=datasource-url:latest
+            DATABASE_USERNAME=datasource-username:latest
+            DATABASE_PASSWORD=datasource-password:latest
+            BACKUP_PUBLIC_KEY=backup-public-key:latest
+            RCLONE_CONFIG_DRIVE_CLIENT_ID=backup-drive-client-id:latest
+            RCLONE_CONFIG_DRIVE_CLIENT_SECRET=backup-drive-client-secret:latest
+            RCLONE_CONFIG_DRIVE_TOKEN=backup-drive-token:latest
+          )
+          gcloud run jobs deploy ramonage-backup --project "$PROJECT" --region "$REGION" --image "$IMAGE" --quiet \
+            --service-account "ramonage-backup@$PROJECT.iam.gserviceaccount.com" \
+            --tasks 1 --max-retries 1 --task-timeout 30m --memory 1Gi --cpu 1 \
+            --set-env-vars "$(IFS=,; echo "${env_vars[*]}")" \
+            --set-secrets "$(IFS=,; echo "${secrets[*]}")"
+          # Cloud Scheduler starts the job as the job's own account, which may start nothing else.
+          gcloud run jobs add-iam-policy-binding ramonage-backup --project "$PROJECT" --region "$REGION" --quiet \
+            --member "serviceAccount:ramonage-backup@$PROJECT.iam.gserviceaccount.com" --role roles/run.invoker
 
       - uses: actions/setup-node@v7
         with:

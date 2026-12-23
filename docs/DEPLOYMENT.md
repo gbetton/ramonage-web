@@ -9,6 +9,7 @@ within the free quotas:
 | Back end | Cloud Run, `europe-west1` (Belgium), service `ramonage-backend` | project `ramonage-betton-test` | project `ramonage-betton` |
 | Background work | Cloud Tasks, queue `background`, same region | | |
 | Database | Neon PostgreSQL 18, `aws-eu-central-1` (Frankfurt) | its own Neon project | its own Neon project |
+| Database backup | Cloud Run job `ramonage-backup`, started every night by Cloud Scheduler, same region; encrypted files in Google Drive | folder `ramonage-backups-test` | folder `ramonage-backups-production` |
 | Secrets | Secret Manager, same region | | |
 
 Firebase Hosting serves the front end and forwards `/api`, `/oauth2` and `/login/oauth2` to the back end
@@ -69,8 +70,23 @@ Platform":
    `https://ramonage-betton-test.web.app/login/oauth2/code/google` and
    `https://ramonage-betton-test.web.app/oauth2/google-contacts/callback`. Keep its ID and secret for step 4.
 5. For the Android app, also create a client of type "Android", as the README describes ("Google sign-in").
+6. For the database backups, create a client of type "Desktop app", named `Ramonage Backup`. Keep its ID and secret
+   for step 4. Its scope, `https://www.googleapis.com/auth/drive.file`, only reaches the files that the backup itself
+   creates. As long as the app stays in "Testing" (point 2), the backups stop 7 days after each authorization: see
+   "Access to Google Drive lost" [below](#database-backup).
 
 ### 4. Google Cloud setup
+
+First, create the key pair of the backups, one per instance:
+
+```sh
+brew install age rclone jq
+age-keygen -pq=false
+```
+
+`-pq=false` gives a classic key, short enough to be typed in a terminal. Keep the whole output in a password manager,
+never in a file, in GitHub, in Google Cloud or in Google Drive: **without the private key (`AGE-SECRET-KEY-...`), no
+backup can be read**. The script below asks only for the public key (`age1...`).
 
 From the root of the repository:
 
@@ -79,11 +95,22 @@ gcloud config set project ramonage-betton-test
 scripts/gcp-setup.sh ramonage-betton-test gbetton/ramonage-web test
 ```
 
-The script enables the APIs, creates the image registry, the service accounts and their roles, the Cloud Tasks
-queue, and GitHub's access, which only this repository's jobs in the instance's GitHub environment can use. It then
-asks for each secret, without showing what you type: the Neon JDBC URL, user and password, the primary
-administrator's Google account, the OAuth client ID and secret, and a new key for the Google Contacts access
-(`openssl rand -hex 32`, one per instance). It can be run again: it adds only what is missing.
+The script enables the APIs, creates the image registry, the service accounts and their roles, the Cloud Tasks queue,
+the nightly start of the backup, and GitHub's access, which only this repository's jobs in the instance's GitHub
+environment can use. It then asks for each secret, without showing what you type: the Neon JDBC URL, user and
+password, the primary administrator's Google account, the OAuth client ID and secret, and a new key for the Google
+Contacts access (`openssl rand -hex 32`, one per instance), then the public key and the OAuth client of the backups,
+and the e-mail address to warn when a backup fails. It can be run again: it adds only what is missing.
+
+Then give the backups their access to Google Drive, signing in with the primary administrator's account, the one of
+Google Contacts and Google Calendar; the script refuses any other:
+
+```sh
+scripts/authorize-backup-drive.sh ramonage-betton-test
+```
+
+Both scripts come before the deployment, which needs all these secrets. On an instance already deployed, run them
+again before merging a change that adds a secret.
 
 At the end, it prints the four GitHub variables of the instance.
 
@@ -143,14 +170,51 @@ first start.
 2. On the history page, connect Google Contacts, then add a customer: it reaches the contacts within a few seconds,
    and an appointment the "Ramonage" calendar.
 3. Open the route of a day with an appointment: the addresses are located on the map.
+4. Start a backup, `gcloud run jobs execute ramonage-backup --region europe-west1 --wait`: a file
+   `ramonage-test-<date>.dump.age` reaches the folder in Google Drive. Restore it once, as described
+   [below](#database-backup).
 
 The back end's log: `gcloud run services logs read ramonage-backend --region europe-west1`, or "Cloud Run",
 `ramonage-backend`, "Logs" in the console.
 
+## Database backup
+
+Every night at 4:30 (Paris time), the job `ramonage-backup` exports the database, encrypts the export, uploads it to
+Google Drive, then deletes for good the backups older than 30 days ([`backup/backup.sh`](../backup/backup.sh)). When a
+step fails, nothing is deleted, and an e-mail warns you. The files hold customers' data: do not share the folder.
+
+**Start one by hand:** the command of step 7. **Read the log:** "Cloud Run", "Jobs", `ramonage-backup` in the console.
+
+**Restore a backup:** always into a new, empty database, never over the one in use.
+
+1. Download the file from Google Drive.
+2. Create an empty PostgreSQL 18 database: a new Neon project, or a local one to only look at the data.
+3. Decrypt and restore it, with the tools of PostgreSQL 18 (`brew install postgresql@18`; `pg_restore` is then in
+   `$(brew --prefix postgresql@18)/bin`). Replace `<file>`, `<user>`, `<host>` and `<database>`. The private key and the
+   password are asked for, and stay out of the history:
+
+   ```sh
+   read -rs "key?Private key: "; echo
+   age --decrypt --identity <(print -r -- "$key") <file> |
+     pg_restore --no-owner --no-privileges --exit-on-error --dbname "postgresql://<user>@<host>/<database>?sslmode=require"
+   unset key
+   ```
+
+4. Compare a few tables with what you expect, for example the number of customers.
+5. To use it for the instance, change the three `datasource-...` secrets, then deploy again (see "Later").
+
+**Access to Google Drive lost** (the log says `invalid_grant`): run `scripts/authorize-backup-drive.sh` again. While
+the app is in "Testing", Google ends the access after 7 days: run it every week, or the backups fail, with an e-mail
+each time, until you do. The backups already in Google Drive stay there.
+
+**On another host:** the image only needs a container host and a timer. Build it with `docker build backup`, and start
+it every night with the variables listed at the top of `backup.sh`; the timer, the secrets and the e-mail are the only
+parts that belong to Google Cloud.
+
 ## Later
 
 - **Change a secret:** `gcloud secrets versions add <name> --data-file -`, type the value, end with Ctrl-D, then
-  deploy again: the back end reads its secrets at start.
+  deploy again: the back end reads its secrets at start. The backup job reads them at each run.
 - **Roll back:** in "Cloud Run", `ramonage-backend`, "Revisions", send all the traffic to an earlier revision; the
   registry keeps the 5 latest images. The database is never rolled back: a migration must work with the previous
   version of the back end.
