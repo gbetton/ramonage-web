@@ -45,3 +45,10 @@
   line-height: 1.6;
   color: var(--color-stone-300);
 }
+
+.footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-soot-border);
+  display: flex;
+  justify-content: flex-end;
+}
