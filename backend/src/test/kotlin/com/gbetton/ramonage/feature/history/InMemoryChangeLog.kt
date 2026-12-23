@@ -9,6 +9,9 @@ class InMemoryChangeLog : ChangeLog {
     val changes = mutableListOf<Change>()
     val syncs = mutableMapOf<Long, SyncResult>()
 
+    /** The changes, by id, that wait to be sent again. */
+    val retrying = mutableSetOf<Long>()
+
     /** The filter of the last read: the in-memory history does not apply it. */
     var lastFilter: HistoryFilter? = null
 
@@ -27,7 +30,7 @@ class InMemoryChangeLog : ChangeLog {
                 index,
                 change,
                 ->
-                HistoryEntry("change-${index + 1}", change, Instant.now(), syncs[index + 1L])
+                HistoryEntry("change-${index + 1}", change, Instant.now(), syncs[index + 1L], index + 1L in retrying)
             }.reversed()
             .take(limit)
     }

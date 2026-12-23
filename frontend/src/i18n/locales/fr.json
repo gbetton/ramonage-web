@@ -333,12 +333,12 @@
   },
   "history": {
     "title": "Historique",
-    "intro": "Chaque client et rendez-vous créé, modifié ou supprimé, et sa copie dans Google Contacts. Gardé 90 jours.",
+    "intro": "Chaque client et rendez-vous créé, modifié ou supprimé, et sa copie dans Google Contacts ou Google Agenda. Gardé 90 jours.",
     "loadError": "L'historique n'a pas pu être chargé. Rechargez la page.",
     "connection": {
       "otherAccount": "{{account}} ne peut pas être relié : déconnectez-vous puis reconnectez-vous en choisissant {{expected}}.",
       "otherAccountUnnamed": "Un autre compte ne peut pas être relié : déconnectez-vous puis reconnectez-vous en choisissant {{expected}}.",
-      "failed": "La connexion à Google Contacts a échoué : déconnectez-vous puis reconnectez-vous avec {{expected}} pour réessayer."
+      "failed": "La connexion à Google a échoué : déconnectez-vous puis reconnectez-vous avec {{expected}} pour réessayer."
     },
     "operations": {
       "title": "Dernières opérations",
@@ -360,6 +360,8 @@
       },
       "success": "Réussie",
       "failure": "Échec",
+      "retry": "Réessayer",
+      "retryError": "La demande a échoué. Réessayez.",
       "subject": {
         "customer": "Client",
         "appointment": "Rendez-vous"

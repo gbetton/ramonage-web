@@ -514,6 +514,29 @@ paths:
           description: Nobody is signed in.
         '404':
           description: There is no such appointment.
+  /appointments/{id}/calendar-sync:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifier of the appointment, which may be deleted since.
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [calendar-sync]
+      operationId: retryCalendarSync
+      summary: Send again an appointment that did not reach Google Calendar
+      description: >-
+        Sends the appointment as it is now, in the background, or deletes its event once it is deleted. The history
+        tells what became of it.
+      responses:
+        '202':
+          description: The appointment waits to be sent.
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: No failure to make up for.
   /addresses:
     get:
       tags: [addresses]
@@ -600,7 +623,7 @@ paths:
             enum: [create, update, move, delete]
         - name: sync
           in: query
-          description: 'succeeded, failed; none: not sent to Google Contacts.'
+          description: 'succeeded, failed; none: not sent to Google Contacts or Google Calendar.'
           schema:
             type: string
             enum: [succeeded, failed, none]
@@ -615,7 +638,8 @@ paths:
         '200':
           description: >-
             The latest changes (50 at most), the latest first, with the customers sent to Google Contacts without a
-            change, such as when the account was connected.
+            change, such as when the account was connected, and the appointments that could not be sent to Google
+            Calendar without a change.
           content:
             application/json:
               schema:
@@ -1399,12 +1423,19 @@ components:
           type: integer
           description: How long an updated appointment lasted before, with previousStartsAt.
           example: 60
+        appointmentId:
+          type: string
+          format: uuid
+          description: The appointment, which may be deleted since; absent for a customer.
         sync:
           type: string
           enum: [succeeded, failed]
           description: >-
-            Whether the latest attempt to send a customer change to Google Contacts succeeded; absent for an
-            appointment, and for a customer change not sent yet or never sent, such as a sample customer's.
+            Whether the latest attempt to send a customer change to Google Contacts, or an appointment to Google
+            Calendar, succeeded; absent for a change not sent yet or never sent, such as a sample customer's.
+        retrying:
+          type: boolean
+          description: Whether an appointment that failed waits to be sent again; absent otherwise.
         doneBy:
           type: string
           format: email

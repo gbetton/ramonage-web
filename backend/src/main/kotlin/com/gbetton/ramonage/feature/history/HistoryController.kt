@@ -72,6 +72,8 @@ class HistoryController(
                     SyncResult.FAILED -> ApiEntry.Sync.FAILED
                     null -> null
                 },
+            appointmentId = change.recordId.takeIf { change.subject == ChangeSubject.APPOINTMENT },
+            retrying = true.takeIf { retrying },
             doneBy = change.by,
             doneAt = doneAt.atOffset(ZoneOffset.UTC),
         )

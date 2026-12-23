@@ -128,6 +128,46 @@ describe('HistoryPage', () => {
     ]);
   });
 
+  it('sends again an appointment that failed, and only an appointment', async () => {
+    const user = userEvent.setup();
+    let retrying = false;
+    const unsent: HistoryEntry = { ...booked, sync: 'failed', appointmentId: 'a-1' };
+    stubApi({
+      'GET /contact-sync': () => Response.json(account),
+      'GET /history': () => Response.json([retrying ? { ...unsent, retrying } : unsent, failed]),
+      'POST /appointments/a-1/calendar-sync': () => {
+        retrying = true;
+        return new Response(null, { status: 202 });
+      },
+    });
+    renderRoutes([{ path: '/historique', element: <HistoryPage /> }], '/historique');
+
+    // The line of the customer has none.
+    const button = await screen.findByRole('button', { name: 'Réessayer' });
+    expect(button).toBeEnabled();
+    await user.click(button);
+
+    await waitFor(() => {
+      expect(retrying).toBe(true);
+      expect(screen.getByRole('button', { name: 'Réessayer' })).toBeDisabled();
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('tells when an appointment could not be asked to go again', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      'GET /contact-sync': () => Response.json(account),
+      'GET /history': () => Response.json([{ ...booked, sync: 'failed', appointmentId: 'a-1' }]),
+      'POST /appointments/a-1/calendar-sync': () => new Response(null, { status: 500 }),
+    });
+    renderRoutes([{ path: '/historique', element: <HistoryPage /> }], '/historique');
+
+    await user.click(await screen.findByRole('button', { name: 'Réessayer' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('La demande a échoué. Réessayez.');
+  });
+
   it('tells the fields of an appointment changed without a move', async () => {
     renderPage([{ ...booked, action: 'update', changedFields: ['customer', 'durationMinutes', 'notes'] }]);
 
@@ -160,7 +200,7 @@ describe('HistoryPage', () => {
     renderPage([], '/historique?connexion=echec');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'La connexion à Google Contacts a échoué : déconnectez-vous puis reconnectez-vous avec ramonage@example.com pour réessayer.',
+      'La connexion à Google a échoué : déconnectez-vous puis reconnectez-vous avec ramonage@example.com pour réessayer.',
     );
   });
 

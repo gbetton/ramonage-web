@@ -29,6 +29,7 @@ class HistoryControllerTest(
     fun forgetTheChanges() {
         changes.changes.clear()
         changes.syncs.clear()
+        changes.retrying.clear()
         changes.lastFilter = null
     }
 
@@ -78,6 +79,25 @@ class HistoryControllerTest(
             jsonPath("$[1].changedFields[1]") { value("address") }
             jsonPath("$[1].startsAt") { doesNotExist() }
             jsonPath("$[1].sync") { value("failed") }
+        }
+    }
+
+    @Test
+    fun `tells which appointment failed, and whether it waits to be sent again`() {
+        val appointment = UUID.randomUUID()
+        repeat(2) {
+            changes.add(
+                Change(ChangeSubject.APPOINTMENT, appointment, "Hugo Roux", ChangeAction.CREATE, by = "a@b.fr"),
+            )
+            changes.syncs[it + 1L] = SyncResult.FAILED
+        }
+        changes.retrying += 2
+
+        mockMvc.get("/api/history") { with(admin) }.andExpect {
+            jsonPath("$[0].appointmentId") { value(appointment.toString()) }
+            jsonPath("$[0].retrying") { value(true) }
+            jsonPath("$[1].sync") { value("failed") }
+            jsonPath("$[1].retrying") { doesNotExist() }
         }
     }
 

@@ -11,7 +11,7 @@ import { shortDateTime } from '../contacts/syncDates';
 import { useContactSync } from '../contacts/useContactSync';
 import { actionText, detailText } from './historyText';
 import { ACTIONS, historyQuery, NO_FILTERS, SUBJECTS, SYNCS, type HistoryFilters } from './historyFilters';
-import { useHistory, useHistorySuggestions, type HistoryEntry } from './useHistory';
+import { useHistory, useHistorySuggestions, useRetryCalendarSync, type HistoryEntry } from './useHistory';
 
 /**
  * Why the connection of the Google account failed, as the back end tells it in the `connexion` parameter. The
@@ -40,6 +40,31 @@ function ConnectionError({ expected }: { expected: string | undefined }) {
   );
 }
 
+/** Sends an appointment that failed again; not while it already waits to go. */
+function RetryButton({ appointmentId, retrying }: { appointmentId: string; retrying: boolean }) {
+  const { t } = useTranslation();
+  const retry = useRetryCalendarSync();
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.retry}
+        disabled={retrying || retry.isPending}
+        onClick={() => {
+          retry.mutate(appointmentId);
+        }}
+      >
+        {t('history.operations.retry')}
+      </button>
+      {retry.isError && (
+        <span role="alert" className={styles.retryError}>
+          {t('history.operations.retryError')}
+        </span>
+      )}
+    </>
+  );
+}
+
 function EntryRow({ entry }: { entry: HistoryEntry }) {
   const { t } = useTranslation();
   const none = t('history.operations.none');
@@ -53,7 +78,14 @@ function EntryRow({ entry }: { entry: HistoryEntry }) {
       <td>{actionText(t, entry)}</td>
       <td className={styles.detail}>{detailText(t, entry) ?? none}</td>
       <td>
-        {entry.sync === 'failed' && <span className={styles.failed}>{t('history.operations.failure')}</span>}
+        {entry.sync === 'failed' && (
+          <div className={styles.failure}>
+            <span className={styles.failed}>{t('history.operations.failure')}</span>
+            {entry.appointmentId !== undefined && (
+              <RetryButton appointmentId={entry.appointmentId} retrying={entry.retrying === true} />
+            )}
+          </div>
+        )}
         {entry.sync === 'succeeded' && <span className={styles.succeeded}>{t('history.operations.success')}</span>}
         {entry.sync === undefined && <span className={styles.none}>{none}</span>}
       </td>
@@ -150,9 +182,9 @@ function TextFilter({
 const FILTER_DELAY_MS = 300;
 
 /**
- * The latest changes to the customers and the appointments, with what became of those sent to Google Contacts, and
- * why the connection to Google Contacts failed, if it did. The filters under the column headers, hidden at first,
- * narrow the whole history; hiding them clears them.
+ * The latest changes to the customers and the appointments, with what became of those sent to Google Contacts and
+ * Google Calendar, and why the connection to Google failed, if it did. The filters under the column headers, hidden at
+ * first, narrow the whole history; hiding them clears them.
  */
 export function HistoryPage() {
   const { t } = useTranslation();
