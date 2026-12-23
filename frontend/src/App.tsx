@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
+import { createBrowserRouter, RouterProvider } from 'react-router';
 import { AdminsPage, ADMINS_PATH } from './feature/admin/AdminsPage';
 import { APPOINTMENTS_PATH } from './feature/appointment/appointmentPaths';
 import { AppointmentsPage } from './feature/appointment/AppointmentsPage';
@@ -9,6 +9,7 @@ import { HISTORY_PATH } from './feature/contacts/contactSyncPaths';
 import { HistoryPage } from './feature/history/HistoryPage';
 import { CUSTOMERS_PATH } from './feature/customer/customerPaths';
 import { CustomersPage } from './feature/customer/CustomersPage';
+import { HomePage } from './feature/home/HomePage';
 import { ROUTE_PATH } from './feature/route/routePaths';
 import { RoutePage } from './feature/route/RoutePage';
 import { SampleDataPage } from './feature/sample/SampleDataPage';
@@ -16,17 +17,15 @@ import { SAMPLE_DATA_PATH } from './feature/sample/samplePaths';
 import { AppShell } from './feature/shell/AppShell';
 
 const router = createBrowserRouter([
-  { path: SIGN_IN_PATH, element: <SignInPage /> },
+  { path: '/', element: <HomePage appPath={CUSTOMERS_PATH} /> },
+  { path: SIGN_IN_PATH, element: <SignInPage appPath={CUSTOMERS_PATH} /> },
   {
-    path: '/',
     element: (
       <RequireAdmin>
         <AppShell />
       </RequireAdmin>
     ),
     children: [
-      // The customers are the home page.
-      { index: true, element: <Navigate to={CUSTOMERS_PATH} replace /> },
       { path: CUSTOMERS_PATH, element: <CustomersPage /> },
       { path: `${CUSTOMERS_PATH}/:customerId`, element: <CustomersPage /> },
       { path: `${CUSTOMERS_PATH}/:customerId${APPOINTMENTS_PATH}`, element: <CustomerAppointmentsPage /> },
