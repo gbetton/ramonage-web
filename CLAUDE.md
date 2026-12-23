@@ -35,8 +35,11 @@ upgrade, which can break features) needs a GitHub issue. Other changes (refactor
 tests) may be made without an issue: skip the issue-related steps below.
 
 1. If there is an issue, read it live with `gh issue view <n>`. Never save issues to local files: they can change.
-   When you create one with `gh issue create`, follow the sections of the matching template in
-   `.github/ISSUE_TEMPLATE/` and add it to the "Ramonage" project: `gh` does not apply issue forms.
+   When you create one with `gh issue create`, read the matching template in `.github/ISSUE_TEMPLATE/` first and add
+   the issue to the "Ramonage" project: `gh` does not apply issue forms. Use exactly the sections of the template, in
+   its order: never add one, even if older issues have some (`### Context`, `### Technical decision`). Context and
+   decisions still to make are points of the requested behavior (for a feature). Only `## User interface choices` is
+   added, during the implementation.
    A feature's summary is a user story: "As <user>, I want to <action>, in order to <goal>".
 2. Start from an up-to-date `main`: `git fetch origin && git switch -c <type>/<n>-<short-description> origin/main`
    (`type`: feature, fix, chore, docs, refactor, test; drop `<n>-` without an issue). Never commit on `main`.
