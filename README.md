@@ -87,9 +87,16 @@ environment variable elsewhere. The back end does not start without it; with a n
 
 The main features are described here, with screenshots and made-up data, as they are added.
 
+### Home page
+
+Anyone who opens the site sees its public page, with the name of the company and what it does. An administrator already
+signed in goes straight to the app instead.
+
+![The public home page](docs/images/home.png)
+
 ### Signing in
 
-Open the app and choose **Gmail**, then the Google account of an administrator: Google asks which account every time.
+Open `/connexion`, or any page of the app, and choose **Gmail**, then the Google account of an administrator: Google asks which account every time.
 No other way to sign in is offered. An account that is not an administrator of the instance is refused.
 
 | Sign-in screen | Account that is not an administrator |
