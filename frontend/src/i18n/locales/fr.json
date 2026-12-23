@@ -19,6 +19,10 @@
     },
     "retry": "Réessayer"
   },
+  "areaUnavailable": {
+    "title": "Page impossible à charger",
+    "text": "Votre connexion est peut-être coupée, ou le site vient d'être mis à jour."
+  },
   "signIn": {
     "title": "Bienvenue",
     "intro": "Connectez-vous avec le compte Google d'un administrateur.",
