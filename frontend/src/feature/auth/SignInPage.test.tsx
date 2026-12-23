@@ -10,7 +10,8 @@ function renderSignIn(url: string, me: ApiResponses[string] = notSignedIn) {
   });
   return renderRoutes(
     [
-      { path: '/connexion', element: <SignInPage appPath="/clients" /> },
+      { path: '/connexion', element: <SignInPage appPath="/clients" homePath="/" /> },
+      { path: '/', element: <p>Accueil</p> },
       { path: '/clients', element: <p>Clients</p> },
     ],
     url,
@@ -105,6 +106,19 @@ describe('SignInPage', () => {
 
     expect(await screen.findByRole('link', { name: 'Gmail' })).toBeInTheDocument();
     expect(screen.queryByText('Serveur injoignable')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['the server answers', notSignedIn],
+    ['the server does not answer yet', noAnswer],
+    ['the server cannot be reached', () => new Response(null, { status: 503 })],
+  ])('goes back to the home page when %s', async (_, me) => {
+    const router = renderSignIn('/connexion?erreur=echec', me);
+
+    await userEvent.click(await screen.findByRole('link', { name: "Retour à l'accueil" }));
+
+    expect(await screen.findByText('Accueil')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
   });
 
   it('goes to the app when already signed in', async () => {

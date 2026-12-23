@@ -97,7 +97,8 @@ instead.
 
 ### Signing in
 
-Open `/connexion`, or any page of the app, and choose **Gmail**, then the Google account of an administrator: Google asks which account every time.
+Choose **Accès administrateur** on the home page, or open any page of the app, then choose **Gmail** and the Google
+account of an administrator: Google asks which account every time. **Retour à l'accueil** goes back to the home page.
 No other way to sign in is offered. An account that is not an administrator of the instance is refused.
 
 | Sign-in screen | Account that is not an administrator |
