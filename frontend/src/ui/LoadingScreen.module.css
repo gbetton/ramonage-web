@@ -1,0 +1,7 @@
+.wait {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--color-stone-300);
+}
