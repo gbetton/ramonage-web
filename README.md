@@ -37,13 +37,13 @@ instance. It refuses to start if its database already belongs to the other insta
 ### Sample data
 
 To try the app with realistic data, add `SAMPLE_DATA_DEPARTURE_ADDRESS`, the address the visits start from, to
-`config/application-local.yaml`. At its next start, the back end adds to the local database 100 fictitious customers
-at real addresses within 60 km of it, some in groups of close neighbors and the others scattered, and their
-appointments, from 5 weeks ago to 7 weeks ahead, plus a visit a year ago for some: empty days and half-days, half-days
-partly taken or full, and neighbors near or far from one another. It takes about a minute, in the background, and the
-log tells when it is done, or why not. The customers are added once, again only if some were deleted, and never sent
-to Google Contacts. The back end refuses to start with this setting on the production instance. To add more, at any
-time, use the [Données de test](#test-data) page instead.
+`config/application-local.yaml`. At its next start, the back end adds to the local database 100 fictitious customers at
+real addresses within 60 km of it, some in groups of close neighbors and the others scattered, and their appointments,
+from 5 weeks ago to 7 weeks ahead, plus a visit a year ago for some: empty days and half-days, half-days partly taken or
+full, and neighbors near or far from one another. It takes about a minute, in the background, and the log tells when it
+is done, or why not. The customers are added once, again only if some were deleted, and never sent to Google Contacts;
+their upcoming appointments do go to Google Calendar. The back end refuses to start with this setting on the production
+instance. To add more, at any time, use the [Données de test](#test-data) page instead.
 
 ### Google sign-in
 
@@ -63,22 +63,24 @@ back end accepts only the ID tokens addressed to it. In the same Google Cloud pr
 type "Android", with the package name and the SHA-1 fingerprint of the app's signing certificate; it needs no setting
 in the back end.
 
-### Google Contacts
+### Google Contacts and Google Calendar
 
 Each change to a customer is sent to the contacts of the primary administrator's Google account
-(`DEFAULT_ADMIN_EMAIL`), connected when that account signs in to the app. In the Google Cloud project of the
-instance's OAuth client:
+(`DEFAULT_ADMIN_EMAIL`), and each appointment to a "Ramonage" calendar that the app creates in it. The account is
+connected when it signs in to the app. In the Google Cloud project of the instance's OAuth client:
 
-1. enable the [People API](https://console.cloud.google.com/apis/library/people.googleapis.com);
-2. in "Google Auth Platform", "Data access", add the scope `https://www.googleapis.com/auth/contacts`;
+1. enable the [People API](https://console.cloud.google.com/apis/library/people.googleapis.com) and the
+   [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com);
+2. in "Google Auth Platform", "Data access", add the scopes `https://www.googleapis.com/auth/contacts` and
+   `https://www.googleapis.com/auth/calendar.app.created`;
 3. while the app is in "Testing", as locally, add the instance's account to the test users in "Audience": Google then
    ends the connection after 7 days, and the next sign-in of the account asks for it again. The deployed instances
    are published "In production", which keeps the connection (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md));
 4. add the authorized redirect URI `<address of the app>/oauth2/google-contacts/callback` to the OAuth client:
    `http://localhost:5173/oauth2/google-contacts/callback` locally.
 
-The access to the contacts is kept in the database, encrypted with a key of 64 hexadecimal characters, one per
-instance (`openssl rand -hex 32`): `GOOGLE_CONTACTS_TOKEN_KEY` in `config/application-local.yaml` locally, as an
+The access to the contacts and the calendar is kept in the database, encrypted with a key of 64 hexadecimal characters,
+one per instance (`openssl rand -hex 32`): `GOOGLE_CONTACTS_TOKEN_KEY` in `config/application-local.yaml` locally, as an
 environment variable elsewhere. The back end does not start without it; with a new key, connect the account again.
 
 ## User guide
@@ -227,32 +229,39 @@ road to the next one and, next to a free slot, to the customer](docs/images/appo
 
 ### History
 
-Each customer added, changed or deleted is copied a few seconds later to the contacts of the instance's Google
-account. That account connects when it signs in to the app: Google then asks it for access to its contacts, once, and
-the app opens, while the customers already in the app are copied too, one every few seconds. Until it grants every
-permission asked, the contacts included, that account cannot get into the app: the sign-in screen says so
-("Autorisations manquantes"). If the access is withdrawn, the next sign-in of the account asks again. A contact with the
-same e-mail or phone is updated instead of duplicated, unless it is already the contact of another customer.
+Each customer added, changed or deleted is copied a few seconds later to the contacts of the instance's Google account.
+That account connects when it signs in to the app: Google then asks it for access to its contacts and to a calendar of
+the app, once, and the app opens, while the customers already in the app are copied too, one every few seconds. Until it
+grants every permission asked, that account cannot get into the app: the sign-in screen says so ("Autorisations
+manquantes"). If the access is withdrawn, the next sign-in of the account asks again. A contact with the same e-mail or
+phone is updated instead of duplicated, unless it is already the contact of another customer.
+
+Each appointment is copied the same way to a **Ramonage** calendar, which the app creates in that Google account: the
+customer's name, with the address, the phone and the notes. The app cannot see the other calendars of the account, which
+can hide this one or change its color. The event follows the appointment, and the customer's name, phone and address,
+and is deleted with it. When the account connects, the upcoming appointments are copied too, not the past ones; the
+calendar deleted in Google Calendar is created again at the next appointment changed.
 
 **Historique**, in the sidebar, lists the latest changes to the customers and the appointments, the latest first: when,
 **Client** or **Rendez-vous**, the customer, the action (**Création**, **Modification**, **Déplacé** for an appointment
 moved to another time, **Suppression**), who made it, and a **Détail**: the fields a change touched, such as "téléphone,
-adresse", or when an appointment takes place, with its old and new start once moved. For a customer, the **Synchro**
-column reads "Réussie" or "Échec". Many changes at once, such as generated customers, are sent one every few seconds. A
+adresse", or when an appointment takes place, with its old and new start once moved. The **Synchro** column
+reads "Réussie" or "Échec". Many changes at once, such as generated customers, are sent one every few seconds. A
 change that Google could not take for now, or refused for too many requests, is sent again a few minutes later, and
 shows as one line until it is sent, for about forty minutes at most; a customer that Google refused otherwise is sent
 again at its next change, or, if it has no contact yet, at the next connection of the account. The contact of a customer
-deleted while Google could not be reached is deleted at the next connection or start of the app. The customers copied
+deleted while Google could not be reached is deleted at the next connection or start of the app. An appointment that
+failed goes again by itself in the same cases, or at once with **Réessayer** on its line. The customers copied
 when the account connects are listed too. Changes are kept for 90 days, even once the customer or the appointment is
 deleted; deleting a customer lists the deletion of each of its appointments too.
 
 ![The history page: the latest changes to the customers and the appointments, with their synchronization](docs/images/history.png)
 
 **Filtres**, above the table, shows a filter under each column header but **Détail**: two dates, **Du** and **Au**, both
-included; a list for **Type**, **Action** and **Synchro** ("Non envoyé" for a change that Google Contacts never
-received, such as an appointment's); a text for **Client** and **Par**, which matches any part of the name or address
-and suggests those of the history. The filters search the whole history kept, not only the lines shown, and the button
-hides them again, which clears them.
+included; a list for **Type**, **Action** and **Synchro** ("Non envoyé" for a change that Google never received, such as
+the one of a sample customer); a text for **Client** and **Par**, which matches any part of the name or address and
+suggests those of the history. The filters search the whole history kept, not only the lines shown, and the button hides
+them again, which clears them.
 
 ![The history filters: only the appointments](docs/images/history-filters.png)
 

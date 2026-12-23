@@ -24,6 +24,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Road distances | Customers' addresses located by the same IGN geocoding service, in the background, and kept in `customer_location`; the road by car between two customers measured by the IGN Géoplateforme routing service (`data.geopf.fr/navigation/itineraire`, `bdtopo-osrm`), asked by the back end (`GET /api/customers/{id}/distances`) | Free, official and without a key, like the addresses; gives the driving time too; the IGN never sees the users' IP addresses |
 | Day route map | Leaflet with react-leaflet; the Plan IGN v2 tiles of the IGN Géoplateforme (WMTS, Web Mercator), asked by the back end (`GET /api/map-tiles/{z}/{x}/{y}`); the road through the day's customers measured by the same IGN routing service (`GET /api/day-route`) | Light and common map library; free and official tiles without a key, from the same provider as the addresses and the roads; the IGN never sees the users' IP addresses |
 | Google Contacts | Google People API, called by the back end with Spring's `RestClient`; access granted in the app by the instance's Google account, its refresh token stored in the database, encrypted (AES-GCM) with a key from the configuration; changes sent in the background | No extra library; the token never reaches the browser; saving a customer never waits for Google |
+| Google Calendar | Google Calendar API, called with Spring's `RestClient` like Google Contacts, with the same consent and the same background work; a separate calendar created by the app, with the scope `calendar.app.created` | No access to the other calendars of the account; the owner can hide it or change its color; nothing more to install |
 | Agenda | A weekly grid written for the app (CSS grid), no calendar library | One view, the week; no dependency; same style as the other pages |
 | Dates (front end) | Native `Date` and `Intl.DateTimeFormat`, no date library | Enough for weeks and times; nothing to install |
 | Appointment times | Start stored as `TIMESTAMPTZ` with a duration in minutes; ISO 8601 date-times with an offset in the API; shown in the browser's time zone | One unambiguous instant, even at the clock changes; the end always follows the start |
@@ -111,18 +112,18 @@ Details:
 - **Address suggestions:** the back end asks `ramonage.address.search-url` (the IGN service, which replaced
   `api-adresse.data.gouv.fr` in January 2026) for at most five addresses, and gives up after three seconds: the
   address can always be typed in full. The front end waits for a pause in the typing before asking.
-- **Background work:** what there is to do waits in the database, and each run does all of it: the addresses not
-  located yet, and the `contact_sync_queue` table for Google Contacts, written in the same transaction as the
-  customer. Locally, the work runs in the back end itself, on one thread per kind of work. On Cloud Run, which barely
-  runs the back end once a response is sent, a queue set by `ramonage.background.cloud-tasks.*` has it done: each
-  change creates a Cloud Tasks task (through its REST API, with the token of the service account that Cloud Run runs
-  the back end as), which calls `POST /tasks/<work>` with an ID token of the tasks' service account; the back end
-  checks that token with Google's library, and answers once the work is done, so that Cloud Run keeps it running
-  meanwhile. A failed call is tried again by Cloud Tasks, which waits up to 30 minutes for an answer
-  (`dispatchDeadline`), the longest it allows; the Cloud Run service must let a request last as long (`gcloud run
-  deploy --timeout=1800`, set by the deployment), else a long catch-up is cut after 5 minutes. A run holds a
-  PostgreSQL advisory lock on a connection of its own, so that a kind of work never runs twice at once, even when
-  Cloud Tasks calls again during a long run: such a call is answered 409, and tried again later. A task that cannot
+- **Background work:** what there is to do waits in the database, and each run does all of it: the addresses not located
+  yet, and the `contact_sync_queue` and `calendar_sync_queue` tables for Google Contacts and Google Calendar, written in
+  the same transaction as the customer or the appointment. Locally, the work runs in the back end itself, on one thread
+  per kind of work. On Cloud Run, which barely runs the back end once a response is sent, a queue set by
+  `ramonage.background.cloud-tasks.*` has it done: each change creates a Cloud Tasks task (through its REST API, with
+  the token of the service account that Cloud Run runs the back end as), which calls `POST /tasks/<work>` with an ID
+  token of the tasks' service account; the back end checks that token with Google's library, and answers once the work
+  is done, so that Cloud Run keeps it running meanwhile. A failed call is tried again by Cloud Tasks, which waits up to
+  30 minutes for an answer (`dispatchDeadline`), the longest it allows; the Cloud Run service must let a request last as
+  long (`gcloud run deploy --timeout=1800`, set by the deployment), else a long catch-up is cut after 5 minutes. A run
+  holds a PostgreSQL advisory lock on a connection of its own, so that a kind of work never runs twice at once, even
+  when Cloud Tasks calls again during a long run: such a call is answered 409, and tried again later. A task that cannot
   be created leaves the work waiting for the next change or start.
 - **Road distances:** each customer change, and each start, has the addresses not located yet, or changed since,
   located in the background, one address at a time; an address the service is not sure of (score under 0.5) is kept as
@@ -141,6 +142,18 @@ Details:
   kept in the history for 90 days, since they hold the names of customers who may have been deleted; a failure is not
   retried at once: the customer is sent again at its next change. A revoked access disconnects the account, unless it
   was connected again meanwhile.
+- **Google Calendar:** the consent of the contacts also asks for `calendar.app.created`; an account connected before is
+  asked again at its next sign-in, and its contacts go on meanwhile. Each appointment change is published as an event
+  and waits in `calendar_sync_queue`, which only holds which appointment to send: it is sent as it is by then, or its
+  event is deleted once it is gone, so the order and the repeats do not matter. The event has the id of its appointment
+  (the digits of its UUID), so Google itself refuses a second one, even when an answer was lost. The upcoming
+  appointments of a customer are sent again when it changes. `google_calendar_event` keeps which appointments may have
+  an event: at each connection and each start, the upcoming ones without one, the deleted ones that still have one and
+  those that failed are sent. A calendar deleted by its owner is created again, with the upcoming appointments. The
+  times are sent in UTC with the time zone of France. The sample appointments of a local test instance are sent too,
+  unlike its sample customers, so that the calendar shows the same as the app. Only the failures and the changes are
+  kept in the history (`calendar_sync`), for 90 days. If Google creates the calendar but its answer is lost, an empty
+  calendar stays in the account, to delete by hand: the scope does not let the app list the calendars.
 - **Appointments:** the agenda shows a week, Monday to Saturday from 8 h to 19 h, widened to Sunday and to the hours
   of any appointment outside them. An appointment fills slots of 30 minutes, on the hour or the half hour, ends on the
   day it starts (in the time of France, as the agenda shows it), and never overlaps another: the back end checks it after locking the `appointment` table for writing (`LOCK TABLE ... IN SHARE
@@ -155,19 +168,19 @@ Details:
   an absence stays bookable, only grayed in the appointment form, which asks for the absences of the month
   (`GET /api/absences?from=...&to=...`). The administrators page lists the absences from today on.
 - **Instances:** the `test` profile is the default; production must be chosen explicitly with
-  `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id in `application-<profile>.yaml`;
-  the account of the instance (`DEFAULT_ADMIN_EMAIL`: its primary administrator, whose contacts receive the
-  customers) is set outside the code, like its secrets, so that the public repository does not tell which account
+  `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id in `application-<profile>.yaml`; the account of
+  the instance (`DEFAULT_ADMIN_EMAIL`: its primary administrator, whose contacts receive the customers and calendar the
+  appointments) is set outside the code, like its secrets, so that the public repository does not tell which account
   controls the app. The database remembers the instance that first used it, and the back end refuses to start on the
   database of the other instance.
-- **Sample data:** a local test instance can be filled with 100 fictitious customers and their appointments, by the
-  back end at start, once `SAMPLE_DATA_DEPARTURE_ADDRESS` is set in `config/application-local.yaml`; it is never set
-  in a deployment, and the back end refuses to start with it on the production instance. The addresses are real ones,
-  found around the departure with the reverse search of the IGN Géoplateforme geocoding service, so that the maps and
-  roads work, rather than written in the code: the public repository never tells where the departure is. The
-  customers have fixed identifiers and are marked in `sample_customer`: they are added once, again only if some are
-  missing, never sent to Google Contacts, and located at once. The names are made up, the phones in the 06 39 98
-  range kept for fiction, the e-mails at example.com.
+- **Sample data:** a local test instance can be filled with 100 fictitious customers and their appointments, by the back
+  end at start, once `SAMPLE_DATA_DEPARTURE_ADDRESS` is set in `config/application-local.yaml`; it is never set in a
+  deployment, and the back end refuses to start with it on the production instance. The addresses are real ones, found
+  around the departure with the reverse search of the IGN Géoplateforme geocoding service, so that the maps and roads
+  work, rather than written in the code: the public repository never tells where the departure is. The customers have
+  fixed identifiers and are marked in `sample_customer`: they are added once, again only if some are missing, never sent
+  to Google Contacts (their appointments do go to Google Calendar), and located at once. The names are made up, the
+  phones in the 06 39 98 range kept for fiction, the e-mails at example.com.
 - **User-facing strings:** react-i18next keeps one JSON file per language, with typed keys so a missing key fails the
   TypeScript build.
 - **Secret detection:** [`scripts/check-secrets.sh`](../scripts/check-secrets.sh) runs Gitleaks from its Docker
