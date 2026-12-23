@@ -69,6 +69,15 @@ describe('App', () => {
     expect(screen.queryByRole('heading', homePageTitle)).not.toBeInTheDocument();
   });
 
+  it('leads from the home page to the sign-in of the administrators', async () => {
+    await openSite('/', { 'GET /session': signedInAs('nobody'), 'GET /me': notSignedIn });
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Accès administrateur' }));
+
+    expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/connexion');
+  });
+
   it('goes from the sign-in straight to the app, without the home page', async () => {
     const fetchMock = await openSite('/connexion', { 'GET /me': () => Response.json(signedInAdmin) });
 
