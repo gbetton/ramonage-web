@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.auth
 
 import com.gbetton.ramonage.testing.withXsrfToken
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
@@ -27,6 +28,22 @@ class SessionControllerTest(
         authentication(
             UsernamePasswordAuthenticationToken.authenticated(SignedInCustomer(UUID.randomUUID()), null, emptyList()),
         )
+
+    @Test
+    fun `tells a visitor that nobody is signed in, without opening a session`() {
+        mockMvc.get("/api/session").andExpect {
+            status { isOk() }
+            jsonPath("$.signedInAs") { value("nobody") }
+            cookie { doesNotExist("XSRF-TOKEN") }
+            match { assertNull(it.request.getSession(false)) }
+        }
+    }
+
+    @Test
+    fun `tells whether an administrator or a customer is signed in`() {
+        mockMvc.get("/api/session") { with(admin) }.andExpect { jsonPath("$.signedInAs") { value("administrator") } }
+        mockMvc.get("/api/session") { with(customer) }.andExpect { jsonPath("$.signedInAs") { value("customer") } }
+    }
 
     @Test
     fun `answers 401 when nobody is signed in`() {

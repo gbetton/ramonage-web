@@ -14,8 +14,8 @@ tags:
     description: The instance (test or production) this application serves
   - name: session
     description: >-
-      The signed-in administrator. Administrators sign in with their Google account only: the browser goes to
-      /oauth2/authorization/google, outside this API, and comes back signed in with a session cookie.
+      Who is signed in, and the signed-in administrator. Administrators sign in with their Google account only: the
+      browser goes to /oauth2/authorization/google, outside this API, and comes back signed in with a session cookie.
   - name: sign-in
     description: >-
       Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
@@ -107,6 +107,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Instance'
+  /session:
+    get:
+      tags: [session]
+      operationId: getSession
+      summary: Tell who is signed in
+      description: >-
+        Public: the home page asks it to send a signed-in administrator on to the app. It opens no session, so a visit
+        writes nothing to the database.
+      responses:
+        '200':
+          description: Who is signed in, if anybody.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
   /me:
     get:
       tags: [session]
@@ -1461,6 +1476,14 @@ components:
           items:
             type: string
           example: [admin@example.com]
+    Session:
+      type: object
+      required: [signedInAs]
+      properties:
+        signedInAs:
+          type: string
+          enum: [nobody, administrator, customer]
+          description: The kind of person signed in.
     CurrentAdmin:
       type: object
       required: [email]

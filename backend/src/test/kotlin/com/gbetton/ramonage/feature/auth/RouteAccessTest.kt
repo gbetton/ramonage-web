@@ -76,6 +76,7 @@ class RouteAccessTest(
             setOf(
                 "/api/status",
                 "/api/instance",
+                "/api/session",
                 "/api/sign-in/google",
                 "/api/sign-in/google/code",
                 "/tasks/{work}",
