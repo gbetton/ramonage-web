@@ -29,6 +29,7 @@
     "intro": "Connectez-vous avec le compte Google d'un administrateur.",
     "gmail": "Gmail",
     "footer": "Accès réservé aux administrateurs du service.",
+    "backHome": "Retour à l'accueil",
     "accessDenied": {
       "title": "Accès refusé",
       "text": "Ce compte n'est pas administrateur de cette instance.",
