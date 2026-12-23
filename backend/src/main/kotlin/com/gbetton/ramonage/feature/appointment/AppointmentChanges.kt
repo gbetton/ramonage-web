@@ -8,14 +8,16 @@ import com.gbetton.ramonage.feature.history.ChangeAction
 import com.gbetton.ramonage.feature.history.ChangeLog
 import com.gbetton.ramonage.feature.history.ChangeSubject
 import com.gbetton.ramonage.feature.history.ChangedField
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
-/** Keeps each change of an appointment in the history, those deleted with their customer included. */
+/** Keeps each change of an appointment in the history, those deleted with their customer included, and publishes it. */
 @Component
 class AppointmentChanges(
     private val store: AppointmentStore,
     private val changes: ChangeLog,
+    private val events: ApplicationEventPublisher,
 ) {
     fun created(
         appointment: StoredAppointment,
@@ -48,18 +50,20 @@ class AppointmentChanges(
         previous: AppointmentFields? = null,
     ) {
         val fields = appointment.fields
-        changes.add(
-            Change(
-                subject = ChangeSubject.APPOINTMENT,
-                recordId = appointment.id,
-                customerName = fullName(appointment.customer.firstName, appointment.customer.lastName),
-                action = action,
-                changedFields = previous?.let { fields.changedFrom(it) } ?: emptySet(),
-                time = fields.time(),
-                previousTime = previous?.time(),
-                by = by,
-            ),
-        )
+        val changeId =
+            changes.add(
+                Change(
+                    subject = ChangeSubject.APPOINTMENT,
+                    recordId = appointment.id,
+                    customerName = fullName(appointment.customer.firstName, appointment.customer.lastName),
+                    action = action,
+                    changedFields = previous?.let { fields.changedFrom(it) } ?: emptySet(),
+                    time = fields.time(),
+                    previousTime = previous?.time(),
+                    by = by,
+                ),
+            )
+        events.publishEvent(AppointmentChanged(appointment.id, fields.customerId, by, changeId))
     }
 }
 

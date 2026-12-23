@@ -21,8 +21,9 @@ import java.util.UUID
 
 class AppointmentBookTest {
     private val history = InMemoryChangeLog()
+    private val published = mutableListOf<Any>()
     private val store = InMemoryAppointmentStore(camilleCustomer, paulCustomer)
-    private val changes = AppointmentChanges(store, history)
+    private val changes = AppointmentChanges(store, history) { published += it }
     private val appointments = AppointmentBook(store, changes)
 
     private val monday: Instant = Instant.parse("2026-12-07T08:30:00Z")
@@ -53,6 +54,20 @@ class AppointmentBookTest {
         // At its very start, an appointment is the next one.
         appointments.clock = Clock.fixed(monday, ZoneOffset.UTC)
         assertEquals(AppointmentDate(inProgress.id, monday), appointments.datesOf(camilleCustomer.id).next)
+    }
+
+    @Test
+    fun `publishes each change with its place in the history`() {
+        val stored = appointments.create(visit, by = "admin@example.com")
+        appointments.update(stored.id, visit.copy(durationMinutes = 90), by = "secretariat@example.com")
+        appointments.delete(stored.id, by = "admin@example.com")
+
+        assertEquals(
+            listOf("admin@example.com", "secretariat@example.com", "admin@example.com").mapIndexed { index, by ->
+                AppointmentChanged(stored.id, camilleCustomer.id, by, changeId = index + 1L)
+            },
+            published,
+        )
     }
 
     @Test
