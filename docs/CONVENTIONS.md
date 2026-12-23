@@ -31,6 +31,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Empty fields (API) | An empty optional field is left out of the JSON, never `null` (`spring.jackson.default-property-inclusion: non_null`) | As `api/openapi.yaml` and the generated TypeScript types describe it |
 | Instances | One deployment per instance (test, production) of the same app, each with its own PostgreSQL database; selected by the Spring profile | Test data can never reach production |
 | Hosting | One Google Cloud and Firebase project per instance (`ramonage-betton-test`, `ramonage-betton`); the front end on Firebase Hosting (`<project>.web.app`), which forwards the back end's paths to the back end on Cloud Run in Belgium (`europe-west1`); the database on Neon in Frankfurt (`aws-eu-central-1`), through a direct connection; the background work through Cloud Tasks, in the same region; the secrets in Secret Manager; the back end's container image built from a multi-stage `Dockerfile` (Gradle build, a training run that writes the JVM's AOT cache, then a JRE-only image, see "Back end start"); deployed by GitHub Actions through Workload Identity Federation, the test instance on every merge on `main`, the production instance on a version tag `vX.Y.Z` of a commit of `main`, after a manual approval, the tag giving the version of the back end (`dev` elsewhere) | No cost within the free quotas; no server to maintain; data in the European Union; no stored key; `europe-west1` rather than Paris, which has no Cloud Tasks and which Firebase Hosting does not recommend for its forwarding; the advisory locks and the migrations need a session that a pooled connection does not keep; an image built the same way locally (`docker build`) and in CI |
+| Database backup | Every night, a Cloud Run job started by Cloud Scheduler: `pg_dump`, encrypted with `age`, uploaded with `rclone` to the Google Drive of the instance's Google account (scope `drive.file`), kept 30 days; a log-based alert of Cloud Monitoring e-mails the failures | Out of Neon, whose Free plan only goes back 6 hours; runs even when the app does not, unlike a task of the back end; no access to the database for GitHub, unlike a scheduled workflow; Google never holds the private key; a plain container image, easy to move to another host |
 | Back end start | An AOT cache of the JVM, written by a training run while the image is built, and only the JVM's quick compiler (`-XX:TieredStopAtLevel=1`) | The back end stops when nobody uses it: the first answer comes sooner, without an instance billed all the time; long computations would be slower, but the back end mostly waits for the database and other services |
 | Android app (ramonage-android) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
@@ -216,6 +217,7 @@ api/openapi.yaml     the API contract, source of truth for the back end and the 
 backend/             Spring Boot application (Gradle module :backend), package com.gbetton.ramonage
   src/main/kotlin/   code organized by feature: feature/<name>/
   src/main/resources/db/migration/   Flyway migrations, V<n>__<description>.sql
+backup/              container image of the nightly database backup, and its test
 frontend/            React application (npm), code organized by feature: src/feature/<name>/
   src/ui/            components shared by several features, such as the confirmation dialog
   src/common/        logic shared by several features, such as the e-mail and French phone rules
@@ -238,6 +240,7 @@ The script picks among these checks:
 | Duplicated code (jscpd) | `scripts/check-duplicates.sh` | any file |
 | Script tests | `scripts/*-test.sh` | `scripts/` |
 | Hosting headers (needs Node.js and jq) | `scripts/check-hosting.sh` | `firebase.json`, `scripts/check-hosting.sh`, `.github/workflows/deploy.yml` |
+| Database backup (needs Docker) | `backup/backup-test.sh` | `backup/` |
 | Formatting of the other files | `./gradlew spotlessApply`, then `./gradlew spotlessCheck` | any other file |
 | Back end: format, then check | `./gradlew spotlessApply`, then `./gradlew spotlessCheck detekt :backend:build` | `backend/`, `api/`, Gradle files, `config/`, `.editorconfig` |
 | Front end: format, then check | `npm run format`, then `npm run check` (in `frontend/`) | `frontend/`, `api/`, `.editorconfig` |
@@ -253,6 +256,9 @@ of the blocks really copied. It needs Node.js, like the front end.
 
 The hosting check serves `firebase.json` with the Firebase Hosting emulator, at the Firebase CLI version of the
 deploy workflow, and checks the headers sent for the entry page, app routes and built files.
+
+The backup check builds the image of `backup/`, backs up a temporary PostgreSQL to a local folder instead of Google
+Drive, and restores the backup.
 
 The back end tests that need PostgreSQL use Testcontainers: they are skipped without Docker, and always run in CI.
 
