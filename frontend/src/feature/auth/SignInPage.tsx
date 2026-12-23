@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router';
 import { useLongWait } from '../../common/useLongWait';
+import { BrandScreen } from '../../ui/BrandScreen';
+import brandScreen from '../../ui/BrandScreen.module.css';
+import buttons from '../../ui/Button.module.css';
 import spinner from '../../ui/Spinner.module.css';
 import hidden from '../../ui/VisuallyHidden.module.css';
-import { AuthScreen } from './AuthScreen';
 import { GmailIcon } from './GmailIcon';
 import styles from './SignInPage.module.css';
 import { useCurrentAdmin } from './useCurrentAdmin';
@@ -78,14 +80,14 @@ export function SignInPage({ appPath }: { appPath: string }) {
     return <Navigate to={appPath} replace />;
   }
   return (
-    <AuthScreen>
-      <div className={styles.card}>
+    <BrandScreen brand="app.title">
+      <div className={brandScreen.card}>
         <h1 className={styles.title}>{t('signIn.title')}</h1>
         <p className={styles.intro}>{t('signIn.intro')}</p>
         {unreachable ? (
           <button
             type="button"
-            className={styles.retry}
+            className={buttons.light}
             onClick={() => {
               void refetch();
             }}
@@ -119,6 +121,6 @@ export function SignInPage({ appPath }: { appPath: string }) {
         )}
       </div>
       <p className={styles.footer}>{t('signIn.footer')}</p>
-    </AuthScreen>
+    </BrandScreen>
   );
 }
