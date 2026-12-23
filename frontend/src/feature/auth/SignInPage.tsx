@@ -8,7 +8,7 @@ import { GmailIcon } from './GmailIcon';
 import styles from './SignInPage.module.css';
 import { useCurrentAdmin } from './useCurrentAdmin';
 
-/** Starts the Google sign-in on the back end, which comes back to "/" or, on failure, to this screen. */
+/** Starts the Google sign-in on the back end, which comes back to the app or, on failure, to this screen. */
 const GOOGLE_SIGN_IN_URL = '/oauth2/authorization/google';
 
 /** The longest email address allowed (RFC 5321). */
@@ -63,7 +63,8 @@ function SignInError({ error, account }: { error: string; account: string | null
   );
 }
 
-export function SignInPage() {
+/** The sign-in of the administrators. One already signed in goes on to the app, at the given address. */
+export function SignInPage({ appPath }: { appPath: string }) {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const { data: admin, isPending, isError, isFetching, refetch } = useCurrentAdmin();
@@ -74,7 +75,7 @@ export function SignInPage() {
   const error = searchParams.get('erreur');
 
   if (admin) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={appPath} replace />;
   }
   return (
     <AuthScreen>

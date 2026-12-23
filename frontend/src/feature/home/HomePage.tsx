@@ -1,0 +1,30 @@
+import { useTranslation } from 'react-i18next';
+import { Navigate } from 'react-router';
+import { AppLogo } from '../../ui/AppLogo';
+import { useSession } from '../auth/useSession';
+import styles from './HomePage.module.css';
+
+/**
+ * The public page of the company. It shows at once, without waiting for the server, which may be asleep: only an
+ * administrator already signed in then goes on to the app, at the given address.
+ */
+export function HomePage({ appPath }: { appPath: string }) {
+  const { t } = useTranslation();
+  const { data: session } = useSession();
+
+  if (session?.signedInAs === 'administrator') {
+    return <Navigate to={appPath} replace />;
+  }
+  return (
+    <div className={styles.page}>
+      <header className={styles.brand}>
+        <AppLogo size={28} />
+        <span className={styles.companyName}>{t('company.name')}</span>
+      </header>
+      <main className={styles.content}>
+        <h1 className={styles.title}>{t('home.title')}</h1>
+        <p className={styles.intro}>{t('home.intro')}</p>
+      </main>
+    </div>
+  );
+}

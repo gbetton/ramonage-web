@@ -10,8 +10,8 @@ function renderSignIn(url: string, me: ApiResponses[string] = notSignedIn) {
   });
   return renderRoutes(
     [
-      { path: '/connexion', element: <SignInPage /> },
-      { path: '/', element: <p>Accueil</p> },
+      { path: '/connexion', element: <SignInPage appPath="/clients" /> },
+      { path: '/clients', element: <p>Clients</p> },
     ],
     url,
   );
@@ -110,7 +110,7 @@ describe('SignInPage', () => {
   it('goes to the app when already signed in', async () => {
     const router = renderSignIn('/connexion', () => Response.json(signedInAdmin));
 
-    expect(await screen.findByText('Accueil')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
+    expect(await screen.findByText('Clients')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/clients');
   });
 });
