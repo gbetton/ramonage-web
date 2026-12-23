@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { noAnswer, renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import type { Customer } from '../customer/useCustomers';
 import { AppointmentsPage } from './AppointmentsPage';
+import hidden from '../../ui/VisuallyHidden.module.css';
 import styles from './AppointmentsPage.module.css';
 import type { Appointment, AppointmentDetails } from './useAppointments';
 import { camille } from '../customer/customerFixtures';
@@ -114,8 +115,8 @@ describe('AppointmentsPage', () => {
     expect(screen.queryByText('17 h')).not.toBeInTheDocument();
     const pauses = screen.getAllByTestId('pause');
     expect(pauses).toHaveLength(6);
-    // From 12 h to 13 h 30, on a grid that starts at 7 h, 52 px per hour.
-    expect(pauses[0]).toHaveStyle({ top: '260px', height: '78px' });
+    // From 12 h to 13 h 30, on a grid that starts at 7 h, 104 px per hour.
+    expect(pauses[0]).toHaveStyle({ top: '520px', height: '156px' });
   });
 
   it('shows the absences of the week as gray bands, and keeps their half hours bookable', async () => {
@@ -132,10 +133,10 @@ describe('AppointmentsPage', () => {
     expect(await screen.findByText('Formation')).toBeInTheDocument();
     const bands = screen.getAllByTestId('absence');
     expect(bands).toHaveLength(3);
-    // A whole day takes the whole column, from 8 h to 18 h, 52 px per hour.
+    // A whole day takes the whole column, from 8 h to 18 h, 104 px per hour.
     expect(bands[0]).toHaveTextContent('Congés');
-    expect(bands[0]).toHaveStyle({ top: '0px', height: '520px' });
-    expect(bands[1]).toHaveStyle({ top: '104px', height: '52px' });
+    expect(bands[0]).toHaveStyle({ top: '0px', height: '1040px' });
+    expect(bands[1]).toHaveStyle({ top: '208px', height: '104px' });
     // Without a text, the band is empty.
     expect(bands[2]).toHaveTextContent('');
     expect(
@@ -154,7 +155,9 @@ describe('AppointmentsPage', () => {
     expect(screen.getByRole('heading', { name: 'Rendez-vous' })).toBeInTheDocument();
     expect(screen.getByText('7–12 déc.')).toBeInTheDocument();
     const camilleBlock = await screen.findByRole('button', { name: /Durand Camille/ });
-    expect(camilleBlock).toHaveTextContent('9 h – 10 h');
+    // The place of the block shows its times, which are only read out.
+    expect(camilleBlock).toHaveAccessibleName('9 h – 10 h Durand Camille Annecy');
+    expect(within(camilleBlock).getByText('9 h – 10 h')).toHaveClass(hidden.visuallyHidden);
     expect(camilleBlock).toHaveTextContent('Annecy');
     expect(screen.getByRole('button', { name: /Lefèvre Paul/ })).toHaveTextContent('14 h – 15 h 30');
     expect(screen.getByText('sam.')).toBeInTheDocument();
@@ -185,8 +188,8 @@ describe('AppointmentsPage', () => {
     });
     renderPage();
 
-    expect(await screen.findByRole('button', { name: /Durand Camille/ })).toBeInTheDocument();
-    expect(await screen.findByText(/· 18 min ↓/)).toBeInTheDocument();
+    const camilleBlock = await screen.findByRole('button', { name: /18 min jusqu'au rendez-vous suivant/ });
+    expect(camilleBlock).toHaveTextContent('Annecy · 18 min ↓');
   });
 
   it('shows no road when the roads could not be loaded', async () => {
@@ -384,7 +387,7 @@ describe('AppointmentsPage', () => {
       { target: slot('10 h 30') },
       { target: slot('11 h 30') },
     ]);
-    expect(screen.getByTestId('selection')).toHaveStyle({ top: '104px', height: '104px' });
+    expect(screen.getByTestId('selection')).toHaveStyle({ top: '208px', height: '208px' });
     // Back above the start, over Camille's appointment from 9 h to 10 h: the choice stays where it was.
     await user.pointer({ target: slot('8 h 30') });
     await user.pointer({ keys: '[/MouseLeft]', target: slot('8 h 30') });

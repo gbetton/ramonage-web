@@ -16,8 +16,8 @@ import styles from './AppointmentsPage.module.css';
 import type { Appointment } from './useAppointments';
 import { addMinutes, sameDay, toIsoDate } from './week';
 
-/** The height of an hour of the grid, in pixels. */
-const HOUR_HEIGHT = 52;
+/** The height of an hour of the grid, in pixels: half of it holds the three lines of an appointment of 30 minutes. */
+const HOUR_HEIGHT = 104;
 
 /** The outlines shown while the appointments load: for each day from Monday, hours after the first one of the grid. */
 const LOADING_BLOCKS: readonly (readonly number[])[] = [[1, 5], [3], [0, 5], [2], [4], []];
@@ -250,6 +250,7 @@ export function WeekGrid({
                   name={sortName(appointment.customer)}
                   town={townOf(appointment.customer.address)}
                   travel={travels.get(appointment.id)}
+                  tall={end - start >= 60}
                   selected={isSelected}
                   style={{
                     top: top(start),
