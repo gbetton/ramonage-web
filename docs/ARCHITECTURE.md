@@ -65,7 +65,10 @@ New: the public site, the customer space, Cloud Scheduler, the email provider an
 
 - Each area has its own layout and is loaded on its first visit. The public site and the customer space only import
   from `ui/`, `common/`, `api/`, `auth` and `address`, never from a feature of the administrators: an ESLint rule
-  checks it **(tested, from #236 on)**.
+  checks it **(tested)**.
+- The screens of an area are listed in one file, `publicSite.ts` or `adminApp.ts`, which `App.tsx` imports on the first
+  visit; `App.tsx` itself only imports the addresses of the pages **(tested)**. When that file cannot be downloaded,
+  `AreaErrorScreen` offers to try again.
 - What two areas need moves to `ui/` (a component) or `common/` (logic); it is not imported from one area by another.
 - The public pages show without waiting for the back end, which may be asleep. What they say of the company (phone,
   area served) is therefore set at build time, by a variable of the instance's GitHub environment, not asked from the

@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClient } from './api/queryClient';
 import { noAnswer, notSignedIn, signedInAdmin, stubApi, type ApiResponses } from './test/api';
@@ -28,6 +29,9 @@ describe('App', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.doUnmock('./publicSite');
+    vi.doUnmock('./adminApp');
     window.history.replaceState(null, '', '/');
   });
 
@@ -82,4 +86,57 @@ describe('App', () => {
       expect(window.location.pathname).toBe('/connexion');
     },
   );
+
+  it('shows the home page without downloading the app of the administrators', async () => {
+    const download = vi.fn(() => ({}));
+    vi.doMock('./adminApp', download);
+    await openSite('/', { 'GET /session': signedInAs('nobody') });
+
+    expect(await screen.findByRole('heading', homePageTitle)).toBeInTheDocument();
+    expect(download).not.toHaveBeenCalled();
+  });
+
+  it('tells that the app of the administrators is loading while it downloads', async () => {
+    vi.doMock('./adminApp', () => new Promise(() => undefined));
+    await openSite('/clients', {});
+
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement…');
+    expect(screen.getByText('Ramonage Gestion')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['public site', './publicSite', '/', 'TBD'],
+    ['app of the administrators', './adminApp', '/clients', 'Ramonage Gestion'],
+  ])('offers to reload the page when the %s cannot be downloaded', async (_, area, path, name) => {
+    vi.doMock(area, () => Promise.reject(new TypeError('Failed to fetch dynamically imported module')));
+    await openSite(path, {});
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Page impossible à charger');
+    expect(screen.getByText(name)).toBeInTheDocument();
+
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['an unknown address', '/inconnue', () => null, '404 Not Found'],
+    [
+      'a screen that fails',
+      '/',
+      () => {
+        throw new Error('Broken screen');
+      },
+      'Broken screen',
+    ],
+  ])('does not take %s for a failed download', async (_, path, HomePage, message) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.doMock('./publicSite', () => ({ HomePage }));
+    await openSite(path, {});
+
+    expect(await screen.findByRole('heading', { name: new RegExp(message) })).toBeInTheDocument();
+    expect(screen.queryByText('Page impossible à charger')).not.toBeInTheDocument();
+  });
 });
