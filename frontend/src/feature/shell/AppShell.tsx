@@ -8,7 +8,7 @@ import { SAMPLE_DATA_PATH } from '../sample/samplePaths';
 import { CUSTOMERS_PATH } from '../customer/customerPaths';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
 import { useSignOut } from '../auth/useSignOut';
-import { AppLogo } from './AppLogo';
+import { AppLogo } from '../../ui/AppLogo';
 import styles from './AppShell.module.css';
 
 /** The frame of the signed-in app: the sidebar with the pages and the account, and the current page. */
