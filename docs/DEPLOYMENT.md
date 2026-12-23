@@ -63,7 +63,8 @@ Platform":
 2. **Audience:** "External", then **"Publish app"**, so that it is "In production": in "Testing", Google ends the
    Google Contacts access after 7 days. The app is not verified by Google: the consent screen says so, and the
    administrator continues through "Advanced". Verification is not needed for the few accounts that use it.
-3. **Data access:** add the scope `https://www.googleapis.com/auth/contacts`.
+3. **Data access:** add the scopes `https://www.googleapis.com/auth/contacts` and
+   `https://www.googleapis.com/auth/calendar.app.created`.
 4. **Clients:** "Create client", type "Web application", with the authorized redirect URIs
    `https://ramonage-betton-test.web.app/login/oauth2/code/google` and
    `https://ramonage-betton-test.web.app/oauth2/google-contacts/callback`. Keep its ID and secret for step 4.
@@ -139,7 +140,8 @@ first start.
 ### 7. Check
 
 1. Open `https://ramonage-betton-test.web.app` and sign in with the primary administrator's account.
-2. On the history page, connect Google Contacts, then add a customer: it reaches the contacts within a few seconds.
+2. On the history page, connect Google Contacts, then add a customer: it reaches the contacts within a few seconds,
+   and an appointment the "Ramonage" calendar.
 3. Open the route of a day with an appointment: the addresses are located on the map.
 
 The back end's log: `gcloud run services logs read ramonage-backend --region europe-west1`, or "Cloud Run",

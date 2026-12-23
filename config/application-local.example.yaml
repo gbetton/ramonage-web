@@ -1,6 +1,7 @@
 # Local settings of the back end. Copy this file to config/application-local.yaml (ignored by Git), then fill in
-# the account of your test instance (its primary administrator, whose contacts also receive the customers), the ID
-# and secret of its Google OAuth client, and a key of your own for the Google Contacts access (openssl rand -hex 32).
+# the account of your test instance (its primary administrator, whose contacts also receive the customers, and its
+# calendar the appointments), the ID and secret of its Google OAuth client, and a key of your own for the Google
+# Contacts access (openssl rand -hex 32).
 # Never commit the real values.
 DEFAULT_ADMIN_EMAIL: your-account@gmail.com
 GOOGLE_CLIENT_ID: your-client-id.apps.googleusercontent.com
