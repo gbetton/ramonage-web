@@ -30,6 +30,35 @@
   color: var(--color-error);
 }
 
+.failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.retry {
+  composes: control from '../../ui/Control.module.css';
+  font-weight: 600;
+  color: var(--color-stone-700);
+  cursor: pointer;
+}
+
+.retry:disabled {
+  color: var(--color-stone-400);
+  cursor: default;
+}
+
+.retry:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
+.retryError {
+  font-size: 13px;
+  color: var(--color-error);
+}
+
 .sectionHeader {
   display: flex;
   flex-wrap: wrap;

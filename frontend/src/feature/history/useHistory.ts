@@ -1,11 +1,11 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 import type { HistoryQuery } from './historyFilters';
 
 export type HistoryEntry = components['schemas']['HistoryEntry'];
 
-/** The changes reach Google Contacts in the background: the page asks again regularly, to show them as they go. */
+/** The changes reach Google in the background: the page asks again regularly, to show them as they go. */
 const REFRESH_MS = 10_000;
 
 /**
@@ -24,6 +24,23 @@ export function useHistory(query: HistoryQuery) {
     },
     placeholderData: keepPreviousData,
     refetchInterval: REFRESH_MS,
+  });
+}
+
+/** Sends again an appointment that did not reach Google Calendar; the history then tells what became of it. */
+export function useRetryCalendarSync() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (appointmentId: string) => {
+      const { response } = await apiClient.POST('/appointments/{id}/calendar-sync', {
+        params: { path: { id: appointmentId } },
+      });
+      // 404: sent since, with nothing left to make up for; the history shows it once asked again.
+      if (!response.ok && response.status !== 404) {
+        throw new Error(`Sending the appointment again failed with HTTP ${String(response.status)}`);
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['history'] }),
   });
 }
 

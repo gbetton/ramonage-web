@@ -88,7 +88,8 @@ class JdbcChangeLog(
             "(SELECT * FROM ($part) e $whereClause ORDER BY e.done_at DESC, e.id DESC LIMIT :limit)"
         return jdbcClient
             .sql(
-                "SELECT * FROM (${latestOf(CHANGES)} UNION ALL ${latestOf(SYNCS_WITHOUT_CHANGE)}) e " +
+                "SELECT * FROM (${latestOf(CHANGES)} UNION ALL ${latestOf(SYNCS_WITHOUT_CHANGE)} " +
+                    "UNION ALL ${latestOf(CALENDAR_FAILURES_WITHOUT_CHANGE)}) e " +
                     "ORDER BY e.done_at DESC, e.id DESC LIMIT :limit",
             ).params(params)
             .query { rs, _ -> rs.toEntry() }
@@ -104,8 +105,10 @@ class JdbcChangeLog(
     /** The values of [column] in the changes and the synchronizations, sorted. */
     private fun distinct(column: String): List<String> =
         jdbcClient
-            .sql("SELECT $column FROM change_log UNION SELECT $column FROM contact_sync ORDER BY 1")
-            .query { rs, _ -> rs.getString(1) }
+            .sql(
+                "SELECT $column FROM change_log UNION SELECT $column FROM contact_sync UNION " +
+                    "SELECT $column FROM calendar_sync WHERE change_id IS NULL ORDER BY 1",
+            ).query { rs, _ -> rs.getString(1) }
             .list()
 
     private fun ResultSet.toEntry() =
@@ -132,6 +135,7 @@ class JdbcChangeLog(
                     getString("failure") == null -> SyncResult.SUCCEEDED
                     else -> SyncResult.FAILED
                 },
+            retrying = getBoolean("retrying"),
         )
 
     private fun ResultSet.time(
@@ -167,11 +171,16 @@ class JdbcChangeLog(
             """
             SELECT 'change-' || c.id AS key, c.subject, c.record_id, c.customer_name, c.action, c.changed_fields,
                 c.starts_at, c.duration_minutes, c.previous_starts_at, c.previous_duration_minutes,
-                s.id IS NOT NULL AS synced, s.failure, c.done_by, c.done_at, c.id
+                s.id IS NOT NULL OR g.id IS NOT NULL AS synced, coalesce(s.failure, g.failure) AS failure,
+                g.failure IS NOT NULL AND EXISTS (
+                    SELECT 1 FROM calendar_sync_queue WHERE appointment_id = g.appointment_id
+                ) AS retrying,
+                c.done_by, c.done_at, c.id
             FROM change_log c
             LEFT JOIN LATERAL (
                 SELECT id, failure FROM contact_sync WHERE change_id = c.id ORDER BY done_at DESC, id DESC LIMIT 1
             ) s ON true
+            LEFT JOIN calendar_sync g ON g.change_id = c.id
             """
 
         // The customers sent to Google Contacts without a change, in the same columns.
@@ -180,8 +189,21 @@ class JdbcChangeLog(
             SELECT 'sync-' || id AS key, 'customer' AS subject, customer_id AS record_id, customer_name, action,
                 '{}'::TEXT[] AS changed_fields, NULL::TIMESTAMPTZ AS starts_at, NULL::INTEGER AS duration_minutes,
                 NULL::TIMESTAMPTZ AS previous_starts_at, NULL::INTEGER AS previous_duration_minutes,
-                true AS synced, failure, done_by, done_at, id
+                true AS synced, failure, false AS retrying, done_by, done_at, id
             FROM contact_sync WHERE change_id IS NULL
+            """
+
+        // The appointments that could not be sent to Google Calendar without a change, in the same columns: those sent
+        // well have nothing to tell.
+        const val CALENDAR_FAILURES_WITHOUT_CHANGE =
+            """
+            SELECT 'calendar-' || g.id AS key, 'appointment' AS subject, g.appointment_id AS record_id,
+                g.customer_name, 'create' AS action, '{}'::TEXT[] AS changed_fields, g.starts_at, g.duration_minutes,
+                NULL::TIMESTAMPTZ AS previous_starts_at, NULL::INTEGER AS previous_duration_minutes,
+                true AS synced, g.failure,
+                EXISTS (SELECT 1 FROM calendar_sync_queue WHERE appointment_id = g.appointment_id) AS retrying,
+                g.done_by, g.done_at, g.id
+            FROM calendar_sync g WHERE g.change_id IS NULL AND g.failure IS NOT NULL
             """
     }
 }

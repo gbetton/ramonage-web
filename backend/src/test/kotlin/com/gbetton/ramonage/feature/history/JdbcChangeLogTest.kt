@@ -1,5 +1,11 @@
 package com.gbetton.ramonage.feature.history
 
+import com.gbetton.ramonage.feature.appointment.AppointmentFields
+import com.gbetton.ramonage.feature.appointment.StoredAppointment
+import com.gbetton.ramonage.feature.appointment.camilleCustomer
+import com.gbetton.ramonage.feature.calendar.CalendarSyncHistory
+import com.gbetton.ramonage.feature.calendar.CalendarSyncQueueStore
+import com.gbetton.ramonage.feature.calendar.QueuedAppointment
 import com.gbetton.ramonage.feature.contacts.JdbcContactSyncHistory
 import com.gbetton.ramonage.feature.contacts.SentChange
 import com.gbetton.ramonage.feature.contacts.SyncAction
@@ -25,6 +31,12 @@ class JdbcChangeLogTest(
     @Autowired private val syncs: JdbcContactSyncHistory,
     @Autowired private val jdbcClient: JdbcClient,
 ) {
+    @Autowired
+    private lateinit var calendar: CalendarSyncHistory
+
+    @Autowired
+    private lateinit var waiting: CalendarSyncQueueStore
+
     private val camille = UUID.randomUUID()
     private val paul = UUID.randomUUID()
 
@@ -41,6 +53,8 @@ class JdbcChangeLogTest(
     fun emptyTheTables() {
         jdbcClient.sql("DELETE FROM change_log").update()
         jdbcClient.sql("DELETE FROM contact_sync").update()
+        jdbcClient.sql("DELETE FROM calendar_sync").update()
+        jdbcClient.sql("DELETE FROM calendar_sync_queue").update()
     }
 
     @Test
@@ -99,6 +113,54 @@ class JdbcChangeLogTest(
         assertEquals(paul, latest[2].change.recordId)
         assertEquals(latest.size, latest.map { it.id }.toSet().size)
         assertEquals(2, changes.latest(2).size)
+    }
+
+    @Test
+    fun `shows what became of the appointments sent to Google Calendar, and those that wait to go again`() {
+        fun change(name: String) =
+            Change(
+                ChangeSubject.APPOINTMENT,
+                UUID.randomUUID(),
+                name,
+                ChangeAction.CREATE,
+                time = AppointmentTime(Instant.parse("2026-12-11T13:00:00Z"), 60),
+                by = "admin@example.com",
+            )
+
+        val sent = change("Camille Durand")
+        calendar.succeeded(QueuedAppointment(1, sent.recordId, changes.add(sent), "admin@example.com"))
+        val failed = change("Paul Lefèvre")
+        calendar.failed(QueuedAppointment(2, failed.recordId, changes.add(failed), "admin@example.com"), null, failure)
+        // Failed without a change, such as once the account was connected.
+        val late = UUID.randomUUID()
+        val appointment =
+            StoredAppointment(
+                late,
+                AppointmentFields(camilleCustomer.id, Instant.parse("2026-12-12T13:00:00Z"), 30, notes = null),
+                camilleCustomer,
+            )
+        calendar.failed(QueuedAppointment(3, late, null, "secretariat@example.com"), appointment, failure)
+
+        assertEquals(
+            listOf(
+                Triple("Camille Durand", SyncResult.FAILED, false),
+                Triple("Paul Lefèvre", SyncResult.FAILED, false),
+                Triple("Camille Durand", SyncResult.SUCCEEDED, false),
+            ),
+            changes.latest(10).map { Triple(it.change.customerName, it.sync, it.retrying) },
+        )
+        assertEquals(
+            AppointmentTime(appointment.fields.startsAt, 30),
+            changes
+                .latest(1)
+                .single()
+                .change.time,
+        )
+        assertEquals(listOf("admin@example.com", "secretariat@example.com"), changes.suggestions().admins)
+
+        listOf(failed.recordId, late).forEach { waiting.add(it, null, "admin@example.com") }
+
+        assertEquals(listOf(true, true, false), changes.latest(10).map { it.retrying })
     }
 
     @Test

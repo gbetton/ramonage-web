@@ -64,26 +64,28 @@ data class Change(
     val by: String,
 )
 
-/** What became of a customer change sent to Google Contacts. */
+/** What became of a customer change sent to Google Contacts, or of an appointment sent to Google Calendar. */
 enum class SyncResult { SUCCEEDED, FAILED }
 
 /**
  * A line of the history: a change, or a customer sent to Google Contacts without one, such as when the account was
- * connected.
+ * connected, or an appointment that could not be sent to Google Calendar without one.
  */
 data class HistoryEntry(
     /** Unique among the entries. */
     val id: String,
     val change: Change,
     val doneAt: Instant,
-    /** The latest attempt to send the change to Google Contacts, or null if there is none. */
+    /** The latest attempt to send the change to Google, or null if there is none. */
     val sync: SyncResult?,
+    /** Whether an appointment that failed waits to be sent again. */
+    val retrying: Boolean = false,
 )
 
 /** What a filter of the history keeps of the actions: an update that moved an appointment is a [MOVE]. */
 enum class ActionFilter { CREATE, UPDATE, MOVE, DELETE }
 
-/** What a filter of the history keeps of the synchronizations: [NONE] for a change not sent to Google Contacts. */
+/** What a filter of the history keeps of the synchronizations: [NONE] for a change not sent to Google. */
 enum class SyncFilter { SUCCEEDED, FAILED, NONE }
 
 /** The entries of the history to keep: each criterion given narrows them; the texts match a part, ignoring the case. */
