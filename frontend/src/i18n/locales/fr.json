@@ -221,6 +221,7 @@
     },
     "edit": "Modifier",
     "delete": "Supprimer",
+    "closeDetails": "Fermer le rendez-vous de {{name}}",
     "deleteDialog": {
       "title": "Supprimer ce rendez-vous ?",
       "text": "Le rendez-vous de {{name}} du {{day}} sera supprimé définitivement.",
