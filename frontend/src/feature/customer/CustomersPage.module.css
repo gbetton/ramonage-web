@@ -126,48 +126,6 @@
   border-radius: 14px;
 }
 
-.detailsHeader {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.detailsTitleRow {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-/* Closes the details, at the end of the line of the name. */
-.closeDetails {
-  composes: secondary from '../../ui/Button.module.css';
-  flex-shrink: 0;
-  width: var(--size-touch);
-  padding: 0;
-  font-size: 22px;
-  line-height: 1;
-}
-
-.detailsTitle {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-/* The actions share the width of the card, in equal columns that wrap only when the card is too narrow for them. */
-.detailsActions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-  gap: 8px;
-}
-
-.detailsActions > button {
-  justify-content: center;
-  padding: 0 8px;
-}
-
 /* Schedules an appointment for the customer: the main action, with a calendar. */
 .schedule {
   composes: primary from '../../ui/Button.module.css';

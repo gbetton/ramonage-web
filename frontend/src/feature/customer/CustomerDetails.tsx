@@ -4,6 +4,7 @@ import { CalendarIcon } from '../../ui/CalendarIcon';
 import { customerAppointmentsPath } from '../appointment/appointmentPaths';
 import { CustomerAppointmentDates } from '../appointment/CustomerAppointmentDates';
 import buttons from '../../ui/Button.module.css';
+import header from '../../ui/DetailsHeader.module.css';
 import styles from './CustomersPage.module.css';
 import { HEATING_SYSTEMS, INSERT_TYPES } from './customerForm';
 import { Tags } from './Tags';
@@ -23,8 +24,8 @@ export function CustomerDetails({ customer, onSchedule, onEdit, onDelete, onClos
   const { t } = useTranslation();
   return (
     <section className={styles.details} aria-labelledby="customer-details-title">
-      <div className={styles.detailsHeader}>
-        <div className={styles.detailsActions}>
+      <div className={header.header}>
+        <div className={header.actions}>
           <button type="button" className={styles.schedule} onClick={onSchedule}>
             <CalendarIcon />
             {t('customers.schedule')}
@@ -36,17 +37,17 @@ export function CustomerDetails({ customer, onSchedule, onEdit, onDelete, onClos
             {t('customers.delete')}
           </button>
         </div>
-        <div className={styles.detailsTitleRow}>
-          <h2 id="customer-details-title" className={styles.detailsTitle}>
+        <div className={header.titleRow}>
+          <h2 id="customer-details-title" className={header.title}>
             {fullName(customer)}
           </h2>
           <button
             type="button"
-            className={styles.closeDetails}
+            className={header.close}
             aria-label={t('customers.closeDetails', { name: fullName(customer) })}
             onClick={onClose}
           >
-            <span aria-hidden="true">{t('customers.closeSymbol')}</span>
+            <span aria-hidden="true">{t('dialog.closeSymbol')}</span>
           </button>
         </div>
       </div>

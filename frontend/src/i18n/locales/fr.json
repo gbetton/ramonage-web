@@ -136,7 +136,6 @@
     },
     "delete": "Supprimer",
     "closeDetails": "Fermer la fiche de {{name}}",
-    "closeSymbol": "×",
     "deleteDialog": {
       "title": "Supprimer ce client ?",
       "text": "La fiche de {{name}} sera supprimée définitivement.",
