@@ -1,0 +1,288 @@
+# Architecture of the customer interface
+
+How the sub-issues of the epic [#148](https://github.com/gbetton/ramonage-web/issues/148) are built: the public site,
+the customer space, and what the administrators get to answer them. The stack, the hosting and the conventions stay
+those of [CONVENTIONS.md](CONVENTIONS.md); this page only says what the epic adds to them.
+
+**Status:** the choices numbered below were approved by the owner in December 2026
+([#232](https://github.com/gbetton/ramonage-web/issues/232)). What still waits for a decision is marked
+"Proposed until".
+
+**How to use it:** before an issue of the epic, read the sections that concern it: its area of the front end, its
+features, its tables and its routes. An issue that needs something else changes this page in the same pull request, with
+the reason, and the owner approves it. The rules marked **(tested)** fail the build when broken.
+
+## Overview
+
+```mermaid
+flowchart LR
+  visitor([Visitor]) --> hosting
+  customer([Customer]) --> hosting
+  admin([Administrator]) --> hosting
+  android([Android app]) --> hosting
+
+  subgraph hosting[Firebase Hosting: one front end, three areas]
+    public[Public site]
+    space[Customer space]
+    app[Administrators' app]
+  end
+
+  hosting -->|/api, /oauth2, /login/oauth2| backend[Back end on Cloud Run]
+  backend --> db[(PostgreSQL on Neon)]
+  backend --> invoicing[Invoicing tool]
+  backend -->|creates a task| tasks[Cloud Tasks]
+  scheduler[Cloud Scheduler, once a day] -->|/tasks/daily| backend
+  tasks -->|/tasks/...| backend
+  backend --> mail[Email provider]
+  backend --> google[Google Contacts and Calendar]
+```
+
+New: the public site, the customer space, Cloud Scheduler, the email provider and the invoicing tool.
+
+## Choices
+
+| # | Topic | Choice | Why, and what was left out |
+| --- | --- | --- | --- |
+| 1 | Front end | One application, in three areas loaded separately (`lazy` routes) | A visitor downloads everything today: one script of 707 kB (212 kB compressed). Separate applications would mean several builds, and shared components to package |
+| 2 | Search engines | The pages stay written by JavaScript, with a title and a description in the HTML; `noindex` everywhere except a list of public pages, in production only | Writing the pages as HTML at build time adds a second way to render, for three short pages; to reconsider if they are badly indexed |
+| 3 | Customer routes | A `customerspace` feature with its own answers, which calls the existing features | Filtering the administrators' answers would leak a field, such as the notes, the day one is added |
+| 4 | API contract | One file, `api/openapi.yaml`; the models of the customer space start with `Space` | The Android app pins that single file |
+| 5 | Customer account | A `customer_account` table beside `customer`; passwords hashed with bcrypt by Spring Security's `DelegatingPasswordEncoder` | Already in the dependencies, and it can move to another algorithm later; Argon2 needs one more library |
+| 6 | Free slots | Worked out by the back end, for the administrators and the customers; the apps keep the search for the *near* ones | One set of rules instead of three. The near slots need the roads, asked little by little: worked out by the back end, the first one would show later |
+| 7 | Slot waiting for an answer | Still offered to the other customers | Holding it would let requests block the agenda; the agenda is only taken when an administrator accepts |
+| 8 | Daily work | One Cloud Scheduler job per instance, which calls `/tasks/daily` | The back end stops when unused, so a timer inside it does not run. 3 jobs are free per billing account: the two instances use 2 |
+| 9 | Limits against abuse | The in-memory count of #137, made reusable, plus a hidden field in the callback form | No visitor data sent to a third party, nothing written to the database by a robot. A challenge such as reCAPTCHA is left for the day robots get through |
+| 10 | Invoices | Read from a third-party invoicing tool through its API when they are asked for; the app stores none, only the link between a customer and the tool | Decided by the owner (#219). The tool stays replaceable, and keeps the invoices for the legal period. Files stored by the app would need a storage, its deletion on time, and an exception to the erasure of names |
+| 11 | Delivery | Everything stays on the branch `epic/148-customer-interface` until the epic is finished, then goes to `main` at once | Decided by the owner: `main` stays as it is meanwhile, and no setting has to hide the unfinished parts. Until then, the parts are tried locally only, since the test instance is deployed from `main`. Sending each finished part to `main`, closed in production by a setting, was left out |
+
+## Front end
+
+| Area | Addresses | Features | Who |
+| --- | --- | --- | --- |
+| Public site | `/`, `/mentions-legales`, `/confidentialite` | `home`, `callbackform`, `legal` | Everyone |
+| Customer space | `/espace-client`, `/espace-client/connexion`, `/espace-client/mot-de-passe` | `customersignin`, `customerspace` | Customers |
+| Administrators' app | The current ones, unchanged | The current ones, `requests`, `invoice`, `notice` | Administrators |
+
+- Each area has its own layout and is loaded on its first visit. The public site and the customer space only import
+  from `ui/`, `common/`, `api/`, `auth` and `address`, never from a feature of the administrators: an ESLint rule
+  checks it **(tested, from #236 on)**.
+- What two areas need moves to `ui/` (a component) or `common/` (logic); it is not imported from one area by another.
+- The public pages show without waiting for the back end, which may be asleep. What they say of the company (phone,
+  area served) is therefore set at build time, by a variable of the instance's GitHub environment, not asked from the
+  API.
+- `GET /api/session`, public, says who is signed in: nobody, an administrator or a customer. It replaces `/api/me` as
+  the first question of the home page, since `/api/me` answers 403 to a customer. It never opens a session.
+- A visitor has no CSRF token: only `GET /api/instance` opens a session, and gives one. The front end calls it when a
+  customer signs in or asks for a link, not when the page opens, so that a mere visit writes nothing to the database.
+  `POST /api/callback` needs no token: it relies on no session.
+
+## Back end
+
+```mermaid
+flowchart TD
+  customerspace --> customer & appointment & appointmentrequest & availability & invoice & customeraccount & address
+  appointmentrequest --> appointment & availability & customer & email
+  availability --> appointment & absence & workinghours
+  customeraccount --> customer & email
+  retention --> customer & appointment & customeraccount
+  notice --> customer & appointment
+  invoice --> customer
+  callback --> services
+  appointment --> services
+  customer --> services
+  email --> background
+```
+
+`auth` is left out, as almost every feature uses it, and so are the links that already existed.
+
+| New feature | What it does |
+| --- | --- |
+| `services` | The kinds of service (`chimney-sweeping`, `roof-cleaning`) and how long each takes |
+| `callback` | The callback requests: sent by a visitor, listed and handled by the administrators |
+| `customeraccount` | The accounts, the links by email, the sign-in with a password or Google |
+| `customerspace` | The routes of `/api/customer-space/`, and nothing else: no table, no rule of its own |
+| `availability` | The free slots |
+| `appointmentrequest` | The appointment requests and their answers |
+| `email` | The queue of the emails and the provider |
+| `invoice` | The link between a customer and the invoicing tool, and what is read from it |
+| `notice` | What the administrators are told until they dismiss it |
+| `retention` | The customers inactive for too long |
+
+- **Dependencies (tested):** `FeatureDependenciesTest` lists which features each feature may import. A new feature, or
+  a new dependency, is added there and here. Nothing depends on `customerspace`. To be told of a change, listen to its
+  event (`CustomerChanged`, `CustomerDeleting`, `AppointmentChanged`) rather than have the feature call you.
+- **Customer routes (tested):** `customerspace` never imports an answer of the administrators, only the `Space...`
+  models of the contract. The customer comes from the session (`signedInCustomer()`), and anything that is not theirs
+  answers 404.
+- **One set of rules:** a customer changes their record through `CustomerBook`, and an accepted request becomes an
+  appointment through `AppointmentBook`. The checks, the history, Google Contacts and Google Calendar then follow
+  without new code.
+- **Who made a change:** the services take an `Author`, an administrator (their address) or the customer, instead of
+  the address alone. In the columns that hold an address (`done_by`, `updated_by`), the customer is the word
+  `customer`, which is no address and names nobody. In the API, `doneBy` then holds `customer`, which the installed
+  Android apps show as it is.
+
+### Routes
+
+[`RouteAccess`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/RouteAccess.kt) decides by address, not by
+method: an address is never shared between two kinds of people.
+
+| For | Routes |
+| --- | --- |
+| Everyone | `GET /api/session`, `POST /api/callback`, `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
+| Customers | `/api/customer-space/...`: `me`, `appointments`, `contact-details`, `installation`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
+| Administrators | `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
+
+## Data
+
+```mermaid
+erDiagram
+  customer ||--o| customer_account : "signs in with"
+  customer ||--o{ customer_link : "receives"
+  customer ||--o{ appointment : has
+  customer ||--o{ appointment_request : sends
+  appointment_request ||--|{ appointment_request_slot : "1 to 3, in order"
+  appointment_request |o--o| appointment : becomes
+  customer ||--o| invoicing_link : "is, in the tool"
+  callback_request
+  admin_notice
+  email_queue
+  service_duration
+```
+
+| Table | Holds | When the customer is deleted |
+| --- | --- | --- |
+| `customer` | New column `services`; those already recorded need chimney sweeping | Deleted |
+| `appointment` | New column `services`; those already recorded are for chimney sweeping | Deleted, as today |
+| `customer_account` | Address signed in with (unique), password hash if any, last sign-in | Deleted (`ON DELETE CASCADE`) |
+| `customer_link` | Hash of a single-use link, its expiry | Deleted (cascade) |
+| `appointment_request`, `appointment_request_slot` | Services, message, slots, state (`waiting`, `accepted`, `refused`, `cancelled`), who answered and when | Deleted (cascade) |
+| `invoicing_link` | Identifier of the customer in the invoicing tool (unique) | Deleted (cascade); the invoices stay in the tool |
+| `callback_request` | What the visitor gave, when it was sent and handled | Deleted with the customer created from it (cascade); otherwise after its own period |
+| `admin_notice` | What happened, and when it was dismissed | Deleted if it is about them (cascade); the one that tells of the deletion only holds the date and time freed |
+| `email_queue` | What to send, never the text | Deleted (cascade) |
+| `change_log`, `contact_sync`, `calendar_sync` | The identifier of the customer, new in `change_log` and `calendar_sync`, without a foreign key | Kept without the name, which is erased by that identifier (#205) |
+| `service_duration` | Minutes for a sweeping and for a roof cleaning | Does not apply |
+
+- A list of services is a `TEXT[]` with a `CHECK`, like `customer.inserts`; a missing one means chimney sweeping, so
+  that the calls of the Android app still work.
+- "One waiting request at most" is a unique index on the customer where the state is `waiting`, not only a check in the
+  code.
+- A migration takes the next number free on both `main` and the epic's branch. When `main` takes a number that the epic
+  uses, the epic's migrations are renumbered while its branch is rebased: they are not deployed anywhere yet, and only
+  the local databases have to be created again. Each one must work with the version of the back end already deployed.
+
+### Deleting a customer
+
+The customer (#200), an administrator, and the retention period (#204) all delete through `CustomerBook.delete`, in a
+single transaction.
+
+- **A new table that holds something about a customer** has a `customer_id` with `ON DELETE CASCADE`. A table that must
+  outlive the customer has no foreign key, holds neither a name nor contact details, and says why in its migration.
+- **The history** finds the lines of a customer by their identifier, never by their name, which another customer may
+  share. The migration that adds the column fills it: from the line itself for a change of a customer, from
+  `appointment` for a change of an appointment. An appointment already deleted cannot be linked any more: its lines lose
+  their name at once.
+- **The queues** only hold the identifier of a deleted customer. That is enough to delete the Google contact, through
+  `google_contact_link`, and the calendar events. The changes of the same customer that still wait are dropped.
+- **The sessions** are closed after the transaction. Since one may be opened meanwhile, each request of a customer also
+  checks that their account still exists, and signs them out otherwise, as `RemovedAdminFilter` does for the
+  administrators.
+- **A test** creates a customer with something in every table, deletes them, runs the background work, then looks for
+  the name, the phone number, the email address and the address in every text column of the database: a table added
+  later is covered without a change.
+
+## Customer accounts
+
+- **Signing in** puts a `SignedInCustomer` in the session, with a password or with Google. With Google, Spring Security
+  first gives an `OidcUser`, which is what an administrator is in `RouteAccess`: it must be replaced before the session
+  is saved, and a test must show that such a customer gets 403 on the administrators' routes.
+- **Google** uses a second registration, `google-customer`, with the same OAuth client and only `openid`, `email` and
+  `profile`. Its return address is added to the client in the Google console (#216).
+- **`auth` does not depend on `customeraccount`**: it declares what it needs as an interface, which `customeraccount`
+  implements.
+- **Links by email**, for the first password and for a forgotten one, are the same thing: 32 random bytes, of which the
+  database only keeps the SHA-256 hash. The token is made when the email is sent, so that it never waits in the queue.
+  It is placed after the `#` of the address, which the browser does not send to the servers, so it is in no log.
+- **Known or unknown address:** the request does exactly the same work, that is, queue the address; the background work
+  then looks for the customer. Neither the answer nor its duration tells which.
+- **Closing the sessions** of a customer deletes those of their id, by which Spring Session indexes them
+  (`FindByIndexNameSessionRepository`): when the password changes, when the address of the record changes, and when the
+  customer is deleted. When the address changes, the account goes too, and the customer opens it again with the new
+  one.
+- **Proposed until #213 is decided:** only the customers already recorded have an account; an address shared by two
+  records opens none, and the link email asks to call the company. *Anyone could have one* would need a sign-up form,
+  and accounts without a record.
+
+## Free slots and requests
+
+- `availability` gives the free slots of 30 minutes between two dates, from the working hours, the absences and the
+  appointments, in the time of France. For the administrators, a slot says whether it falls in an absence, since they
+  can still book it, and which customers have an appointment beside it, for the apps to look for the near ones. For a
+  customer, it only gives the starts where the whole duration fits, outside the absences.
+- A request takes nothing in the agenda. Accepting it, in a single transaction, locks the request, checks that it is
+  still `waiting`, calls `AppointmentBook.create`, which locks the appointments and refuses a slot taken meanwhile,
+  then closes the request and queues the email. Two administrators at once, or a customer who cancels meanwhile, get
+  409.
+- A request holds one to three slots, in order of preference, as decided by the owner (#182). `appointment_request_slot`
+  allows it from the start, so that #181, which sends a single one, changes no table later.
+- An appointment for both services lasts the sum of the two durations, as decided by the owner (#179).
+- **Proposed until #217 and #218 are decided:** slots offered from 2 days to 3 months ahead, and the values of the two
+  durations. Other values change settings, not the architecture.
+
+## Background and daily work
+
+- What is new follows the existing way: the work waits in a table, written in the same transaction as its cause, and a
+  `BackgroundWorker` does it all. Two kinds are added to `BackgroundWork`: `EMAILS` and `DAILY`.
+- **Emails:** `email_queue` keeps the kind and what it is about, and the text is written when it is sent, by the
+  feature that asked for it. A failure is tried again a few times, then logged without the address or the text. Except
+  in production, an email only goes to the address of an administrator; locally, it is only logged.
+- **Every day,** each feature removes what is too old, in a worker of its own for `DAILY`: the history (#206), the
+  callback requests (#203), the expired links, the inactive customers
+  (#204). One that fails does not stop the others. Locally, it runs when the back end starts.
+- **Proposed until #220 is decided:** the periods are constants of the code, listed in the page of #195.
+
+## Limits against abuse
+
+`GoogleSignInAttempts` becomes a reusable count, with a maximum, a period and a key. It stays in memory, with the
+limits already accepted in CONVENTIONS.md ("Sign-in attempts"). Beyond it, the API answers 429.
+
+| What | Counted by | Proposed limit |
+| --- | --- | --- |
+| Callback requests | Client address | 5 in an hour |
+| Passwords | Client address, and account | 20 and 10 in 10 minutes |
+| Links by email | Client address, and email address | 5 and 3 in an hour |
+
+The count by account stops an attack that comes from many addresses. It also lets someone lock a customer out for ten
+minutes: the link by email still works meanwhile.
+
+## Invoices
+
+- The invoices are made and kept in a third-party tool, still to be chosen (#219). The back end reads them when they are
+  asked for, and stores none.
+- What is specific to the tool stays behind an `InvoicingTool` interface of the `invoice` feature: look for a customer,
+  list their invoices, get a PDF. It is called with `RestClient`, with a timeout, like the other services. Locally and
+  on the test instance, made-up invoices answer instead.
+- An administrator links each customer to the tool (#192). The app never does it from a name or an email address, which
+  two customers may share. The identifier is unique in `invoicing_link`.
+- A customer asks for an invoice by its identifier; the back end first checks that it is in the list of the customer
+  linked to the session, else it answers 404. The PDF goes through the back end, and the address in the tool is never
+  given.
+- When the tool does not answer, the API says so (503), and the rest of the page works. The key of the tool is in the
+  Secret Manager of the production instance only, read-only if the tool allows it.
+- **Still open:** #202 is only needed if the tool does not keep the invoices for the legal period. Keeping them in the
+  app would contradict #205, which wants no table to hold the name of a deleted customer.
+
+## Delivery
+
+- Each issue has its own branch, which starts from `epic/148-customer-interface` and goes back to it through a pull
+  request. `Closes #<n>` does not close an issue there: it is closed by hand once merged.
+- The epic's branch is rebased on `main` regularly, at the latest when `main` changes a file that the epic changes too,
+  so that the conflicts stay small. Its rewritten history is pushed with `--force-with-lease`, once the owner agrees and
+  no pull request to it is open.
+- Until the end, each part is tried locally, on made-up data.
+- Once the epic is finished, its branch goes to `main`, which deploys the test instance. The owner goes through the
+  opening conditions there (#226). The version tag that deploys production is only set after that: it opens the
+  customer interface. Any other version tagged from `main` meanwhile would open it too, so none is.
+- `noindex` is only removed from the public pages, and only by the deployment of production.
+  `scripts/check-hosting.sh` checks both instances.
