@@ -1,6 +1,6 @@
 package com.gbetton.ramonage.feature.contacts
 
-/** Why a customer change did not reach Google Contacts, as stored and exposed by the API. */
+/** Why a change did not reach Google Contacts or Google Calendar, as stored and exposed by the API. */
 enum class SyncFailureReason(
     val value: String,
 ) {
@@ -15,12 +15,12 @@ enum class SyncFailureReason(
      */
     GOOGLE_UNAVAILABLE("google-unavailable"),
 
-    /** Google refused the contact or the request. */
+    /** Google refused the contact, the event or the request. */
     GOOGLE_REFUSED("google-refused"),
 }
 
-/** A customer change that could not be sent to Google Contacts. */
+/** A change that could not be sent to Google Contacts or Google Calendar. */
 class SyncFailure(
     val reason: SyncFailureReason,
     cause: Throwable? = null,
-) : RuntimeException("Not sent to Google Contacts: ${reason.value}", cause)
+) : RuntimeException("Not sent to Google: ${reason.value}", cause)

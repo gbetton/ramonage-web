@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.sample
 import com.gbetton.ramonage.feature.customer.CustomerFields
 import com.gbetton.ramonage.feature.customer.INSERT_CUSTOMER
 import com.gbetton.ramonage.feature.customer.customer
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
@@ -21,7 +22,7 @@ interface SampleDataStore {
 
     /**
      * Replaces the sample customers and their appointments with the [customers], located, and their [appointments],
-     * all or none, on behalf of [by].
+     * all or none, on behalf of [by], and publishes it.
      */
     fun replace(
         customers: List<SampleCustomer>,
@@ -33,6 +34,7 @@ interface SampleDataStore {
 @Repository
 class JdbcSampleDataStore(
     private val jdbcClient: JdbcClient,
+    private val events: ApplicationEventPublisher,
 ) : SampleDataStore {
     // The sample customers deleted stay in sample_customer: only those still there count.
     override fun count(): Int =
@@ -71,6 +73,7 @@ class JdbcSampleDataStore(
                 .param("by", by)
                 .update()
         }
+        events.publishEvent(SampleDataAdded(appointments, by))
     }
 
     private fun add(

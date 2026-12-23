@@ -4,13 +4,10 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.gbetton.ramonage.feature.customer.CustomerFields
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.HttpStatus
 import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.stereotype.Component
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClient
-import org.springframework.web.client.RestClientException
-import org.springframework.web.client.RestClientResponseException
 import org.springframework.web.client.body
 import java.net.http.HttpClient
 
@@ -45,7 +42,7 @@ class PeopleApi internal constructor(
         token: String,
         query: String,
     ): List<FoundContact> =
-        call {
+        callGoogle {
             people
                 .get()
                 .uri("/v1/people:searchContacts?query={query}&readMask=emailAddresses,phoneNumbers&pageSize=10", query)
@@ -70,7 +67,7 @@ class PeopleApi internal constructor(
         token: String,
         customer: CustomerFields,
     ): String =
-        call {
+        callGoogle {
             people
                 .post()
                 .uri("/v1/people:createContact?personFields=metadata")
@@ -87,7 +84,7 @@ class PeopleApi internal constructor(
         resourceName: String,
         customer: CustomerFields,
     ): String? =
-        call {
+        callGoogle {
             val contact = ContactId.of(resourceName)
             try {
                 // Google refuses a change made without the version of the contact it applies to.
@@ -117,7 +114,7 @@ class PeopleApi internal constructor(
         token: String,
         resourceName: String,
     ) {
-        call {
+        callGoogle {
             try {
                 people
                     .delete()
@@ -130,30 +127,6 @@ class PeopleApi internal constructor(
             }
         }
     }
-
-    private fun <T> call(request: () -> T): T =
-        try {
-            request()
-        } catch (error: RestClientResponseException) {
-            val status = error.statusCode
-            val reason =
-                when {
-                    status.isSameCodeAs(HttpStatus.UNAUTHORIZED) -> {
-                        SyncFailureReason.ACCESS_REVOKED
-                    }
-
-                    status.isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS) || status.is5xxServerError -> {
-                        SyncFailureReason.GOOGLE_UNAVAILABLE
-                    }
-
-                    else -> {
-                        SyncFailureReason.GOOGLE_REFUSED
-                    }
-                }
-            throw SyncFailure(reason, error)
-        } catch (error: RestClientException) {
-            throw SyncFailure(SyncFailureReason.GOOGLE_UNAVAILABLE, error)
-        }
 
     /** The id of a contact, from its resource name: a path variable, so that it is encoded as one. */
     private data class ContactId(
