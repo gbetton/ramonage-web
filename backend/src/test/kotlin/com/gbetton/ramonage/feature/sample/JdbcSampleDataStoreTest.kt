@@ -13,6 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.test.context.event.ApplicationEvents
+import org.springframework.test.context.event.RecordApplicationEvents
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -23,6 +25,7 @@ import java.time.ZoneOffset
 // Skipped on machines without Docker; CI always runs it.
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest
+@RecordApplicationEvents
 class JdbcSampleDataStoreTest(
     @Autowired private val store: JdbcSampleDataStore,
     @Autowired private val samples: JdbcSampleCustomers,
@@ -30,6 +33,9 @@ class JdbcSampleDataStoreTest(
     @Autowired private val locations: JdbcCustomerLocationStore,
     @Autowired private val jdbcClient: JdbcClient,
 ) {
+    @Autowired
+    private lateinit var events: ApplicationEvents
+
     private val sample = SamplePeople.customers(sampleAddresses()).take(2)
     private val start = Instant.parse("2026-12-10T08:00:00Z")
     private val appointments =
@@ -59,6 +65,10 @@ class JdbcSampleDataStoreTest(
             locations.locationsOf(listOf(sample[0].id, real)),
         )
         assertEquals(2, appointmentCount())
+        assertEquals(
+            List(2) { SampleDataAdded(appointments, "admin@example.com") },
+            events.stream(SampleDataAdded::class.java).toList(),
+        )
     }
 
     @Test

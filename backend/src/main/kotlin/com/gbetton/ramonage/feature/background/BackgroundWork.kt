@@ -10,6 +10,7 @@ enum class BackgroundWork(
     val path: String,
 ) {
     CONTACT_SYNC("contact-sync"),
+    CALENDAR_SYNC("calendar-sync"),
     ADDRESS_LOCATION("address-location"),
     SAMPLE_DATA("sample-data"),
     ;

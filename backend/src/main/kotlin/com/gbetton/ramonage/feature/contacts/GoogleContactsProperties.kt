@@ -8,7 +8,10 @@ import org.springframework.validation.annotation.Validated
 import java.net.URI
 import java.time.Duration
 
-/** The Google account whose contacts receive the customers of this instance, and how its access is kept. */
+/**
+ * The Google account whose contacts receive the customers of this instance, and its calendar the appointments, and how
+ * its access is kept.
+ */
 @ConfigurationProperties("ramonage.google-contacts")
 @Validated
 data class GoogleContactsProperties(
@@ -18,6 +21,8 @@ data class GoogleContactsProperties(
     @field:Pattern(regexp = "[0-9a-f]{64}") val tokenKey: String,
     /** The Google People API, which manages the contacts. */
     val peopleUrl: URI = URI.create("https://people.googleapis.com"),
+    /** The Google Calendar API, which manages the calendar of the appointments. */
+    val calendarUrl: URI = URI.create("https://www.googleapis.com"),
     /** How long to wait for Google: the sending happens in the background, nobody waits for it. */
     val timeout: Duration = DEFAULT_TIMEOUT,
 ) {
