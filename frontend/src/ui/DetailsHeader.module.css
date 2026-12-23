@@ -1,0 +1,42 @@
+/* The top of the details shown next to a list: the actions, then the title with the button that closes them. */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* The actions share the width of the card, in equal columns that wrap only when the card is too narrow for them. */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+}
+
+.actions > button {
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Closes the details, at the end of the line of the title. */
+.close {
+  composes: secondary from './Button.module.css';
+  flex-shrink: 0;
+  width: var(--size-touch);
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
