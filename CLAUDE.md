@@ -2,7 +2,8 @@
 
 Web app (back end, front end and API) for chimney sweeping.
 The full rules are in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/CONVENTIONS.md](docs/CONVENTIONS.md);
-follow them on every change. The essentials:
+follow them on every change. The customer interface (epic #148) also follows
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The essentials:
 
 ## Working with the user
 
@@ -108,6 +109,14 @@ PostgreSQL for the back end, a REST API described by OpenAPI, React with strict 
 Kotlin Android app lives in its own repository, ramonage-android. For any decision not recorded there (libraries, tools,
 formatting, tests...), do not pick on your own: propose options with their trade-offs and wait for the user's choice,
 then record it there.
+
+## Architecture of the customer interface
+
+For every sub-issue of the epic #148, before writing code: read the sections of
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) that concern it (area of the front end, features, tables, routes), and
+build it there. When the architecture does not fit, do not work around it: propose the change to the user, and once
+approved, update the page in the same pull request. Never loosen `FeatureDependenciesTest` without the matching
+change in that page.
 
 ## Code
 
