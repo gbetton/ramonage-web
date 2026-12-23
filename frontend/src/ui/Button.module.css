@@ -1,4 +1,7 @@
-/* Buttons shared by the features: each variant composes the base, so one class is enough. */
+/*
+ * Buttons shared by the features: each variant composes the base, so one class is enough. A variant that changes what the
+ * base sets belongs here: a style sheet loaded later, with another area, brings the base again and would win over it.
+ */
 .button {
   min-height: var(--size-touch);
   padding: 0 16px;
@@ -85,4 +88,18 @@
 
 .dark:hover {
   background: var(--color-soot-raised);
+}
+
+/* The main action of a dark screen. */
+.light {
+  composes: button;
+  min-height: 48px;
+  border: 0;
+  background: var(--color-stone-50);
+  font-size: 15px;
+  color: var(--color-soot);
+}
+
+.light:hover {
+  background: var(--color-stone-200);
 }
