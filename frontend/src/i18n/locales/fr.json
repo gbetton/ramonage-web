@@ -3,6 +3,13 @@
     "title": "Ramonage Gestion",
     "shortTitle": "Ramonage"
   },
+  "company": {
+    "name": "TBD"
+  },
+  "home": {
+    "title": "Ramonage et nettoyage de toit",
+    "intro": "De la cheminée à la toiture, nous entretenons le haut de votre maison."
+  },
   "server": {
     "loading": "Chargement…",
     "waking": "Le serveur se réveille, encore quelques secondes.",

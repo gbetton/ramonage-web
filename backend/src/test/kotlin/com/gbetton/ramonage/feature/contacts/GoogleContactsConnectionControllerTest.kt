@@ -74,7 +74,7 @@ class GoogleContactsConnectionControllerTest(
 
         comeBack().andExpect {
             status { isFound() }
-            header { string("Location", "/") }
+            header { string("Location", "/clients") }
         }
 
         assertEquals("1//refresh-token", accounts.find()?.refreshToken)
@@ -141,7 +141,7 @@ class GoogleContactsConnectionControllerTest(
         every { google.exchange(contactsAuthorization, "code-1") } returns
             GoogleGrant("ramonage@example.com", "1//refresh-token", everythingGranted = true)
 
-        comeBack().andExpect { header { string("Location", "/") } }
+        comeBack().andExpect { header { string("Location", "/clients") } }
 
         assertNull(browser.getAttribute(ContactsConsentAtSignIn.PENDING_ATTRIBUTE))
         assertEquals("1//refresh-token", accounts.find()?.refreshToken)

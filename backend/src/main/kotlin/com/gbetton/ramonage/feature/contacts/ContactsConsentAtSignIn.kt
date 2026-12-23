@@ -47,8 +47,8 @@ class ContactsConsentAtSignIn(
         accounts.find()?.let { it.email == account && it.calendarGranted } == true
 
     companion object {
-        /** The front end, which opens on its first page. */
-        const val APP_PAGE = "/"
+        /** The first page of the app: the customers, not `/`, which is the public home page. */
+        const val APP_PAGE = "/clients"
 
         /** In the session, the configured account signed in but whose contacts consent is still to come. */
         val PENDING_ATTRIBUTE = "${ContactsConsentAtSignIn::class.java.name}.pending"

@@ -71,7 +71,7 @@ class ContactsCatchUpOnConnectionTest(
                 cookie(*cookies)
                 param("code", "code-1")
                 param("state", "state-1")
-            }.andExpect { header { string("Location", "/") } }
+            }.andExpect { header { string("Location", "/clients") } }
 
         assertEquals("people/c1", links.find(camille.id))
         assertEquals(SyncAction.CREATE, history.last(camille.id)?.action)
