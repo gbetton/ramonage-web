@@ -61,7 +61,7 @@ New: the public site, the customer space, Cloud Scheduler, the email provider an
 | --- | --- | --- | --- |
 | Public site | `/`, `/mentions-legales`, `/confidentialite` | `home`, `callbackform`, `legal` | Everyone |
 | Customer space | `/espace-client`, `/espace-client/connexion`, `/espace-client/mot-de-passe` | `customersignin`, `customerspace` | Customers |
-| Administrators' app | The current ones, unchanged | The current ones, `requests`, `invoice`, `notice` | Administrators |
+| Administrators' app | The current ones, unchanged | The current ones, `requests`, `invoice`, `notice`, `company` | Administrators |
 
 - Each area has its own layout and is loaded on its first visit. The public site and the customer space only import
   from `ui/`, `common/`, `api/`, `auth` and `address`, never from a feature of the administrators: an ESLint rule
@@ -71,8 +71,9 @@ New: the public site, the customer space, Cloud Scheduler, the email provider an
   `AreaErrorScreen` offers to try again.
 - What two areas need moves to `ui/` (a component) or `common/` (logic); it is not imported from one area by another.
 - The public pages show without waiting for the back end, which may be asleep. What they say of the company (phone,
-  area served) is therefore set at build time, by a variable of the instance's GitHub environment, not asked from the
-  API.
+  area served) is set by the administrators in the app, so that it changes without a deployment: it is asked from
+  `GET /api/company`, and shows once the back end answers. Setting it at build time, which would show it at once, was
+  left out by the owner (#152).
 - `GET /api/session`, public, says who is signed in: nobody, an administrator or a customer. It replaces `/api/me` as
   the first question of the home page, since `/api/me` answers 403 to a customer. It never opens a session.
 - A visitor has no CSRF token: only `GET /api/instance` opens a session, and gives one. The front end calls it when a
@@ -101,6 +102,7 @@ flowchart TD
 | New feature | What it does |
 | --- | --- |
 | `services` | The kinds of service (`chimney-sweeping`, `roof-cleaning`) and how long each takes |
+| `company` | What the public pages say of the company: its phone number, later the area served (#244) |
 | `callback` | The callback requests: sent by a visitor, listed and handled by the administrators |
 | `customeraccount` | The accounts, the links by email, the sign-in with a password or Google |
 | `customerspace` | The routes of `/api/customer-space/`, and nothing else: no table, no rule of its own |
@@ -132,9 +134,9 @@ method: an address is never shared between two kinds of people.
 
 | For | Routes |
 | --- | --- |
-| Everyone | `GET /api/session`, `POST /api/callback`, `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
+| Everyone | `GET /api/session`, `GET /api/company`, `POST /api/callback`, `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
 | Customers | `/api/customer-space/...`: `me`, `appointments`, `contact-details`, `installation`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
-| Administrators | `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
+| Administrators | `/api/company-settings`, `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
 
 ## Data
 
@@ -151,6 +153,7 @@ erDiagram
   admin_notice
   email_queue
   service_duration
+  company_settings
 ```
 
 | Table | Holds | When the customer is deleted |
@@ -165,6 +168,7 @@ erDiagram
 | `admin_notice` | What happened, and when it was dismissed | Deleted if it is about them (cascade); the one that tells of the deletion only holds the date and time freed |
 | `email_queue` | What to send, never the text | Deleted (cascade) |
 | `change_log`, `contact_sync`, `calendar_sync` | The identifier of the customer, new in `change_log` and `calendar_sync`, without a foreign key | Kept without the name, which is erased by that identifier (#205) |
+| `company_settings` | A single row: the phone number of the company | Does not apply |
 | `service_duration` | Minutes for a sweeping and for a roof cleaning | Does not apply |
 
 - A list of services is a `TEXT[]` with a `CHECK`, like `customer.inserts`; a missing one means chimney sweeping, so
