@@ -16,6 +16,8 @@ tags:
     description: >-
       Who is signed in, and the signed-in administrator. Administrators sign in with their Google account only: the
       browser goes to /oauth2/authorization/google, outside this API, and comes back signed in with a session cookie.
+  - name: company
+    description: What the public pages say of the company, set by the administrators.
   - name: sign-in
     description: >-
       Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
@@ -122,6 +124,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Session'
+  /company:
+    get:
+      tags: [company]
+      operationId: getCompany
+      summary: Get what the public pages say of the company
+      description: Public. It opens no session, so a visit writes nothing to the database.
+      responses:
+        '200':
+          description: What the visitors see of the company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+  /company-settings:
+    get:
+      tags: [company]
+      operationId: getCompanySettings
+      summary: Get the settings of the company
+      responses:
+        '200':
+          description: The settings of the company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanySettings'
+        '401':
+          description: Nobody is signed in.
+    put:
+      tags: [company]
+      operationId: changeCompanySettings
+      summary: Change the settings of the company
+      description: They are shared by all the administrators. Without a phone, or with a blank one, none is shown any more.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanySettings'
+      responses:
+        '200':
+          description: The settings of the company, as saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanySettings'
+        '400':
+          description: The phone is not a French number in its usual form.
+        '401':
+          description: Nobody is signed in.
   /me:
     get:
       tags: [session]
@@ -1484,6 +1535,22 @@ components:
           type: string
           enum: [nobody, administrator, customer]
           description: The kind of person signed in.
+    Company:
+      type: object
+      properties:
+        phone:
+          type: string
+          description: The number to call the company; absent when none is set.
+          example: 06 39 98 12 34
+    CompanySettings:
+      type: object
+      properties:
+        phone:
+          type: string
+          description: >-
+            The number shown on the home page: 10 digits in pairs separated by spaces, or +33 and the 9 digits after
+            the 0. Absent when none is shown.
+          example: 06 39 98 12 34
     CurrentAdmin:
       type: object
       required: [email]
