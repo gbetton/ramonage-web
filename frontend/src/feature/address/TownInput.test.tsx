@@ -43,8 +43,11 @@ describe('TownInput', () => {
     expect(fetchMock.mock.calls.map(([request]) => new URL(request.url).searchParams.get('q'))).toContain('saint-pi');
   });
 
-  it('lets any town be typed when the service fails', async () => {
-    const { fetchMock, field } = renderField(() => new Response(null, { status: 502 }));
+  it.each([
+    ['the service fails', 502],
+    ['there were too many searches', 429],
+  ])('lets any town be typed when %s', async (_, status) => {
+    const { fetchMock, field } = renderField(() => new Response(null, { status }));
 
     await userEvent.type(field, 'Les Granges');
     await vi.waitFor(() => {
