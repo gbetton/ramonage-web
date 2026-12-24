@@ -90,10 +90,11 @@ The main features are described here, with screenshots and made-up data, as they
 ### Home page
 
 Anyone who opens the site sees its public page, with the name of the company and its two activities, chimney sweeping
-and roof cleaning. **Accès administrateur**, at the bottom, leads to the sign-in of the administrators. An administrator
-already signed in goes straight to the app instead.
+and roof cleaning. **Appeler le…**, under the title, calls the company: it shows once an administrator has set the
+number, in [Page d'accueil](#administrators). **Accès administrateur**, at the bottom, leads to the sign-in of the
+administrators. An administrator already signed in goes straight to the app instead.
 
-![The public home page: the two activities, each with a picture and a short text](docs/images/home.png)
+![The public home page: the button to call the company, then the two activities, each with a picture and a short text](docs/images/home.png)
 
 ### Signing in
 
