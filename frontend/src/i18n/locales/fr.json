@@ -9,6 +9,18 @@
   "home": {
     "title": "Ramonage et nettoyage de toit",
     "intro": "De la cheminée à la toiture, nous entretenons le haut de votre maison.",
+    "activities": {
+      "chimneySweeping": {
+        "name": "Ramonage",
+        "text": "Conduits et foyers : poêle à bois, insert, cheminée ouverte, fourneau, poêle ou chaudière à mazout.",
+        "picture": "Un ramoneur passe le hérisson dans un conduit, sur un toit de tuiles"
+      },
+      "roofCleaning": {
+        "name": "Nettoyage de toit",
+        "text": "Mousses, lichens et feuilles retirés de votre toiture, pour des tuiles propres.",
+        "picture": "Un homme encordé chasse les feuilles d'un toit avec un souffleur"
+      }
+    },
     "adminSignIn": "Accès administrateur"
   },
   "server": {
