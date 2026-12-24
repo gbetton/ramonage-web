@@ -1,8 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
+import { PhoneInput } from '../../ui/PhoneInput';
 import { useDiscardConfirmation } from '../../ui/useDiscardConfirmation';
-import { caretAfterFormat, formatPhoneInput } from '../../common/frenchPhone';
 import { AddressInput } from '../address/AddressInput';
 import { ChoiceGroup } from './ChoiceGroup';
 import {
@@ -55,12 +55,9 @@ const FLUE_PIPE_CHOICES = ['yes', 'no'] as const;
 export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormDialogProps) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
-  const phoneInput = useRef<HTMLInputElement>(null);
   const formId = useId();
   const initial = customer === undefined ? EMPTY_FORM : formValues(customer);
   const [values, setValues] = useState(initial);
-  // A new object at each change of the phone, so that the caret is placed again even at the same position.
-  const [phoneCaret, setPhoneCaret] = useState<{ position: number } | null>(null);
   const [submitted, setSubmitted] = useState(false);
   // The fields typed in: each one is checked at every key, before the form is sent.
   const [edited, setEdited] = useState<ReadonlySet<keyof CustomerFormValues>>(new Set());
@@ -93,20 +90,6 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
     setEdited(new Set(edited).add(name));
   }
 
-  // The phone gets its spaces while it is typed, so that it is always in its usual form. React then puts the caret at
-  // the end of the field: it goes back after the same digits once the formatted value is shown.
-  function changePhone(input: HTMLInputElement | HTMLTextAreaElement) {
-    const formatted = formatPhoneInput(input.value);
-    setPhoneCaret({ position: caretAfterFormat(input.value, input.selectionStart ?? input.value.length, formatted) });
-    change('phone', formatted);
-  }
-
-  useLayoutEffect(() => {
-    if (phoneCaret !== null) {
-      phoneInput.current?.setSelectionRange(phoneCaret.position, phoneCaret.position);
-    }
-  }, [phoneCaret]);
-
   function field(name: TextField) {
     const error = errors[name];
     return {
@@ -116,11 +99,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
       'aria-invalid': error !== undefined,
       'aria-describedby': error === undefined ? undefined : `${formId}-${name}-error`,
       onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        if (name === 'phone') {
-          changePhone(event.target);
-        } else {
-          change(name, event.target.value);
-        }
+        change(name, event.target.value);
       },
     };
   }
@@ -176,13 +155,16 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
           </div>
           <div className={styles.field}>
             <label htmlFor={`${formId}-phone`}>{t('customers.form.phone')}</label>
-            <input
-              ref={phoneInput}
-              type="tel"
-              className={textField.input}
-              autoComplete="off"
+            <PhoneInput
+              id={`${formId}-phone`}
+              value={values.phone}
+              maxLength={MAX_LENGTH.phone}
               required
-              {...field('phone')}
+              invalid={errors.phone !== undefined}
+              describedBy={errors.phone === undefined ? undefined : `${formId}-phone-error`}
+              onChange={(phone) => {
+                change('phone', phone);
+              }}
             />
             {errorMessage('phone')}
           </div>
