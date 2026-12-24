@@ -53,7 +53,11 @@ class SecurityConfig(
             // checks it against the copy kept in the session.
             .csrf {
                 // The tasks come from Cloud Tasks, not from a browser: no session, no cookie, an ID token instead.
-                it.spa().csrfTokenRepository(SessionCsrfTokenRepository()).ignoringRequestMatchers("/tasks/**")
+                // The callback form of the visitors relies on no session either, so nobody can misuse one through it.
+                it
+                    .spa()
+                    .csrfTokenRepository(SessionCsrfTokenRepository())
+                    .ignoringRequestMatchers("/tasks/**", "/api/callback")
             }.addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
             // Once the CSRF token is checked, and before the code of a sign-in is sent to Google.
             .addFilterAfter(GoogleSignInLimitFilter(googleSignInAttempts), CsrfFilter::class.java)
