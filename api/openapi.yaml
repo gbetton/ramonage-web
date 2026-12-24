@@ -18,6 +18,8 @@ tags:
       browser goes to /oauth2/authorization/google, outside this API, and comes back signed in with a session cookie.
   - name: company
     description: What the public pages say of the company, set by the administrators.
+  - name: callback
+    description: The requests of the visitors who are not customers yet, to be called back.
   - name: sign-in
     description: >-
       Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
@@ -137,6 +139,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Company'
+  /callback:
+    post:
+      tags: [callback]
+      operationId: requestCallback
+      summary: Ask to be called back
+      description: >-
+        Public. It relies on no session, so it opens none and needs no X-XSRF-TOKEN header.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallbackRequest'
+      responses:
+        '204':
+          description: The request is stored, with the time it was sent.
+        '400':
+          description: A field is missing or not valid. Nothing is stored.
   /company-settings:
     get:
       tags: [company]
@@ -1542,6 +1562,33 @@ components:
           type: string
           description: The number to call the company; absent when none is set.
           example: 06 39 98 12 34
+    CallbackRequest:
+      type: object
+      required: [lastName, firstName, phone, town]
+      properties:
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Durand
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Camille
+        phone:
+          type: string
+          maxLength: 30
+          description: >-
+            A French number in its usual form, and no other: 10 digits starting with 0, in pairs separated by spaces
+            (06 12 34 56 78), or +33 and the 9 digits after the 0 (+33 6 12 34 56 78).
+          example: 06 39 98 45 67
+        town:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: As typed by the visitor.
+          example: Annecy
     CompanySettings:
       type: object
       properties:
