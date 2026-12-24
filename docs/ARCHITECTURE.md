@@ -53,7 +53,7 @@ New: the public site, the customer space, Cloud Scheduler, the email provider an
 | 8 | Daily work | One Cloud Scheduler job per instance, which calls `/tasks/daily` | The back end stops when unused, so a timer inside it does not run. 3 jobs are free per billing account: the two instances use 2 |
 | 9 | Limits against abuse | The in-memory count of #137, made reusable, plus a hidden field in the callback form | No visitor data sent to a third party, nothing written to the database by a robot. A challenge such as reCAPTCHA is left for the day robots get through |
 | 10 | Invoices | Read from a third-party invoicing tool through its API when they are asked for; the app stores none, only the link between a customer and the tool | Decided by the owner (#219). The tool stays replaceable, and keeps the invoices for the legal period. Files stored by the app would need a storage, its deletion on time, and an exception to the erasure of names |
-| 11 | Delivery | Everything stays on the branch `epic/148-customer-interface` until the epic is finished, then goes to `main` at once | Decided by the owner: `main` stays as it is meanwhile. Until then, the parts are tried locally only, since the test instance is deployed from `main` |
+| 11 | Delivery | Each finished part goes to `main`, closed to the visitors by a feature flag (#249, #250) until it is opened | Decided by the owner, in place of a branch kept until the epic is finished: small merges, few conflicts, and each part can be tried on the test instance |
 | 12 | Opening | A switch per part, kept in the database of each instance and changed in the app by the primary administrator only: the public site first (#249), then the customer account (#250). Closed until it is used | Opens each part on its own, on each instance, without a deployment. A setting of the deployment needs one at each change |
 
 ## Front end
@@ -190,9 +190,9 @@ erDiagram
   that the calls of the Android app still work.
 - "One waiting request at most" is a unique index on the customer where the state is `waiting`, not only a check in the
   code.
-- A migration takes the next number free on both `main` and the epic's branch. When `main` takes a number that the epic
-  uses, the epic's migrations are renumbered while its branch is rebased: they are not deployed anywhere yet, and only
-  the local databases have to be created again. Each one must work with the version of the back end already deployed.
+- A migration takes the next number free on `main`. When `main` takes it first, the migration is renumbered while its
+  branch is rebased. Once on `main`, it is deployed: it is never changed nor renumbered. Each one must work with
+  the version of the back end already deployed.
 
 ### Deleting a customer
 
@@ -299,14 +299,14 @@ minutes: the link by email still works meanwhile.
 
 ## Delivery
 
-- Each issue has its own branch, which starts from `epic/148-customer-interface` and goes back to it through a pull
-  request. `Closes #<n>` does not close an issue there: it is closed by hand once merged.
-- The epic's branch is rebased on `main` regularly, at the latest when `main` changes a file that the epic changes too,
-  so that the conflicts stay small. Its rewritten history is pushed with `--force-with-lease`, once the owner agrees and
-  no pull request to it is open.
-- Until the end, each part is tried locally, on made-up data.
-- Once the epic is finished, its branch goes to `main`, which deploys the test instance. The owner goes through the
-  opening conditions there (#226). The version tag that deploys production is only set after that. It opens
-  nothing by itself: the primary administrator then opens each part with its switch.
+- The branch `epic/148-customer-interface`, which kept the first parts, goes to `main` with the flag of the public
+  site (#249), and is not used after that.
+- Then each issue has its own branch, which starts from `main` and goes back to it through a pull request, as for the
+  rest of the app.
+- What visitors or customers could reach before it is ready goes to `main` behind a flag that is closed by default, and
+  that the back end checks too: #249 for the public site, #250 for the customer account.
+- `main` deploys the test instance, where each part is tried with its flag open, on made-up data. The owner goes
+  through the opening conditions there (#226).
+- A version tag deploys production and opens nothing by itself: each flag is opened there once its conditions are met.
 - `noindex` is only removed from the public pages, and only by the deployment of production.
   `scripts/check-hosting.sh` checks both instances.
