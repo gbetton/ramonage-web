@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.feature.auth.ClientLimitFilter
+import com.gbetton.ramonage.feature.auth.SwitchedPublicSite
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.post
 class CallbackControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val store: InMemoryCallbackRequestStore,
+    @Autowired private val publicSite: SwitchedPublicSite,
 ) {
     class InMemoryCallbackRequestStore : CallbackRequestStore {
         val requests = mutableListOf<CallbackRequest>()
@@ -112,6 +114,13 @@ class CallbackControllerTest(
         assertEquals(emptyList<CallbackRequest>(), store.requests)
 
         send(body().replace("}", """, "subject": ""}""")).andExpect { status { isNoContent() } }
+    }
+
+    @Test
+    fun `stores nothing while the public site is closed`() {
+        publicSite.whileClosed { send(body()).andExpect { status { isUnauthorized() } } }
+
+        assertEquals(emptyList<CallbackRequest>(), store.requests)
     }
 
     @Test

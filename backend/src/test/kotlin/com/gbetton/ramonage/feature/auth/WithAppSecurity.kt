@@ -16,7 +16,8 @@ import org.springframework.test.context.TestPropertySource
 /**
  * Applies the security rules of the app to a `@WebMvcTest`, which does not load them on its own. The primary
  * administrator is admin@example.com, and the administrators added in the app are kept in memory: see
- * [InMemoryAdminStore]. After a sign-in, the contacts of ramonage@example.com are never connected.
+ * [InMemoryAdminStore]. The public site is open, unless a test closes it: see [SwitchedPublicSite]. After a sign-in,
+ * the contacts of ramonage@example.com are never connected.
  */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
@@ -26,6 +27,7 @@ import org.springframework.test.context.TestPropertySource
     AdminDirectory::class,
     SignInFailureHandler::class,
     InMemoryAdminStoreConfig::class,
+    SwitchedPublicSite::class,
     SignInSuccessConfig::class,
 )
 @EnableConfigurationProperties(InstanceProperties::class)
@@ -36,6 +38,23 @@ annotation class WithAppSecurity
 class InMemoryAdminStoreConfig {
     @Bean
     fun adminStore(): AdminStore = InMemoryAdminStore()
+}
+
+/** A [PublicSite] that a test opens and closes. */
+class SwitchedPublicSite : PublicSite {
+    private var open = true
+
+    override fun isOpen() = open
+
+    /** Closes the public site during [test] only, as the tests share it. */
+    fun whileClosed(test: () -> Unit) {
+        open = false
+        try {
+            test()
+        } finally {
+            open = true
+        }
+    }
 }
 
 @TestConfiguration

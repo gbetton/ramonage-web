@@ -1,8 +1,10 @@
 package com.gbetton.ramonage.feature.address
 
 import com.gbetton.ramonage.feature.auth.ClientLimitFilter
+import com.gbetton.ramonage.feature.auth.SwitchedPublicSite
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.ninjasquad.springmockk.MockkBean
+import io.mockk.Called
 import io.mockk.every
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertNull
@@ -17,6 +19,7 @@ import org.springframework.test.web.servlet.get
 @WithAppSecurity
 class AddressControllerTest(
     @Autowired private val mockMvc: MockMvc,
+    @Autowired private val publicSite: SwitchedPublicSite,
 ) {
     @MockkBean
     private lateinit var addresses: AddressSearch
@@ -94,6 +97,22 @@ class AddressControllerTest(
 
         verify(exactly = ClientLimitFilter.MAX_TOWN_SEARCHES) { addresses.suggestTowns(any()) }
         searchTowns("198.51.100.2").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `suggests no towns while the public site is closed, and still suggests addresses to the administrators`() {
+        every { addresses.suggest(any()) } returns emptyList()
+
+        publicSite.whileClosed {
+            searchTowns("198.51.100.3").andExpect { status { isUnauthorized() } }
+            verify { addresses wasNot Called }
+
+            mockMvc
+                .get("/api/addresses") {
+                    with(admin)
+                    param("q", "12 rue des lilas")
+                }.andExpect { status { isOk() } }
+        }
     }
 
     private fun searchTowns(address: String) =

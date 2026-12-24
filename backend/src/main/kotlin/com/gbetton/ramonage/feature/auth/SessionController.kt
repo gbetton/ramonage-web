@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api")
-class SessionController : SessionApi {
+class SessionController(
+    private val publicSite: PublicSite,
+) : SessionApi {
     override fun getSession(): ResponseEntity<Session> =
         ResponseEntity.ok(
             Session(
@@ -20,6 +22,7 @@ class SessionController : SessionApi {
                         signedInCustomer() != null -> Session.SignedInAs.CUSTOMER
                         else -> Session.SignedInAs.NOBODY
                     },
+                publicSiteOpen = publicSite.isOpen(),
             ),
         )
 

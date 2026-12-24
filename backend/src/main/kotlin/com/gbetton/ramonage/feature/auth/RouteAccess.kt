@@ -17,23 +17,31 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
 object RouteAccess {
     /**
      * Before anyone signs in: the state of the server, the instance (which the Android app calls first, for its CSRF
-     * token), who is signed in, what the home page says of the company, its callback form with the towns it suggests,
-     * and the sign-in of the Android app with a Google ID token or a one-time code, checked by its controller.
+     * token), who is signed in, and the sign-in of the Android app with a Google ID token or a one-time code, checked
+     * by its controller.
      */
     private val PUBLIC =
         listOf(
             "/api/status",
             "/api/instance",
             "/api/session",
-            "/api/company",
-            "/api/callback",
-            "/api/towns",
             "/api/sign-in/google",
             "/api/sign-in/google/code",
             "/actuator/health",
             "/error",
             // The tasks of the Cloud Tasks queue, checked by their controller with their ID token.
             "/tasks/**",
+        )
+
+    /**
+     * What only serves the public site: what the home page says of the company, and its callback form with the towns it
+     * suggests. Open to everyone while the public site is open, and to nobody while it is closed.
+     */
+    private val PUBLIC_SITE =
+        listOf(
+            "/api/company",
+            "/api/callback",
+            "/api/towns",
         )
 
     private val ADMIN =
@@ -56,6 +64,7 @@ object RouteAccess {
             "/api/history",
             "/api/history/suggestions",
             "/api/company-settings",
+            "/api/site-opening",
             "/api/working-hours",
             "/api/absences",
             "/api/absences/{id}",
@@ -75,12 +84,19 @@ object RouteAccess {
      */
     const val CUSTOMER_SPACE = "/api/customer-space/"
 
-    fun apply(requests: AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry) {
+    fun apply(
+        requests: AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry,
+        publicSite: PublicSite,
+    ) {
         PUBLIC.forEach { requests.requestMatchers(it).permitAll() }
+        PUBLIC_SITE.forEach { requests.requestMatchers(it).access(whileOpen(publicSite)) }
         ADMIN.forEach { requests.requestMatchers(it).access(onlyFor<OidcUser>()) }
         requests.requestMatchers("$CUSTOMER_SPACE**").access(onlyFor<SignedInCustomer>())
         requests.anyRequest().denyAll()
     }
+
+    private fun whileOpen(publicSite: PublicSite) =
+        AuthorizationManager<RequestAuthorizationContext> { _, _ -> AuthorizationDecision(publicSite.isOpen()) }
 
     /** The kind of a signed-in person is the type of the principal kept in the session: see [signedInAdmin]. */
     private inline fun <reified T : Any> onlyFor() =
