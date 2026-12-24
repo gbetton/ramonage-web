@@ -89,11 +89,11 @@ The main features are described here, with screenshots and made-up data, as they
 
 ### Home page
 
-Anyone who opens the site sees its public page, with the name of the company and what it does. **Accès administrateur**,
-at the bottom, leads to the sign-in of the administrators. An administrator already signed in goes straight to the app
-instead.
+Anyone who opens the site sees its public page, with the name of the company and its two activities, chimney sweeping
+and roof cleaning. **Accès administrateur**, at the bottom, leads to the sign-in of the administrators. An administrator
+already signed in goes straight to the app instead.
 
-![The public home page](docs/images/home.png)
+![The public home page: the two activities, each with a picture and a short text](docs/images/home.png)
 
 ### Signing in
 
