@@ -19,6 +19,7 @@
   "home": {
     "title": "Ramonage et nettoyage de toit",
     "intro": "De la cheminée à la toiture, nous entretenons le haut de votre maison.",
+    "call": "Appeler le {{phone}}",
     "activities": {
       "chimneySweeping": {
         "name": "Ramonage",

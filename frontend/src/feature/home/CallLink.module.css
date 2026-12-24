@@ -1,0 +1,25 @@
+/* Outlined, so that it stays secondary to the main action of the page. */
+.call {
+  box-sizing: border-box;
+  min-height: 52px;
+  margin-top: 24px;
+  padding: 0 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--color-stone-400);
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-stone-50);
+  text-decoration: none;
+}
+
+.call:hover {
+  background: var(--color-soot-raised);
+}
+
+.call:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
