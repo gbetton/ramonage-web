@@ -1,0 +1,48 @@
+import type { components } from '../../api/schema';
+import { isValidFrenchPhone } from '../../common/frenchPhone';
+
+export type CallbackRequest = components['schemas']['CallbackRequest'];
+
+export type CallbackField = keyof CallbackRequest;
+
+/** The fields in the order of the form. */
+export const FIELD_ORDER: readonly CallbackField[] = ['lastName', 'firstName', 'phone', 'town'];
+
+export const MAX_NAME_LENGTH = 100;
+export const MAX_TOWN_LENGTH = 100;
+
+export const EMPTY_REQUEST: CallbackRequest = { lastName: '', firstName: '', phone: '', town: '' };
+
+/** Why a field is not valid: the key of its message in `callback.error`. */
+export type CallbackError = 'lastNameMissing' | 'firstNameMissing' | 'phoneMissing' | 'phoneInvalid' | 'townMissing';
+
+/** What is sent: the values typed, without the spaces around. */
+export function trimmed(values: CallbackRequest): CallbackRequest {
+  return {
+    lastName: values.lastName.trim(),
+    firstName: values.firstName.trim(),
+    phone: values.phone.trim(),
+    town: values.town.trim(),
+  };
+}
+
+/** The fields that are missing or not valid; the lengths are already limited by the fields. */
+export function validateCallback(values: CallbackRequest): Partial<Record<CallbackField, CallbackError>> {
+  const { lastName, firstName, phone, town } = trimmed(values);
+  const errors: Partial<Record<CallbackField, CallbackError>> = {};
+  if (lastName === '') {
+    errors.lastName = 'lastNameMissing';
+  }
+  if (firstName === '') {
+    errors.firstName = 'firstNameMissing';
+  }
+  if (phone === '') {
+    errors.phone = 'phoneMissing';
+  } else if (!isValidFrenchPhone(phone)) {
+    errors.phone = 'phoneInvalid';
+  }
+  if (town === '') {
+    errors.town = 'townMissing';
+  }
+  return errors;
+}

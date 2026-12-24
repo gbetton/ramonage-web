@@ -23,3 +23,8 @@
   outline: 3px solid var(--color-ember-light);
   outline-offset: 2px;
 }
+
+.icon {
+  display: inline-flex;
+  color: var(--color-ember-bright);
+}
