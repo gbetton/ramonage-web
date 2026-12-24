@@ -1,0 +1,31 @@
+package com.gbetton.ramonage.feature.callback
+
+import com.gbetton.ramonage.api.CallbackApi
+import com.gbetton.ramonage.common.FrenchPhone
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+import com.gbetton.ramonage.api.model.CallbackRequest as ApiCallbackRequest
+
+@RestController
+@RequestMapping("/api")
+class CallbackController(
+    private val store: CallbackRequestStore,
+) : CallbackApi {
+    /** For the visitors. The lengths are checked by the generated interface, before the spaces around are removed. */
+    override fun requestCallback(callbackRequest: ApiCallbackRequest): ResponseEntity<Unit> {
+        val request =
+            CallbackRequest(
+                lastName = callbackRequest.lastName.trim(),
+                firstName = callbackRequest.firstName.trim(),
+                phone = callbackRequest.phone.trim(),
+                town = callbackRequest.town.trim(),
+            )
+        val blank = listOf(request.lastName, request.firstName, request.town).any { it.isEmpty() }
+        if (blank || !FrenchPhone.isValid(request.phone)) {
+            return ResponseEntity.badRequest().build()
+        }
+        store.insert(request)
+        return ResponseEntity.noContent().build()
+    }
+}
