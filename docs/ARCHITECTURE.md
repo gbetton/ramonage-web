@@ -53,7 +53,8 @@ New: the public site, the customer space, Cloud Scheduler, the email provider an
 | 8 | Daily work | One Cloud Scheduler job per instance, which calls `/tasks/daily` | The back end stops when unused, so a timer inside it does not run. 3 jobs are free per billing account: the two instances use 2 |
 | 9 | Limits against abuse | The in-memory count of #137, made reusable, plus a hidden field in the callback form | No visitor data sent to a third party, nothing written to the database by a robot. A challenge such as reCAPTCHA is left for the day robots get through |
 | 10 | Invoices | Read from a third-party invoicing tool through its API when they are asked for; the app stores none, only the link between a customer and the tool | Decided by the owner (#219). The tool stays replaceable, and keeps the invoices for the legal period. Files stored by the app would need a storage, its deletion on time, and an exception to the erasure of names |
-| 11 | Delivery | Everything stays on the branch `epic/148-customer-interface` until the epic is finished, then goes to `main` at once | Decided by the owner: `main` stays as it is meanwhile, and no setting has to hide the unfinished parts. Until then, the parts are tried locally only, since the test instance is deployed from `main`. Sending each finished part to `main`, closed in production by a setting, was left out |
+| 11 | Delivery | Everything stays on the branch `epic/148-customer-interface` until the epic is finished, then goes to `main` at once | Decided by the owner: `main` stays as it is meanwhile. Until then, the parts are tried locally only, since the test instance is deployed from `main` |
+| 12 | Opening | A switch per part, kept in the database of each instance and changed in the app by the primary administrator only: the public site first (#249), then the customer account (#250). Closed until it is used | Opens each part on its own, on each instance, without a deployment. A setting of the deployment needs one at each change |
 
 ## Front end
 
@@ -70,11 +71,15 @@ New: the public site, the customer space, Cloud Scheduler, the email provider an
   visit; `App.tsx` itself only imports the addresses of the pages **(tested)**. When that file cannot be downloaded,
   `AreaErrorScreen` offers to try again.
 - What two areas need moves to `ui/` (a component) or `common/` (logic); it is not imported from one area by another.
-- The public pages show without waiting for the back end, which may be asleep. What they say of the company (phone,
-  area served) is set by the administrators in the app, so that it changes without a deployment: it is asked from
+- `RequirePublicSite` goes around every public page: it asks `GET /api/session` whether the public site is open, and
+  sends everybody to the administrators' app while it is closed. The pages wait for that answer, under the logo and the
+  name of the company, even when the back end is asleep: keeping the last answer in the browser could show a closed site
+  again for a moment, and a public file on Cloud Storage is one more service per instance (#249).
+- What the public pages say of the company (phone, area served) is set by the administrators in the app, so that it changes without a deployment: it is asked from
   `GET /api/company`, and shows once the back end answers. Setting it at build time, which would show it at once, was
   left out by the owner (#152).
-- `GET /api/session`, public, says who is signed in: nobody, an administrator or a customer. It replaces `/api/me` as
+- `GET /api/session`, public, says who is signed in, nobody, an administrator or a customer, and whether the public site
+  is open. It replaces `/api/me` as
   the first question of the home page, since `/api/me` answers 403 to a customer. It never opens a session.
 - A visitor has no CSRF token: only `GET /api/instance` opens a session, and gives one. The front end calls it when a
   customer signs in or asks for a link, not when the page opens, so that a mere visit writes nothing to the database.
@@ -105,6 +110,7 @@ flowchart TD
 | --- | --- |
 | `services` | The kinds of service (`chimney-sweeping`, `roof-cleaning`) and how long each takes |
 | `company` | What the public pages say of the company: its phone number, later the area served (#244) |
+| `opening` | What the primary administrator opened to the visitors: the public site, later the customer account (#250) |
 | `callback` | The callback requests: sent by a visitor, listed and handled by the administrators |
 | `customeraccount` | The accounts, the links by email, the sign-in with a password or Google |
 | `customerspace` | The routes of `/api/customer-space/`, and nothing else: no table, no rule of its own |
@@ -132,13 +138,16 @@ flowchart TD
 ### Routes
 
 [`RouteAccess`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/RouteAccess.kt) decides by address, not by
-method: an address is never shared between two kinds of people.
+method: an address is never shared between two kinds of people. While the public site is closed, it refuses the routes
+that only serve it, to everyone **(tested)**. `auth` declares what it needs to know as an interface, `PublicSite`, which
+`opening` implements, and reads it at each request, so that a change applies at once.
 
 | For | Routes |
 | --- | --- |
-| Everyone | `GET /api/session`, `GET /api/company`, `POST /api/callback`, `GET /api/towns`, `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
+| Everyone, while the public site is open | `GET /api/company`, `POST /api/callback`, `GET /api/towns` |
+| Everyone | `GET /api/session`, `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
 | Customers | `/api/customer-space/...`: `me`, `appointments`, `contact-details`, `installation`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
-| Administrators | `/api/company-settings`, `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
+| Administrators | `/api/company-settings`, `/api/site-opening` (changed by the primary one only), `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
 
 ## Data
 
@@ -156,6 +165,7 @@ erDiagram
   email_queue
   service_duration
   company_settings
+  site_opening
 ```
 
 | Table | Holds | When the customer is deleted |
@@ -171,6 +181,7 @@ erDiagram
 | `email_queue` | What to send, never the text | Deleted (cascade) |
 | `change_log`, `contact_sync`, `calendar_sync` | The identifier of the customer, new in `change_log` and `calendar_sync`, without a foreign key | Kept without the name, which is erased by that identifier (#205) |
 | `company_settings` | A single row: the phone number of the company | Does not apply |
+| `site_opening` | A single row: whether the public site is open, and who last changed it | Does not apply |
 | `service_duration` | Minutes for a sweeping and for a roof cleaning | Does not apply |
 
 - A list of services is a `TEXT[]` with a `CHECK`, like `customer.inserts`; a missing one means chimney sweeping, so
@@ -293,7 +304,7 @@ minutes: the link by email still works meanwhile.
   no pull request to it is open.
 - Until the end, each part is tried locally, on made-up data.
 - Once the epic is finished, its branch goes to `main`, which deploys the test instance. The owner goes through the
-  opening conditions there (#226). The version tag that deploys production is only set after that: it opens the
-  customer interface. Any other version tagged from `main` meanwhile would open it too, so none is.
+  opening conditions there (#226). The version tag that deploys production is only set after that. It opens
+  nothing by itself: the primary administrator then opens each part with its switch.
 - `noindex` is only removed from the public pages, and only by the deployment of production.
   `scripts/check-hosting.sh` checks both instances.

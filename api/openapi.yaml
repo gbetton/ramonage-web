@@ -18,6 +18,8 @@ tags:
       browser goes to /oauth2/authorization/google, outside this API, and comes back signed in with a session cookie.
   - name: company
     description: What the public pages say of the company, set by the administrators.
+  - name: opening
+    description: What is open to the visitors, chosen by the primary administrator.
   - name: callback
     description: The requests of the visitors who are not customers yet, to be called back.
   - name: sign-in
@@ -115,13 +117,13 @@ paths:
     get:
       tags: [session]
       operationId: getSession
-      summary: Tell who is signed in
+      summary: Tell who is signed in, and whether the public site is open
       description: >-
-        Public: the home page asks it to send a signed-in administrator on to the app. It opens no session, so a visit
-        writes nothing to the database.
+        Public: the pages of the public site ask it before they show, and to send a signed-in administrator on to the
+        app. It opens no session, so a visit writes nothing to the database.
       responses:
         '200':
-          description: Who is signed in, if anybody.
+          description: Who is signed in, if anybody, and whether the public site is open.
           content:
             application/json:
               schema:
@@ -139,6 +141,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Company'
+        '401':
+          description: The public site is closed.
+        '403':
+          description: The public site is closed, and somebody is signed in.
   /callback:
     post:
       tags: [callback]
@@ -157,10 +163,52 @@ paths:
           description: The request is stored, with the time it was sent.
         '400':
           description: A field is missing or not valid. Nothing is stored.
+        '401':
+          description: The public site is closed. Nothing is stored.
+        '403':
+          description: The public site is closed, and somebody is signed in. Nothing is stored.
         '429':
           description: >-
             Too many requests from the same address, whatever their outcome. Nothing is stored; they are accepted again
             within an hour.
+  /site-opening:
+    get:
+      tags: [opening]
+      operationId: getSiteOpening
+      summary: Tell what is open to the visitors
+      responses:
+        '200':
+          description: What is open; nothing until the primary administrator opens it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteOpening'
+        '401':
+          description: Nobody is signed in.
+    put:
+      tags: [opening]
+      operationId: changeSiteOpening
+      summary: Open or close the public site
+      description: For the primary administrator only. It applies at once, to this instance only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteOpening'
+      responses:
+        '200':
+          description: What is open, as saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteOpening'
+        '400':
+          description: The request does not say what to open.
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: The signed-in administrator is not the primary one. Nothing is changed.
   /company-settings:
     get:
       tags: [company]
@@ -683,6 +731,10 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/TownSuggestion'
+        '401':
+          description: The public site is closed.
+        '403':
+          description: The public site is closed, and somebody is signed in.
         '429':
           description: >-
             Too many searches from the same address. The address service was not asked; they are answered again within
@@ -1600,12 +1652,15 @@ components:
           example: [admin@example.com]
     Session:
       type: object
-      required: [signedInAs]
+      required: [signedInAs, publicSiteOpen]
       properties:
         signedInAs:
           type: string
           enum: [nobody, administrator, customer]
           description: The kind of person signed in.
+        publicSiteOpen:
+          type: boolean
+          description: Whether the visitors can see the public site.
     Company:
       type: object
       properties:
@@ -1646,6 +1701,13 @@ components:
           description: >-
             A trap for the robots, which fill in every field: the form hides it from the visitors. Absent or empty, or
             the request is refused.
+    SiteOpening:
+      type: object
+      required: [publicSite]
+      properties:
+        publicSite:
+          type: boolean
+          description: Whether the visitors can see the public site and use its routes.
     CompanySettings:
       type: object
       properties:

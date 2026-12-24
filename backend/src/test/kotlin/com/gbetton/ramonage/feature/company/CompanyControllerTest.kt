@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.company
 
+import com.gbetton.ramonage.feature.auth.SwitchedPublicSite
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.testing.json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -22,6 +23,7 @@ import org.springframework.test.web.servlet.put
 class CompanyControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val store: InMemoryCompanySettingsStore,
+    @Autowired private val publicSite: SwitchedPublicSite,
 ) {
     @TestConfiguration
     class InMemoryCompanySettingsStoreConfig {
@@ -91,6 +93,23 @@ class CompanyControllerTest(
         }
 
         assertEquals("06 39 98 12 34", store.settings.phone)
+    }
+
+    @Test
+    fun `gives nothing to a visitor while the public site is closed, but lets the administrators prepare it`() {
+        publicSite.whileClosed {
+            mockMvc.get("/api/company").andExpect {
+                status { isUnauthorized() }
+                content { string("") }
+            }
+            mockMvc.get("/api/company") { with(admin) }.andExpect { status { isForbidden() } }
+
+            mockMvc
+                .put("/api/company-settings") { json(mockMvc, admin, """{"phone": "06 39 98 56 78"}""") }
+                .andExpect { status { isOk() } }
+        }
+
+        assertEquals("06 39 98 56 78", store.settings.phone)
     }
 
     @Test
