@@ -15,6 +15,7 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   if (admin === undefined) {
     return (
       <OpeningScreen
+        brand="app.title"
         failed={isError}
         onRetry={() => {
           void refetch();
