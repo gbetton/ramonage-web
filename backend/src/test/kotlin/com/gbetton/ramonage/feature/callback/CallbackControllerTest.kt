@@ -107,6 +107,14 @@ class CallbackControllerTest(
     }
 
     @Test
+    fun `refuses a request with the hidden field filled in, as only a robot does`() {
+        send(body().replace("}", """, "subject": "Buy now"}""")).andExpect { status { isBadRequest() } }
+        assertEquals(emptyList<CallbackRequest>(), store.requests)
+
+        send(body().replace("}", """, "subject": ""}""")).andExpect { status { isNoContent() } }
+    }
+
+    @Test
     fun `refuses the requests of a client beyond the limit, and stores nothing`() {
         val client = "198.51.100.1"
         repeat(ClientLimitFilter.MAX_CALLBACK_REQUESTS) { send(body(), client).andExpect { status { isNoContent() } } }

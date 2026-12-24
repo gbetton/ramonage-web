@@ -1642,6 +1642,12 @@ components:
           maxLength: 100
           description: As typed by the visitor.
           example: Annecy
+        subject:
+          type: string
+          maxLength: 0
+          description: >-
+            A trap for the robots, which fill in every field: the form hides it from the visitors. Absent or empty, or
+            the request is refused.
     CompanySettings:
       type: object
       description: What the home page shows of the company; `phone` is absent when no number is shown.
