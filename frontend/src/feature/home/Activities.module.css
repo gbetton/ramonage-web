@@ -1,0 +1,34 @@
+.activities {
+  max-width: 800px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px 24px;
+}
+
+.activity {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  border-radius: 14px;
+  object-fit: cover;
+  /* What is cut off is at the bottom: the heads are near the top. */
+  object-position: top;
+}
+
+.name {
+  margin: 16px 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-stone-300);
+}

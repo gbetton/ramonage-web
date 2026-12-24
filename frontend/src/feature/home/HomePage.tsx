@@ -4,6 +4,7 @@ import { AppLogo } from '../../ui/AppLogo';
 import darkLink from '../../ui/DarkLink.module.css';
 import { SIGN_IN_PATH } from '../auth/signInPath';
 import { useSession } from '../auth/useSession';
+import { Activities } from './Activities';
 import styles from './HomePage.module.css';
 
 /**
@@ -24,8 +25,11 @@ export function HomePage({ appPath }: { appPath: string }) {
         <span className={styles.companyName}>{t('company.name')}</span>
       </header>
       <main className={styles.content}>
-        <h1 className={styles.title}>{t('home.title')}</h1>
-        <p className={styles.intro}>{t('home.intro')}</p>
+        <div>
+          <h1 className={styles.title}>{t('home.title')}</h1>
+          <p className={styles.intro}>{t('home.intro')}</p>
+        </div>
+        <Activities />
       </main>
       <footer className={styles.footer}>
         <Link className={darkLink.link} to={SIGN_IN_PATH}>
