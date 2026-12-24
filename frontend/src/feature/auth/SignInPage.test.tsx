@@ -4,9 +4,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { noAnswer, notSignedIn, renderRoutes, signedInAdmin, stubApi, type ApiResponses } from '../../test/api';
 import { SignInPage } from './SignInPage';
 
-function renderSignIn(url: string, me: ApiResponses[string] = notSignedIn) {
+const publicSite = (open: boolean) => () => Response.json({ signedInAs: 'nobody', publicSiteOpen: open });
+
+function renderSignIn(
+  url: string,
+  me: ApiResponses[string] = notSignedIn,
+  session: ApiResponses[string] = publicSite(true),
+) {
   stubApi({
     'GET /me': me,
+    'GET /session': session,
   });
   return renderRoutes(
     [
@@ -108,17 +115,23 @@ describe('SignInPage', () => {
     expect(screen.queryByText('Serveur injoignable')).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['the server answers', notSignedIn],
-    ['the server does not answer yet', noAnswer],
-    ['the server cannot be reached', () => new Response(null, { status: 503 })],
-  ])('goes back to the home page when %s', async (_, me) => {
-    const router = renderSignIn('/connexion?erreur=echec', me);
+  it('goes back to the home page while the public site is open', async () => {
+    const router = renderSignIn('/connexion?erreur=echec');
 
     await userEvent.click(await screen.findByRole('link', { name: "Retour à l'accueil" }));
 
     expect(await screen.findByText('Accueil')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
+  });
+
+  it.each([
+    ['the public site is closed', publicSite(false)],
+    ['the server fails to tell whether the public site is open', () => new Response(null, { status: 503 })],
+  ])('does not offer the home page when %s', async (_, session) => {
+    renderSignIn('/connexion', notSignedIn, session);
+
+    expect(await screen.findByRole('link', { name: 'Gmail' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: "Retour à l'accueil" })).not.toBeInTheDocument();
   });
 
   it('goes to the app when already signed in', async () => {

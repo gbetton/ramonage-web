@@ -10,6 +10,7 @@ import hidden from '../../ui/VisuallyHidden.module.css';
 import { GmailIcon } from './GmailIcon';
 import styles from './SignInPage.module.css';
 import { useCurrentAdmin } from './useCurrentAdmin';
+import { useSession } from './useSession';
 
 /** Starts the Google sign-in on the back end, which comes back to the app or, on failure, to this screen. */
 const GOOGLE_SIGN_IN_URL = '/oauth2/authorization/google';
@@ -68,12 +69,13 @@ function SignInError({ error, account }: { error: string; account: string | null
 
 /**
  * The sign-in of the administrators. One already signed in goes on to the app, at [appPath]; anybody else can go back to
- * the public home page, at [homePath].
+ * the public home page, at [homePath], once the server has told that the public site is open.
  */
 export function SignInPage({ appPath, homePath }: { appPath: string; homePath: string }) {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const { data: admin, isPending, isError, isFetching, refetch } = useCurrentAdmin();
+  const { data: session } = useSession();
   const longWait = useLongWait(isFetching);
   // The link goes through the back end: it is offered once the server has answered, and withdrawn if it falls asleep.
   const waiting = isPending || longWait || (isError && isFetching);
@@ -125,9 +127,11 @@ export function SignInPage({ appPath, homePath }: { appPath: string; homePath: s
         )}
       </div>
       <p className={styles.footer}>{t('signIn.footer')}</p>
-      <Link className={darkLink.link} to={homePath}>
-        {t('signIn.backHome')}
-      </Link>
+      {session?.publicSiteOpen === true && (
+        <Link className={darkLink.link} to={homePath}>
+          {t('signIn.backHome')}
+        </Link>
+      )}
     </BrandScreen>
   );
 }

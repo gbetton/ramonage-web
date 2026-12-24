@@ -1,11 +1,13 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Outlet } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClient } from './api/queryClient';
 import { noAnswer, notSignedIn, signedInAdmin, stubApi, type ApiResponses } from './test/api';
 
-const signedInAs = (kind: string) => () => Response.json({ signedInAs: kind });
+const signedInAs = (kind: string) => () => Response.json({ signedInAs: kind, publicSiteOpen: true });
+const closedSite = (kind: string) => () => Response.json({ signedInAs: kind, publicSiteOpen: false });
 
 /** Opens the site at the given address: the router reads it when the module of the app loads. */
 async function openSite(path: string, responses: ApiResponses) {
@@ -50,19 +52,29 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/');
   });
 
-  it.each([
-    ['does not answer yet', noAnswer],
-    ['cannot be reached', () => Promise.reject(new TypeError('Failed to fetch'))],
-  ])('shows the home page even when the server %s', async (_, session) => {
-    await openSite('/', { 'GET /session': session });
+  it('waits for the server to tell that the public site is open, under the name of the company', async () => {
+    await openSite('/', { 'GET /session': noAnswer });
 
-    expect(await screen.findByRole('heading', homePageTitle)).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('Chargement…');
+    expect(screen.getByText('TBD')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', homePageTitle)).not.toBeInTheDocument();
   });
 
-  it('opens the app on the customers for a signed-in administrator', async () => {
+  it('sends a visitor to the sign-in of the administrators while the public site is closed', async () => {
+    const fetchMock = await openSite('/', { 'GET /session': closedSite('nobody'), 'GET /me': notSignedIn });
+
+    expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/connexion');
+    expect(screen.queryByRole('link', { name: "Retour à l'accueil" })).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([request]) => new URL(request.url).pathname)).not.toContain('/api/company');
+  });
+
+  it.each([
+    ['open', signedInAs('administrator')],
+    ['closed', closedSite('administrator')],
+  ])('opens the app on the customers for a signed-in administrator, with the public site %s', async (_, session) => {
     await openSite('/', {
-      'GET /session': signedInAs('administrator'),
+      'GET /session': session,
       'GET /me': () => Response.json(signedInAdmin),
     });
 
@@ -81,12 +93,10 @@ describe('App', () => {
   });
 
   it('goes from the sign-in straight to the app, without the home page', async () => {
-    const fetchMock = await openSite('/connexion', { 'GET /me': () => Response.json(signedInAdmin) });
+    await openSite('/connexion', { 'GET /me': () => Response.json(signedInAdmin) });
 
     expect(await screen.findByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/clients');
-    // Only the home page asks it.
-    expect(fetchMock.mock.calls.map(([request]) => new URL(request.url).pathname)).not.toContain('/api/session');
   });
 
   it.each(['/clients', '/rendez-vous', '/administrateurs'])(
@@ -145,7 +155,7 @@ describe('App', () => {
   ])('does not take %s for a failed download', async (_, path, HomePage, message) => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    vi.doMock('./publicSite', () => ({ HomePage }));
+    vi.doMock('./publicSite', () => ({ HomePage, RequirePublicSite: Outlet }));
     await openSite(path, {});
 
     expect(await screen.findByRole('heading', { name: new RegExp(message) })).toBeInTheDocument();

@@ -5,7 +5,7 @@ import { HomePage } from './HomePage';
 
 function renderPage(company: ApiResponses[string]) {
   const fetchMock = stubApi({
-    'GET /session': () => Response.json({ signedInAs: 'nobody' }),
+    'GET /session': () => Response.json({ signedInAs: 'nobody', publicSiteOpen: true }),
     'GET /company': company,
   });
   renderRoutes([{ path: '/', element: <HomePage appPath="/clients" /> }], '/');
