@@ -135,6 +135,18 @@ describe('HomePanel', () => {
     vi.restoreAllMocks();
   });
 
+  it('sends what a robot puts in the hidden field, for the server to refuse it', async () => {
+    const sent = renderPanel({ callback: () => new Response(null, { status: 400 }) });
+    await openForm();
+    expect(screen.queryByRole('textbox', { name: 'Laissez ce champ vide' })).not.toBeInTheDocument();
+    await fill();
+    await userEvent.type(screen.getByLabelText('Laissez ce champ vide'), 'Buy now');
+    await click('Demander un appel');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Votre demande n'a pas pu être envoyée. Réessayez.");
+    expect(sent).toEqual([expect.objectContaining({ lastName: 'Durand', subject: 'Buy now' })]);
+  });
+
   it('offers to call the company after too many requests', async () => {
     renderPanel({ callback: () => new Response(null, { status: 429 }), phone: '06 39 98 12 34' });
     await openForm();
