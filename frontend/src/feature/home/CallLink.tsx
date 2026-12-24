@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { telAddress } from '../../common/telAddress';
+import { PhoneIcon } from '../../ui/PhoneIcon';
 import styles from './CallLink.module.css';
-import { PhoneIcon } from './PhoneIcon';
-import { telAddress } from './telAddress';
 
 /** Starts a call to the company, on a device that can. */
 export function CallLink({ phone }: { phone: string }) {
