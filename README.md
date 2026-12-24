@@ -89,7 +89,7 @@ The main features are described here, with screenshots and made-up data, as they
 
 ### Home page
 
-Anyone who opens the site sees its public page, with the name of the company and its two activities, chimney sweeping
+While the [public site](#administrators) is open, anyone who opens the site sees its public page, with the name of the company and its two activities, chimney sweeping
 and roof cleaning. **Appeler le…**, under the title, calls the company: it shows once an administrator has set the
 number, in [Page d'accueil](#administrators). **Accès administrateur**, at the bottom of the white panel, leads to the
 sign-in of the administrators. An administrator already signed in goes straight to the app instead.
@@ -106,6 +106,7 @@ while typing, with their department. The confirmation shows what was sent.
 
 Choose **Accès administrateur** on the home page, or open any page of the app, then choose **Gmail** and the Google
 account of an administrator: Google asks which account every time. **Retour à l'accueil** goes back to the home page.
+While the [public site](#administrators) is closed, there is no home page: the address of the site leads here.
 No other way to sign in is offered. An account that is not an administrator of the instance is refused.
 
 | Sign-in screen | Account that is not an administrator |
@@ -289,7 +290,13 @@ next to a name changes it in place: **Entrée** saves it, **Échap** cancels. **
 after a confirmation, removes an account; if it is signed in, its session ends at its next action. The primary
 administrator of the instance ("Principal") and your own account ("Vous") cannot be removed.
 
-Under the accounts, **Page d'accueil** sets **Numéro de téléphone**, the number of the company that the
+Under the accounts, **Site public** tells whether the visitors can see the [home page](#home-page). Only the primary
+administrator can open or close it, with the switch **Ouvert aux visiteurs**, after a confirmation: it applies at once.
+A new instance is closed. The number below can be set before opening.
+
+![The administrators page: the accounts, the switch of the public site, closed, and the phone number of the home page](docs/images/site-opening.png)
+
+Under it, **Page d'accueil** sets **Numéro de téléphone**, the number of the company that the
 [home page](#home-page) shows to the visitors, the same for all the administrators: choose **Enregistrer**. Emptied, no
 number is shown.
 
