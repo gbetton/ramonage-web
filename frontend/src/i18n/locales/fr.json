@@ -4,7 +4,17 @@
     "shortTitle": "Ramonage"
   },
   "company": {
-    "name": "TBD"
+    "name": "TBD",
+    "settings": {
+      "title": "Page d'accueil",
+      "loadError": "Le numéro n'a pas pu être chargé. Rechargez la page.",
+      "phone": "Numéro de téléphone",
+      "phoneHint": "Affiché aux visiteurs, avec un bouton pour appeler. Laissez vide pour ne rien afficher.",
+      "phoneInvalid": "Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.",
+      "submit": "Enregistrer",
+      "saved": "Numéro enregistré.",
+      "failed": "L'enregistrement n'a pas abouti. Réessayez."
+    }
   },
   "home": {
     "title": "Ramonage et nettoyage de toit",
