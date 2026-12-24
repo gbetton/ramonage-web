@@ -14,7 +14,7 @@ import org.springframework.web.util.UriComponentsBuilder
  * `erreur=acces-refuse` (with the account in `compte`) for an account that is not an administrator,
  * `erreur=echec` for any other failure (cancelled at Google, Google unreachable...). The contacts consent that follows
  * the sign-in of the configured account sends it there too, with `erreur=autorisations`, when it is not given, and so
- * does [GoogleSignInLimitFilter], with `erreur=trop-de-tentatives`, beyond the limit.
+ * does [ClientLimitFilter], with `erreur=trop-de-tentatives`, beyond the limit.
  */
 @Component
 class SignInFailureHandler : AuthenticationFailureHandler {

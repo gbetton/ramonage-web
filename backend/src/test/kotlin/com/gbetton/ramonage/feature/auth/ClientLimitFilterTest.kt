@@ -18,7 +18,7 @@ import org.springframework.test.web.servlet.post
 /** Each test signs in from its own addresses, as the count outlasts a test. */
 @WebMvcTest(GoogleSignInController::class)
 @WithAppSecurity
-class GoogleSignInLimitFilterTest(
+class ClientLimitFilterTest(
     @Autowired private val mockMvc: MockMvc,
 ) {
     @MockkBean
@@ -30,25 +30,25 @@ class GoogleSignInLimitFilterTest(
     @Test
     fun `answers 429 to the app beyond the limit, without calling Google`() {
         every { codes.idToken(any()) } returns null
-        repeat(MAX_ATTEMPTS) { signInFromApp("203.0.113.$it,198.51.100.1").andExpect { status { isUnauthorized() } } }
+        repeat(MAX_SIGN_INS) { signInFromApp("203.0.113.$it,198.51.100.1").andExpect { status { isUnauthorized() } } }
 
         signInFromApp("203.0.113.99,198.51.100.1").andExpect { status { isTooManyRequests() } }
 
-        verify(exactly = MAX_ATTEMPTS) { codes.idToken(any()) }
+        verify(exactly = MAX_SIGN_INS) { codes.idToken(any()) }
         verify { tokens wasNot Called }
         signInFromApp("198.51.100.2").andExpect { status { isUnauthorized() } }
     }
 
     @Test
     fun `sends the browser back to the sign-in screen beyond the limit`() {
-        repeat(MAX_ATTEMPTS) { returnFromGoogle("198.51.100.3").andExpect { redirectedUrl("/connexion?erreur=echec") } }
+        repeat(MAX_SIGN_INS) { returnFromGoogle("198.51.100.3").andExpect { redirectedUrl("/connexion?erreur=echec") } }
 
         returnFromGoogle("198.51.100.3").andExpect { redirectedUrl("/connexion?erreur=trop-de-tentatives") }
     }
 
     @Test
     fun `counts the web and the app together, and leaves the other routes alone`() {
-        repeat(MAX_ATTEMPTS) { returnFromGoogle("198.51.100.4") }
+        repeat(MAX_SIGN_INS) { returnFromGoogle("198.51.100.4") }
 
         signInFromApp("198.51.100.4").andExpect { status { isTooManyRequests() } }
 
@@ -75,6 +75,6 @@ class GoogleSignInLimitFilterTest(
 
     private companion object {
         const val FORWARDED_FOR = "X-Forwarded-For"
-        const val MAX_ATTEMPTS = GoogleSignInAttempts.MAX_ATTEMPTS
+        const val MAX_SIGN_INS = ClientLimitFilter.MAX_SIGN_INS
     }
 }
