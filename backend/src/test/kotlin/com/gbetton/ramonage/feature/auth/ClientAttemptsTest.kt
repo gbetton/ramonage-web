@@ -8,9 +8,9 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 
-class GoogleSignInAttemptsTest {
+class ClientAttemptsTest {
     private val start = Instant.parse("2026-12-19T10:00:00Z")
-    private val attempts = GoogleSignInAttempts().apply { clock = at(Duration.ZERO) }
+    private val attempts = ClientAttempts(MAX, PERIOD).apply { clock = at(Duration.ZERO) }
 
     @Test
     fun `refuses the attempts beyond the limit, for this client only`() {
@@ -23,10 +23,10 @@ class GoogleSignInAttemptsTest {
     @Test
     fun `allows the client again once the period is over, even if it kept trying`() {
         useUp("a")
-        attempts.clock = at(GoogleSignInAttempts.PERIOD.minusSeconds(1))
+        attempts.clock = at(PERIOD.minusSeconds(1))
         assertFalse(attempts.allow("a"))
 
-        attempts.clock = at(GoogleSignInAttempts.PERIOD)
+        attempts.clock = at(PERIOD)
 
         useUp("a")
         assertFalse(attempts.allow("a"))
@@ -37,13 +37,18 @@ class GoogleSignInAttemptsTest {
         useUp("oldest")
         useUp("next")
 
-        repeat(GoogleSignInAttempts.MAX_CLIENTS - 1) { attempts.allow("other $it") }
+        repeat(ClientAttempts.MAX_CLIENTS - 1) { attempts.allow("other $it") }
 
         assertFalse(attempts.allow("next"))
         assertTrue(attempts.allow("oldest"))
     }
 
-    private fun useUp(client: String) = repeat(GoogleSignInAttempts.MAX_ATTEMPTS) { assertTrue(attempts.allow(client)) }
+    private fun useUp(client: String) = repeat(MAX) { assertTrue(attempts.allow(client)) }
 
     private fun at(elapsed: Duration): Clock = Clock.fixed(start + elapsed, ZoneOffset.UTC)
+
+    private companion object {
+        const val MAX = 3
+        val PERIOD: Duration = Duration.ofMinutes(10)
+    }
 }
