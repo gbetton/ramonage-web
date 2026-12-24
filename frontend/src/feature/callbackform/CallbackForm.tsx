@@ -1,0 +1,144 @@
+import { useId, useState, type SubmitEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MAX_FRENCH_PHONE_LENGTH } from '../../common/frenchPhone';
+import buttons from '../../ui/Button.module.css';
+import formCard from '../../ui/FormCard.module.css';
+import { formFields } from '../../ui/formFields';
+import fieldStyles from '../../ui/FormFields.module.css';
+import { PhoneInput } from '../../ui/PhoneInput';
+import { StepTitle } from '../../ui/StepTitle';
+import textField from '../../ui/TextField.module.css';
+import { TownInput } from '../address/TownInput';
+import {
+  EMPTY_REQUEST,
+  FIELD_ORDER,
+  MAX_NAME_LENGTH,
+  MAX_TOWN_LENGTH,
+  trimmed,
+  validateCallback,
+  type CallbackError,
+  type CallbackRequest,
+} from './callbackRequest';
+import styles from './CallbackForm.module.css';
+import { useRequestCallback } from './useRequestCallback';
+
+interface CallbackFormProps {
+  /** The number of the company, offered when sending fails; undefined when none is known. */
+  companyPhone: string | undefined;
+  /** Called with the request once it is stored. */
+  onSent: (request: CallbackRequest) => void;
+}
+
+/** Asks a visitor for their name, a phone number and a town, to be called back. What is typed stays when sending fails. */
+export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
+  const { t } = useTranslation();
+  const formId = useId();
+  const [values, setValues] = useState(EMPTY_REQUEST);
+  const [submitted, setSubmitted] = useState(false);
+  const requestCallback = useRequestCallback();
+  const found = validateCallback(values);
+  const { described, errorMessage, focusFirstInvalid } = formFields({
+    formId,
+    order: FIELD_ORDER,
+    found,
+    shown: submitted ? found : {},
+    message: (error: CallbackError) => t(`callback.error.${error}`),
+    errorClassName: fieldStyles.error,
+  });
+  const phone = described('phone');
+  const town = described('town');
+  const phoneHintId = `${formId}-phone-hint`;
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitted(true);
+    if (focusFirstInvalid()) {
+      return;
+    }
+    const request = trimmed(values);
+    requestCallback.mutate(request, {
+      onSuccess: () => {
+        onSent(request);
+      },
+    });
+  }
+
+  function textInput(name: 'lastName' | 'firstName', autoComplete: string) {
+    return (
+      <div className={fieldStyles.field}>
+        <label htmlFor={`${formId}-${name}`} className={fieldStyles.label}>
+          {t(`callback.${name}`)}
+        </label>
+        <input
+          type="text"
+          className={textField.input}
+          autoComplete={autoComplete}
+          required
+          maxLength={MAX_NAME_LENGTH}
+          value={values[name]}
+          onChange={(event) => {
+            setValues({ ...values, [name]: event.target.value });
+          }}
+          {...described(name)}
+        />
+        {errorMessage(name)}
+      </div>
+    );
+  }
+
+  return (
+    <form className={fieldStyles.form} noValidate onSubmit={submit}>
+      <div className={styles.intro}>
+        <StepTitle>{t('callback.title')}</StepTitle>
+        <p className={styles.text}>{t('callback.text')}</p>
+      </div>
+      {textInput('lastName', 'family-name')}
+      {textInput('firstName', 'given-name')}
+      <div className={fieldStyles.field}>
+        <label htmlFor={phone.id} className={fieldStyles.label}>
+          {t('callback.phone')}
+        </label>
+        <PhoneInput
+          id={phone.id}
+          value={values.phone}
+          maxLength={MAX_FRENCH_PHONE_LENGTH}
+          required
+          autoComplete="tel"
+          invalid={phone['aria-invalid']}
+          describedBy={[phone['aria-describedby'], phoneHintId].filter((id) => id !== undefined).join(' ')}
+          onChange={(value) => {
+            setValues({ ...values, phone: value });
+          }}
+        />
+        <p id={phoneHintId} className={fieldStyles.hint}>
+          {t('callback.phoneHint')}
+        </p>
+        {errorMessage('phone')}
+      </div>
+      <div className={fieldStyles.field}>
+        <label htmlFor={town.id} className={fieldStyles.label}>
+          {t('callback.town')}
+        </label>
+        <TownInput
+          id={town.id}
+          value={values.town}
+          maxLength={MAX_TOWN_LENGTH}
+          invalid={town['aria-invalid']}
+          describedBy={town['aria-describedby']}
+          onChange={(value) => {
+            setValues({ ...values, town: value });
+          }}
+        />
+        {errorMessage('town')}
+      </div>
+      {requestCallback.isError && (
+        <p role="alert" className={formCard.error}>
+          {companyPhone === undefined ? t('callback.failed') : t('callback.failedWithPhone', { phone: companyPhone })}
+        </p>
+      )}
+      <button type="submit" className={buttons.primary} disabled={requestCallback.isPending}>
+        {t('callback.submit')}
+      </button>
+    </form>
+  );
+}

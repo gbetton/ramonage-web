@@ -8,6 +8,8 @@ interface PhoneInputProps {
   onChange: (value: string) => void;
   maxLength: number;
   required?: boolean;
+  /** Only filled by the browser for people who type their own number. */
+  autoComplete?: 'off' | 'tel';
   invalid: boolean;
   /** The id of the hint or the error message under the field, when there is one. */
   describedBy: string | undefined;
@@ -20,6 +22,7 @@ export function PhoneInput({
   onChange,
   maxLength,
   required = false,
+  autoComplete = 'off',
   invalid,
   describedBy,
 }: PhoneInputProps) {
@@ -41,7 +44,7 @@ export function PhoneInput({
       id={id}
       type="tel"
       className={textField.input}
-      autoComplete="off"
+      autoComplete={autoComplete}
       value={value}
       maxLength={maxLength}
       required={required}
