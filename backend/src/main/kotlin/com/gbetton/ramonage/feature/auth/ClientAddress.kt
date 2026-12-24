@@ -10,8 +10,8 @@ import java.net.InetAddress
  * Who sends a request, to count its attempts: an IPv4 address, or the /64 network of an IPv6 address, since a single
  * client has a whole network of them.
  *
- * `X-Forwarded-For` is read from its end, as a client can write anything at its start (docs/CONVENTIONS.md, Sign-in
- * attempts). Cloud Run adds the address that called it last: the client itself, or the proxy of Firebase Hosting, which
+ * `X-Forwarded-For` is read from its end, as a client can write anything at its start (docs/CONVENTIONS.md, Limits by
+ * client). Cloud Run adds the address that called it last: the client itself, or the proxy of Firebase Hosting, which
  * drops what the client wrote and puts the client's address just before.
  */
 internal fun clientNetwork(request: HttpServletRequest): String {

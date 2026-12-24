@@ -36,7 +36,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Customers' passwords | Hashed with bcrypt by Spring Security's `DelegatingPasswordEncoder` | Already in the dependencies; can move to another algorithm later |
 | Free slots | Worked out by the back end for the administrators and the customers; the apps only look for the near ones | One set of rules for the web, the Android app and the customer space |
 | Daily work | One Cloud Scheduler job per instance, which calls `/tasks/daily` | The back end stops when unused, so a timer inside it does not run; within the free quota |
-| Limits against abuse | The in-memory count of the sign-in attempts, made reusable, with a hidden field in the callback form | No visitor's data sent to a third party; a robot writes nothing to the database |
+| Limits against abuse | The in-memory count of the sign-in attempts, made reusable: for each client address, at most 5 callback requests in an hour and 100 searches for towns in 10 minutes | No visitor's data sent to a third party; a robot writes nothing to the database |
 | Invoices | Read from a third-party tool through its API, never stored | The tool keeps them for the legal period; it stays replaceable |
 | Android app (ramonage-android) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
@@ -104,14 +104,16 @@ Details:
   be reached or refuses the back end itself. The app must not ask for a new refresh token each time
   (`forceCodeForRefreshToken`): Google keeps a limited number per account and client, and drops the oldest, which could
   be the one of the contacts.
-- **Sign-in attempts:** beyond the limit, [`ClientLimitFilter`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/ClientLimitFilter.kt)
+- **Limits by client:** beyond a limit, [`ClientLimitFilter`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/ClientLimitFilter.kt)
   refuses the return of the web sign-in (`/connexion?erreur=trop-de-tentatives`) and `POST /api/sign-in/google/code`
-  (429) without calling Google. Every attempt counts, whatever its outcome, and the count starts again ten minutes after
-  the first one. Each of the two Cloud Run instances at most counts on its own, and forgets when it stops. The client's
-  address is read from the end of `X-Forwarded-For`, as measured on the test project in December 2026: Firebase Hosting
-  drops the header a client sends and gives `client, Google proxy`; Cloud Run, which anyone can also call directly, adds
-  the address of its caller at the end. So the last address is the client, or the one before when the last is a proxy of
-  Firebase Hosting. An attack from very many addresses stays possible.
+  (429) without calling Google, `POST /api/callback` (429) without storing anything, and `GET /api/towns` (429) without
+  asking the address service: the form then shows no suggestion. Every attempt counts, whatever its outcome, and a count
+  starts again once the period of its first attempt is over (ten minutes, or an hour for the callback requests). Each of
+  the two Cloud Run instances at most counts on its own, and forgets when it stops. The client's address is read from
+  the end of `X-Forwarded-For`, as measured on the test project in December 2026: Firebase Hosting drops the header a
+  client sends and gives `client, Google proxy`; Cloud Run, which anyone can also call directly, adds the address of its
+  caller at the end. So the last address is the client, or the one before when the last is a proxy of Firebase Hosting.
+  An attack from very many addresses stays possible.
 - **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or
   is in the `admin` table, managed in the app. Addresses are stored and compared in lower case. Each request checks
   that the signed-in account is still an administrator, so a removed one is signed out at once.
