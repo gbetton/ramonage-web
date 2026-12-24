@@ -1,0 +1,40 @@
+.notice {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--color-ember-light);
+  border-radius: 12px;
+  background: var(--color-ember-wash);
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  font-weight: 600;
+  color: var(--color-ember-dark);
+}
+
+.text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-stone-700);
+}
+
+.call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.icon {
+  display: inline-flex;
+  color: var(--color-ember-bright);
+}

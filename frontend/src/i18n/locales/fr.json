@@ -64,6 +64,12 @@
     },
     "failed": "Votre demande n'a pas pu être envoyée. Réessayez.",
     "failedWithPhone": "Votre demande n'a pas pu être envoyée. Réessayez, ou appelez le {{phone}}.",
+    "tooMany": {
+      "title": "Trop de demandes pour l'instant",
+      "text": "Votre demande n'a pas été envoyée. Réessayez dans une heure.",
+      "textWithPhone": "Votre demande n'a pas été envoyée. Réessayez dans une heure, ou appelez-nous.",
+      "call": "Appeler le {{phone}}"
+    },
     "sent": {
       "title": "Demande envoyée",
       "text": "Merci. Nous vous appelons pour convenir d'un rendez-vous.",
