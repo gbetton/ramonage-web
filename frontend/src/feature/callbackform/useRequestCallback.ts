@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
-import type { CallbackRequest } from './callbackRequest';
+import type { components } from '../../api/schema';
 
 /** Too many requests came from the same address: nothing was stored, and it works again within an hour. */
 export class TooManyRequestsError extends Error {}
@@ -8,7 +8,7 @@ export class TooManyRequestsError extends Error {}
 /** Sends the callback request of a visitor. */
 export function useRequestCallback() {
   return useMutation({
-    mutationFn: async (request: CallbackRequest) => {
+    mutationFn: async (request: components['schemas']['CallbackRequest']) => {
       const { response } = await apiClient.POST('/callback', { body: request });
       if (response.status === 429) {
         throw new TooManyRequestsError('Too many callback requests');

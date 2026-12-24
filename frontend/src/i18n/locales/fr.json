@@ -54,6 +54,7 @@
     "phone": "Téléphone",
     "phoneHint": "Par exemple 06 12 34 56 78",
     "town": "Commune",
+    "trap": "Laissez ce champ vide",
     "submit": "Demander un appel",
     "error": {
       "lastNameMissing": "Saisissez votre nom.",
