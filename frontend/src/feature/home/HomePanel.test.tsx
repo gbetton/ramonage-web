@@ -100,6 +100,12 @@ describe('HomePanel', () => {
       undefined,
       "Votre demande n'a pas pu être envoyée. Réessayez.",
     ],
+    [
+      'there were too many requests',
+      () => new Response(null, { status: 429 }),
+      undefined,
+      "Trop de demandes pour l'instantVotre demande n'a pas été envoyée. Réessayez dans une heure.",
+    ],
   ])('keeps what was typed when %s', async (_, callback, phone, message) => {
     const sent = renderPanel({ callback, phone });
     await openForm();
@@ -127,6 +133,20 @@ describe('HomePanel', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     vi.restoreAllMocks();
+  });
+
+  it('offers to call the company after too many requests', async () => {
+    renderPanel({ callback: () => new Response(null, { status: 429 }), phone: '06 39 98 12 34' });
+    await openForm();
+    await fill();
+    await click('Demander un appel');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Réessayez dans une heure, ou appelez-nous.');
+    expect(within(alert).getByRole('link', { name: 'Appeler le 06 39 98 12 34' })).toHaveAttribute(
+      'href',
+      'tel:0639981234',
+    );
   });
 
   it('offers to call only when the number is known', async () => {
