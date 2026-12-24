@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { telAddress } from '../../common/telAddress';
 import buttons from '../../ui/Button.module.css';
+import { PhoneIcon } from '../../ui/PhoneIcon';
 import { StepTitle } from '../../ui/StepTitle';
 import type { CallbackRequest } from '../callbackform/callbackRequest';
 import { CallbackForm } from '../callbackform/CallbackForm';
 import { CallbackSent } from '../callbackform/CallbackSent';
 import styles from './HomePanel.module.css';
-import { PhoneIcon } from './PhoneIcon';
-import { telAddress } from './telAddress';
 
 /** The arrows, in the color of the text around. */
 const ICON = {
