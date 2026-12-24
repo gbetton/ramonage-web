@@ -29,6 +29,7 @@ function stubAdmins(initial: Admin[], overrides: ApiResponses = {}) {
   return stubApi({
     'GET /me': () => Response.json(signedInAdmin),
     'GET /admins': () => Response.json(admins),
+    'GET /company-settings': () => Response.json({}),
     'GET /working-hours': () => Response.json(defaultWorkingHours),
     'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     'GET /route-settings': () => Response.json({}),
@@ -209,6 +210,7 @@ describe('AdminsPage', () => {
     const fetchMock = stubApi({
       'GET /me': () => Response.json(signedInAdmin),
       'GET /admins': () => Response.json(admins),
+      'GET /company-settings': () => Response.json({}),
       'GET /working-hours': () => Response.json(defaultWorkingHours),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
       'GET /route-settings': () => Response.json({}),

@@ -282,7 +282,11 @@ next to a name changes it in place: **Entrée** saves it, **Échap** cancels. **
 after a confirmation, removes an account; if it is signed in, its session ends at its next action. The primary
 administrator of the instance ("Principal") and your own account ("Vous") cannot be removed.
 
-Under the accounts, **Horaires de travail** sets the morning and the afternoon in which appointments are scheduled,
+Under the accounts, **Page d'accueil** sets **Numéro de téléphone**, the number of the company that the
+[home page](#home-page) shows to the visitors, the same for all the administrators: choose **Enregistrer**. Emptied, no
+number is shown.
+
+Under the home page settings, **Horaires de travail** sets the morning and the afternoon in which appointments are scheduled,
 8 h 00 to 12 h 00 and 13 h 00 to 18 h 00 for a new instance: choose the start and the end of each, every half hour
 from 6 h 00 to 22 h 00, then **Enregistrer**. Each period must end after it starts, and the morning before the
 afternoon starts. Appointments already scheduled outside the new hours stay, and are still shown.
