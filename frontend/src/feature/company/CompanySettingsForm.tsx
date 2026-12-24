@@ -1,14 +1,11 @@
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isValidFrenchPhone } from '../../common/frenchPhone';
+import { isValidFrenchPhone, MAX_FRENCH_PHONE_LENGTH } from '../../common/frenchPhone';
 import buttons from '../../ui/Button.module.css';
 import formCard from '../../ui/FormCard.module.css';
 import styles from '../../ui/FormFields.module.css';
 import { PhoneInput } from '../../ui/PhoneInput';
 import { useChangeCompanySettings, useCompanySettings } from './useCompanySettings';
-
-/** The longest French number in its usual form: +33 6 12 34 56 78. */
-const MAX_PHONE_LENGTH = 17;
 
 /** What the home page says of the company to the visitors: its phone number. */
 export function CompanySettingsForm() {
@@ -59,7 +56,7 @@ function PhoneForm({ saved }: { saved: string }) {
         <PhoneInput
           id="company-phone"
           value={phone}
-          maxLength={MAX_PHONE_LENGTH}
+          maxLength={MAX_FRENCH_PHONE_LENGTH}
           invalid={refused}
           describedBy={refused ? 'company-phone-error company-phone-hint' : 'company-phone-hint'}
           onChange={(value) => {

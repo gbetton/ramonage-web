@@ -1,6 +1,9 @@
 const NATIONAL = /^0[1-9]( \d{2}){4}$/;
 const INTERNATIONAL = /^\+33 [1-9]( \d{2}){4}$/;
 
+/** The longest French number in its usual form: +33 6 12 34 56 78. */
+export const MAX_FRENCH_PHONE_LENGTH = 17;
+
 /**
  * Whether the phone is a French number in its usual form, and no other: 10 digits starting with 0, in pairs separated
  * by spaces (`06 12 34 56 78`), or +33 and the 9 digits after the 0 (`+33 6 12 34 56 78`). The same rule as the back
