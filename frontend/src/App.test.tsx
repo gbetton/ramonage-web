@@ -36,15 +36,18 @@ describe('App', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it.each(['nobody', 'customer'])('shows the public home page to %s, asking only who is signed in', async (kind) => {
+  it.each(['nobody', 'customer'])('shows the public home page to %s, asking only the public routes', async (kind) => {
     const fetchMock = await openSite('/', { 'GET /session': signedInAs(kind) });
 
     expect(await screen.findByRole('heading', homePageTitle)).toBeInTheDocument();
     expect(screen.getByText(fr.company.name)).toBeInTheDocument();
     await vi.waitFor(() => {
-      expect(fetchMock).toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
     });
-    expect(fetchMock.mock.calls.map(([request]) => new URL(request.url).pathname)).toEqual(['/api/session']);
+    expect(fetchMock.mock.calls.map(([request]) => new URL(request.url).pathname)).toEqual([
+      '/api/session',
+      '/api/company',
+    ]);
     expect(window.location.pathname).toBe('/');
   });
 
