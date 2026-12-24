@@ -143,6 +143,17 @@ jobs:
       - name: Check the headers sent by Firebase Hosting
         run: scripts/check-hosting.sh
 
+  backup:
+    name: Backup script (made-up database)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # On a temporary PostgreSQL and a local folder: no access to the database of an instance, nor to Google Drive.
+      - name: Test the backup and its restoration
+        run: backup/backup-test.sh
+
   frontend:
     name: Front end (format, lint, type check, tests, build)
     runs-on: ubuntu-latest
