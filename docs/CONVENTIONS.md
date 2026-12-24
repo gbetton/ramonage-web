@@ -105,7 +105,7 @@ Details:
   be reached or refuses the back end itself. The app must not ask for a new refresh token each time
   (`forceCodeForRefreshToken`): Google keeps a limited number per account and client, and drops the oldest, which could
   be the one of the contacts.
-- **Sign-in attempts:** beyond the limit, [`GoogleSignInLimitFilter`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/GoogleSignInLimitFilter.kt)
+- **Sign-in attempts:** beyond the limit, [`ClientLimitFilter`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/ClientLimitFilter.kt)
   refuses the return of the web sign-in (`/connexion?erreur=trop-de-tentatives`) and `POST /api/sign-in/google/code`
   (429) without calling Google. Every attempt counts, whatever its outcome, and the count starts again ten minutes after
   the first one. Each of the two Cloud Run instances at most counts on its own, and forgets when it stops. The client's
