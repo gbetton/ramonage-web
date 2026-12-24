@@ -23,6 +23,7 @@ import org.springframework.security.web.csrf.CsrfFilter
 @Configuration
 class SecurityConfig(
     private val registrations: ClientRegistrationRepository,
+    private val publicSite: PublicSite,
 ) {
     @Bean
     fun securityFilterChain(
@@ -33,7 +34,7 @@ class SecurityConfig(
         admins: AdminDirectory,
     ): SecurityFilterChain =
         http
-            .authorizeHttpRequests { RouteAccess.apply(it) }
+            .authorizeHttpRequests { RouteAccess.apply(it, publicSite) }
             .oauth2Login {
                 it
                     .loginPage(SignInFailureHandler.SIGN_IN_PAGE)

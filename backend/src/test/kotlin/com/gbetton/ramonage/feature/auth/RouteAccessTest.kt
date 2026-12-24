@@ -1,7 +1,11 @@
 package com.gbetton.ramonage.feature.auth
 
+import com.gbetton.ramonage.feature.opening.SiteOpening
+import com.gbetton.ramonage.feature.opening.SiteOpeningMemory
+import com.gbetton.ramonage.feature.opening.SiteOpeningStore
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
@@ -31,6 +35,8 @@ import java.util.UUID
 @SpringBootTest
 class RouteAccessTest(
     @Autowired private val access: WebInvocationPrivilegeEvaluator,
+    @Autowired private val opening: SiteOpeningStore,
+    @Autowired private val openingMemory: SiteOpeningMemory,
     @Autowired @Qualifier("requestMappingHandlerMapping") private val mapping: RequestMappingHandlerMapping,
 ) {
     private data class Route(
@@ -62,6 +68,20 @@ class RouteAccessTest(
     private fun Authentication.canCall(route: Route) =
         access.isAllowed("", route.pattern.replace(Regex("\\{[^}]+}"), "1"), route.method, this)
 
+    private fun openPublicSite(open: Boolean) {
+        opening.save(SiteOpening(publicSite = open), by = "admin@example.com")
+        openingMemory.forget()
+    }
+
+    private fun openToVisitors() =
+        routes.keys
+            .filter { visitor.canCall(it) }
+            .map { it.pattern }
+            .toSet()
+
+    @BeforeEach
+    fun openPublicSite() = openPublicSite(true)
+
     @Test
     fun `says who can call every route`() {
         val undeclared = routes.keys.filter { !admin.canCall(it) && !customer.canCall(it) && !visitor.canCall(it) }
@@ -85,11 +105,19 @@ class RouteAccessTest(
                 "/tasks/{work}",
                 "/error",
             ),
-            routes.keys
-                .filter { visitor.canCall(it) }
-                .map { it.pattern }
-                .toSet(),
+            openToVisitors(),
         )
+    }
+
+    @Test
+    fun `refuses the routes of the public site to everyone while it is closed, and only those`() {
+        val whileOpen = openToVisitors()
+        openPublicSite(false)
+
+        val publicSite = setOf("/api/company", "/api/callback", "/api/towns")
+        assertEquals(whileOpen - publicSite, openToVisitors())
+        val reached = routes.keys.filter { it.pattern in publicSite && (admin.canCall(it) || customer.canCall(it)) }
+        assertEquals(emptyList<Route>(), reached)
     }
 
     @Test

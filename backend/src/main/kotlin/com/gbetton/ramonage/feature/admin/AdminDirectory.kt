@@ -29,6 +29,9 @@ class AdminDirectory(
 
     fun isAdmin(email: String): Boolean = normalize(email).let { it == primaryEmail || store.exists(it) }
 
+    /** Whether it is the administrator of the instance's configuration, who alone opens the site to the visitors. */
+    fun isPrimary(email: String): Boolean = normalize(email) == primaryEmail
+
     /** The primary administrator first, then the others in the order they were added. */
     fun list(): List<Administrator> =
         listOf(Administrator(primaryEmail, name = null, primary = true, addedAt = null)) +

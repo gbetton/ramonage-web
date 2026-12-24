@@ -18,6 +18,7 @@ import java.util.UUID
 @WithAppSecurity
 class SessionControllerTest(
     @Autowired private val mockMvc: MockMvc,
+    @Autowired private val publicSite: SwitchedPublicSite,
 ) {
     private val admin =
         oidcLogin().idToken {
@@ -43,6 +44,18 @@ class SessionControllerTest(
     fun `tells whether an administrator or a customer is signed in`() {
         mockMvc.get("/api/session") { with(admin) }.andExpect { jsonPath("$.signedInAs") { value("administrator") } }
         mockMvc.get("/api/session") { with(customer) }.andExpect { jsonPath("$.signedInAs") { value("customer") } }
+    }
+
+    @Test
+    fun `tells whether the public site is open`() {
+        mockMvc.get("/api/session").andExpect { jsonPath("$.publicSiteOpen") { value(true) } }
+
+        publicSite.whileClosed {
+            mockMvc.get("/api/session").andExpect {
+                status { isOk() }
+                jsonPath("$.publicSiteOpen") { value(false) }
+            }
+        }
     }
 
     @Test
