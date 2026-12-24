@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { AbsencesCard } from '../absence/AbsencesCard';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
 import { CompanySettingsForm } from '../company/CompanySettingsForm';
+import { SiteOpeningCard } from '../opening/SiteOpeningCard';
 import { PlanningSettingsForm } from '../planning/PlanningSettingsForm';
 import { RouteSettingsForm } from '../route/RouteSettingsForm';
 import { WorkingHoursForm } from '../workinghours/WorkingHoursForm';
@@ -107,6 +108,10 @@ export function AdminsPage() {
               </table>
             )}
           </div>
+          {/* Once the list tells whether the signed-in administrator is the primary one. */}
+          {admins.data !== undefined && (
+            <SiteOpeningCard canChange={admins.data.some((admin) => admin.primary && isSelf(admin))} />
+          )}
           <CompanySettingsForm />
           <WorkingHoursForm />
           <PlanningSettingsForm />

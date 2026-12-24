@@ -30,6 +30,7 @@ function stubAdmins(initial: Admin[], overrides: ApiResponses = {}) {
     'GET /me': () => Response.json(signedInAdmin),
     'GET /admins': () => Response.json(admins),
     'GET /company-settings': () => Response.json({}),
+    'GET /site-opening': () => Response.json({ publicSite: false }),
     'GET /working-hours': () => Response.json(defaultWorkingHours),
     'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     'GET /route-settings': () => Response.json({}),
@@ -93,6 +94,20 @@ describe('AdminsPage', () => {
     expect(selfRow).toHaveTextContent('Compte connecté');
     expect(within(secretariatRow).getByRole('button', { name: 'Retirer secretariat@example.com' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /^Retirer/ })).toHaveLength(1);
+  });
+
+  it('only shows an administrator who is not the primary one whether the public site is open', async () => {
+    stubAdmins([primary, self]);
+    renderPage();
+
+    expect(await screen.findByText("Seul l'administrateur principal peut l'ouvrir ou le fermer.")).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  it('lets the primary administrator open the public site', async () => {
+    stubAdmins([primary, self], { 'GET /me': () => Response.json({ email: 'Principal@example.com' }) });
+    renderPage();
+    expect(await screen.findByRole('switch', { name: 'Ouvert aux visiteurs' })).toBeInTheDocument();
   });
 
   it('renames an administrator in place', async () => {
@@ -211,6 +226,7 @@ describe('AdminsPage', () => {
       'GET /me': () => Response.json(signedInAdmin),
       'GET /admins': () => Response.json(admins),
       'GET /company-settings': () => Response.json({}),
+      'GET /site-opening': () => Response.json({ publicSite: false }),
       'GET /working-hours': () => Response.json(defaultWorkingHours),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
       'GET /route-settings': () => Response.json({}),
