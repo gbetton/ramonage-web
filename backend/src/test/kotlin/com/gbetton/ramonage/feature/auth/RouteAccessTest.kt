@@ -79,6 +79,7 @@ class RouteAccessTest(
                 "/api/session",
                 "/api/company",
                 "/api/callback",
+                "/api/towns",
                 "/api/sign-in/google",
                 "/api/sign-in/google/code",
                 "/tasks/{work}",

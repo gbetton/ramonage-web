@@ -365,6 +365,7 @@
   },
   "address": {
     "suggestions": "Suggestions d'adresse",
+    "townSuggestions": "Suggestions de commune",
     "source": "Suggestions de la Base Adresse Nationale"
   },
   "history": {

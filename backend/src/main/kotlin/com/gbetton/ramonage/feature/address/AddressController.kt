@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.address
 
 import com.gbetton.ramonage.api.AddressesApi
 import com.gbetton.ramonage.api.model.AddressSuggestion
+import com.gbetton.ramonage.api.model.TownSuggestion
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -22,9 +23,16 @@ class AddressController(
             },
         )
 
+    override fun suggestTowns(q: String): ResponseEntity<List<TownSuggestion>> =
+        ResponseEntity.ok(
+            addresses.suggestTowns(q).map {
+                TownSuggestion(label = it.label, name = it.name, department = it.department)
+            },
+        )
+
     @ExceptionHandler(AddressServiceException::class)
     fun unavailable(error: AddressServiceException): ResponseEntity<Unit> {
-        // Only the kind of failure: its message holds the URL, and so the address typed for a customer.
+        // Only the kind of failure: its message holds the URL, and so the address or the town typed.
         val reason =
             (error.cause as? RestClientResponseException)?.statusCode?.toString() ?: error.cause?.javaClass?.simpleName
         log.warn("No address suggestions: {}", reason)

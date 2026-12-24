@@ -17,8 +17,8 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
 object RouteAccess {
     /**
      * Before anyone signs in: the state of the server, the instance (which the Android app calls first, for its CSRF
-     * token), who is signed in, what the home page says of the company and its callback form, and the sign-in of the
-     * Android app with a Google ID token or a one-time code, checked by its controller.
+     * token), who is signed in, what the home page says of the company, its callback form with the towns it suggests,
+     * and the sign-in of the Android app with a Google ID token or a one-time code, checked by its controller.
      */
     private val PUBLIC =
         listOf(
@@ -27,6 +27,7 @@ object RouteAccess {
             "/api/session",
             "/api/company",
             "/api/callback",
+            "/api/towns",
             "/api/sign-in/google",
             "/api/sign-in/google/code",
             "/actuator/health",
