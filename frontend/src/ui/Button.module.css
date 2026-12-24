@@ -34,6 +34,15 @@
   background: var(--color-ember-dark);
 }
 
+/* The one a visitor comes for: taller, with a larger text. */
+.primaryLarge {
+  composes: primary;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 12px;
+  font-size: 18px;
+}
+
 /* Greyed out rather than faded, to show the action is not available yet. */
 .primary:disabled {
   background: var(--color-stone-200);

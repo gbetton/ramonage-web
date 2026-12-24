@@ -1,0 +1,11 @@
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* It is not a control: it only gets the focus from the app. */
+.title:focus {
+  outline: none;
+}

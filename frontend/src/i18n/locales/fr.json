@@ -32,7 +32,43 @@
         "picture": "Un homme encordé chasse les feuilles d'un toit avec un souffleur"
       }
     },
+    "panel": {
+      "title": "Besoin de nos services ?",
+      "text": "Ramonage, nettoyage de toit ou les deux.",
+      "open": "Prendre un rendez-vous",
+      "choiceTitle": "Prendre un rendez-vous",
+      "back": "Retour",
+      "newCustomer": {
+        "title": "Je suis un nouveau client",
+        "text": "Laissez votre numéro, nous vous rappelons."
+      },
+      "call": "Je préfère appeler"
+    },
     "adminSignIn": "Accès administrateur"
+  },
+  "callback": {
+    "title": "Nouveau client ? On vous appelle",
+    "text": "Laissez votre numéro, nous fixons le rendez-vous ensemble.",
+    "lastName": "Nom",
+    "firstName": "Prénom",
+    "phone": "Téléphone",
+    "phoneHint": "Par exemple 06 12 34 56 78",
+    "town": "Commune",
+    "submit": "Demander un appel",
+    "error": {
+      "lastNameMissing": "Saisissez votre nom.",
+      "firstNameMissing": "Saisissez votre prénom.",
+      "phoneMissing": "Saisissez votre numéro de téléphone.",
+      "phoneInvalid": "Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.",
+      "townMissing": "Saisissez votre commune."
+    },
+    "failed": "Votre demande n'a pas pu être envoyée. Réessayez.",
+    "failedWithPhone": "Votre demande n'a pas pu être envoyée. Réessayez, ou appelez le {{phone}}.",
+    "sent": {
+      "title": "Demande envoyée",
+      "text": "Merci. Nous vous appelons pour convenir d'un rendez-vous.",
+      "close": "Fermer"
+    }
   },
   "server": {
     "loading": "Chargement…",

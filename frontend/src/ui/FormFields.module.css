@@ -21,6 +21,13 @@
   color: var(--color-stone-600);
 }
 
+/* Why a field is not valid, under it. */
+.error {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-error);
+}
+
 .submit {
   align-self: flex-start;
 }
