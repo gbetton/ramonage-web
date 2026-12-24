@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 
-/** Who is signed in: nobody, an administrator or a customer. Anyone can ask, unlike the signed-in administrator. */
+/**
+ * Who is signed in (nobody, an administrator or a customer), and whether the public site is open. Anyone can ask, unlike
+ * the signed-in administrator.
+ */
 export function useSession() {
   return useQuery({
     queryKey: ['session'],
@@ -12,7 +15,10 @@ export function useSession() {
       }
       return data;
     },
-    // Asked again on each visit: an answer kept from before signing out would send the visitor to the app.
+    // Asked again on each visit: an answer kept from before signing out would send the visitor to the app, and one
+    // kept from before the public site was opened or closed would be wrong.
     gcTime: 0,
+    // Asked once by a page and what surrounds it, which share the answer.
+    refetchOnMount: false,
   });
 }

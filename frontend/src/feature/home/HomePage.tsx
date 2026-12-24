@@ -10,9 +10,9 @@ import { HomePanel } from './HomePanel';
 import { useCompany } from './useCompany';
 
 /**
- * The public page of the company. It shows at once, without waiting for the server, which may be asleep: only an
- * administrator already signed in then goes on to the app, at the given address. The phone number shows once the server
- * answers. Beside what the company does, a panel leads to an appointment.
+ * The public page of the company, shown while the public site is open (see RequirePublicSite). An administrator already
+ * signed in goes on to the app, at the given address. The phone number shows once the server gives it. Beside what the
+ * company does, a panel leads to an appointment.
  */
 export function HomePage({ appPath }: { appPath: string }) {
   const { t } = useTranslation();

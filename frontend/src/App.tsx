@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { createBrowserRouter, Outlet, RouterProvider } from 'react-router';
 import { lazyArea } from './common/area';
 import { ADMINS_PATH } from './feature/admin/adminPaths';
 import { APPOINTMENTS_PATH } from './feature/appointment/appointmentPaths';
@@ -31,7 +31,22 @@ const router = createBrowserRouter([
         HydrateFallback: DarkBackground,
         errorElement: <AreaErrorScreen brand="company.name" />,
         children: [
-          { path: HOME_PATH, lazy: publicSite(({ HomePage }) => ({ element: <HomePage appPath={CUSTOMERS_PATH} /> })) },
+          {
+            // Around every page of the public site, so that none shows while it is closed.
+            lazy: publicSite(({ RequirePublicSite }) => ({
+              element: (
+                <RequirePublicSite appPath={CUSTOMERS_PATH}>
+                  <Outlet />
+                </RequirePublicSite>
+              ),
+            })),
+            children: [
+              {
+                path: HOME_PATH,
+                lazy: publicSite(({ HomePage }) => ({ element: <HomePage appPath={CUSTOMERS_PATH} /> })),
+              },
+            ],
+          },
         ],
       },
       {
