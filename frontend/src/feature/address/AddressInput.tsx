@@ -1,35 +1,23 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Combobox } from '../../ui/Combobox';
+import { apiClient } from '../../api/client';
+import type { components } from '../../api/schema';
 import combobox from '../../ui/Combobox.module.css';
-import { useAddressSuggestions } from './useAddressSuggestions';
+import { SuggestionInput, type SuggestionFieldProps } from './SuggestionInput';
+import type { SuggestionSource } from './useSuggestions';
 
-interface AddressInputProps {
-  id: string;
-  value: string;
-  onChange: (value: string) => void;
-  maxLength: number;
-  invalid: boolean;
-  /** The id of the error message under the field, when there is one. */
-  describedBy: string | undefined;
-}
+const ADDRESSES: SuggestionSource<components['schemas']['AddressSuggestion']> = {
+  name: 'addresses',
+  ask: (q, signal) => apiClient.GET('/addresses', { params: { query: { q } }, signal }),
+};
 
 /** A postal address field that suggests French addresses while typing. Any address can still be typed in full. */
-export function AddressInput({ id, value, onChange, maxLength, invalid, describedBy }: AddressInputProps) {
+export function AddressInput(field: SuggestionFieldProps) {
   const { t } = useTranslation();
-  // Suggestions are only asked while the address is being typed, not for an address already picked or loaded.
-  const [typing, setTyping] = useState(false);
-  const suggestions = useAddressSuggestions(value, typing);
-
   return (
-    <Combobox
-      id={id}
-      value={value}
-      maxLength={maxLength}
-      invalid={invalid}
-      describedBy={describedBy}
-      options={typing ? (suggestions.data ?? []) : []}
-      optionKey={(suggestion) => suggestion.label}
+    <SuggestionInput
+      {...field}
+      source={ADDRESSES}
+      listLabel={t('address.suggestions')}
       renderOption={(suggestion) =>
         suggestion.street !== undefined && suggestion.city !== undefined ? (
           <>
@@ -42,19 +30,6 @@ export function AddressInput({ id, value, onChange, maxLength, invalid, describe
           suggestion.label
         )
       }
-      listLabel={t('address.suggestions')}
-      footer={<span className={combobox.source}>{t('address.source')}</span>}
-      onInput={(text) => {
-        onChange(text);
-        setTyping(true);
-      }}
-      onPick={(suggestion) => {
-        onChange(suggestion.label);
-        setTyping(false);
-      }}
-      onDismiss={() => {
-        setTyping(false);
-      }}
     />
   );
 }

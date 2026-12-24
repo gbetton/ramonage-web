@@ -57,6 +57,40 @@ class AddressSearchTest {
     }
 
     @Test
+    fun `suggests the towns of the geocoding service, each once, with their department`() {
+        geocoding
+            .expect(requestTo(startsWith("https://geocoding.example/search?")))
+            .andExpect(queryParam("q", "saint-pierre"))
+            .andExpect(queryParam("type", "municipality"))
+            .andExpect(queryParam("limit", "5"))
+            .andRespond(
+                withSuccess(
+                    """
+                    {"features": [
+                      {"properties": {"label": "Saint-Pierre", "context": "67, Bas-Rhin, Grand Est"}},
+                      {"properties": {"label": "Saint-Pierre", "context": "39, Jura, Bourgogne-Franche-Comté"}},
+                      {"properties": {"label": "Saint-Pierre", "context": "39, Jura, Bourgogne-Franche-Comté"}},
+                      {"properties": {"label": "Saint-Pierre-d'Entremont"}}
+                    ]}
+                    """.trimIndent(),
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        assertEquals(
+            listOf("Saint-Pierre (67)", "Saint-Pierre (39)", "Saint-Pierre-d'Entremont"),
+            search.suggestTowns(" saint-pierre ").map { it.label },
+        )
+        geocoding.verify()
+    }
+
+    @Test
+    fun `asks no town for a text too short`() {
+        assertTrue(search.suggestTowns(" an ").isEmpty())
+        geocoding.verify()
+    }
+
+    @Test
     fun `sends the text as it was typed, even with braces, a plus or an ampersand`() {
         geocoding
             .expect(requestTo(startsWith("https://geocoding.example/search?")))
