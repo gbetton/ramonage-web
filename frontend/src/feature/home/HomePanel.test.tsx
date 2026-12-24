@@ -1,0 +1,160 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
+import { HomePanel } from './HomePanel';
+
+const stored = () => new Response(null, { status: 204 });
+
+function renderPanel({
+  callback = stored,
+  phone,
+}: { callback?: ApiResponses[string]; phone?: string | undefined } = {}) {
+  const sent: unknown[] = [];
+  stubApi({
+    'POST /callback': async (request) => {
+      sent.push(await request.json());
+      return callback(request);
+    },
+  });
+  renderRoutes([{ path: '/', element: <HomePanel companyPhone={phone} /> }], '/');
+  return sent;
+}
+
+const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+
+async function openForm() {
+  await click('Prendre un rendez-vous');
+  await click(/Je suis un nouveau client/);
+}
+
+async function fill({ lastName = 'Durand', firstName = 'Camille', phone = '0639984567', town = 'Annecy' } = {}) {
+  await userEvent.type(screen.getByLabelText('Nom'), lastName);
+  await userEvent.type(screen.getByLabelText('Prénom'), firstName);
+  await userEvent.type(screen.getByLabelText('Téléphone'), phone);
+  await userEvent.type(screen.getByLabelText('Commune'), town);
+}
+
+describe('HomePanel', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sends the request of a new customer, then confirms it with what was sent', async () => {
+    const sent = renderPanel();
+    await openForm();
+    await fill({ lastName: ' Durand ', firstName: ' Camille ' });
+    await click('Demander un appel');
+
+    expect(await screen.findByRole('heading', { name: 'Demande envoyée' })).toHaveFocus();
+    expect(sent).toEqual([{ lastName: 'Durand', firstName: 'Camille', phone: '06 39 98 45 67', town: 'Annecy' }]);
+    expect(screen.getAllByRole('definition').map((answer) => answer.textContent)).toEqual([
+      'Durand',
+      'Camille',
+      '06 39 98 45 67',
+      'Annecy',
+    ]);
+
+    await click('Fermer');
+    expect(screen.getByRole('button', { name: 'Prendre un rendez-vous' })).toHaveFocus();
+  });
+
+  it('asks for each missing field under it, and sends nothing', async () => {
+    const sent = renderPanel();
+    await openForm();
+    await click('Demander un appel');
+
+    expect(screen.getByLabelText('Nom')).toHaveAccessibleDescription('Saisissez votre nom.');
+    expect(screen.getByLabelText('Prénom')).toHaveAccessibleDescription('Saisissez votre prénom.');
+    expect(screen.getByLabelText('Téléphone')).toHaveAccessibleDescription(/Saisissez votre numéro de téléphone\./);
+    expect(screen.getByLabelText('Commune')).toHaveAccessibleDescription('Saisissez votre commune.');
+    expect(screen.getByLabelText('Nom')).toHaveFocus();
+
+    await userEvent.type(screen.getByLabelText('Nom'), 'Durand');
+    expect(screen.queryByText('Saisissez votre nom.')).not.toBeInTheDocument();
+    expect(sent).toEqual([]);
+  });
+
+  it('refuses a phone that is not French, and sends nothing', async () => {
+    const sent = renderPanel();
+    await openForm();
+    await fill({ phone: '063998' });
+    await click('Demander un appel');
+
+    expect(screen.getByLabelText('Téléphone')).toBeInvalid();
+    expect(screen.getByLabelText('Téléphone')).toHaveFocus();
+    expect(screen.getByText(/Saisissez le numéro au format 06 12 34 56 78/)).toBeInTheDocument();
+    expect(sent).toEqual([]);
+  });
+
+  it.each<[string, ApiResponses[string], string | undefined, string]>([
+    [
+      'the server fails',
+      () => new Response(null, { status: 500 }),
+      '06 39 98 12 34',
+      "Votre demande n'a pas pu être envoyée. Réessayez, ou appelez le 06 39 98 12 34.",
+    ],
+    [
+      'the server cannot be reached',
+      () => Promise.reject(new TypeError('Failed to fetch')),
+      undefined,
+      "Votre demande n'a pas pu être envoyée. Réessayez.",
+    ],
+  ])('keeps what was typed when %s', async (_, callback, phone, message) => {
+    const sent = renderPanel({ callback, phone });
+    await openForm();
+    await fill();
+    await click('Demander un appel');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.getByLabelText('Nom')).toHaveValue('Durand');
+    expect(screen.getByLabelText('Prénom')).toHaveValue('Camille');
+    expect(screen.getByLabelText('Téléphone')).toHaveValue('06 39 98 45 67');
+    expect(screen.getByLabelText('Commune')).toHaveValue('Annecy');
+
+    await click('Demander un appel');
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+  });
+
+  it('tells that sending fails without a network, rather than wait', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    renderPanel({ callback: () => Promise.reject(new TypeError('Failed to fetch')) });
+    await openForm();
+    await fill();
+    await click('Demander un appel');
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it('offers to call only when the number is known', async () => {
+    renderPanel({ phone: '06 39 98 12 34' });
+    await click('Prendre un rendez-vous');
+
+    const call = screen.getByRole('link', { name: /Je préfère appeler/ });
+    expect(call).toHaveAttribute('href', 'tel:0639981234');
+    expect(within(call).getByText('06 39 98 12 34')).toBeInTheDocument();
+  });
+
+  it('goes back one step at a time, and keeps the focus in the panel', async () => {
+    renderPanel();
+    await click('Prendre un rendez-vous');
+    expect(screen.getByRole('heading', { name: 'Prendre un rendez-vous' })).toHaveFocus();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+
+    await click(/Je suis un nouveau client/);
+    expect(screen.getByRole('heading', { name: 'Nouveau client ? On vous appelle' })).toHaveFocus();
+
+    await click('Retour');
+    await click('Retour');
+    expect(screen.getByRole('button', { name: 'Prendre un rendez-vous' })).toHaveFocus();
+  });
+
+  it('does not take the focus when the page opens', () => {
+    renderPanel();
+
+    expect(document.body).toHaveFocus();
+  });
+});
