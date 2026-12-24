@@ -157,6 +157,10 @@ paths:
           description: The request is stored, with the time it was sent.
         '400':
           description: A field is missing or not valid. Nothing is stored.
+        '429':
+          description: >-
+            Too many requests from the same address, whatever their outcome. Nothing is stored; they are accepted again
+            within an hour.
   /company-settings:
     get:
       tags: [company]
@@ -679,6 +683,10 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/TownSuggestion'
+        '429':
+          description: >-
+            Too many searches from the same address. The address service was not asked; they are answered again within
+            ten minutes.
         '502':
           description: The address service did not answer.
   /contact-sync:

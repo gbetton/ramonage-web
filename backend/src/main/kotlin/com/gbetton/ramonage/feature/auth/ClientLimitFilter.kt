@@ -27,6 +27,10 @@ class ClientLimitFilter : OncePerRequestFilter() {
         listOf(
             // So that nobody can have Google limit the OAuth client of the instance with made-up codes.
             Limit("Google sign-in", ClientAttempts(MAX_SIGN_INS, SIGN_IN_PERIOD), WEB_RETURN, APP_SIGN_IN),
+            // So that a robot does not fill the list of the visitors to call back.
+            Limit("callback request", ClientAttempts(MAX_CALLBACK_REQUESTS, CALLBACK_PERIOD), CALLBACK),
+            // So that nobody can have the public geocoding service refuse the back end.
+            Limit("search for towns", ClientAttempts(MAX_TOWN_SEARCHES, TOWN_PERIOD), TOWNS),
         )
 
     override fun doFilterInternal(
@@ -54,11 +58,25 @@ class ClientLimitFilter : OncePerRequestFilter() {
         /** The sign-in screen of the front end tells to wait this long. */
         private val SIGN_IN_PERIOD = Duration.ofMinutes(10)
 
+        /** A visitor sends one, or two to correct a mistake; several may share an address. */
+        internal const val MAX_CALLBACK_REQUESTS = 5
+
+        /** The callback form tells to wait this long. */
+        private val CALLBACK_PERIOD = Duration.ofHours(1)
+
+        /** A visitor sends about ten while typing a town, one at each pause. */
+        internal const val MAX_TOWN_SEARCHES = 100
+        private val TOWN_PERIOD = Duration.ofMinutes(10)
+
         private val log = LoggerFactory.getLogger(ClientLimitFilter::class.java)
         private val paths = PathPatternRequestMatcher.withDefaults()
 
         /** The same path as Spring Security's filter, which exchanges the code. */
         private val WEB_RETURN = paths.matcher(OAuth2LoginAuthenticationFilter.DEFAULT_FILTER_PROCESSES_URI)
         private val APP_SIGN_IN = paths.matcher(HttpMethod.POST, "/api/sign-in/google/code")
+
+        // Whatever the method, so that no other one, such as HEAD, gets around the count.
+        private val CALLBACK = paths.matcher("/api/callback")
+        private val TOWNS = paths.matcher("/api/towns")
     }
 }

@@ -253,14 +253,16 @@ single transaction.
 
 ## Limits against abuse
 
-`GoogleSignInAttempts` becomes a reusable count, with a maximum, a period and a key. It stays in memory, with the
-limits already accepted in CONVENTIONS.md ("Sign-in attempts"). Beyond it, the API answers 429.
+`ClientAttempts`, in `auth`, is a reusable count, with a maximum and a period, by any key. It stays in memory, with the
+limits already accepted in CONVENTIONS.md ("Limits by client"). What is counted by client address only is a line of
+`ClientLimitFilter`. Beyond the limit, the API answers 429.
 
-| What | Counted by | Proposed limit |
+| What | Counted by | Limit |
 | --- | --- | --- |
-| Callback requests | Client address | 5 in an hour |
-| Passwords | Client address, and account | 20 and 10 in 10 minutes |
-| Links by email | Client address, and email address | 5 and 3 in an hour |
+| Callback requests | Client address | 5 in an hour, in place |
+| Searches for towns | Client address | 100 in 10 minutes, in place |
+| Passwords | Client address, and account | Proposed: 20 and 10 in 10 minutes |
+| Links by email | Client address, and email address | Proposed: 5 and 3 in an hour |
 
 The count by account stops an attack that comes from many addresses. It also lets someone lock a customer out for ten
 minutes: the link by email still works meanwhile.

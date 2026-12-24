@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.callback
 
+import com.gbetton.ramonage.feature.auth.ClientLimitFilter
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -40,9 +41,16 @@ class CallbackControllerTest(
         store.requests.clear()
     }
 
-    /** Sent as a visitor does: without a session, so without a CSRF token. */
-    private fun send(body: String) =
-        mockMvc.post("/api/callback") {
+    /**
+     * Sent as a visitor does: without a session, so without a CSRF token. Each request comes from its own address
+     * unless a test gives one, as the requests of an address are limited, and their count outlasts a test.
+     */
+    private fun send(
+        body: String,
+        address: String = "203.0.113.${nextAddress++}",
+    ) = mockMvc
+        .post("/api/callback") {
+            header("X-Forwarded-For", address)
             contentType = MediaType.APPLICATION_JSON
             content = body
         }
@@ -96,5 +104,20 @@ class CallbackControllerTest(
         }
 
         assertEquals(emptyList<CallbackRequest>(), store.requests)
+    }
+
+    @Test
+    fun `refuses the requests of a client beyond the limit, and stores nothing`() {
+        val client = "198.51.100.1"
+        repeat(ClientLimitFilter.MAX_CALLBACK_REQUESTS) { send(body(), client).andExpect { status { isNoContent() } } }
+
+        send(body(), client).andExpect { status { isTooManyRequests() } }
+
+        assertEquals(ClientLimitFilter.MAX_CALLBACK_REQUESTS, store.requests.size)
+        send(body(), "198.51.100.2").andExpect { status { isNoContent() } }
+    }
+
+    private companion object {
+        var nextAddress = 1
     }
 }
