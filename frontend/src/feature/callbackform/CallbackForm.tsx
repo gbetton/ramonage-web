@@ -20,7 +20,8 @@ import {
   type CallbackRequest,
 } from './callbackRequest';
 import styles from './CallbackForm.module.css';
-import { useRequestCallback } from './useRequestCallback';
+import { TooManyRequests } from './TooManyRequests';
+import { TooManyRequestsError, useRequestCallback } from './useRequestCallback';
 
 interface CallbackFormProps {
   /** The number of the company, offered when sending fails; undefined when none is known. */
@@ -36,6 +37,7 @@ export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
   const [values, setValues] = useState(EMPTY_REQUEST);
   const [submitted, setSubmitted] = useState(false);
   const requestCallback = useRequestCallback();
+  const tooMany = requestCallback.error instanceof TooManyRequestsError;
   const found = validateCallback(values);
   const { described, errorMessage, focusFirstInvalid } = formFields({
     formId,
@@ -131,7 +133,8 @@ export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
         />
         {errorMessage('town')}
       </div>
-      {requestCallback.isError && (
+      {tooMany && <TooManyRequests companyPhone={companyPhone} />}
+      {requestCallback.isError && !tooMany && (
         <p role="alert" className={formCard.error}>
           {companyPhone === undefined ? t('callback.failed') : t('callback.failedWithPhone', { phone: companyPhone })}
         </p>
