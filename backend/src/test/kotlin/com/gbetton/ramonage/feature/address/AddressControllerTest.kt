@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.address
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
@@ -58,6 +59,28 @@ class AddressControllerTest(
                 with(admin)
                 param("q", "a".repeat(201))
             }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `suggests towns to a visitor, without opening a session`() {
+        every { addresses.suggestTowns("anne") } returns listOf(SuggestedTown("Annecy", "74"))
+
+        mockMvc.get("/api/towns") { param("q", "anne") }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].label") { value("Annecy (74)") }
+            jsonPath("$[0].name") { value("Annecy") }
+            jsonPath("$[0].department") { value("74") }
+            match { assertNull(it.request.getSession(false)) }
+        }
+    }
+
+    @Test
+    fun `answers 502 when the towns cannot be asked, and refuses a text too long`() {
+        every { addresses.suggestTowns(any()) } throws AddressServiceException(IllegalStateException("timeout"))
+
+        mockMvc.get("/api/towns") { param("q", "anne") }.andExpect { status { isBadGateway() } }
+        mockMvc.get("/api/towns") { param("q", "a".repeat(101)) }.andExpect { status { isBadRequest() } }
     }
 
     @Test

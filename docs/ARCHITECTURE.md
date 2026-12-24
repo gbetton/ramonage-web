@@ -79,6 +79,8 @@ New: the public site, the customer space, Cloud Scheduler, the email provider an
 - A visitor has no CSRF token: only `GET /api/instance` opens a session, and gives one. The front end calls it when a
   customer signs in or asks for a link, not when the page opens, so that a mere visit writes nothing to the database.
   `POST /api/callback` needs no token: it relies on no session.
+- The callback form suggests towns while typing, asked from `GET /api/towns`, a public route of the `address` feature
+  with nothing but names of towns. `GET /api/addresses` stays for the administrators.
 
 ## Back end
 
@@ -134,7 +136,7 @@ method: an address is never shared between two kinds of people.
 
 | For | Routes |
 | --- | --- |
-| Everyone | `GET /api/session`, `GET /api/company`, `POST /api/callback`, `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
+| Everyone | `GET /api/session`, `GET /api/company`, `POST /api/callback`, `GET /api/towns`, `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
 | Customers | `/api/customer-space/...`: `me`, `appointments`, `contact-details`, `installation`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
 | Administrators | `/api/company-settings`, `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
 

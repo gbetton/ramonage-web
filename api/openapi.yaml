@@ -653,6 +653,34 @@ paths:
           description: Nobody is signed in.
         '502':
           description: The address service did not answer.
+  /towns:
+    get:
+      tags: [addresses]
+      operationId: suggestTowns
+      summary: Suggest French towns
+      description: >-
+        Public, for the callback form: it opens no session. Towns that start with or look like the text typed, or whose
+        postcode it is, best first. A text shorter than 3 characters gets no suggestion.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: The beginning of the name of the town, as typed.
+          schema:
+            type: string
+            maxLength: 100
+          example: anne
+      responses:
+        '200':
+          description: At most 5 suggestions, possibly none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TownSuggestion'
+        '502':
+          description: The address service did not answer.
   /contact-sync:
     get:
       tags: [contact-sync]
@@ -1307,6 +1335,21 @@ components:
           description: >-
             True when the customer is beyond the maximum asked, as the crow flies: surely in meters, as an estimate
             in seconds. The road is then not measured, and the distance and the time are missing.
+    TownSuggestion:
+      type: object
+      required: [label, name]
+      properties:
+        label:
+          type: string
+          description: The town as it should be stored, with its department, since several towns share a name.
+          example: Annecy (74)
+        name:
+          type: string
+          example: Annecy
+        department:
+          type: string
+          description: The number of the department.
+          example: '74'
     AddressSuggestion:
       type: object
       required: [label]
