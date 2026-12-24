@@ -4,6 +4,7 @@ import type { components } from '../../api/schema';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { AbsencesCard } from '../absence/AbsencesCard';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
+import { CompanySettingsForm } from '../company/CompanySettingsForm';
 import { PlanningSettingsForm } from '../planning/PlanningSettingsForm';
 import { RouteSettingsForm } from '../route/RouteSettingsForm';
 import { WorkingHoursForm } from '../workinghours/WorkingHoursForm';
@@ -106,6 +107,7 @@ export function AdminsPage() {
               </table>
             )}
           </div>
+          <CompanySettingsForm />
           <WorkingHoursForm />
           <PlanningSettingsForm />
           <RouteSettingsForm />
