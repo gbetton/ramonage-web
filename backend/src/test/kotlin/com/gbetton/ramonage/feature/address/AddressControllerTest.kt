@@ -1,8 +1,10 @@
 package com.gbetton.ramonage.feature.address
 
+import com.gbetton.ramonage.feature.auth.ClientLimitFilter
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
+import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -82,6 +84,23 @@ class AddressControllerTest(
         mockMvc.get("/api/towns") { param("q", "anne") }.andExpect { status { isBadGateway() } }
         mockMvc.get("/api/towns") { param("q", "a".repeat(101)) }.andExpect { status { isBadRequest() } }
     }
+
+    @Test
+    fun `answers 429 to a visitor beyond the limit, without asking for the towns`() {
+        every { addresses.suggestTowns("anne") } returns emptyList()
+        repeat(ClientLimitFilter.MAX_TOWN_SEARCHES) { searchTowns("198.51.100.1").andExpect { status { isOk() } } }
+
+        searchTowns("198.51.100.1").andExpect { status { isTooManyRequests() } }
+
+        verify(exactly = ClientLimitFilter.MAX_TOWN_SEARCHES) { addresses.suggestTowns(any()) }
+        searchTowns("198.51.100.2").andExpect { status { isOk() } }
+    }
+
+    private fun searchTowns(address: String) =
+        mockMvc.get("/api/towns") {
+            header("X-Forwarded-For", address)
+            param("q", "anne")
+        }
 
     @Test
     fun `is closed to anybody who is not signed in`() {
