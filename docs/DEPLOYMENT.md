@@ -213,6 +213,10 @@ parts that belong to Google Cloud.
 
 ## Later
 
+- **Open or close the public site:** sign in to the instance with the primary administrator's account, then use the
+  switch of "Administrateurs", "Site public". It applies at once, to this instance only, without a deployment. A new
+  instance is closed: its address leads to the administrators' app, and the back end refuses the routes of the public
+  site.
 - **Change a secret:** `gcloud secrets versions add <name> --data-file -`, type the value, end with Ctrl-D, then
   deploy again: the back end reads its secrets at start. The backup job reads them at each run.
 - **Roll back:** in "Cloud Run", `ramonage-backend`, "Revisions", send all the traffic to an earlier revision; the

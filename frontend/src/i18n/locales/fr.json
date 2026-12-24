@@ -16,6 +16,29 @@
       "failed": "L'enregistrement n'a pas abouti. Réessayez."
     }
   },
+  "opening": {
+    "title": "Site public",
+    "switch": "Ouvert aux visiteurs",
+    "open": "Ouvert",
+    "closed": "Fermé",
+    "openText": "Les visiteurs voient la page d'accueil et peuvent demander à être rappelés.",
+    "closedText": "Les visiteurs ne voient pas la page d'accueil : l'adresse du site mène à la connexion des administrateurs.",
+    "primaryOnly": "Seul l'administrateur principal peut l'ouvrir ou le fermer.",
+    "loadError": "L'état du site public n'a pas pu être chargé. Rechargez la page.",
+    "dialog": {
+      "open": {
+        "title": "Ouvrir le site public ?",
+        "text": "La page d'accueil et le formulaire de rappel seront visibles de tous, tout de suite.",
+        "confirm": "Ouvrir"
+      },
+      "close": {
+        "title": "Fermer le site public ?",
+        "text": "La page d'accueil et le formulaire de rappel ne seront plus accessibles, tout de suite.",
+        "confirm": "Fermer"
+      },
+      "error": "Le changement n'a pas abouti. Réessayez."
+    }
+  },
   "home": {
     "title": "Ramonage et nettoyage de toit",
     "intro": "De la cheminée à la toiture, nous entretenons le haut de votre maison.",

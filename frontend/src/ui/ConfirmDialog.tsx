@@ -9,8 +9,10 @@ interface ConfirmDialogProps {
   title: string;
   /** What the action does, in a sentence. */
   children: ReactNode;
-  /** Label of the red button that confirms, such as "Retirer". */
+  /** Label of the button that confirms, such as "Retirer". */
   confirmLabel: string;
+  /** Whether something is lost by confirming: the button is then red, as by default. */
+  destructive?: boolean;
   /** Label of the button that gives up; "Annuler" by default. */
   cancelLabel?: string;
   /** Disables the buttons while the action runs. */
@@ -22,12 +24,13 @@ interface ConfirmDialogProps {
   onCancel: () => void;
 }
 
-/** Asks for confirmation before a destructive action, in a modal dialog in the style of the app. */
+/** Asks for confirmation before an action with consequences, in a modal dialog in the style of the app. */
 export function ConfirmDialog({
   open,
   title,
   children,
   confirmLabel,
+  destructive = true,
   cancelLabel,
   pending = false,
   error = null,
@@ -74,7 +77,12 @@ export function ConfirmDialog({
         <button type="button" className={buttons.secondary} disabled={pending} onClick={onCancel}>
           {cancelLabel ?? t('dialog.cancel')}
         </button>
-        <button type="button" className={buttons.danger} disabled={pending} onClick={onConfirm}>
+        <button
+          type="button"
+          className={destructive ? buttons.danger : buttons.primary}
+          disabled={pending}
+          onClick={onConfirm}
+        >
           {confirmLabel}
         </button>
       </div>
