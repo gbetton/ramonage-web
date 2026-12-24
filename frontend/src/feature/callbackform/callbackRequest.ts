@@ -1,7 +1,8 @@
 import type { components } from '../../api/schema';
 import { isValidFrenchPhone } from '../../common/frenchPhone';
 
-export type CallbackRequest = components['schemas']['CallbackRequest'];
+/** What a visitor gives; `subject`, hidden from them, is a trap for the robots. */
+export type CallbackRequest = Omit<components['schemas']['CallbackRequest'], 'subject'>;
 
 export type CallbackField = keyof CallbackRequest;
 

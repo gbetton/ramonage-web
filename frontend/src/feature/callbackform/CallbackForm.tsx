@@ -8,6 +8,7 @@ import fieldStyles from '../../ui/FormFields.module.css';
 import { PhoneInput } from '../../ui/PhoneInput';
 import { StepTitle } from '../../ui/StepTitle';
 import textField from '../../ui/TextField.module.css';
+import hidden from '../../ui/VisuallyHidden.module.css';
 import { TownInput } from '../address/TownInput';
 import {
   EMPTY_REQUEST,
@@ -35,6 +36,7 @@ export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
   const { t } = useTranslation();
   const formId = useId();
   const [values, setValues] = useState(EMPTY_REQUEST);
+  const [trap, setTrap] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const requestCallback = useRequestCallback();
   const tooMany = requestCallback.error instanceof TooManyRequestsError;
@@ -58,7 +60,7 @@ export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
       return;
     }
     const request = trimmed(values);
-    requestCallback.mutate(request, {
+    requestCallback.mutate(trap === '' ? request : { ...request, subject: trap }, {
       onSuccess: () => {
         onSent(request);
       },
@@ -132,6 +134,22 @@ export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
           }}
         />
         {errorMessage('town')}
+      </div>
+      {/* Only a robot fills this field in, and the back end then refuses the request. It is moved out of sight rather
+          than not displayed, which some robots notice. */}
+      <div className={hidden.visuallyHidden} aria-hidden="true">
+        <label htmlFor={`${formId}-subject`}>{t('callback.trap')}</label>
+        <input
+          id={`${formId}-subject`}
+          name="subject"
+          type="text"
+          autoComplete="off"
+          tabIndex={-1}
+          value={trap}
+          onChange={(event) => {
+            setTrap(event.target.value);
+          }}
+        />
       </div>
       {tooMany && <TooManyRequests companyPhone={companyPhone} />}
       {requestCallback.isError && !tooMany && (

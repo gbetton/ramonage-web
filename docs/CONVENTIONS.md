@@ -37,7 +37,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Customers' passwords | Hashed with bcrypt by Spring Security's `DelegatingPasswordEncoder` | Already in the dependencies; can move to another algorithm later |
 | Free slots | Worked out by the back end for the administrators and the customers; the apps only look for the near ones | One set of rules for the web, the Android app and the customer space |
 | Daily work | One Cloud Scheduler job per instance, which calls `/tasks/daily` | The back end stops when unused, so a timer inside it does not run; within the free quota |
-| Limits against abuse | The in-memory count of the sign-in attempts, made reusable: for each client address, at most 5 callback requests in an hour and 100 searches for towns in 10 minutes | No visitor's data sent to a third party; a robot writes nothing to the database |
+| Limits against abuse | The in-memory count of the sign-in attempts, made reusable: for each client address, at most 5 callback requests in an hour and 100 searches for towns in 10 minutes; a hidden field in the callback form, which refuses the request when filled in | No visitor's data sent to a third party; a robot writes nothing to the database |
 | Invoices | Read from a third-party tool through its API, never stored | The tool keeps them for the legal period; it stays replaceable |
 | Android app (ramonage-android) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
@@ -115,6 +115,8 @@ Details:
   client sends and gives `client, Google proxy`; Cloud Run, which anyone can also call directly, adds the address of its
   caller at the end. So the last address is the client, or the one before when the last is a proxy of Firebase Hosting.
   An attack from very many addresses stays possible.
+- **Hidden field:** the callback form has a `subject` field that visitors do not see; a robot that fills it in gets 400,
+  and the form shows its usual message of a failed sending, so that a visitor whose browser filled it knows it.
 - **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or
   is in the `admin` table, managed in the app. Addresses are stored and compared in lower case. Each request checks
   that the signed-in account is still an administrator, so a removed one is signed out at once.
