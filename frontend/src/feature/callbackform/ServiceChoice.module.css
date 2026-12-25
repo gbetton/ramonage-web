@@ -1,0 +1,77 @@
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Like the label of a field; floating, it takes its place among the lines of the group. */
+.legend {
+  float: left;
+  margin-bottom: -4px;
+  padding: 0;
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.service {
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--color-stone-300);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.service:hover {
+  border-color: var(--color-stone-400);
+}
+
+/* Highlighted in ember, with a thicker border and the same size. */
+.service:has(:checked) {
+  padding: 11px 13px;
+  border: 2px solid var(--color-ember);
+  background: var(--color-ember-wash);
+}
+
+.service:has(:focus-visible) {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
+.checkbox {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-ember);
+  cursor: inherit;
+}
+
+/* The whole row shows the focus. */
+.checkbox:focus-visible {
+  outline: none;
+}
+
+.name {
+  display: block;
+  font-weight: 600;
+}
+
+.service:has(:checked) .name {
+  color: var(--color-ember-dark);
+}
+
+.text {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--color-stone-600);
+}

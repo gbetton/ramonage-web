@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.api.CallbackApi
 import com.gbetton.ramonage.common.FrenchPhone
+import com.gbetton.ramonage.feature.services.ServiceKind
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -12,10 +13,14 @@ import com.gbetton.ramonage.api.model.CallbackRequest as ApiCallbackRequest
 class CallbackController(
     private val store: CallbackRequestStore,
 ) : CallbackApi {
-    /** For the visitors. The lengths are checked by the generated interface, before the spaces around are removed. */
+    /**
+     * For the visitors. The generated interface checks the services, and the lengths before the spaces around are
+     * removed.
+     */
     override fun requestCallback(callbackRequest: ApiCallbackRequest): ResponseEntity<Unit> {
         val request =
             CallbackRequest(
+                services = callbackRequest.services.mapTo(mutableSetOf()) { ServiceKind.of(it.value) },
                 lastName = callbackRequest.lastName.trim(),
                 firstName = callbackRequest.firstName.trim(),
                 phone = callbackRequest.phone.trim(),

@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.callback
 import com.gbetton.ramonage.feature.auth.ClientLimitFilter
 import com.gbetton.ramonage.feature.auth.SwitchedPublicSite
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
+import com.gbetton.ramonage.feature.services.ServiceKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
@@ -15,6 +16,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.post
+import tools.jackson.databind.json.JsonMapper
 
 @WebMvcTest(CallbackController::class)
 @WithAppSecurity
@@ -57,26 +59,45 @@ class CallbackControllerTest(
             content = body
         }
 
-    private fun body(
-        lastName: String = "Durand",
-        firstName: String = "Camille",
-        phone: String = "06 39 98 45 67",
-        town: String = "Annecy",
-    ) = """{"lastName": "$lastName", "firstName": "$firstName", "phone": "$phone", "town": "$town"}"""
+    /** A valid request, but for the [changes]: a field changed to null is not sent. */
+    private fun body(vararg changes: Pair<String, Any?>): String =
+        JsonMapper.shared().writeValueAsString((VALID + changes).filterValues { it != null })
 
     @Test
     fun `stores the request of a visitor, without opening a session`() {
-        send(body(lastName = " Durand ", firstName = " Camille ", town = " Annecy ")).andExpect {
+        send(body("lastName" to " Durand ", "firstName" to " Camille ", "town" to " Annecy ")).andExpect {
             status { isNoContent() }
             match { assertNull(it.request.getSession(false)) }
         }
 
-        assertEquals(listOf(CallbackRequest("Durand", "Camille", "06 39 98 45 67", "Annecy")), store.requests)
+        assertEquals(
+            listOf(
+                CallbackRequest(
+                    services = setOf(ServiceKind.CHIMNEY_SWEEPING),
+                    lastName = "Durand",
+                    firstName = "Camille",
+                    phone = "06 39 98 45 67",
+                    town = "Annecy",
+                ),
+            ),
+            store.requests,
+        )
+    }
+
+    @Test
+    fun `stores the other service, or both`() {
+        send(body("services" to listOf("roof-cleaning"))).andExpect { status { isNoContent() } }
+        send(body("services" to listOf("roof-cleaning", "chimney-sweeping"))).andExpect { status { isNoContent() } }
+
+        assertEquals(
+            listOf(setOf(ServiceKind.ROOF_CLEANING), ServiceKind.entries.toSet()),
+            store.requests.map { it.services },
+        )
     }
 
     @Test
     fun `accepts a phone in its international form`() {
-        send(body(phone = "+33 6 39 98 45 67")).andExpect { status { isNoContent() } }
+        send(body("phone" to "+33 6 39 98 45 67")).andExpect { status { isNoContent() } }
 
         assertEquals(listOf("+33 6 39 98 45 67"), store.requests.map { it.phone })
     }
@@ -85,20 +106,23 @@ class CallbackControllerTest(
     fun `refuses a request with a field missing, blank, too long or not valid`() {
         val refused =
             listOf(
-                """{"firstName": "Camille", "phone": "06 39 98 45 67", "town": "Annecy"}""",
-                """{"lastName": "Durand", "phone": "06 39 98 45 67", "town": "Annecy"}""",
-                """{"lastName": "Durand", "firstName": "Camille", "town": "Annecy"}""",
-                """{"lastName": "Durand", "firstName": "Camille", "phone": "06 39 98 45 67"}""",
-                body(lastName = " "),
-                body(firstName = " "),
-                body(phone = ""),
-                body(town = " "),
-                body(lastName = "a".repeat(101)),
-                body(firstName = "a".repeat(101)),
-                body(town = "a".repeat(101)),
-                body(phone = "0639984567"),
-                body(phone = "06 39 98"),
-                body(phone = "+1 212 555 0100"),
+                body("services" to null),
+                body("lastName" to null),
+                body("firstName" to null),
+                body("phone" to null),
+                body("town" to null),
+                body("services" to emptyList<String>()),
+                body("services" to listOf("window-cleaning")),
+                body("lastName" to " "),
+                body("firstName" to " "),
+                body("phone" to ""),
+                body("town" to " "),
+                body("lastName" to "a".repeat(101)),
+                body("firstName" to "a".repeat(101)),
+                body("town" to "a".repeat(101)),
+                body("phone" to "0639984567"),
+                body("phone" to "06 39 98"),
+                body("phone" to "+1 212 555 0100"),
             )
 
         for (request in refused) {
@@ -110,10 +134,10 @@ class CallbackControllerTest(
 
     @Test
     fun `refuses a request with the hidden field filled in, as only a robot does`() {
-        send(body().replace("}", """, "subject": "Buy now"}""")).andExpect { status { isBadRequest() } }
+        send(body("subject" to "Buy now")).andExpect { status { isBadRequest() } }
         assertEquals(emptyList<CallbackRequest>(), store.requests)
 
-        send(body().replace("}", """, "subject": ""}""")).andExpect { status { isNoContent() } }
+        send(body("subject" to "")).andExpect { status { isNoContent() } }
     }
 
     @Test
@@ -136,5 +160,14 @@ class CallbackControllerTest(
 
     private companion object {
         var nextAddress = 1
+
+        val VALID =
+            mapOf(
+                "services" to listOf("chimney-sweeping"),
+                "lastName" to "Durand",
+                "firstName" to "Camille",
+                "phone" to "06 39 98 45 67",
+                "town" to "Annecy",
+            )
     }
 }

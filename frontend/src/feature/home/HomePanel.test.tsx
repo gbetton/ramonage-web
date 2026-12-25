@@ -28,7 +28,16 @@ async function openForm() {
   await click(/Je suis un nouveau client/);
 }
 
-async function fill({ lastName = 'Durand', firstName = 'Camille', phone = '0639984567', town = 'Annecy' } = {}) {
+async function fill({
+  services = ['Ramonage'],
+  lastName = 'Durand',
+  firstName = 'Camille',
+  phone = '0639984567',
+  town = 'Annecy',
+} = {}) {
+  for (const name of services) {
+    await userEvent.click(screen.getByRole('checkbox', { name }));
+  }
   await userEvent.type(screen.getByLabelText('Nom'), lastName);
   await userEvent.type(screen.getByLabelText('Prénom'), firstName);
   await userEvent.type(screen.getByLabelText('Téléphone'), phone);
@@ -47,8 +56,17 @@ describe('HomePanel', () => {
     await click('Demander un appel');
 
     expect(await screen.findByRole('heading', { name: 'Demande envoyée' })).toHaveFocus();
-    expect(sent).toEqual([{ lastName: 'Durand', firstName: 'Camille', phone: '06 39 98 45 67', town: 'Annecy' }]);
+    expect(sent).toEqual([
+      {
+        services: ['chimney-sweeping'],
+        lastName: 'Durand',
+        firstName: 'Camille',
+        phone: '06 39 98 45 67',
+        town: 'Annecy',
+      },
+    ]);
     expect(screen.getAllByRole('definition').map((answer) => answer.textContent)).toEqual([
+      'Ramonage',
       'Durand',
       'Camille',
       '06 39 98 45 67',
@@ -57,6 +75,35 @@ describe('HomePanel', () => {
 
     await click('Fermer');
     expect(screen.getByRole('button', { name: 'Prendre un rendez-vous' })).toHaveFocus();
+  });
+
+  it('sends both services, in the same order whichever is chosen first', async () => {
+    const sent = renderPanel();
+    await openForm();
+    await fill({ services: ['Nettoyage de toit', 'Ramonage'] });
+    await click('Demander un appel');
+
+    expect(await screen.findByText('Ramonage, nettoyage de toit')).toBeInTheDocument();
+    expect(sent).toEqual([expect.objectContaining({ services: ['chimney-sweeping', 'roof-cleaning'] })]);
+  });
+
+  it('asks for a service when none is left, and sends nothing', async () => {
+    const sent = renderPanel();
+    await openForm();
+    await fill({ services: ['Ramonage', 'Ramonage'] });
+    await click('Demander un appel');
+
+    const sweeping = screen.getByRole('checkbox', { name: 'Ramonage' });
+    expect(sweeping).toHaveFocus();
+    expect(sweeping).toBeInvalid();
+    expect(screen.getByRole('group', { name: 'De quoi avez-vous besoin ?' })).toHaveAccessibleDescription(
+      'Un seul choix, ou les deux. Choisissez au moins un service.',
+    );
+    expect(sent).toEqual([]);
+
+    await userEvent.click(screen.getByText('Mousses, lichens et feuilles'));
+    expect(screen.getByRole('checkbox', { name: 'Nettoyage de toit' })).toBeChecked();
+    expect(screen.queryByText('Choisissez au moins un service.')).not.toBeInTheDocument();
   });
 
   it('asks for each missing field under it, and sends nothing', async () => {
@@ -68,7 +115,8 @@ describe('HomePanel', () => {
     expect(screen.getByLabelText('Prénom')).toHaveAccessibleDescription('Saisissez votre prénom.');
     expect(screen.getByLabelText('Téléphone')).toHaveAccessibleDescription(/Saisissez votre numéro de téléphone\./);
     expect(screen.getByLabelText('Commune')).toHaveAccessibleDescription('Saisissez votre commune.');
-    expect(screen.getByLabelText('Nom')).toHaveFocus();
+    expect(screen.getByText('Choisissez au moins un service.')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Ramonage' })).toHaveFocus();
 
     await userEvent.type(screen.getByLabelText('Nom'), 'Durand');
     expect(screen.queryByText('Saisissez votre nom.')).not.toBeInTheDocument();
@@ -113,6 +161,7 @@ describe('HomePanel', () => {
     await click('Demander un appel');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.getByRole('checkbox', { name: 'Ramonage' })).toBeChecked();
     expect(screen.getByLabelText('Nom')).toHaveValue('Durand');
     expect(screen.getByLabelText('Prénom')).toHaveValue('Camille');
     expect(screen.getByLabelText('Téléphone')).toHaveValue('06 39 98 45 67');

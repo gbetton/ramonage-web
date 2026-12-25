@@ -1677,8 +1677,16 @@ components:
       example: 06 12 34 56 78
     CallbackRequest:
       type: object
-      required: [lastName, firstName, phone, town]
+      required: [services, lastName, firstName, phone, town]
       properties:
+        services:
+          type: array
+          uniqueItems: true
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ServiceKind'
+          description: What the visitor needs, one service or several.
+          example: [chimney-sweeping]
         lastName:
           type: string
           minLength: 1
@@ -1703,6 +1711,10 @@ components:
           description: >-
             A trap for the robots, which fill in every field: the form hides it from the visitors. Absent or empty, or
             the request is refused.
+    ServiceKind:
+      type: string
+      enum: [chimney-sweeping, roof-cleaning]
+      description: A kind of service of the company.
     SiteOpening:
       type: object
       required: [publicSite]
