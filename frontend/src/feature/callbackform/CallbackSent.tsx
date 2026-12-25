@@ -8,6 +8,11 @@ import styles from './CallbackForm.module.css';
 /** Confirms a callback request, with what was sent, so that a mistake in the number is noticed. */
 export function CallbackSent({ request, onClose }: { request: CallbackRequest; onClose: () => void }) {
   const { t } = useTranslation();
+  // One sentence: only the first name keeps its capital.
+  const services = request.services
+    .map((kind) => t(`callback.service.${kind}.name`))
+    .map((name, index) => (index === 0 ? name : name.toLowerCase()))
+    .join(', ');
   return (
     <div className={styles.sent}>
       <svg
@@ -31,7 +36,7 @@ export function CallbackSent({ request, onClose }: { request: CallbackRequest; o
           {FIELD_ORDER.map((name) => (
             <div key={name}>
               <dt>{t(`callback.${name}`)}</dt>
-              <dd>{request[name]}</dd>
+              <dd>{name === 'services' ? services : request[name]}</dd>
             </div>
           ))}
         </dl>

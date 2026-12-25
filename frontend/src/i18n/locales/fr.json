@@ -72,6 +72,19 @@
   "callback": {
     "title": "Nouveau client ? On vous appelle",
     "text": "Laissez votre numéro, nous fixons le rendez-vous ensemble.",
+    "servicesQuestion": "De quoi avez-vous besoin ?",
+    "servicesHint": "Un seul choix, ou les deux.",
+    "service": {
+      "chimney-sweeping": {
+        "name": "Ramonage",
+        "text": "Conduits, poêles, inserts et cheminées"
+      },
+      "roof-cleaning": {
+        "name": "Nettoyage de toit",
+        "text": "Mousses, lichens et feuilles"
+      }
+    },
+    "services": "Besoin",
     "lastName": "Nom",
     "firstName": "Prénom",
     "phone": "Téléphone",
@@ -80,6 +93,7 @@
     "trap": "Laissez ce champ vide",
     "submit": "Demander un appel",
     "error": {
+      "servicesMissing": "Choisissez au moins un service.",
       "lastNameMissing": "Saisissez votre nom.",
       "firstNameMissing": "Saisissez votre prénom.",
       "phoneMissing": "Saisissez votre numéro de téléphone.",

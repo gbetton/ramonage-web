@@ -4,22 +4,29 @@ import { isValidFrenchPhone } from '../../common/frenchPhone';
 /** What a visitor gives; `subject`, hidden from them, is a trap for the robots. */
 export type CallbackRequest = Omit<components['schemas']['CallbackRequest'], 'subject'>;
 
+export type ServiceKind = components['schemas']['ServiceKind'];
+
+/** The services of the company, in the order they are offered. */
+export const SERVICE_KINDS: readonly ServiceKind[] = ['chimney-sweeping', 'roof-cleaning'];
+
 export type CallbackField = keyof CallbackRequest;
 
 /** The fields in the order of the form. */
-export const FIELD_ORDER: readonly CallbackField[] = ['lastName', 'firstName', 'phone', 'town'];
+export const FIELD_ORDER: readonly CallbackField[] = ['services', 'lastName', 'firstName', 'phone', 'town'];
 
 export const MAX_NAME_LENGTH = 100;
 export const MAX_TOWN_LENGTH = 100;
 
-export const EMPTY_REQUEST: CallbackRequest = { lastName: '', firstName: '', phone: '', town: '' };
+export const EMPTY_REQUEST: CallbackRequest = { services: [], lastName: '', firstName: '', phone: '', town: '' };
 
 /** Why a field is not valid: the key of its message in `callback.error`. */
-export type CallbackError = 'lastNameMissing' | 'firstNameMissing' | 'phoneMissing' | 'phoneInvalid' | 'townMissing';
+export type CallbackError =
+  'servicesMissing' | 'lastNameMissing' | 'firstNameMissing' | 'phoneMissing' | 'phoneInvalid' | 'townMissing';
 
 /** What is sent: the values typed, without the spaces around. */
 export function trimmed(values: CallbackRequest): CallbackRequest {
   return {
+    services: values.services,
     lastName: values.lastName.trim(),
     firstName: values.firstName.trim(),
     phone: values.phone.trim(),
@@ -29,8 +36,11 @@ export function trimmed(values: CallbackRequest): CallbackRequest {
 
 /** The fields that are missing or not valid; the lengths are already limited by the fields. */
 export function validateCallback(values: CallbackRequest): Partial<Record<CallbackField, CallbackError>> {
-  const { lastName, firstName, phone, town } = trimmed(values);
+  const { services, lastName, firstName, phone, town } = trimmed(values);
   const errors: Partial<Record<CallbackField, CallbackError>> = {};
+  if (services.length === 0) {
+    errors.services = 'servicesMissing';
+  }
   if (lastName === '') {
     errors.lastName = 'lastNameMissing';
   }

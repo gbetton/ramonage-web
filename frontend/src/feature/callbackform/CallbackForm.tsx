@@ -21,6 +21,7 @@ import {
   type CallbackRequest,
 } from './callbackRequest';
 import styles from './CallbackForm.module.css';
+import { ServiceChoice } from './ServiceChoice';
 import { TooManyRequests } from './TooManyRequests';
 import { TooManyRequestsError, useRequestCallback } from './useRequestCallback';
 
@@ -31,7 +32,7 @@ interface CallbackFormProps {
   onSent: (request: CallbackRequest) => void;
 }
 
-/** Asks a visitor for their name, a phone number and a town, to be called back. What is typed stays when sending fails. */
+/** Asks a visitor for what they need, their name, a phone number and a town, to be called back. What is typed stays when sending fails. */
 export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
   const { t } = useTranslation();
   const formId = useId();
@@ -49,6 +50,7 @@ export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
     message: (error: CallbackError) => t(`callback.error.${error}`),
     errorClassName: fieldStyles.error,
   });
+  const services = described('services');
   const phone = described('phone');
   const town = described('town');
   const phoneHintId = `${formId}-phone-hint`;
@@ -96,6 +98,16 @@ export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
         <StepTitle>{t('callback.title')}</StepTitle>
         <p className={styles.text}>{t('callback.text')}</p>
       </div>
+      <ServiceChoice
+        id={services.id}
+        selected={values.services}
+        invalid={services['aria-invalid']}
+        describedBy={services['aria-describedby']}
+        error={errorMessage('services')}
+        onChange={(chosen) => {
+          setValues({ ...values, services: chosen });
+        }}
+      />
       {textInput('lastName', 'family-name')}
       {textInput('firstName', 'given-name')}
       <div className={fieldStyles.field}>

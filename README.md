@@ -96,11 +96,11 @@ sign-in of the administrators. An administrator already signed in goes straight 
 
 ![The public home page: the button to call the company and the two activities on the left, the button to make an appointment on the right](docs/images/home.png)
 
-**Prendre un rendez-vous** offers to call the company, or to be called back: choose **Je suis un nouveau client**, give
-a last name, a first name, a phone number and a town, then choose **Demander un appel**. Towns are suggested
-while typing, with their department. The confirmation shows what was sent.
+**Prendre un rendez-vous** offers to call the company, or to be called back: choose **Je suis un nouveau client**, check
+**Ramonage**, **Nettoyage de toit** or both, give a last name, a first name, a phone number and a town, then choose
+**Demander un appel**. Towns are suggested while typing, with their department. The confirmation shows what was sent.
 
-![The form to be called back, in the panel of the home page: last name, first name, phone number and town](docs/images/callback-form.png)
+![The form to be called back, in the panel of the home page: the services needed, last name, first name, phone number and town](docs/images/callback-form.png)
 
 ### Signing in
 

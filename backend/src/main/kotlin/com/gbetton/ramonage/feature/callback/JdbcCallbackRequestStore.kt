@@ -12,11 +12,17 @@ class JdbcCallbackRequestStore(
         jdbcClient
             .sql(
                 """
-                INSERT INTO callback_request (id, last_name, first_name, phone, town)
-                VALUES (:id, :lastName, :firstName, :phone, :town)
+                INSERT INTO callback_request (id, services, last_name, first_name, phone, town)
+                VALUES (:id, :services, :lastName, :firstName, :phone, :town)
                 """.trimIndent(),
             ).param("id", UUID.randomUUID())
-            .param("lastName", request.lastName)
+            .param(
+                "services",
+                request.services
+                    .sorted()
+                    .map { it.value }
+                    .toTypedArray(),
+            ).param("lastName", request.lastName)
             .param("firstName", request.firstName)
             .param("phone", request.phone)
             .param("town", request.town)
