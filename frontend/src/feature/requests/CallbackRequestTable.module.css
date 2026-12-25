@@ -1,0 +1,32 @@
+/* Shares of the width, so that the columns of the two tables are aligned; the services take the rest. */
+.date {
+  width: 20%;
+}
+
+.name,
+.phone {
+  width: 14%;
+}
+
+.town {
+  width: 13%;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.visitor {
+  font-weight: 600;
+}
+
+.action {
+  width: 1%;
+  text-align: right;
+}
+
+.handled {
+  background: var(--color-stone-50);
+  color: var(--color-stone-600);
+}

@@ -1,16 +1,35 @@
-.sentAt,
-.phone {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.name {
-  font-weight: 600;
-}
-
 .empty {
   margin: 0;
   padding: 16px;
   font-size: 14px;
   color: var(--color-stone-600);
+}
+
+.handledTitle {
+  margin: 10px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.putBackError {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-error);
+}
+
+/* The colors are set on the icon: those of the shared button come after this module's. */
+.check {
+  composes: secondaryIcon from '../../ui/Button.module.css';
+}
+
+.check svg {
+  color: var(--color-success);
+}
+
+.putBack {
+  composes: secondaryIcon from '../../ui/Button.module.css';
+}
+
+.putBack svg {
+  color: var(--color-stone-700);
 }

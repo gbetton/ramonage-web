@@ -1,27 +1,37 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { telAddress } from '../../common/telAddress';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { LoadingNotice } from '../../ui/LoadingNotice';
-import { Tags } from '../../ui/Tags';
-import { dateAndTime } from '../appointment/appointmentText';
 import { sortName } from '../customer/customerText';
+import { CallbackRequestTable, type ReceivedCallbackRequest } from './CallbackRequestTable';
+import { CheckIcon } from './CheckIcon';
+import { PutBackIcon } from './PutBackIcon';
 import dataTable from '../../ui/DataTable.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
-import textLink from '../../ui/TextLink.module.css';
 import styles from './CallbackRequestsPage.module.css';
-import { useCallbackRequests } from './useCallbackRequests';
+import { useCallbackRequests, useChangeCallbackRequest } from './useCallbackRequests';
 
-/** The visitors who asked to be called back, those who have waited the longest first. */
+/** The visitors who asked to be called back, those who have waited the longest first, then the handled requests. */
 export function CallbackRequestsPage() {
   const { t } = useTranslation();
   const requests = useCallbackRequests();
+  const markHandled = useChangeCallbackRequest();
+  const putBack = useChangeCallbackRequest();
+  const [toMark, setToMark] = useState<ReceivedCallbackRequest | null>(null);
+
+  const waiting = requests.data?.filter((request) => request.handledAt === undefined) ?? [];
+  const handled = requests.data?.filter((request) => request.handledAt !== undefined) ?? [];
+
+  function closeDialog() {
+    setToMark(null);
+    markHandled.reset();
+  }
 
   return (
     <>
       <h1 className={pageHeader.title}>
         {t('callbackRequests.title')}
-        {requests.isSuccess && requests.data.length > 0 && (
-          <span className={pageHeader.count}>{requests.data.length}</span>
-        )}
+        {waiting.length > 0 && <span className={pageHeader.count}>{waiting.length}</span>}
       </h1>
       <LoadingNotice loading={requests.isPending} />
       {!requests.isPending && (
@@ -30,40 +40,85 @@ export function CallbackRequestsPage() {
             <p role="alert" className={dataTable.loadError}>
               {t('callbackRequests.loadError')}
             </p>
-          ) : requests.data.length === 0 ? (
-            <p className={styles.empty}>{t('callbackRequests.empty')}</p>
+          ) : waiting.length === 0 ? (
+            <p className={styles.empty}>
+              {t(handled.length === 0 ? 'callbackRequests.empty' : 'callbackRequests.allHandled')}
+            </p>
           ) : (
-            <table className={dataTable.table}>
-              <thead>
-                <tr>
-                  <th scope="col">{t('callbackRequests.column.sentAt')}</th>
-                  <th scope="col">{t('callbackRequests.column.name')}</th>
-                  <th scope="col">{t('callbackRequests.column.phone')}</th>
-                  <th scope="col">{t('callbackRequests.column.town')}</th>
-                  <th scope="col">{t('callbackRequests.column.services')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {requests.data.map((request) => (
-                  <tr key={request.id}>
-                    <td className={styles.sentAt}>{dateAndTime(t, new Date(request.sentAt))}</td>
-                    <td className={styles.name}>{sortName(request)}</td>
-                    <td className={styles.phone}>
-                      <a href={telAddress(request.phone)} className={textLink.link}>
-                        {request.phone}
-                      </a>
-                    </td>
-                    <td>{request.town}</td>
-                    <td>
-                      <Tags tone="ember" labels={request.services.map((kind) => t(`callback.service.${kind}.name`))} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <CallbackRequestTable
+              requests={waiting}
+              action={(request) => {
+                const label = t('callbackRequests.markHandled', { name: sortName(request) });
+                return (
+                  <button
+                    type="button"
+                    className={styles.check}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => {
+                      setToMark(request);
+                    }}
+                  >
+                    <CheckIcon />
+                  </button>
+                );
+              }}
+            />
           )}
         </div>
       )}
+      {!requests.isError && handled.length > 0 && (
+        <>
+          <h2 className={styles.handledTitle}>
+            {t('callbackRequests.handledTitle')}
+            <span className={pageHeader.count}>{handled.length}</span>
+          </h2>
+          {putBack.isError && (
+            <p role="alert" className={styles.putBackError}>
+              {t('callbackRequests.putBackError')}
+            </p>
+          )}
+          <div className={dataTable.card}>
+            <CallbackRequestTable
+              handled
+              requests={handled}
+              action={(request) => {
+                const label = t('callbackRequests.putBack', { name: sortName(request) });
+                return (
+                  <button
+                    type="button"
+                    className={styles.putBack}
+                    aria-label={label}
+                    title={label}
+                    disabled={putBack.isPending}
+                    onClick={() => {
+                      putBack.mutate({ id: request.id, handled: false });
+                    }}
+                  >
+                    <PutBackIcon />
+                  </button>
+                );
+              }}
+            />
+          </div>
+        </>
+      )}
+      <ConfirmDialog
+        open={toMark !== null}
+        title={t('callbackRequests.handleDialog.title')}
+        confirmLabel={t('callbackRequests.handleDialog.confirm')}
+        destructive={false}
+        pending={markHandled.isPending}
+        error={markHandled.isError ? t('callbackRequests.handleDialog.error') : null}
+        onCancel={closeDialog}
+        onConfirm={() => {
+          if (toMark !== null) {
+            markHandled.mutate({ id: toMark.id, handled: true }, { onSuccess: closeDialog });
+          }
+        }}
+      >
+        {toMark !== null && t('callbackRequests.handleDialog.text', { name: sortName(toMark) })}
+      </ConfirmDialog>
     </>
   );
 }
