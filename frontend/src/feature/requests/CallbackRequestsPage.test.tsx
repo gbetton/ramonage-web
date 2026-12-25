@@ -10,7 +10,7 @@ type ReceivedCallbackRequest = components['schemas']['ReceivedCallbackRequest'];
 const both: ReceivedCallbackRequest = {
   id: '6f1c1f0e-0000-4000-8000-000000000001',
   services: ['chimney-sweeping', 'roof-cleaning'],
-  inserts: [],
+  inserts: ['wood', 'gas'],
   lastName: 'Perrin',
   firstName: 'Marc',
   phone: '06 39 98 72 46',
@@ -22,6 +22,7 @@ const roof: ReceivedCallbackRequest = {
   ...both,
   id: '6f1c1f0e-0000-4000-8000-000000000002',
   services: ['roof-cleaning'],
+  inserts: [],
   lastName: 'Faure',
   firstName: 'Inès',
   phone: '+33 6 39 98 94 35',
@@ -77,7 +78,14 @@ describe('CallbackRequestsPage', () => {
         .map((cell) => cell.textContent),
     );
     expect(cells).toEqual([
-      ['mar. 22 déc. 2026, 8 h 05', 'Perrin Marc', '06 39 98 72 46', 'Rumilly', 'RamonageNettoyage de toit', ''],
+      [
+        'mar. 22 déc. 2026, 8 h 05',
+        'Perrin Marc',
+        '06 39 98 72 46',
+        'Rumilly',
+        'RamonageNettoyage de toitInsert : bois, gaz',
+        '',
+      ],
       ['jeu. 24 déc. 2026, 18 h 42', 'Faure Inès', '+33 6 39 98 94 35', 'Thônes', 'Nettoyage de toit', ''],
     ]);
   });

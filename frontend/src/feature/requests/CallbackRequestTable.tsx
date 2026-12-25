@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { components } from '../../api/schema';
+import { INSERT_TYPES } from '../../common/insertTypes';
 import { telAddress } from '../../common/telAddress';
 import { Tags } from '../../ui/Tags';
 import { dateAndTime } from '../appointment/appointmentText';
@@ -61,6 +62,15 @@ export function CallbackRequestTable({ requests, handled = false, action }: Call
                 tone={handled ? 'stone' : 'ember'}
                 labels={request.services.map((kind) => t(`callback.service.${kind}.name`))}
               />
+              {request.inserts.length > 0 && (
+                <div className={styles.inserts}>
+                  {t('callbackRequests.inserts', {
+                    types: INSERT_TYPES.filter((type) => request.inserts.includes(type))
+                      .map((type) => t(`customers.appliance.insert.${type}`).toLowerCase())
+                      .join(', '),
+                  })}
+                </div>
+              )}
             </td>
             <td className={styles.action}>{action(request)}</td>
           </tr>
