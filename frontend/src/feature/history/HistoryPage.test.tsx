@@ -315,6 +315,9 @@ describe('HistoryPage filters', () => {
     await user.click(screen.getByRole('button', { name: 'Filtres' }));
 
     expect(await screen.findByText('Jules Petit')).toBeInTheDocument();
-    expect(queries().at(-1)).toBe('');
+    // The list already known shows first, then it is asked again.
+    await waitFor(() => {
+      expect(queries().at(-1)).toBe('');
+    });
   });
 });
