@@ -177,11 +177,11 @@ paths:
     get:
       tags: [callback]
       operationId: listCallbackRequests
-      summary: List the callback requests to handle
-      description: Every request, the oldest first.
+      summary: List the callback requests
+      description: The requests to handle, the oldest first, then the handled ones, the latest handled first.
       responses:
         '200':
-          description: The callback requests to handle; empty without any.
+          description: The callback requests; empty without any.
           content:
             application/json:
               schema:
@@ -192,6 +192,37 @@ paths:
           description: Nobody is signed in.
         '403':
           description: A customer is signed in, not an administrator.
+  /callback-requests/{id}:
+    patch:
+      tags: [callback]
+      operationId: changeCallbackRequest
+      summary: Mark a callback request as handled, or put it back among the ones to handle
+      description: >-
+        A request already handled keeps the time it was first handled; one put back loses it.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallbackRequestChange'
+      responses:
+        '204':
+          description: The request is as asked.
+        '400':
+          description: The request does not say whether it is handled.
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: A customer is signed in, not an administrator.
+        '404':
+          description: There is no such callback request.
   /site-opening:
     get:
       tags: [opening]
@@ -1762,6 +1793,17 @@ components:
           type: string
           format: date-time
           description: When the visitor sent the request.
+        handledAt:
+          type: string
+          format: date-time
+          description: When an administrator marked the request as handled; absent while it is to handle.
+    CallbackRequestChange:
+      type: object
+      required: [handled]
+      properties:
+        handled:
+          type: boolean
+          description: Whether the request is handled.
     ServiceKind:
       type: string
       enum: [chimney-sweeping, roof-cleaning]

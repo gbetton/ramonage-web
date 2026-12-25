@@ -6,6 +6,7 @@ import com.gbetton.ramonage.feature.auth.SwitchedPublicSite
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.services.ServiceKind
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -16,11 +17,15 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.request.RequestPostProcessor
 import tools.jackson.databind.json.JsonMapper
 import java.time.Instant
 import java.util.UUID
@@ -42,6 +47,17 @@ class CallbackControllerTest(
         }
 
         override fun findAll() = stored.sortedBy { it.sentAt }
+
+        override fun setHandled(
+            id: UUID,
+            handled: Boolean,
+        ): Boolean {
+            val index = stored.indexOfFirst { it.id == id }
+            if (index >= 0) {
+                stored[index] = stored[index].copy(handledAt = if (handled) Instant.now() else null)
+            }
+            return index >= 0
+        }
     }
 
     @TestConfiguration
@@ -180,7 +196,8 @@ class CallbackControllerTest(
             )
         val roof = CallbackRequest(setOf(ServiceKind.ROOF_CLEANING), "Faure", "Inès", "+33 6 39 98 45 67", "Thônes")
         val id = UUID.randomUUID()
-        store.stored += StoredCallbackRequest(UUID.randomUUID(), roof, Instant.parse("2026-12-22T19:17:00Z"))
+        store.stored +=
+            StoredCallbackRequest(UUID.randomUUID(), roof, Instant.parse("2026-12-22T19:17:00Z"), HANDLED_AT)
         store.stored += StoredCallbackRequest(id, both, Instant.parse("2026-12-21T17:42:00Z"))
 
         publicSite.whileClosed {
@@ -199,7 +216,9 @@ class CallbackControllerTest(
                     jsonPath("$[0].phone") { value(PHONE) }
                     jsonPath("$[0].town") { value("Annecy") }
                     jsonPath("$[0].sentAt") { value("2026-12-21T17:42:00Z") }
+                    jsonPath("$[0].handledAt") { doesNotExist() }
                     jsonPath("$[1].lastName") { value("Faure") }
+                    jsonPath("$[1].handledAt") { value(HANDLED_AT.toString()) }
                 }
         }
     }
@@ -215,7 +234,55 @@ class CallbackControllerTest(
             .andExpect { status { isForbidden() } }
     }
 
+    private fun change(
+        id: UUID,
+        body: String,
+        person: RequestPostProcessor = oidcLogin().idToken { it.claim("email", "admin@example.com") },
+    ) = mockMvc.patch("/api/callback-requests/$id") {
+        with(person)
+        with(csrf())
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    @Test
+    fun `marks a request as handled, and puts it back`() {
+        send(body())
+        val id = store.stored.single().id
+
+        change(id, HANDLED).andExpect { status { isNoContent() } }
+        assertNotNull(store.stored.single().handledAt)
+
+        change(id, "{\"handled\": false}").andExpect { status { isNoContent() } }
+        assertNull(store.stored.single().handledAt)
+    }
+
+    @Test
+    fun `refuses to change an unknown request, or without saying how`() {
+        send(body())
+
+        change(UUID.randomUUID(), HANDLED).andExpect { status { isNotFound() } }
+        change(store.stored.single().id, "{}").andExpect { status { isBadRequest() } }
+
+        assertNull(store.stored.single().handledAt)
+    }
+
+    @Test
+    fun `keeps visitors and customers from changing a request`() {
+        send(body())
+        val id = store.stored.single().id
+        val customer =
+            UsernamePasswordAuthenticationToken.authenticated(SignedInCustomer(UUID.randomUUID()), null, emptyList())
+
+        change(id, HANDLED, anonymous()).andExpect { status { isUnauthorized() } }
+        change(id, HANDLED, authentication(customer)).andExpect { status { isForbidden() } }
+
+        assertNull(store.stored.single().handledAt)
+    }
+
     private companion object {
+        const val HANDLED = "{\"handled\": true}"
+        val HANDLED_AT: Instant = Instant.parse("2026-12-23T09:30:00Z")
         const val PHONE = "06 39 98 45 67"
         var nextAddress = 1
 

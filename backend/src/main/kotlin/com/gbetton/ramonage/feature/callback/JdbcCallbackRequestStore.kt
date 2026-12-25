@@ -36,9 +36,9 @@ class JdbcCallbackRequestStore(
         jdbcClient
             .sql(
                 """
-                SELECT id, services, last_name, first_name, phone, town, sent_at
+                SELECT id, services, last_name, first_name, phone, town, sent_at, handled_at
                 FROM callback_request
-                ORDER BY sent_at, id
+                ORDER BY handled_at DESC NULLS FIRST, sent_at, id
                 """.trimIndent(),
             ).query { rs, _ ->
                 StoredCallbackRequest(
@@ -52,8 +52,24 @@ class JdbcCallbackRequestStore(
                             town = rs.getString("town"),
                         ),
                     sentAt = rs.getObject("sent_at", OffsetDateTime::class.java).toInstant(),
+                    handledAt = rs.getObject("handled_at", OffsetDateTime::class.java)?.toInstant(),
                 )
             }.list()
+
+    override fun setHandled(
+        id: UUID,
+        handled: Boolean,
+    ): Boolean =
+        jdbcClient
+            .sql(
+                """
+                UPDATE callback_request
+                SET handled_at = CASE WHEN :handled THEN COALESCE(handled_at, now()) END
+                WHERE id = :id
+                """.trimIndent(),
+            ).param("handled", handled)
+            .param("id", id)
+            .update() > 0
 
     @Suppress("UNCHECKED_CAST") // A TEXT[] column is read as an array of strings.
     private fun ResultSet.services(): Set<ServiceKind> =
