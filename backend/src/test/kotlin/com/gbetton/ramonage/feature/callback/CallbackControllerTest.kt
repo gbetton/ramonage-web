@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.feature.auth.ClientLimitFilter
+import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.SwitchedPublicSite
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.services.ServiceKind
@@ -14,9 +15,15 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import tools.jackson.databind.json.JsonMapper
+import java.time.Instant
+import java.util.UUID
 
 @WebMvcTest(CallbackController::class)
 @WithAppSecurity
@@ -27,11 +34,14 @@ class CallbackControllerTest(
     @Autowired private val publicSite: SwitchedPublicSite,
 ) {
     class InMemoryCallbackRequestStore : CallbackRequestStore {
-        val requests = mutableListOf<CallbackRequest>()
+        val stored = mutableListOf<StoredCallbackRequest>()
+        val requests get() = stored.map { it.request }
 
         override fun insert(request: CallbackRequest) {
-            requests += request
+            stored += StoredCallbackRequest(UUID.randomUUID(), request, Instant.now())
         }
+
+        override fun findAll() = stored.sortedBy { it.sentAt }
     }
 
     @TestConfiguration
@@ -42,7 +52,7 @@ class CallbackControllerTest(
 
     @BeforeEach
     fun forgetRequests() {
-        store.requests.clear()
+        store.stored.clear()
     }
 
     /**
@@ -158,7 +168,55 @@ class CallbackControllerTest(
         send(body(), "198.51.100.2").andExpect { status { isNoContent() } }
     }
 
+    @Test
+    fun `lists the requests for an administrator, the oldest first, even while the public site is closed`() {
+        val both =
+            CallbackRequest(
+                setOf(ServiceKind.ROOF_CLEANING, ServiceKind.CHIMNEY_SWEEPING),
+                "Durand",
+                "Camille",
+                PHONE,
+                "Annecy",
+            )
+        val roof = CallbackRequest(setOf(ServiceKind.ROOF_CLEANING), "Faure", "Inès", "+33 6 39 98 45 67", "Thônes")
+        val id = UUID.randomUUID()
+        store.stored += StoredCallbackRequest(UUID.randomUUID(), roof, Instant.parse("2026-12-22T19:17:00Z"))
+        store.stored += StoredCallbackRequest(id, both, Instant.parse("2026-12-21T17:42:00Z"))
+
+        publicSite.whileClosed {
+            mockMvc
+                .get("/api/callback-requests") {
+                    with(oidcLogin().idToken { it.claim("email", "admin@example.com") })
+                }.andExpect {
+                    status { isOk() }
+                    jsonPath("$.length()") { value(2) }
+                    jsonPath("$[0].id") { value(id.toString()) }
+                    jsonPath("$[0].services.length()") { value(2) }
+                    jsonPath("$[0].services[0]") { value("chimney-sweeping") }
+                    jsonPath("$[0].services[1]") { value("roof-cleaning") }
+                    jsonPath("$[0].lastName") { value("Durand") }
+                    jsonPath("$[0].firstName") { value("Camille") }
+                    jsonPath("$[0].phone") { value(PHONE) }
+                    jsonPath("$[0].town") { value("Annecy") }
+                    jsonPath("$[0].sentAt") { value("2026-12-21T17:42:00Z") }
+                    jsonPath("$[1].lastName") { value("Faure") }
+                }
+        }
+    }
+
+    @Test
+    fun `keeps the list from visitors and customers`() {
+        mockMvc.get("/api/callback-requests").andExpect { status { isUnauthorized() } }
+
+        val customer =
+            UsernamePasswordAuthenticationToken.authenticated(SignedInCustomer(UUID.randomUUID()), null, emptyList())
+        mockMvc
+            .get("/api/callback-requests") { with(authentication(customer)) }
+            .andExpect { status { isForbidden() } }
+    }
+
     private companion object {
+        const val PHONE = "06 39 98 45 67"
         var nextAddress = 1
 
         val VALID =
@@ -166,7 +224,7 @@ class CallbackControllerTest(
                 "services" to listOf("chimney-sweeping"),
                 "lastName" to "Durand",
                 "firstName" to "Camille",
-                "phone" to "06 39 98 45 67",
+                "phone" to PHONE,
                 "town" to "Annecy",
             )
     }

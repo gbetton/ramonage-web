@@ -1,6 +1,8 @@
 package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.feature.services.ServiceKind
+import java.time.Instant
+import java.util.UUID
 
 /** What a visitor gave to be called back, valid and in its stored form. */
 data class CallbackRequest(
@@ -13,7 +15,17 @@ data class CallbackRequest(
     val town: String,
 )
 
+/** A callback request as it is kept. */
+data class StoredCallbackRequest(
+    val id: UUID,
+    val request: CallbackRequest,
+    val sentAt: Instant,
+)
+
 /** Where the callback requests are kept, each with the time it was sent. */
 interface CallbackRequestStore {
     fun insert(request: CallbackRequest)
+
+    /** Every request, the oldest first. */
+    fun findAll(): List<StoredCallbackRequest>
 }

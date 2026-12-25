@@ -1,12 +1,15 @@
 package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.api.CallbackApi
+import com.gbetton.ramonage.api.model.ReceivedCallbackRequest
 import com.gbetton.ramonage.common.FrenchPhone
 import com.gbetton.ramonage.feature.services.ServiceKind
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.time.ZoneOffset
 import com.gbetton.ramonage.api.model.CallbackRequest as ApiCallbackRequest
+import com.gbetton.ramonage.api.model.ServiceKind as ApiServiceKind
 
 @RestController
 @RequestMapping("/api")
@@ -33,4 +36,19 @@ class CallbackController(
         store.insert(request)
         return ResponseEntity.noContent().build()
     }
+
+    /** For the administrators, checked by RouteAccess. */
+    override fun listCallbackRequests(): ResponseEntity<List<ReceivedCallbackRequest>> =
+        ResponseEntity.ok(store.findAll().map { it.toApi() })
 }
+
+private fun StoredCallbackRequest.toApi() =
+    ReceivedCallbackRequest(
+        id = id,
+        services = request.services.sorted().map { ApiServiceKind.forValue(it.value) },
+        lastName = request.lastName,
+        firstName = request.firstName,
+        phone = request.phone,
+        town = request.town,
+        sentAt = sentAt.atOffset(ZoneOffset.UTC),
+    )

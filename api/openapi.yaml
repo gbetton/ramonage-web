@@ -21,7 +21,9 @@ tags:
   - name: opening
     description: What is open to the visitors, chosen by the primary administrator.
   - name: callback
-    description: The requests of the visitors who are not customers yet, to be called back.
+    description: >-
+      The requests of the visitors who are not customers yet, to be called back: sent from the public site, read by the
+      administrators.
   - name: sign-in
     description: >-
       Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
@@ -171,6 +173,25 @@ paths:
           description: >-
             Too many requests from the same address, whatever their outcome. Nothing is stored; they are accepted again
             within an hour.
+  /callback-requests:
+    get:
+      tags: [callback]
+      operationId: listCallbackRequests
+      summary: List the callback requests to handle
+      description: Every request, the oldest first.
+      responses:
+        '200':
+          description: The callback requests to handle; empty without any.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReceivedCallbackRequest'
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: A customer is signed in, not an administrator.
   /site-opening:
     get:
       tags: [opening]
@@ -1711,6 +1732,36 @@ components:
           description: >-
             A trap for the robots, which fill in every field: the form hides it from the visitors. Absent or empty, or
             the request is refused.
+    ReceivedCallbackRequest:
+      type: object
+      required: [id, services, lastName, firstName, phone, town, sentAt]
+      description: What a visitor gave to be called back, as the administrators read it.
+      properties:
+        id:
+          type: string
+          format: uuid
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceKind'
+          description: What the visitor needs, at least one service, always in the same order.
+          example: [chimney-sweeping, roof-cleaning]
+        lastName:
+          type: string
+          example: Durand
+        firstName:
+          type: string
+          example: Camille
+        phone:
+          $ref: '#/components/schemas/FrenchPhone'
+        town:
+          type: string
+          description: As typed by the visitor.
+          example: Annecy
+        sentAt:
+          type: string
+          format: date-time
+          description: When the visitor sent the request.
     ServiceKind:
       type: string
       enum: [chimney-sweeping, roof-cleaning]
