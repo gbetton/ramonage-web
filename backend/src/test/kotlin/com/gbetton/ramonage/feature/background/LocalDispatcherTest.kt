@@ -1,8 +1,10 @@
 package com.gbetton.ramonage.feature.background
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTimeout
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
@@ -29,10 +31,10 @@ class LocalDispatcherTest {
     }
 
     private fun dispatcherOf(vararg workers: BackgroundWorker) =
-        LocalDispatcher { work ->
+        LocalDispatcher({ work ->
             workers.filter { it.work == work }.forEach { it.run() }
             true
-        }
+        })
 
     @Test
     fun `runs only the workers of the work asked for`() {
@@ -73,5 +75,43 @@ class LocalDispatcherTest {
         dispatcher.stop()
 
         assertEquals(2, worker.runs.get())
+    }
+
+    @Test
+    fun `tries again until the other back end has finished`() {
+        val attempts = AtomicInteger()
+        val done = CountDownLatch(1)
+        val dispatcher =
+            LocalDispatcher(
+                { (attempts.incrementAndGet() == 3).also { if (it) done.countDown() } },
+                retryDelay = Duration.ofMillis(1),
+            )
+
+        dispatcher.dispatch(BackgroundWork.CONTACT_SYNC)
+
+        assertTrue(done.await(1, TimeUnit.SECONDS))
+        dispatcher.stop()
+        assertEquals(3, attempts.get())
+    }
+
+    @Test
+    fun `stops at once while it waits for the other back end`() {
+        val attempts = AtomicInteger()
+        val tried = CountDownLatch(1)
+        val dispatcher =
+            LocalDispatcher(
+                {
+                    attempts.incrementAndGet()
+                    tried.countDown()
+                    false
+                },
+                retryDelay = Duration.ofMinutes(1),
+            )
+        dispatcher.dispatch(BackgroundWork.CONTACT_SYNC)
+        assertTrue(tried.await(1, TimeUnit.SECONDS))
+
+        assertTimeout(Duration.ofSeconds(5)) { dispatcher.stop() }
+
+        assertEquals(1, attempts.get())
     }
 }
