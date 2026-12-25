@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.callback
 
+import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.auth.ClientLimitFilter
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.SwitchedPublicSite
@@ -100,6 +101,7 @@ class CallbackControllerTest(
             listOf(
                 CallbackRequest(
                     services = setOf(ServiceKind.CHIMNEY_SWEEPING),
+                    inserts = emptySet(),
                     lastName = "Durand",
                     firstName = "Camille",
                     phone = "06 39 98 45 67",
@@ -122,6 +124,21 @@ class CallbackControllerTest(
     }
 
     @Test
+    fun `stores the insert types given for chimney sweeping`() {
+        val both = listOf("chimney-sweeping", "roof-cleaning")
+        send(body("inserts" to listOf("oil", "wood"))).andExpect { status { isNoContent() } }
+        send(body("inserts" to listOf("gas"), "services" to both)).andExpect { status { isNoContent() } }
+        send(body("inserts" to emptyList<String>(), "services" to listOf("roof-cleaning"))).andExpect {
+            status { isNoContent() }
+        }
+
+        assertEquals(
+            listOf(setOf(Insert.WOOD, Insert.OIL), setOf(Insert.GAS), emptySet()),
+            store.requests.map { it.inserts },
+        )
+    }
+
+    @Test
     fun `accepts a phone in its international form`() {
         send(body("phone" to "+33 6 39 98 45 67")).andExpect { status { isNoContent() } }
 
@@ -139,6 +156,8 @@ class CallbackControllerTest(
                 body("town" to null),
                 body("services" to emptyList<String>()),
                 body("services" to listOf("window-cleaning")),
+                body("inserts" to listOf("coal")),
+                body("inserts" to listOf("wood"), "services" to listOf("roof-cleaning")),
                 body("lastName" to " "),
                 body("firstName" to " "),
                 body("phone" to ""),
@@ -189,12 +208,21 @@ class CallbackControllerTest(
         val both =
             CallbackRequest(
                 setOf(ServiceKind.ROOF_CLEANING, ServiceKind.CHIMNEY_SWEEPING),
+                setOf(Insert.OIL, Insert.WOOD),
                 "Durand",
                 "Camille",
                 PHONE,
                 "Annecy",
             )
-        val roof = CallbackRequest(setOf(ServiceKind.ROOF_CLEANING), "Faure", "Inès", "+33 6 39 98 45 67", "Thônes")
+        val roof =
+            CallbackRequest(
+                setOf(ServiceKind.ROOF_CLEANING),
+                emptySet(),
+                "Faure",
+                "Inès",
+                "+33 6 39 98 45 67",
+                "Thônes",
+            )
         val id = UUID.randomUUID()
         store.stored +=
             StoredCallbackRequest(UUID.randomUUID(), roof, Instant.parse("2026-12-22T19:17:00Z"), HANDLED_AT)
@@ -211,6 +239,9 @@ class CallbackControllerTest(
                     jsonPath("$[0].services.length()") { value(2) }
                     jsonPath("$[0].services[0]") { value("chimney-sweeping") }
                     jsonPath("$[0].services[1]") { value("roof-cleaning") }
+                    jsonPath("$[0].inserts.length()") { value(2) }
+                    jsonPath("$[0].inserts[0]") { value("wood") }
+                    jsonPath("$[0].inserts[1]") { value("oil") }
                     jsonPath("$[0].lastName") { value("Durand") }
                     jsonPath("$[0].firstName") { value("Camille") }
                     jsonPath("$[0].phone") { value(PHONE) }
@@ -218,6 +249,7 @@ class CallbackControllerTest(
                     jsonPath("$[0].sentAt") { value("2026-12-21T17:42:00Z") }
                     jsonPath("$[0].handledAt") { doesNotExist() }
                     jsonPath("$[1].lastName") { value("Faure") }
+                    jsonPath("$[1].inserts.length()") { value(0) }
                     jsonPath("$[1].handledAt") { value(HANDLED_AT.toString()) }
                 }
         }

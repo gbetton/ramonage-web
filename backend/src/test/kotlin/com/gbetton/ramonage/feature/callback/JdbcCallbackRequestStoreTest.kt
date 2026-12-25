@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.callback
 
+import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.services.ServiceKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -101,10 +102,26 @@ class JdbcCallbackRequestStoreTest(
         assertThrows<DataIntegrityViolationException> { store.insert(REQUEST.copy(services = emptySet())) }
     }
 
+    @Test
+    fun `keeps a request without an insert type, but refuses one with roof cleaning alone`() {
+        val roof = REQUEST.copy(services = setOf(ServiceKind.ROOF_CLEANING))
+        store.insert(roof.copy(inserts = emptySet()))
+        assertEquals(
+            emptySet<Insert>(),
+            store
+                .findAll()
+                .single()
+                .request.inserts,
+        )
+
+        assertThrows<DataIntegrityViolationException> { store.insert(roof) }
+    }
+
     companion object {
         val REQUEST =
             CallbackRequest(
                 services = setOf(ServiceKind.CHIMNEY_SWEEPING, ServiceKind.ROOF_CLEANING),
+                inserts = setOf(Insert.WOOD, Insert.OIL),
                 lastName = "Durand",
                 firstName = "Camille",
                 phone = "06 39 98 45 67",

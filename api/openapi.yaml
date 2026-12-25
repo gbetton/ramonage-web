@@ -1739,6 +1739,15 @@ components:
             $ref: '#/components/schemas/ServiceKind'
           description: What the visitor needs, one service or several.
           example: [chimney-sweeping]
+        inserts:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/InsertType'
+          description: >-
+            The insert types of the visitor, for chimney sweeping only: refused with roof cleaning alone. Absent or
+            empty when the visitor gives none, as they may not know.
+          example: [wood]
         lastName:
           type: string
           minLength: 1
@@ -1765,7 +1774,7 @@ components:
             the request is refused.
     ReceivedCallbackRequest:
       type: object
-      required: [id, services, lastName, firstName, phone, town, sentAt]
+      required: [id, services, inserts, lastName, firstName, phone, town, sentAt]
       description: What a visitor gave to be called back, as the administrators read it.
       properties:
         id:
@@ -1777,6 +1786,12 @@ components:
             $ref: '#/components/schemas/ServiceKind'
           description: What the visitor needs, at least one service, always in the same order.
           example: [chimney-sweeping, roof-cleaning]
+        inserts:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsertType'
+          description: The insert types the visitor gave, always in the same order; empty without an answer.
+          example: [wood, gas]
         lastName:
           type: string
           example: Durand

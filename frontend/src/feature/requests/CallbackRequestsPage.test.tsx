@@ -10,6 +10,7 @@ type ReceivedCallbackRequest = components['schemas']['ReceivedCallbackRequest'];
 const both: ReceivedCallbackRequest = {
   id: '6f1c1f0e-0000-4000-8000-000000000001',
   services: ['chimney-sweeping', 'roof-cleaning'],
+  inserts: [],
   lastName: 'Perrin',
   firstName: 'Marc',
   phone: '06 39 98 72 46',
