@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.callback
 
+import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.services.ServiceKind
 import java.time.Instant
 import java.util.UUID
@@ -8,6 +9,8 @@ import java.util.UUID
 data class CallbackRequest(
     /** At least one. */
     val services: Set<ServiceKind>,
+    /** Empty when the visitor gave none, and always without chimney sweeping. */
+    val inserts: Set<Insert>,
     val lastName: String,
     val firstName: String,
     /** A French number in its usual form. */

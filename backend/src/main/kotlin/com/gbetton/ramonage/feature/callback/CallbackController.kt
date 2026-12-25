@@ -2,8 +2,10 @@ package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.api.CallbackApi
 import com.gbetton.ramonage.api.model.CallbackRequestChange
+import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.api.model.ReceivedCallbackRequest
 import com.gbetton.ramonage.common.FrenchPhone
+import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.services.ServiceKind
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RequestMapping
@@ -26,13 +28,15 @@ class CallbackController(
         val request =
             CallbackRequest(
                 services = callbackRequest.services.mapTo(mutableSetOf()) { ServiceKind.of(it.value) },
+                inserts = callbackRequest.inserts.orEmpty().mapTo(mutableSetOf()) { Insert.of(it.value) },
                 lastName = callbackRequest.lastName.trim(),
                 firstName = callbackRequest.firstName.trim(),
                 phone = callbackRequest.phone.trim(),
                 town = callbackRequest.town.trim(),
             )
         val blank = listOf(request.lastName, request.firstName, request.town).any { it.isEmpty() }
-        if (blank || !FrenchPhone.isValid(request.phone)) {
+        val insertsWithoutSweeping = request.inserts.isNotEmpty() && ServiceKind.CHIMNEY_SWEEPING !in request.services
+        if (blank || insertsWithoutSweeping || !FrenchPhone.isValid(request.phone)) {
             return ResponseEntity.badRequest().build()
         }
         store.insert(request)
@@ -59,6 +63,7 @@ private fun StoredCallbackRequest.toApi() =
     ReceivedCallbackRequest(
         id = id,
         services = request.services.sorted().map { ApiServiceKind.forValue(it.value) },
+        inserts = request.inserts.sorted().map { InsertType.forValue(it.value) },
         lastName = request.lastName,
         firstName = request.firstName,
         phone = request.phone,
