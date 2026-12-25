@@ -63,6 +63,7 @@ object RouteAccess {
             "/api/contact-sync",
             "/api/history",
             "/api/history/suggestions",
+            "/api/callback-requests",
             "/api/company-settings",
             "/api/site-opening",
             "/api/working-hours",
