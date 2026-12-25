@@ -1938,8 +1938,7 @@ components:
           items:
             $ref: '#/components/schemas/InsertType'
           description: >-
-            The insert types of the customer: at least one to save it. Customers added before they were recorded may
-            have none.
+            The insert types of the customer; empty for a customer without any, such as for roof cleaning only.
           example: [wood]
         fluePipe:
           type: boolean
@@ -1951,8 +1950,7 @@ components:
           items:
             $ref: '#/components/schemas/HeatingSystemType'
           description: >-
-            The heating systems of the customer: at least one to save it. Customers added before they were recorded
-            may have none.
+            The heating systems of the customer; empty for a customer without any, such as for roof cleaning only.
           example: [wood-stove, insert]
     HeatingSystemType:
       type: string

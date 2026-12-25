@@ -122,6 +122,25 @@ class CustomerControllerTest(
     }
 
     @Test
+    fun `adds a customer without any insert or heating system`() {
+        mockMvc
+            .post("/api/customers") {
+                json(
+                    mockMvc,
+                    admin,
+                    """
+                    {"lastName": "Durand", "phone": "06 12 34 56 78", "address": "Annecy",
+                     "inserts": [], "fluePipe": false, "heatingSystems": []}
+                    """.trimIndent(),
+                )
+            }.andExpect {
+                status { isCreated() }
+                jsonPath("$.inserts") { isEmpty() }
+                jsonPath("$.heatingSystems") { isEmpty() }
+            }
+    }
+
+    @Test
     fun `refuses missing or invalid details`() {
         // The name, phone and address of a valid customer, in a JSON body.
         val contact = """"lastName": "Durand", "phone": "06 12 34 56 78", "address": "Annecy""""
@@ -136,8 +155,6 @@ class CustomerControllerTest(
             """{$contact, "fluePipe": true, "heatingSystems": ["insert"]}""",
             """{$contact, "inserts": ["gas"], "fluePipe": true}""",
             """{$contact, "inserts": ["gas"], "heatingSystems": ["insert"]}""",
-            """{$contact, "inserts": [], "fluePipe": true, "heatingSystems": ["insert"]}""",
-            """{$contact, "inserts": ["gas"], "fluePipe": true, "heatingSystems": []}""",
             """{$contact, "inserts": ["coal"], "fluePipe": true, "heatingSystems": ["insert"]}""",
         ).forEach { body ->
             mockMvc.post("/api/customers") { json(mockMvc, admin, body) }.andExpect { status { isBadRequest() } }
