@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { CalendarIcon } from '../../ui/CalendarIcon';
+import { Tags } from '../../ui/Tags';
 import { customerAppointmentsPath } from '../appointment/appointmentPaths';
 import { CustomerAppointmentDates } from '../appointment/CustomerAppointmentDates';
 import buttons from '../../ui/Button.module.css';
 import header from '../../ui/DetailsHeader.module.css';
+import textLink from '../../ui/TextLink.module.css';
 import styles from './CustomersPage.module.css';
 import { HEATING_SYSTEMS, INSERT_TYPES } from './customerForm';
-import { Tags } from './Tags';
 import { fullName } from './customerText';
 import type { Customer } from './useCustomers';
 
@@ -64,20 +65,20 @@ export function CustomerDetails({ customer, onSchedule, onEdit, onDelete, onClos
           <dt>{t('customers.field.address')}</dt>
           <dd>{customer.address}</dd>
         </div>
-        <CustomerAppointmentDates customerId={customer.id} linkClassName={styles.appointmentLink} />
+        <CustomerAppointmentDates customerId={customer.id} linkClassName={textLink.link} />
       </dl>
       <div className={styles.appliances}>
         <h3 className={styles.appliancesTitle}>{t('customers.field.appliances')}</h3>
         <div className={styles.applianceLabel}>{t('customers.field.inserts')}</div>
         <Tags
-          className={styles.insertTag}
+          tone="ember"
           labels={INSERT_TYPES.filter((type) => customer.inserts.includes(type)).map((type) =>
             t(`customers.appliance.insert.${type}`),
           )}
         />
         <div className={styles.applianceLabel}>{t('customers.field.heatingSystems')}</div>
         <Tags
-          className={styles.heatingTag}
+          tone="stone"
           labels={HEATING_SYSTEMS.filter((system) => customer.heatingSystems.includes(system)).map((system) =>
             t(`customers.appliance.heatingSystem.${system}`),
           )}
