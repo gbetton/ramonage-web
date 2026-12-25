@@ -48,14 +48,7 @@ export const MAX_LENGTH: Record<TextField, number> = {
 };
 
 /** Why a field is not valid: the key of its message in `customers.form.error`. */
-export type FieldError =
-  | 'lastNameMissing'
-  | 'phoneMissing'
-  | 'phoneInvalid'
-  | 'emailInvalid'
-  | 'addressMissing'
-  | 'insertsMissing'
-  | 'heatingSystemsMissing';
+export type FieldError = 'lastNameMissing' | 'phoneMissing' | 'phoneInvalid' | 'emailInvalid' | 'addressMissing';
 
 export type CustomerFormErrors = Partial<Record<keyof CustomerFormValues, FieldError>>;
 
@@ -117,12 +110,6 @@ export function validateCustomer(values: CustomerFormValues): CustomerFormErrors
   }
   if (values.address.trim() === '') {
     errors.address = 'addressMissing';
-  }
-  if (values.inserts.length === 0) {
-    errors.inserts = 'insertsMissing';
-  }
-  if (values.heatingSystems.length === 0) {
-    errors.heatingSystems = 'heatingSystemsMissing';
   }
   return errors;
 }

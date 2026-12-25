@@ -29,8 +29,6 @@ describe('customerForm', () => {
       lastName: 'lastNameMissing',
       phone: 'phoneMissing',
       address: 'addressMissing',
-      inserts: 'insertsMissing',
-      heatingSystems: 'heatingSystemsMissing',
     });
     expect(validateCustomer(filled)).toEqual({});
   });
