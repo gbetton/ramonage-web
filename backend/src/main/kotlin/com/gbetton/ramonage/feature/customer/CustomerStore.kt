@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.Insert
 import java.time.Instant
 import java.util.UUID
 

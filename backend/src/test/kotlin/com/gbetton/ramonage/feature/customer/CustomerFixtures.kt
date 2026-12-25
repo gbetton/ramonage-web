@@ -1,5 +1,7 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.Insert
+
 /**
  * A made-up customer with every field filled in, valid and in its stored form: tests change only what matters to them
  * with copy(), so that a new field is added here alone.

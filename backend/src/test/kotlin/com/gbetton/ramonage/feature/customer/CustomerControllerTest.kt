@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.history.InMemoryChangeLogConfig
 import com.gbetton.ramonage.testing.json

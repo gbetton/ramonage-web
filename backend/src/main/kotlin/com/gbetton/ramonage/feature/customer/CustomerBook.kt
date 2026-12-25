@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.customer
 
 import com.gbetton.ramonage.common.EmailAddress
 import com.gbetton.ramonage.common.FrenchPhone
+import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.history.Change
 import com.gbetton.ramonage.feature.history.ChangeAction
 import com.gbetton.ramonage.feature.history.ChangeLog

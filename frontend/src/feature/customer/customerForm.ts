@@ -1,13 +1,10 @@
 import { isValidEmail } from '../../common/email';
 import { isValidFrenchPhone } from '../../common/frenchPhone';
+import { INSERT_TYPES, type InsertType } from '../../common/insertTypes';
 import type { components } from '../../api/schema';
 import type { Customer, CustomerDetails } from './useCustomers';
 
-export type InsertType = components['schemas']['InsertType'];
 export type HeatingSystemType = components['schemas']['HeatingSystemType'];
-
-/** The insert types, in the order of the form. */
-export const INSERT_TYPES: readonly InsertType[] = ['wood', 'gas', 'oil'];
 
 /** The heating systems, in the order of the form. */
 export const HEATING_SYSTEMS: readonly HeatingSystemType[] = [

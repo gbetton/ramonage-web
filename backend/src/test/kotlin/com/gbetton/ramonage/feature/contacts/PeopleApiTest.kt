@@ -2,7 +2,6 @@ package com.gbetton.ramonage.feature.contacts
 
 import com.gbetton.ramonage.feature.customer.CustomerFields
 import com.gbetton.ramonage.feature.customer.HeatingSystem
-import com.gbetton.ramonage.feature.customer.Insert
 import com.gbetton.ramonage.feature.customer.camilleFields
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals

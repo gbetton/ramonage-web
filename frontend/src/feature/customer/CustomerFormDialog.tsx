@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { INSERT_TYPES } from '../../common/insertTypes';
 import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
 import { PhoneInput } from '../../ui/PhoneInput';
 import { useDiscardConfirmation } from '../../ui/useDiscardConfirmation';
@@ -10,7 +11,6 @@ import {
   EMPTY_FORM,
   formValues,
   HEATING_SYSTEMS,
-  INSERT_TYPES,
   isChanged,
   MAX_LENGTH,
   toggled,

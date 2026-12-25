@@ -8,7 +8,8 @@ import buttons from '../../ui/Button.module.css';
 import header from '../../ui/DetailsHeader.module.css';
 import textLink from '../../ui/TextLink.module.css';
 import styles from './CustomersPage.module.css';
-import { HEATING_SYSTEMS, INSERT_TYPES } from './customerForm';
+import { INSERT_TYPES } from '../../common/insertTypes';
+import { HEATING_SYSTEMS } from './customerForm';
 import { fullName } from './customerText';
 import type { Customer } from './useCustomers';
 

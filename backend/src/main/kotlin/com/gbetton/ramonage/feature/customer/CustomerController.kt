@@ -5,6 +5,7 @@ import com.gbetton.ramonage.api.model.Customer
 import com.gbetton.ramonage.api.model.CustomerDetails
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
+import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.auth.signedInAdmin
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
