@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../api/schema';
 import { noAnswer, renderRoutes, stubApi } from '../../test/api';
@@ -27,6 +28,33 @@ const roof: ReceivedCallbackRequest = {
   sentAt: '2026-12-24T18:42:00',
 };
 
+/** A back end that keeps the requests, and applies the changes unless it fails. */
+function stubRequests(initial: ReceivedCallbackRequest[], failing = false) {
+  let requests = initial;
+  const change = (id: string) => async (request: Request) => {
+    if (failing) {
+      return new Response(null, { status: 500 });
+    }
+    const { handled } = (await request.json()) as { handled: boolean };
+    requests = requests.map((kept) => {
+      if (kept.id !== id) {
+        return kept;
+      }
+      const changed: ReceivedCallbackRequest = { ...kept, handledAt: '2026-12-25T10:20:00' };
+      if (!handled) {
+        delete changed.handledAt;
+      }
+      return changed;
+    });
+    return new Response(null, { status: 204 });
+  };
+  stubApi({
+    'GET /callback-requests': () => Response.json(requests),
+    ...Object.fromEntries(initial.map(({ id }) => [`PATCH /callback-requests/${id}`, change(id)])),
+  });
+  renderRoutes([{ path: '/demandes-de-rappel', element: <CallbackRequestsPage /> }], '/demandes-de-rappel');
+}
+
 function renderPage(answer: () => Response | Promise<Response>) {
   stubApi({ 'GET /callback-requests': answer });
   renderRoutes([{ path: '/demandes-de-rappel', element: <CallbackRequestsPage /> }], '/demandes-de-rappel');
@@ -48,8 +76,8 @@ describe('CallbackRequestsPage', () => {
         .map((cell) => cell.textContent),
     );
     expect(cells).toEqual([
-      ['mar. 22 déc. 2026, 8 h 05', 'Perrin Marc', '06 39 98 72 46', 'Rumilly', 'RamonageNettoyage de toit'],
-      ['jeu. 24 déc. 2026, 18 h 42', 'Faure Inès', '+33 6 39 98 94 35', 'Thônes', 'Nettoyage de toit'],
+      ['mar. 22 déc. 2026, 8 h 05', 'Perrin Marc', '06 39 98 72 46', 'Rumilly', 'RamonageNettoyage de toit', ''],
+      ['jeu. 24 déc. 2026, 18 h 42', 'Faure Inès', '+33 6 39 98 94 35', 'Thônes', 'Nettoyage de toit', ''],
     ]);
   });
 
@@ -57,6 +85,62 @@ describe('CallbackRequestsPage', () => {
     renderPage(() => Response.json([both]));
 
     expect(await screen.findByRole('link', { name: '06 39 98 72 46' })).toHaveAttribute('href', 'tel:0639987246');
+  });
+
+  it('marks a request as handled once confirmed, and lists it under the others', async () => {
+    stubRequests([both, roof]);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Marquer comme traitée la demande de Perrin Marc' }));
+    const dialog = screen.getByRole('dialog', { name: 'Demande traitée ?' });
+    expect(dialog).toHaveTextContent('La demande de Perrin Marc passera dans les demandes traitées');
+    await user.click(within(dialog).getByRole('button', { name: 'Traitée' }));
+
+    expect(await screen.findByRole('heading', { name: /^Traitées\s*1$/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Demandes de rappel\s*1$/ })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const [waiting, handled] = screen.getAllByRole('table');
+    expect(waiting).toHaveTextContent('Faure Inès');
+    expect(waiting).not.toHaveTextContent('Perrin Marc');
+    expect(handled).toHaveTextContent('Traitée le');
+    expect(handled).toHaveTextContent('ven. 25 déc. 2026, 10 h 20');
+    expect(handled).toHaveTextContent('Perrin Marc');
+  });
+
+  it('leaves the request to handle when the confirmation is cancelled', async () => {
+    stubRequests([both]);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /^Marquer comme traitée/ }));
+    await user.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Traitées/ })).not.toBeInTheDocument();
+  });
+
+  it('puts a handled request back among the ones to handle', async () => {
+    stubRequests([{ ...both, handledAt: '2026-12-25T10:20:00' }]);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('Aucune demande de rappel à traiter.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remettre à traiter la demande de Perrin Marc' }));
+
+    expect(await screen.findByRole('button', { name: /^Marquer comme traitée/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Traitées/ })).not.toBeInTheDocument();
+  });
+
+  it('says when a request cannot be changed', async () => {
+    stubRequests([both, { ...roof, handledAt: '2026-12-25T10:20:00' }], true);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /^Remettre à traiter/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("La demande n'a pas pu être remise à traiter.");
+
+    await user.click(screen.getByRole('button', { name: /^Marquer comme traitée/ }));
+    await user.click(screen.getByRole('button', { name: 'Traitée' }));
+    expect(
+      await within(screen.getByRole('dialog')).findByText(/n'a pas pu être marquée comme traitée/),
+    ).toBeInTheDocument();
   });
 
   it('says that there is no request', async () => {

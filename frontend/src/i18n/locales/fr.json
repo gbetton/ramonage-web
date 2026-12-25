@@ -453,12 +453,25 @@
     "title": "Demandes de rappel",
     "loadError": "Les demandes de rappel n'ont pas pu être chargées. Rechargez la page.",
     "empty": "Aucune demande de rappel.",
+    "allHandled": "Aucune demande de rappel à traiter.",
+    "handledTitle": "Traitées",
+    "markHandled": "Marquer comme traitée la demande de {{name}}",
+    "putBack": "Remettre à traiter la demande de {{name}}",
+    "putBackError": "La demande n'a pas pu être remise à traiter. Réessayez.",
+    "handleDialog": {
+      "title": "Demande traitée ?",
+      "text": "La demande de {{name}} passera dans les demandes traitées, pour tous les administrateurs.",
+      "confirm": "Traitée",
+      "error": "La demande n'a pas pu être marquée comme traitée. Réessayez."
+    },
     "column": {
       "sentAt": "Envoyée le",
+      "handledAt": "Traitée le",
       "name": "Nom",
       "phone": "Téléphone",
       "town": "Commune",
-      "services": "Besoin"
+      "services": "Besoin",
+      "actions": "Actions"
     }
   },
   "history": {

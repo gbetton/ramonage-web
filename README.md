@@ -252,7 +252,11 @@ to be called back, the oldest first: when it was sent, the name, the phone numbe
 sweeping, roof cleaning or both. The count beside the title gives how many there are. Clicking a number starts the call,
 on a device that can.
 
-![The callback requests: when each was sent, the name, the phone number to call, the town and the services needed](docs/images/callback-requests.png)
+The check at the end of a row marks the request as handled, after a confirmation: it moves under **Traitées**, with the
+time it was handled, the latest first. The arrow there puts it back among the requests to handle. Every administrator
+sees the same lists, and the count beside the title only gives the requests to handle.
+
+![The callback requests to handle, each with a check at the end of its row, then the handled ones in grey, each with an arrow to put it back](docs/images/callback-requests.png)
 
 ### History
 

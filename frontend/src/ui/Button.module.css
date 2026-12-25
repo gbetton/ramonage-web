@@ -63,6 +63,16 @@
   background: var(--color-stone-100);
 }
 
+/* A secondary action shown by an icon alone, such as at the end of a row: a square. */
+.secondaryIcon {
+  composes: secondary;
+  width: var(--size-touch);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* Confirms a removal. */
 .danger {
   composes: button;
