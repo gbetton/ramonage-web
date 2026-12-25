@@ -20,12 +20,23 @@ data class StoredCallbackRequest(
     val id: UUID,
     val request: CallbackRequest,
     val sentAt: Instant,
+    /** Null while the request is to handle. */
+    val handledAt: Instant? = null,
 )
 
 /** Where the callback requests are kept, each with the time it was sent. */
 interface CallbackRequestStore {
     fun insert(request: CallbackRequest)
 
-    /** Every request, the oldest first. */
+    /** The requests to handle, the oldest first, then the handled ones, the latest handled first. */
     fun findAll(): List<StoredCallbackRequest>
+
+    /**
+     * Marks a request as handled now, unless it already is, or puts it back among the ones to handle. Returns whether
+     * there is such a request.
+     */
+    fun setHandled(
+        id: UUID,
+        handled: Boolean,
+    ): Boolean
 }

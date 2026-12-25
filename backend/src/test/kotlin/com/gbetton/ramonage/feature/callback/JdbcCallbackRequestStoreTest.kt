@@ -2,6 +2,8 @@ package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.feature.services.ServiceKind
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -15,6 +17,7 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
 import java.time.Instant
+import java.util.UUID
 
 // Skipped on machines without Docker; CI always runs it.
 @Testcontainers(disabledWithoutDocker = true)
@@ -56,6 +59,41 @@ class JdbcCallbackRequestStoreTest(
         }
 
         assertEquals(listOf("First", "Second", "Third"), store.findAll().map { it.request.lastName })
+    }
+
+    @Test
+    fun `lists the handled requests after the others, the latest handled first`() {
+        val ids = insertInOrder("First", "Second", "Third", "Fourth")
+
+        assertTrue(store.setHandled(ids.getValue("First"), true))
+        assertTrue(store.setHandled(ids.getValue("Third"), true))
+
+        assertEquals(listOf("Second", "Fourth", "Third", "First"), store.findAll().map { it.request.lastName })
+        assertEquals(listOf(false, false, true, true), store.findAll().map { it.handledAt != null })
+    }
+
+    @Test
+    fun `keeps the time a request was first handled, until it is put back`() {
+        val id = insertInOrder("First").getValue("First")
+
+        store.setHandled(id, true)
+        val handledAt = store.findAll().single().handledAt
+        store.setHandled(id, true)
+        assertEquals(handledAt, store.findAll().single().handledAt)
+
+        assertTrue(store.setHandled(id, false))
+        assertNull(store.findAll().single().handledAt)
+    }
+
+    @Test
+    fun `tells that there is no such request`() {
+        assertFalse(store.setHandled(UUID.randomUUID(), true))
+    }
+
+    /** One request for each last name, and their identifiers. */
+    private fun insertInOrder(vararg names: String): Map<String, UUID> {
+        names.forEach { store.insert(REQUEST.copy(lastName = it)) }
+        return store.findAll().associate { it.request.lastName to it.id }
     }
 
     @Test
