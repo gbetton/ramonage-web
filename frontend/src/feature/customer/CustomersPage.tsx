@@ -19,7 +19,7 @@ import pageHeader from '../../ui/PageHeader.module.css';
 import textLink from '../../ui/TextLink.module.css';
 import hidden from '../../ui/VisuallyHidden.module.css';
 import styles from './CustomersPage.module.css';
-import { INSERT_TYPES } from './customerForm';
+import { INSERT_TYPES } from '../../common/insertTypes';
 import { fullName, sortName } from './customerText';
 import { useDebouncedValue } from '../../common/useDebouncedValue';
 import { useCustomer, useCustomerPage, useDeleteCustomer, type Customer } from './useCustomers';

@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.appointment.AppointmentDate
 import com.gbetton.ramonage.feature.appointment.NextAppointments
 import com.gbetton.ramonage.feature.auth.WithAppSecurity

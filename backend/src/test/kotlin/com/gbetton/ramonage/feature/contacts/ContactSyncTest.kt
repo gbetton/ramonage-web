@@ -5,7 +5,6 @@ import com.gbetton.ramonage.feature.customer.CustomerChanged
 import com.gbetton.ramonage.feature.customer.CustomerChanged.Change
 import com.gbetton.ramonage.feature.customer.CustomerFields
 import com.gbetton.ramonage.feature.customer.HeatingSystem
-import com.gbetton.ramonage.feature.customer.Insert
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.sample.InMemorySampleCustomers

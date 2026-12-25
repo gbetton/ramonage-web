@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.history.Change
 import com.gbetton.ramonage.feature.history.ChangeAction
 import com.gbetton.ramonage.feature.history.ChangeSubject

@@ -1,7 +1,7 @@
 package com.gbetton.ramonage.feature.sample
 
+import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.customer.HeatingSystem
-import com.gbetton.ramonage.feature.customer.Insert
 import java.text.Normalizer
 import java.util.UUID
 

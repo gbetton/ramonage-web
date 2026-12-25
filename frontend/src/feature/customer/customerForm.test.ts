@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { INSERT_TYPES } from '../../common/insertTypes';
 import {
   customerDetails,
   EMPTY_FORM,
   formValues,
   HEATING_SYSTEMS,
-  INSERT_TYPES,
   isChanged,
   toggled,
   validateCustomer,
