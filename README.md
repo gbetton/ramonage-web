@@ -99,6 +99,7 @@ sign-in of the administrators. An administrator already signed in goes straight 
 **Prendre un rendez-vous** offers to call the company, or to be called back: choose **Je suis un nouveau client**, check
 **Ramonage**, **Nettoyage de toit** or both, give a last name, a first name, a phone number and a town, then choose
 **Demander un appel**. Towns are suggested while typing, with their department. The confirmation shows what was sent.
+The administrators find the request in [Demandes de rappel](#callback-requests).
 
 ![The form to be called back, in the panel of the home page: the services needed, last name, first name, phone number and town](docs/images/callback-form.png)
 
@@ -243,6 +244,15 @@ customer already chosen. An appointment is deleted with its customer.
 ![The appointment form: the next free slot and the next near one suggested, the availability calendar colored by
 proximity, and the chosen day with its free slots, near or not, a training absence grayed, its appointments with the
 road to the next one and, next to a free slot, to the customer](docs/images/appointment-form.png)
+
+### Callback requests
+
+**Demandes de rappel**, in the sidebar, lists the requests sent from the [home page](#home-page) by the visitors who want
+to be called back, the oldest first: when it was sent, the name, the phone number, the town and what is needed, chimney
+sweeping, roof cleaning or both. The count beside the title gives how many there are. Clicking a number starts the call,
+on a device that can.
+
+![The callback requests: when each was sent, the name, the phone number to call, the town and the services needed](docs/images/callback-requests.png)
 
 ### History
 

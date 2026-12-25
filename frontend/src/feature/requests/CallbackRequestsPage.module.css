@@ -1,0 +1,16 @@
+.sentAt,
+.phone {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.empty {
+  margin: 0;
+  padding: 16px;
+  font-size: 14px;
+  color: var(--color-stone-600);
+}

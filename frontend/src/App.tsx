@@ -7,6 +7,7 @@ import { SIGN_IN_PATH } from './feature/auth/signInPath';
 import { HISTORY_PATH } from './feature/contacts/contactSyncPaths';
 import { CUSTOMERS_PATH } from './feature/customer/customerPaths';
 import { HOME_PATH } from './feature/home/homePath';
+import { CALLBACK_REQUESTS_PATH } from './feature/requests/callbackRequestPaths';
 import { ROUTE_PATH } from './feature/route/routePaths';
 import { SAMPLE_DATA_PATH } from './feature/sample/samplePaths';
 import { AreaErrorScreen } from './ui/AreaErrorScreen';
@@ -76,6 +77,7 @@ const router = createBrowserRouter([
               },
               { path: APPOINTMENTS_PATH, lazy: adminApp((app) => ({ Component: app.AppointmentsPage })) },
               { path: ROUTE_PATH, lazy: adminApp((app) => ({ Component: app.RoutePage })) },
+              { path: CALLBACK_REQUESTS_PATH, lazy: adminApp((app) => ({ Component: app.CallbackRequestsPage })) },
               { path: HISTORY_PATH, lazy: adminApp((app) => ({ Component: app.HistoryPage })) },
               { path: ADMINS_PATH, lazy: adminApp((app) => ({ Component: app.AdminsPage })) },
               { path: SAMPLE_DATA_PATH, lazy: adminApp((app) => ({ Component: app.SampleDataPage })) },
