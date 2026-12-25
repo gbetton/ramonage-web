@@ -21,6 +21,12 @@
   font-weight: 600;
 }
 
+.inserts {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--color-stone-600);
+}
+
 .action {
   width: 1%;
   text-align: right;

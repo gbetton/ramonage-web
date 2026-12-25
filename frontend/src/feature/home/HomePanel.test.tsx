@@ -59,6 +59,7 @@ describe('HomePanel', () => {
     expect(sent).toEqual([
       {
         services: ['chimney-sweeping'],
+        inserts: [],
         lastName: 'Durand',
         firstName: 'Camille',
         phone: '06 39 98 45 67',
@@ -85,6 +86,32 @@ describe('HomePanel', () => {
 
     expect(await screen.findByText('Ramonage, nettoyage de toit')).toBeInTheDocument();
     expect(sent).toEqual([expect.objectContaining({ services: ['chimney-sweeping', 'roof-cleaning'] })]);
+  });
+
+  it('sends the insert types given for chimney sweeping, in the same order whichever is chosen first', async () => {
+    const sent = renderPanel();
+    await openForm();
+    expect(screen.queryByRole('group', { name: "Quel type d'insert avez-vous ?" })).not.toBeInTheDocument();
+    await fill({ services: ['Ramonage', 'Mazout', 'Bois'] });
+    expect(screen.getByRole('group', { name: "Quel type d'insert avez-vous ?" })).toHaveAccessibleDescription(
+      'Facultatif, un ou plusieurs. Si vous ne savez pas, nous en parlerons au téléphone.',
+    );
+    await click('Demander un appel');
+
+    expect(await screen.findByText('Bois, mazout')).toBeInTheDocument();
+    expect(sent).toEqual([expect.objectContaining({ services: ['chimney-sweeping'], inserts: ['wood', 'oil'] })]);
+  });
+
+  it('sends no insert type with roof cleaning alone, even if one had been chosen before', async () => {
+    const sent = renderPanel();
+    await openForm();
+    await fill({ services: ['Ramonage', 'Bois', 'Ramonage', 'Nettoyage de toit'] });
+    expect(screen.queryByRole('checkbox', { name: 'Bois' })).not.toBeInTheDocument();
+    await click('Demander un appel');
+
+    expect(await screen.findByRole('heading', { name: 'Demande envoyée' })).toBeInTheDocument();
+    expect(screen.queryByText('Inserts')).not.toBeInTheDocument();
+    expect(sent).toEqual([expect.objectContaining({ services: ['roof-cleaning'], inserts: [] })]);
   });
 
   it('asks for a service when none is left, and sends nothing', async () => {

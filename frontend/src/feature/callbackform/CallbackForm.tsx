@@ -21,6 +21,7 @@ import {
   type CallbackRequest,
 } from './callbackRequest';
 import styles from './CallbackForm.module.css';
+import { InsertChoice } from './InsertChoice';
 import { ServiceChoice } from './ServiceChoice';
 import { TooManyRequests } from './TooManyRequests';
 import { TooManyRequestsError, useRequestCallback } from './useRequestCallback';
@@ -107,6 +108,14 @@ export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
         onChange={(chosen) => {
           setValues({ ...values, services: chosen });
         }}
+        sweepingDetails={
+          <InsertChoice
+            selected={values.inserts}
+            onChange={(inserts) => {
+              setValues({ ...values, inserts });
+            }}
+          />
+        }
       />
       {textInput('lastName', 'family-name')}
       {textInput('firstName', 'given-name')}

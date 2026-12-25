@@ -84,7 +84,10 @@
         "text": "Mousses, lichens et feuilles"
       }
     },
+    "insertsQuestion": "Quel type d'insert avez-vous ?",
+    "insertsHint": "Facultatif, un ou plusieurs. Si vous ne savez pas, nous en parlerons au téléphone.",
     "services": "Besoin",
+    "inserts": "Inserts",
     "lastName": "Nom",
     "firstName": "Prénom",
     "phone": "Téléphone",
@@ -451,6 +454,7 @@
     "title": "Demandes de rappel",
     "loadError": "Les demandes de rappel n'ont pas pu être chargées. Rechargez la page.",
     "empty": "Aucune demande de rappel.",
+    "inserts": "Insert : {{types}}",
     "allHandled": "Aucune demande de rappel à traiter.",
     "handledTitle": "Traitées",
     "markHandled": "Marquer comme traitée la demande de {{name}}",

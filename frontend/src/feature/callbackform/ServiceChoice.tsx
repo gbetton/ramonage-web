@@ -15,10 +15,20 @@ interface ServiceChoiceProps {
   error: ReactNode;
   /** Called with the services chosen, always in the same order. */
   onChange: (services: ServiceKind[]) => void;
+  /** What else is asked for chimney sweeping, in its row once it is chosen. */
+  sweepingDetails: ReactNode;
 }
 
 /** What a visitor needs, one service or several: a checkbox for each, with what it covers. */
-export function ServiceChoice({ id, selected, invalid, describedBy, error, onChange }: ServiceChoiceProps) {
+export function ServiceChoice({
+  id,
+  selected,
+  invalid,
+  describedBy,
+  error,
+  onChange,
+  sweepingDetails,
+}: ServiceChoiceProps) {
   const { t } = useTranslation();
   const hintId = `${id}-hint`;
   return (
@@ -31,29 +41,32 @@ export function ServiceChoice({ id, selected, invalid, describedBy, error, onCha
         {t('callback.servicesHint')}
       </span>
       {SERVICE_KINDS.map((kind, index) => (
-        <label key={kind} className={styles.service}>
-          <input
-            id={index === 0 ? id : undefined}
-            type="checkbox"
-            className={styles.checkbox}
-            aria-labelledby={`${id}-${kind}`}
-            aria-describedby={`${id}-${kind}-text`}
-            aria-invalid={invalid}
-            checked={selected.includes(kind)}
-            onChange={(event) => {
-              const checked = event.target.checked;
-              onChange(SERVICE_KINDS.filter((other) => (other === kind ? checked : selected.includes(other))));
-            }}
-          />
-          <span>
-            <span id={`${id}-${kind}`} className={styles.name}>
-              {t(`callback.service.${kind}.name`)}
+        <div key={kind} className={styles.service}>
+          <label className={styles.row}>
+            <input
+              id={index === 0 ? id : undefined}
+              type="checkbox"
+              className={styles.checkbox}
+              aria-labelledby={`${id}-${kind}`}
+              aria-describedby={`${id}-${kind}-text`}
+              aria-invalid={invalid}
+              checked={selected.includes(kind)}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                onChange(SERVICE_KINDS.filter((other) => (other === kind ? checked : selected.includes(other))));
+              }}
+            />
+            <span>
+              <span id={`${id}-${kind}`} className={styles.name}>
+                {t(`callback.service.${kind}.name`)}
+              </span>
+              <span id={`${id}-${kind}-text`} className={styles.text}>
+                {t(`callback.service.${kind}.text`)}
+              </span>
             </span>
-            <span id={`${id}-${kind}-text`} className={styles.text}>
-              {t(`callback.service.${kind}.text`)}
-            </span>
-          </span>
-        </label>
+          </label>
+          {kind === 'chimney-sweeping' && selected.includes(kind) && sweepingDetails}
+        </div>
       ))}
       {error}
     </fieldset>
