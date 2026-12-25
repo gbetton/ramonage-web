@@ -152,13 +152,13 @@ addresses from the Base Adresse Nationale are suggested: pick one with a click, 
 
 Below the address, the form records the customer's appliances, as buttons highlighted in orange when selected:
 
-- **Inserts**: Bois, Gaz and Mazout; touch one to select it, and again to deselect it; at least one;
+- **Inserts**: Bois, Gaz and Mazout; touch one to select it, and again to deselect it;
 - **Tuyau de raccordement**: Oui or Non, "Non" for a new customer;
 - **Systèmes de chauffage**: Poêle à bois, Insert, Cheminée ouverte, Poêle à mazout, Chaudière à mazout, Fourneau and
-  CESA system, selected like the inserts; at least one.
+  CESA system, selected like the inserts.
 
-The details of the customer show them under **Appareils**. A customer added before they were recorded shows "—" until
-its appliances are chosen, which is asked at its next change.
+The details of the customer show them under **Appareils**. The inserts and the heating systems are optional: a
+customer without any, such as for roof cleaning only, shows "—".
 
 ![The appliances in the customer form: inserts, flue pipe and heating systems](docs/images/customer-appliances.png)
 

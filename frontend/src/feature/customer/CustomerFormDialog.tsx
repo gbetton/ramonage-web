@@ -33,17 +33,7 @@ interface CustomerFormDialogProps {
 }
 
 /** The order of the fields, to put the focus on the first one in error. */
-const FIELD_ORDER: (keyof CustomerFormValues)[] = [
-  'firstName',
-  'lastName',
-  'phone',
-  'email',
-  'address',
-  'inserts',
-  'fluePipe',
-  'heatingSystems',
-  'notes',
-];
+const FIELD_ORDER: (keyof CustomerFormValues)[] = ['firstName', 'lastName', 'phone', 'email', 'address', 'notes'];
 
 /** The answers about the flue pipe, as toggle buttons. */
 const FLUE_PIPE_CHOICES = ['yes', 'no'] as const;
@@ -115,13 +105,6 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
     );
   }
 
-  function choiceError(name: 'inserts' | 'heatingSystems') {
-    const error = errors[name];
-    return error === undefined
-      ? undefined
-      : { id: `${formId}-${name}-error`, message: t(`customers.form.error.${error}`) };
-  }
-
   return (
     <dialog
       ref={dialog}
@@ -190,7 +173,6 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
         </fieldset>
         <div className={`${styles.appliances} ${styles.section}`}>
           <ChoiceGroup
-            id={`${formId}-inserts`}
             legend={t('customers.form.inserts')}
             hint={t('customers.form.insertsHint')}
             choices={INSERT_TYPES.map((type) => ({ value: type, label: t(`customers.appliance.insert.${type}`) }))}
@@ -198,10 +180,8 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
             onToggle={(type) => {
               change('inserts', toggled(INSERT_TYPES, values.inserts, type));
             }}
-            error={choiceError('inserts')}
           />
           <ChoiceGroup
-            id={`${formId}-fluePipe`}
             legend={t('customers.form.fluePipe')}
             choices={FLUE_PIPE_CHOICES.map((answer) => ({
               value: answer,
@@ -214,7 +194,6 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
             }}
           />
           <ChoiceGroup
-            id={`${formId}-heatingSystems`}
             legend={t('customers.form.heatingSystems')}
             choices={HEATING_SYSTEMS.map((system) => ({
               value: system,
@@ -224,7 +203,6 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
             onToggle={(system) => {
               change('heatingSystems', toggled(HEATING_SYSTEMS, values.heatingSystems, system));
             }}
-            error={choiceError('heatingSystems')}
           />
         </div>
         <div className={`${styles.field} ${styles.section}`}>

@@ -48,7 +48,7 @@ function stubCustomers(initial: Customer = camille) {
   });
 }
 
-/** Types a valid name, phone and address: the required fields other than the appliances. */
+/** Types a valid name, phone and address: the required fields. */
 async function fillRequiredFields(dialog: HTMLElement) {
   await userEvent.type(within(dialog).getByLabelText('Nom *'), 'Roux');
   await userEvent.type(within(dialog).getByLabelText('Téléphone *'), '06 23 45 67 89');
@@ -121,12 +121,6 @@ describe('CustomerFormDialog', () => {
     );
     expect(within(dialog).getByRole('combobox', { name: 'Adresse *' })).toHaveAccessibleDescription(
       "Saisissez l'adresse du client.",
-    );
-    expect(within(dialog).getByRole('group', { name: 'Inserts *' })).toHaveAccessibleDescription(
-      'Touchez pour sélectionner, une ou plusieurs. Sélectionnez au moins un insert.',
-    );
-    expect(within(dialog).getByRole('group', { name: 'Systèmes de chauffage *' })).toHaveAccessibleDescription(
-      'Sélectionnez au moins un système de chauffage.',
     );
     // The flue pipe always has an answer.
     expect(within(dialog).getByRole('group', { name: 'Tuyau de raccordement' })).not.toHaveAccessibleDescription();
@@ -246,9 +240,6 @@ describe('CustomerFormDialog', () => {
 
     await userEvent.click(button('Bois'));
     expect(button('Bois')).toHaveAttribute('aria-pressed', 'false');
-    expect(within(dialog).getByRole('group', { name: 'Inserts *' })).toHaveAccessibleDescription(
-      'Touchez pour sélectionner, une ou plusieurs. Sélectionnez au moins un insert.',
-    );
     await userEvent.click(button('Mazout'));
     await userEvent.click(button('Gaz'));
     // One answer at a time: touching the answer chosen again keeps it.
@@ -269,8 +260,8 @@ describe('CustomerFormDialog', () => {
     expect(sent).toMatchObject({ inserts: ['gas', 'oil'], fluePipe: false, heatingSystems: ['insert', 'cesa'] });
   });
 
-  it('focuses the first appliance group when none is chosen', async () => {
-    stubCustomers();
+  it('adds a customer without any insert or heating system', async () => {
+    const fetchMock = stubCustomers();
     renderPage();
 
     await userEvent.click(await screen.findByRole('button', { name: '+ Nouveau client' }));
@@ -278,40 +269,26 @@ describe('CustomerFormDialog', () => {
     await fillRequiredFields(dialog);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
-    // The focus goes to the first group to fill in.
-    expect(within(dialog).getByRole('button', { name: 'Bois' })).toHaveFocus();
+    expect(await screen.findByRole('region', { name: 'Roux' })).toBeInTheDocument();
+    expect(await sentBody(fetchMock, 'POST')).toMatchObject({ inserts: [], fluePipe: false, heatingSystems: [] });
   });
 
-  it('asks for the appliances of a customer added before they were recorded', async () => {
-    const fetchMock = stubCustomers({ ...camille, inserts: [], fluePipe: false, heatingSystems: [] });
+  it('removes the inserts and the heating systems of a customer', async () => {
+    const fetchMock = stubCustomers();
     renderPage(`/clients/${camille.id}`);
 
     const details = await screen.findByRole('region', { name: 'Camille Durand' });
     await userEvent.click(within(details).getByRole('button', { name: 'Modifier' }));
     const dialog = screen.getByRole('dialog', { name: 'Modifier le client' });
-    const pressed = within(dialog)
-      .getAllByRole('button', { pressed: true })
-      .map((button) => button.textContent);
-    expect(pressed).toEqual(['Non']);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
-
-    expect(within(dialog).getByRole('group', { name: 'Inserts *' })).toHaveAccessibleDescription(
-      'Touchez pour sélectionner, une ou plusieurs. Sélectionnez au moins un insert.',
-    );
-    expect(within(dialog).getByRole('group', { name: 'Systèmes de chauffage *' })).toHaveAccessibleDescription(
-      'Sélectionnez au moins un système de chauffage.',
-    );
-    expect(within(dialog).getByRole('button', { name: 'Bois' })).toHaveFocus();
-    expect(fetchMock.mock.calls.map(([request]) => request.method)).not.toContain('PUT');
-
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Mazout' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Chaudière à mazout' }));
+    for (const name of ['Bois', 'Poêle à bois', 'Insert']) {
+      await userEvent.click(within(dialog).getByRole('button', { name }));
+    }
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    expect(await sentBody(fetchMock, 'PUT')).toMatchObject({ inserts: ['oil'], heatingSystems: ['oil-boiler'] });
+    expect(await sentBody(fetchMock, 'PUT')).toMatchObject({ inserts: [], heatingSystems: [] });
   });
 
   it('closes at once when nothing changed', async () => {

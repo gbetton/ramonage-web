@@ -55,9 +55,3 @@
   outline: 3px solid var(--color-ember-light);
   outline-offset: 2px;
 }
-
-.error {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-error);
-}
