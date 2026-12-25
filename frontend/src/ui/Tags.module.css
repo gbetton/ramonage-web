@@ -1,0 +1,31 @@
+.tags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ember,
+.stone {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ember {
+  background: var(--color-ember-100);
+  color: var(--color-ember-dark);
+}
+
+.stone {
+  background: var(--color-stone-100);
+  color: var(--color-stone-700);
+}
+
+.none {
+  font-size: 14px;
+  font-weight: 600;
+}

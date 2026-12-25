@@ -1,0 +1,16 @@
+/* A link within a list or a text, such as the date of an appointment or a phone number. */
+.link {
+  color: var(--color-ember-dark);
+  text-decoration: underline;
+  text-decoration-color: var(--color-ember-light);
+}
+
+.link:hover {
+  color: var(--color-ember);
+}
+
+.link:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

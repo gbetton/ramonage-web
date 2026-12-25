@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { CalendarIcon } from '../../ui/CalendarIcon';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { LoadingNotice } from '../../ui/LoadingNotice';
+import { Tags } from '../../ui/Tags';
 import { AppointmentFormDialog } from '../appointment/AppointmentFormDialog';
 import { savedAppointmentPath } from '../appointment/appointmentPaths';
 import { dateAndTime } from '../appointment/appointmentText';
@@ -15,10 +16,10 @@ import { customerPath, CUSTOMERS_PATH } from './customerPaths';
 import buttons from '../../ui/Button.module.css';
 import dataTable from '../../ui/DataTable.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
+import textLink from '../../ui/TextLink.module.css';
 import hidden from '../../ui/VisuallyHidden.module.css';
 import styles from './CustomersPage.module.css';
 import { INSERT_TYPES } from './customerForm';
-import { Tags } from './Tags';
 import { fullName, sortName } from './customerText';
 import { useDebouncedValue } from '../../common/useDebouncedValue';
 import { useCustomer, useCustomerPage, useDeleteCustomer, type Customer } from './useCustomers';
@@ -184,7 +185,7 @@ export function CustomersPage() {
                       <td>{customer.address}</td>
                       <td>
                         <Tags
-                          className={styles.insertTag}
+                          tone="ember"
                           labels={INSERT_TYPES.filter((type) => customer.inserts.includes(type)).map((type) =>
                             t(`customers.appliance.insert.${type}`),
                           )}
@@ -295,7 +296,7 @@ function NextAppointment({ next, customerId }: { next: Map<string, AppointmentDa
   return (
     <Link
       to={savedAppointmentPath(appointment)}
-      className={styles.appointmentLink}
+      className={textLink.link}
       // The agenda, not the customer that the row selects.
       onClick={(event) => {
         event.stopPropagation();
