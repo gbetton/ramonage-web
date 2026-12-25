@@ -4,6 +4,7 @@ import { ADMINS_PATH } from '../admin/adminPaths';
 import { APPOINTMENTS_PATH } from '../appointment/appointmentPaths';
 import { HISTORY_PATH } from '../contacts/contactSyncPaths';
 import { useInstance } from '../instance/useInstance';
+import { CALLBACK_REQUESTS_PATH } from '../requests/callbackRequestPaths';
 import { SAMPLE_DATA_PATH } from '../sample/samplePaths';
 import { CUSTOMERS_PATH } from '../customer/customerPaths';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
@@ -31,6 +32,12 @@ export function AppShell() {
           </NavLink>
           <NavLink to={APPOINTMENTS_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
             {t('shell.links.appointments')}
+          </NavLink>
+          <NavLink
+            to={CALLBACK_REQUESTS_PATH}
+            className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}
+          >
+            {t('shell.links.callbackRequests')}
           </NavLink>
           <NavLink to={HISTORY_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
             {t('shell.links.history')}
