@@ -80,12 +80,25 @@ class CustomerBookTest {
             camille.copy(lastName = "a".repeat(101)),
             camille.copy(address = "a".repeat(301)),
             camille.copy(notes = "a".repeat(2001)),
-            camille.copy(inserts = emptySet()),
-            camille.copy(heatingSystems = emptySet()),
         ).forEach { input ->
             assertThrows<InvalidCustomerException>(input.toString()) { customers.create(input, "admin@example.com") }
         }
         assertTrue(customers.list().isEmpty())
+    }
+
+    @Test
+    fun `keeps a customer without any insert or heating system`() {
+        val stored = customers.create(camille, by = "admin@example.com")
+
+        val updated =
+            customers.update(
+                stored.id,
+                camille.copy(inserts = emptySet(), heatingSystems = emptySet()),
+                "admin@example.com",
+            )
+
+        assertEquals(emptySet<Insert>(), updated.fields.inserts)
+        assertEquals(emptySet<HeatingSystem>(), updated.fields.heatingSystems)
     }
 
     @Test

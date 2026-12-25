@@ -100,7 +100,6 @@ flowchart TD
   invoice --> customer
   callback --> services
   appointment --> services
-  customer --> services
   email --> background
 ```
 
@@ -172,7 +171,7 @@ erDiagram
 
 | Table | Holds | When the customer is deleted |
 | --- | --- | --- |
-| `customer` | New column `services`; those already recorded need chimney sweeping | Deleted |
+| `customer` | No new column: the insert types and heating systems are optional, for those who only want roof cleaning; no service is recorded, as decided by the owner (#161) | Deleted |
 | `appointment` | New column `services`; those already recorded are for chimney sweeping | Deleted, as today |
 | `customer_account` | Address signed in with (unique), password hash if any, last sign-in | Deleted (`ON DELETE CASCADE`) |
 | `customer_link` | Hash of a single-use link, its expiry | Deleted (cascade) |

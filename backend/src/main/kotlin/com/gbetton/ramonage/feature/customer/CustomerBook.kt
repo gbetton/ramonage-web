@@ -127,8 +127,7 @@ class CustomerBook(
         ).toSet()
 
     /**
-     * Trims every field and drops the empty optional ones; at least one insert type and one heating system are
-     * required. The phone and the e-mail must already be written in their
+     * Trims every field and drops the empty optional ones. The phone and the e-mail must already be written in their
      * usual form (`06 12 34 56 78`, an address in lower case): they are not rewritten.
      */
     fun validate(input: CustomerInput): CustomerFields {
@@ -153,8 +152,6 @@ class CustomerBook(
                 "email".takeIf { email != null && (email != email.lowercase() || !EmailAddress.isValid(email)) },
                 "address".takeIf { fields.address.isEmpty() || fields.address.length > MAX_ADDRESS_LENGTH },
                 "notes".takeIf { (fields.notes?.length ?: 0) > MAX_NOTES_LENGTH },
-                "inserts".takeIf { fields.inserts.isEmpty() },
-                "heatingSystems".takeIf { fields.heatingSystems.isEmpty() },
             )
         if (invalid.isNotEmpty()) {
             throw InvalidCustomerException(invalid.joinToString())

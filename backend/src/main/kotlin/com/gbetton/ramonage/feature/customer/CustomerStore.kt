@@ -11,10 +11,10 @@ data class CustomerFields(
     val email: String?,
     val address: String,
     val notes: String?,
-    /** At least one, except for the customers added before they were recorded. */
+    /** None for a customer without any, such as for roof cleaning only. */
     val inserts: Set<Insert>,
     val fluePipe: Boolean,
-    /** At least one, except for the customers added before they were recorded. */
+    /** None for a customer without any, such as for roof cleaning only. */
     val heatingSystems: Set<HeatingSystem>,
 )
 
