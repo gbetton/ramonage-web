@@ -27,9 +27,19 @@
   color: var(--color-stone-600);
 }
 
-.action {
-  width: 1%;
-  text-align: right;
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* The color is set on the icon: those of the shared button come after this module's. */
+.createCustomer {
+  composes: secondaryIcon from '../../ui/Button.module.css';
+}
+
+.createCustomer svg {
+  color: var(--color-ember-dark);
 }
 
 .handled {

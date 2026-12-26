@@ -1,9 +1,12 @@
 package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.common.Insert
+import com.gbetton.ramonage.feature.customer.CustomerBook
+import com.gbetton.ramonage.feature.customer.CustomerInput
 import com.gbetton.ramonage.feature.services.ServiceKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -26,6 +29,8 @@ import java.util.UUID
 class JdbcCallbackRequestStoreTest(
     @Autowired private val store: JdbcCallbackRequestStore,
     @Autowired private val jdbcClient: JdbcClient,
+    @Autowired private val callbackCustomers: CallbackCustomers,
+    @Autowired private val customers: CustomerBook,
 ) {
     @BeforeEach
     fun forgetRequests() {
@@ -91,6 +96,48 @@ class JdbcCallbackRequestStoreTest(
         assertFalse(store.setHandled(UUID.randomUUID(), true))
     }
 
+    @Test
+    fun `links a request to the customer created from it, and deletes it with them`() {
+        val ids = insertInOrder("First", "Second")
+        val id = ids.getValue("First")
+
+        val customer = callbackCustomers.create(id, CUSTOMER, "admin@example.com")
+
+        val linked = store.find(id)
+        assertEquals(customer.id, linked?.customerId)
+        assertNotNull(linked?.handledAt)
+
+        customers.delete(customer.id, "admin@example.com")
+        assertEquals(listOf("Second"), store.findAll().map { it.request.lastName })
+    }
+
+    @Test
+    fun `keeps the time a request was handled when its customer is created later`() {
+        val id = insertInOrder("First").getValue("First")
+        store.setHandled(id, true)
+        val handledAt = store.find(id)?.handledAt
+
+        val customer = callbackCustomers.create(id, CUSTOMER, "admin@example.com")
+
+        assertEquals(handledAt, store.find(id)?.handledAt)
+        customers.delete(customer.id, "admin@example.com")
+    }
+
+    @Test
+    fun `adds no second customer from the same request`() {
+        val id = insertInOrder("First").getValue("First")
+        val customer = callbackCustomers.create(id, CUSTOMER, "admin@example.com")
+        val before = customers.list()
+
+        assertThrows<CallbackCustomerExistsException> {
+            callbackCustomers.create(id, CUSTOMER, "other@example.com")
+        }
+
+        assertEquals(before, customers.list())
+        assertEquals(customer.id, store.find(id)?.customerId)
+        customers.delete(customer.id, "admin@example.com")
+    }
+
     /** One request for each last name, and their identifiers. */
     private fun insertInOrder(vararg names: String): Map<String, UUID> {
         names.forEach { store.insert(REQUEST.copy(lastName = it)) }
@@ -118,6 +165,19 @@ class JdbcCallbackRequestStoreTest(
     }
 
     companion object {
+        val CUSTOMER =
+            CustomerInput(
+                firstName = "Camille",
+                lastName = "Durand",
+                phone = "06 39 98 45 67",
+                email = null,
+                address = "Annecy",
+                notes = null,
+                inserts = setOf(Insert.WOOD),
+                fluePipe = false,
+                heatingSystems = emptySet(),
+            )
+
         val REQUEST =
             CallbackRequest(
                 services = setOf(ServiceKind.CHIMNEY_SWEEPING, ServiceKind.ROOF_CLEANING),

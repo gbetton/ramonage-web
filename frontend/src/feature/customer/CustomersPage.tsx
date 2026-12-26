@@ -11,7 +11,7 @@ import { dateAndTime } from '../appointment/appointmentText';
 import type { AppointmentDate } from '../appointment/useAppointments';
 import { CustomerDetails } from './CustomerDetails';
 import { CustomerRowsSkeleton } from './CustomerRowsSkeleton';
-import { CustomerFormDialog } from './CustomerFormDialog';
+import { SaveCustomerDialog } from './SaveCustomerDialog';
 import { customerPath, CUSTOMERS_PATH } from './customerPaths';
 import buttons from '../../ui/Button.module.css';
 import dataTable from '../../ui/DataTable.module.css';
@@ -235,7 +235,7 @@ export function CustomersPage() {
         )}
       </div>
       {form !== null && (
-        <CustomerFormDialog
+        <SaveCustomerDialog
           customer={form.customer}
           onClose={() => {
             setForm(null);

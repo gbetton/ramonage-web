@@ -25,6 +25,8 @@ data class StoredCallbackRequest(
     val sentAt: Instant,
     /** Null while the request is to handle. */
     val handledAt: Instant? = null,
+    /** The customer created from the request, with whom it is deleted; null without one. */
+    val customerId: UUID? = null,
 )
 
 /** Where the callback requests are kept, each with the time it was sent. */
@@ -34,6 +36,8 @@ interface CallbackRequestStore {
     /** The requests to handle, the oldest first, then the handled ones, the latest handled first. */
     fun findAll(): List<StoredCallbackRequest>
 
+    fun find(id: UUID): StoredCallbackRequest?
+
     /**
      * Marks a request as handled now, unless it already is, or puts it back among the ones to handle. Returns whether
      * there is such a request.
@@ -41,5 +45,14 @@ interface CallbackRequestStore {
     fun setHandled(
         id: UUID,
         handled: Boolean,
+    ): Boolean
+
+    /**
+     * Links a request to the customer created from it, and marks it as handled now, unless it already is. Returns
+     * whether it did: not when the request is gone, or already has a customer.
+     */
+    fun setCustomer(
+        id: UUID,
+        customerId: UUID,
     ): Boolean
 }

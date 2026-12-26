@@ -458,6 +458,7 @@
     "allHandled": "Aucune demande de rappel à traiter.",
     "handledTitle": "Traitées",
     "markHandled": "Marquer comme traitée la demande de {{name}}",
+    "createCustomer": "Créer le client {{name}}",
     "putBack": "Remettre à traiter la demande de {{name}}",
     "putBackError": "La demande n'a pas pu être remise à traiter. Réessayez.",
     "handleDialog": {

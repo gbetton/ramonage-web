@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../api/schema';
 import { noAnswer, renderRoutes, stubApi } from '../../test/api';
+import type { Customer } from '../customer/useCustomers';
 import { CallbackRequestsPage } from './CallbackRequestsPage';
 
 type ReceivedCallbackRequest = components['schemas']['ReceivedCallbackRequest'];
@@ -30,6 +31,23 @@ const roof: ReceivedCallbackRequest = {
   sentAt: '2026-12-24T18:42:00',
 };
 
+const customer: Customer = {
+  id: '11111111-1111-4111-8111-111111111111',
+  firstName: 'Marc',
+  lastName: 'Perrin',
+  phone: '06 39 98 72 46',
+  address: 'Rumilly',
+  inserts: ['wood', 'gas'],
+  fluePipe: false,
+  heatingSystems: [],
+  createdAt: '2026-12-26T09:00:00Z',
+  updatedAt: '2026-12-26T09:00:00Z',
+};
+const routes = [
+  { path: '/demandes-de-rappel', element: <CallbackRequestsPage /> },
+  { path: '/clients/:customerId', element: <h1>Fiche du client</h1> },
+];
+
 /** A back end that keeps the requests, and applies the changes unless it fails. */
 function stubRequests(initial: ReceivedCallbackRequest[], failing = false) {
   let requests = initial;
@@ -54,12 +72,12 @@ function stubRequests(initial: ReceivedCallbackRequest[], failing = false) {
     'GET /callback-requests': () => Response.json(requests),
     ...Object.fromEntries(initial.map(({ id }) => [`PATCH /callback-requests/${id}`, change(id)])),
   });
-  renderRoutes([{ path: '/demandes-de-rappel', element: <CallbackRequestsPage /> }], '/demandes-de-rappel');
+  renderRoutes(routes, '/demandes-de-rappel');
 }
 
 function renderPage(answer: () => Response | Promise<Response>) {
   stubApi({ 'GET /callback-requests': answer });
-  renderRoutes([{ path: '/demandes-de-rappel', element: <CallbackRequestsPage /> }], '/demandes-de-rappel');
+  renderRoutes(routes, '/demandes-de-rappel');
 }
 
 describe('CallbackRequestsPage', () => {
@@ -125,6 +143,80 @@ describe('CallbackRequestsPage', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /^Traitées/ })).not.toBeInTheDocument();
+  });
+
+  it('creates the customer from a form filled in with the request, then opens their page', async () => {
+    let sent: unknown;
+    const created = { ...customer, lastName: 'Perrin-Blanc' };
+    stubApi({
+      'GET /callback-requests': () => Response.json([both]),
+      [`POST /callback-requests/${both.id}/customer`]: async (request) => {
+        sent = await request.json();
+        return Response.json(created, { status: 201 });
+      },
+      'GET /addresses': () => Response.json([]),
+    });
+    const router = renderRoutes(routes, '/demandes-de-rappel');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Créer le client Perrin Marc' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nouveau client' });
+    expect(within(dialog).getByRole('button', { name: 'Bois' })).toHaveAttribute('aria-pressed', 'true');
+    await user.type(within(dialog).getByLabelText('Nom *'), '-Blanc');
+    await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByRole('heading', { name: 'Fiche du client' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/clients/${customer.id}`);
+    expect(sent).toEqual({
+      firstName: 'Marc',
+      lastName: 'Perrin-Blanc',
+      phone: '06 39 98 72 46',
+      address: 'Rumilly',
+      inserts: ['wood', 'gas'],
+      fluePipe: false,
+      heatingSystems: [],
+    });
+  });
+
+  it('creates nothing when the form is cancelled, and leaves the request in the list', async () => {
+    const fetchMock = stubApi({ 'GET /callback-requests': () => Response.json([both]) });
+    renderRoutes(routes, '/demandes-de-rappel');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /^Créer le client/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Annuler' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Créer le client/ })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([request]) => request.method !== 'GET')).toEqual([]);
+  });
+
+  it('keeps the form open when the customer cannot be created', async () => {
+    stubApi({
+      'GET /callback-requests': () => Response.json([both]),
+      [`POST /callback-requests/${both.id}/customer`]: () => new Response(null, { status: 409 }),
+    });
+    renderRoutes(routes, '/demandes-de-rappel');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /^Créer le client/ }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('links a request to its customer, and only offers to create the missing ones', async () => {
+    const handledAt = '2026-12-25T10:20:00';
+    renderPage(() =>
+      Response.json([
+        { ...both, handledAt, customerId: customer.id },
+        { ...roof, handledAt },
+      ]),
+    );
+
+    expect(await screen.findByRole('link', { name: 'Perrin Marc' })).toHaveAttribute('href', `/clients/${customer.id}`);
+    expect(screen.queryByRole('button', { name: 'Créer le client Perrin Marc' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Créer le client Faure Inès' })).toBeInTheDocument();
   });
 
   it('puts a handled request back among the ones to handle', async () => {
