@@ -65,6 +65,7 @@ object RouteAccess {
             "/api/history/suggestions",
             "/api/callback-requests",
             "/api/callback-requests/{id}",
+            "/api/callback-requests/{id}/customer",
             "/api/company-settings",
             "/api/site-opening",
             "/api/working-hours",

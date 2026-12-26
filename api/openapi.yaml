@@ -223,6 +223,44 @@ paths:
           description: A customer is signed in, not an administrator.
         '404':
           description: There is no such callback request.
+  /callback-requests/{id}/customer:
+    post:
+      tags: [callback]
+      operationId: createCustomerFromCallbackRequest
+      summary: Add the customer of a callback request
+      description: >-
+        Adds the customer, links the request to them and marks it as handled, all or nothing. A request already handled
+        keeps the time it was first handled. The request is then deleted with the customer.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerDetails'
+      responses:
+        '201':
+          description: The customer, as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '400':
+          description: A field is missing or not valid. Nothing is changed.
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: A customer is signed in, not an administrator.
+        '404':
+          description: There is no such callback request.
+        '409':
+          description: A customer was already created from this request. Nothing is changed.
   /site-opening:
     get:
       tags: [opening]
@@ -1812,6 +1850,10 @@ components:
           type: string
           format: date-time
           description: When an administrator marked the request as handled; absent while it is to handle.
+        customerId:
+          type: string
+          format: uuid
+          description: The customer created from the request; absent without one.
     CallbackRequestChange:
       type: object
       required: [handled]

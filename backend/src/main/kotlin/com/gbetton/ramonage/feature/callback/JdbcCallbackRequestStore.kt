@@ -31,28 +31,17 @@ class JdbcCallbackRequestStore(
 
     override fun findAll(): List<StoredCallbackRequest> =
         jdbcClient
-            .sql(
-                """
-                SELECT id, services, inserts, last_name, first_name, phone, town, sent_at, handled_at
-                FROM callback_request
-                ORDER BY handled_at DESC NULLS FIRST, sent_at, id
-                """.trimIndent(),
-            ).query { rs, _ ->
-                StoredCallbackRequest(
-                    id = rs.getObject("id", UUID::class.java),
-                    request =
-                        CallbackRequest(
-                            services = rs.values("services").mapTo(mutableSetOf(), ServiceKind::of),
-                            inserts = rs.values("inserts").mapTo(mutableSetOf(), Insert::of),
-                            lastName = rs.getString("last_name"),
-                            firstName = rs.getString("first_name"),
-                            phone = rs.getString("phone"),
-                            town = rs.getString("town"),
-                        ),
-                    sentAt = rs.getObject("sent_at", OffsetDateTime::class.java).toInstant(),
-                    handledAt = rs.getObject("handled_at", OffsetDateTime::class.java)?.toInstant(),
-                )
-            }.list()
+            .sql("$SELECT ORDER BY handled_at DESC NULLS FIRST, sent_at, id")
+            .query { rs, _ -> rs.toRequest() }
+            .list()
+
+    override fun find(id: UUID): StoredCallbackRequest? =
+        jdbcClient
+            .sql("$SELECT WHERE id = :id")
+            .param("id", id)
+            .query { rs, _ -> rs.toRequest() }
+            .optional()
+            .orElse(null)
 
     override fun setHandled(
         id: UUID,
@@ -69,8 +58,46 @@ class JdbcCallbackRequestStore(
             .param("id", id)
             .update() > 0
 
+    override fun setCustomer(
+        id: UUID,
+        customerId: UUID,
+    ): Boolean =
+        jdbcClient
+            .sql(
+                """
+                UPDATE callback_request
+                SET customer_id = :customerId, handled_at = COALESCE(handled_at, now())
+                WHERE id = :id AND customer_id IS NULL
+                """.trimIndent(),
+            ).param("customerId", customerId)
+            .param("id", id)
+            .update() > 0
+
+    private fun ResultSet.toRequest() =
+        StoredCallbackRequest(
+            id = getObject("id", UUID::class.java),
+            request =
+                CallbackRequest(
+                    services = values("services").mapTo(mutableSetOf(), ServiceKind::of),
+                    inserts = values("inserts").mapTo(mutableSetOf(), Insert::of),
+                    lastName = getString("last_name"),
+                    firstName = getString("first_name"),
+                    phone = getString("phone"),
+                    town = getString("town"),
+                ),
+            sentAt = getObject("sent_at", OffsetDateTime::class.java).toInstant(),
+            handledAt = getObject("handled_at", OffsetDateTime::class.java)?.toInstant(),
+            customerId = getObject("customer_id", UUID::class.java),
+        )
+
     private fun <T : Enum<T>> Set<T>.stored(value: (T) -> String): Array<String> = sorted().map(value).toTypedArray()
 
     @Suppress("UNCHECKED_CAST") // A TEXT[] column is read as an array of strings.
     private fun ResultSet.values(column: String): Array<String> = getArray(column).array as Array<String>
+
+    private companion object {
+        const val SELECT =
+            "SELECT id, services, inserts, last_name, first_name, phone, town, sent_at, handled_at, customer_id " +
+                "FROM callback_request"
+    }
 }

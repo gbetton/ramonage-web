@@ -5,12 +5,23 @@ import com.gbetton.ramonage.feature.auth.ClientLimitFilter
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.SwitchedPublicSite
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
+import com.gbetton.ramonage.feature.customer.CustomerBook
+import com.gbetton.ramonage.feature.customer.InvalidCustomerException
+import com.gbetton.ramonage.feature.customer.StoredCustomer
+import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.services.ServiceKind
+import io.mockk.clearMocks
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.MethodOrderer
+import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestMethodOrder
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
@@ -33,11 +44,13 @@ import java.util.UUID
 
 @WebMvcTest(CallbackController::class)
 @WithAppSecurity
-@Import(CallbackControllerTest.InMemoryCallbackRequestStoreConfig::class)
+@Import(CallbackControllerTest.InMemoryCallbackRequestStoreConfig::class, CallbackCustomers::class)
+@TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class CallbackControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val store: InMemoryCallbackRequestStore,
     @Autowired private val publicSite: SwitchedPublicSite,
+    @Autowired private val customers: CustomerBook,
 ) {
     class InMemoryCallbackRequestStore : CallbackRequestStore {
         val stored = mutableListOf<StoredCallbackRequest>()
@@ -59,17 +72,34 @@ class CallbackControllerTest(
             }
             return index >= 0
         }
+
+        override fun find(id: UUID) = stored.find { it.id == id }
+
+        override fun setCustomer(
+            id: UUID,
+            customerId: UUID,
+        ): Boolean {
+            val index = stored.indexOfFirst { it.id == id && it.customerId == null }
+            if (index >= 0) {
+                stored[index] = stored[index].copy(handledAt = Instant.now(), customerId = customerId)
+            }
+            return index >= 0
+        }
     }
 
     @TestConfiguration
     class InMemoryCallbackRequestStoreConfig {
         @Bean
         fun callbackRequestStore() = InMemoryCallbackRequestStore()
+
+        @Bean
+        fun customerBook() = mockk<CustomerBook>()
     }
 
     @BeforeEach
     fun forgetRequests() {
         store.stored.clear()
+        clearMocks(customers)
     }
 
     /**
@@ -90,6 +120,9 @@ class CallbackControllerTest(
     private fun body(vararg changes: Pair<String, Any?>): String =
         JsonMapper.shared().writeValueAsString((VALID + changes).filterValues { it != null })
 
+    // Before the tests that use csrf(): it replaces the token repository of the context they share, for good, with one
+    // that opens a session.
+    @Order(1)
     @Test
     fun `stores the request of a visitor, without opening a session`() {
         send(body("lastName" to " Durand ", "firstName" to " Camille ", "town" to " Annecy ")).andExpect {
@@ -312,7 +345,67 @@ class CallbackControllerTest(
         assertNull(store.stored.single().handledAt)
     }
 
+    private fun createCustomer(
+        id: UUID,
+        body: String = CUSTOMER,
+        person: RequestPostProcessor = oidcLogin().idToken { it.claim("email", "admin@example.com") },
+    ) = mockMvc.post("/api/callback-requests/$id/customer") {
+        with(person)
+        with(csrf())
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    @Test
+    fun `creates the customer of a request once, and gives their identifier with the request`() {
+        send(body())
+        val id = store.stored.single().id
+        val customer = StoredCustomer(UUID.randomUUID(), camilleFields, Instant.now(), Instant.now())
+        every { customers.create(any(), "admin@example.com") } returns customer
+
+        createCustomer(id).andExpect {
+            status { isCreated() }
+            jsonPath("$.id") { value(customer.id.toString()) }
+        }
+        createCustomer(id).andExpect { status { isConflict() } }
+
+        verify { customers.create(match { it.lastName == "Durand" }, any()) }
+        assertNotNull(store.stored.single().handledAt)
+        mockMvc
+            .get("/api/callback-requests") {
+                with(oidcLogin().idToken { it.claim("email", "admin@example.com") })
+            }.andExpect { jsonPath("$[0].customerId") { value(customer.id.toString()) } }
+    }
+
+    @Test
+    fun `creates no customer from an unknown request, nor with details that are not valid`() {
+        send(body())
+        val id = store.stored.single().id
+        every { customers.create(any(), any()) } throws InvalidCustomerException("phone")
+
+        createCustomer(UUID.randomUUID()).andExpect { status { isNotFound() } }
+        createCustomer(id).andExpect { status { isBadRequest() } }
+
+        assertNull(store.stored.single().handledAt)
+    }
+
+    @Test
+    fun `keeps visitors and customers from creating a customer`() {
+        send(body())
+        val id = store.stored.single().id
+        val customer =
+            UsernamePasswordAuthenticationToken.authenticated(SignedInCustomer(UUID.randomUUID()), null, emptyList())
+
+        createCustomer(id, person = anonymous()).andExpect { status { isUnauthorized() } }
+        createCustomer(id, person = authentication(customer)).andExpect { status { isForbidden() } }
+
+        verify(exactly = 0) { customers.create(any(), any()) }
+    }
+
     private companion object {
+        const val CUSTOMER =
+            """{"lastName": "Durand", "phone": "06 39 98 45 67", "address": "Annecy", "inserts": [], "fluePipe": false,
+            "heatingSystems": []}"""
         const val HANDLED = "{\"handled\": true}"
         val HANDLED_AT: Instant = Instant.parse("2026-12-23T09:30:00Z")
         const val PHONE = "06 39 98 45 67"
