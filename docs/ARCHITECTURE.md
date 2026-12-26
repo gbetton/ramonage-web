@@ -98,7 +98,7 @@ flowchart TD
   retention --> customer & appointment & customeraccount
   notice --> customer & appointment
   invoice --> customer
-  callback --> services
+  callback --> customer & services
   appointment --> services
   email --> background
 ```
@@ -110,7 +110,7 @@ flowchart TD
 | `services` | The kinds of service (`chimney-sweeping`, `roof-cleaning`) and how long each takes |
 | `company` | What the public pages say of the company: its phone number, later the area served (#244) |
 | `opening` | What the primary administrator opened to the visitors: the public site, later the customer account (#250) |
-| `callback` | The callback requests: sent by a visitor, listed and handled by the administrators |
+| `callback` | The callback requests: sent by a visitor, listed and handled by the administrators, who create a customer from them |
 | `customeraccount` | The accounts, the links by email, the sign-in with a password or Google |
 | `customerspace` | The routes of `/api/customer-space/`, and nothing else: no table, no rule of its own |
 | `availability` | The free slots |
@@ -161,7 +161,7 @@ erDiagram
   appointment_request ||--|{ appointment_request_slot : "1 to 3, in order"
   appointment_request |o--o| appointment : becomes
   customer ||--o| invoicing_link : "is, in the tool"
-  callback_request
+  customer |o--o| callback_request : "created from"
   admin_notice
   email_queue
   service_duration
@@ -177,7 +177,7 @@ erDiagram
 | `customer_link` | Hash of a single-use link, its expiry | Deleted (cascade) |
 | `appointment_request`, `appointment_request_slot` | Services, message, slots, state (`waiting`, `accepted`, `refused`, `cancelled`), who answered and when | Deleted (cascade) |
 | `invoicing_link` | Identifier of the customer in the invoicing tool (unique) | Deleted (cascade); the invoices stay in the tool |
-| `callback_request` | What the visitor gave, when it was sent and handled | Deleted with the customer created from it (cascade); otherwise after its own period |
+| `callback_request` | What the visitor gave, when it was sent and handled, and the customer created from it, at most one | Deleted with the customer created from it (cascade); otherwise after its own period |
 | `admin_notice` | What happened, and when it was dismissed | Deleted if it is about them (cascade); the one that tells of the deletion only holds the date and time freed |
 | `email_queue` | What to send, never the text | Deleted (cascade) |
 | `change_log`, `contact_sync`, `calendar_sync` | The identifier of the customer, new in `change_log` and `calendar_sync`, without a foreign key | Kept without the name, which is erased by that identifier (#205) |

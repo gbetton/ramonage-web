@@ -39,20 +39,21 @@ class CustomerController(
 
     // Every request that reaches this controller is signed in, checked by SecurityConfig.
     private fun currentEmail(): String = checkNotNull(signedInAdmin()?.email)
-
-    private fun CustomerDetails.toInput() =
-        CustomerInput(
-            firstName = firstName,
-            lastName = lastName,
-            phone = phone,
-            email = email,
-            address = address,
-            notes = notes,
-            inserts = inserts.mapTo(mutableSetOf()) { Insert.of(it.value) },
-            fluePipe = fluePipe,
-            heatingSystems = heatingSystems.mapTo(mutableSetOf()) { HeatingSystem.of(it.value) },
-        )
 }
+
+/** The details of a customer as the API receives them. */
+internal fun CustomerDetails.toInput() =
+    CustomerInput(
+        firstName = firstName,
+        lastName = lastName,
+        phone = phone,
+        email = email,
+        address = address,
+        notes = notes,
+        inserts = inserts.mapTo(mutableSetOf()) { Insert.of(it.value) },
+        fluePipe = fluePipe,
+        heatingSystems = heatingSystems.mapTo(mutableSetOf()) { HeatingSystem.of(it.value) },
+    )
 
 /** A customer as the API gives it. */
 internal fun StoredCustomer.toApi() =

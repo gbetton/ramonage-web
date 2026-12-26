@@ -2,11 +2,17 @@ package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.api.CallbackApi
 import com.gbetton.ramonage.api.model.CallbackRequestChange
+import com.gbetton.ramonage.api.model.Customer
+import com.gbetton.ramonage.api.model.CustomerDetails
 import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.api.model.ReceivedCallbackRequest
 import com.gbetton.ramonage.common.FrenchPhone
 import com.gbetton.ramonage.common.Insert
+import com.gbetton.ramonage.feature.auth.signedInAdmin
+import com.gbetton.ramonage.feature.customer.toApi
+import com.gbetton.ramonage.feature.customer.toInput
 import com.gbetton.ramonage.feature.services.ServiceKind
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -19,6 +25,7 @@ import com.gbetton.ramonage.api.model.ServiceKind as ApiServiceKind
 @RequestMapping("/api")
 class CallbackController(
     private val store: CallbackRequestStore,
+    private val customers: CallbackCustomers,
 ) : CallbackApi {
     /**
      * For the visitors. The generated interface checks the services, and the lengths before the spaces around are
@@ -57,6 +64,17 @@ class CallbackController(
         } else {
             ResponseEntity.notFound().build()
         }
+
+    /** For the administrators, checked by RouteAccess. */
+    override fun createCustomerFromCallbackRequest(
+        id: UUID,
+        customerDetails: CustomerDetails,
+    ): ResponseEntity<Customer> {
+        val by = checkNotNull(signedInAdmin()?.email)
+        return ResponseEntity
+            .status(HttpStatus.CREATED)
+            .body(customers.create(id, customerDetails.toInput(), by).toApi())
+    }
 }
 
 private fun StoredCallbackRequest.toApi() =
@@ -70,4 +88,5 @@ private fun StoredCallbackRequest.toApi() =
         town = request.town,
         sentAt = sentAt.atOffset(ZoneOffset.UTC),
         handledAt = handledAt?.atOffset(ZoneOffset.UTC),
+        customerId = customerId,
     )
