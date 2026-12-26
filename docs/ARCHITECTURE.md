@@ -261,7 +261,7 @@ single transaction.
 - **Every day,** each feature removes what is too old, in a worker of its own for `DAILY`: the history (#206), the
   callback requests (#203), the expired links, the inactive customers
   (#204). One that fails does not stop the others. Locally, it runs when the back end starts.
-- **Proposed until #220 is decided:** the periods are constants of the code, listed in the page of #195.
+- The periods, decided by the owner (#220), are constants of the code, listed in [PERSONAL_DATA.md](PERSONAL_DATA.md).
 
 ## Limits against abuse
 

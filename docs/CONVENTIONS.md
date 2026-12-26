@@ -324,5 +324,7 @@ with made-up data (`GET /api/me`, `GET /api/instance`...).
 - Never commit credentials, tokens, `.env` files or private keys. Provide a `.env.example` without real values.
 - Validate every input received by the API; never trust the front end.
 - Personal data of customers is never used in tests, fixtures, screenshots or the user guide: use made-up data.
+- A change that adds a personal data, a recipient (an outside service that receives some) or a place where data is kept
+  updates [PERSONAL_DATA.md](PERSONAL_DATA.md) in the same pull request: purpose, legal basis, retention, recipients.
 - No real e-mail address of an account in the code, the tests or the documentation: the account of an instance is a
   setting, and the tests use `example.com` addresses.

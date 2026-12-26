@@ -1,0 +1,99 @@
+# Personal data
+
+The personal data that the app processes: why, on which legal basis, for how long, and who receives it. The company
+fills in its record of processing activities from this page, and the privacy policy says the same in plain words. The
+record itself is kept by the company, outside this public repository.
+
+**Keep it up to date:** a change that adds a personal data, a recipient or a place where data is kept updates this page
+in the same pull request.
+
+It describes the code of the `main` branch, for both instances. The test instance only holds made-up customers. What is
+decided but not built yet is marked **planned**, with its issue.
+
+## What is processed
+
+"In place" means that the app deletes the data by itself today. The recipients are detailed [below](#who-receives-it).
+
+| Data | Purpose | Legal basis | Kept for | Recipients |
+| --- | --- | --- | --- | --- |
+| **Callback requests:** last name, first name, phone number, town, services needed, insert types | Call back a visitor who asks for it | Steps taken at the person's request before a contract | 6 months after they are sent, handled or not: **planned** (#203). In place: deleted with the customer created from them | Google Cloud, Neon |
+| **Customers:** name, phone number, email address, address and its position on the map, inserts, flue pipe and heating systems, notes | Know whom to visit, where, and for which appliances | Contract | 3 years after the last appointment or sign-in, or after the record was created if there is neither: **planned** (#204). In place: until an administrator deletes the customer | Google Cloud, Neon, Google Contacts, the address service, Google Maps |
+| **Appointments:** customer, date, duration, notes, road to the next one | Plan the visits and the rounds | Contract | As long as the customer, and deleted with them: in place | Google Cloud, Neon, Google Calendar, the address service, Google Maps |
+| **History** of the changes to the customers and appointments, and of their sending to Google: name of the customer, fields changed (not their values), dates of the appointment, administrator | Know who changed what, and correct a mistake | Legitimate interest: security and traceability | 6 months: **planned** (#254), 90 days today. Older entries only go when a new one is written, until #206. The name of a deleted customer leaves at once: **planned** (#205) | Google Cloud, Neon |
+| **Administrators:** Google address, name, who added them, their settings (including the address where their rounds start), the absences and their text, their name on what they changed | Give access to the app, and plan the rounds | Legitimate interest: run and secure the app | The access, until it is removed: in place. The settings, and their address on what they changed, stay after that: **no period decided** (#265) | Google Cloud, Neon, Google (sign-in), the address service |
+| **Sessions** of the administrators: Google identity, dates of the session | Stay signed in | Legitimate interest: secure the app | Ended after 30 minutes without use; the expired ones are deleted at 3:00, when the back end is running at that time (#264) | Google Cloud, Neon |
+| **Technical logs:** see [below](#technical-logs) | Find failures and abuse | Legitimate interest: security | 30 days in Google Cloud, "a few months" in Firebase Hosting: in place | Google Cloud, Firebase |
+| **Customer accounts:** email address, password hash, last sign-in: **planned** (#148) | Let customers follow their appointments and invoices | Contract | As long as the customer's record, and deleted with it | Google Cloud, Neon, Google (sign-in), the email provider |
+| **Invoices:** **planned** (#192, #194). Read from the invoicing tool, never stored by the app | Give customers their invoices | Legal obligation | 10 years from the end of the financial year, in the invoicing tool | The invoicing tool, Google Cloud |
+
+The notes are free text: they must only hold what is factual and useful, since a customer can ask to read them (#225).
+
+### Why these periods
+
+They were approved by the company ([#220](https://github.com/gbetton/ramonage-web/issues/220)).
+
+- **Callback requests, 6 months from the sending:** enough to call back and agree on a visit. The CNIL allows at most
+  3 years for a prospect
+  ([commercial management, section 7](https://www.cnil.fr/sites/default/files/atoms/files/referentiel_traitements-donnees-caractere-personnel_gestion-activites-commerciales.pdf)).
+- **Inactive customers and their account, 3 years** from the last appointment or sign-in, or from the creation of the
+  record if there is neither: the period of the same section. The CNIL finds 2 years proportionate for an inactive
+  online account. The account is kept as long as the record, because it only gives access to that record: deleting it
+  earlier would erase almost nothing, and would shut out a customer whose data is still there.
+- **History, 6 months** from the change: the CNIL recommends
+  [6 months to 1 year](https://www.cnil.fr/fr/la-cnil-publie-une-recommandation-relative-aux-mesures-de-journalisation)
+  for logs.
+- **Invoices, 10 years** from the end of the financial year: the legal period for accounting documents
+  ([Service Public](https://entreprendre.service-public.gouv.fr/vosdroits/F10029)).
+
+### What outlives a deletion
+
+- **The backups** hold the deleted data until they are deleted themselves, after 30 days by default. A backup that is
+  restored brings back what was deleted since: delete it again.
+- **Neon** can go back 6 hours on its Free plan.
+- **The technical logs** keep for 30 days what they already hold, including a name that was searched (#263).
+- **Google Contacts and Google Calendar** are updated in the background, a few seconds later. When Google cannot be
+  reached, or the account is no longer connected, the contact and the events stay until the app reaches it again.
+
+## Who receives it
+
+The app sells nothing, sends no advertising and measures no audience. The pages load nothing from another site: the
+fonts, the pictures and the map come through the app, so these services never see the visitor's IP address. A visitor of
+the public site gets no cookie; an administrator gets only the two that the sign-in needs (`__session` and
+`XSRF-TOKEN`).
+
+| Recipient | What it receives | Where it processes it | Data processing agreement |
+| --- | --- | --- | --- |
+| **Google Cloud** (Cloud Run, Cloud Tasks, Secret Manager, Cloud Logging) | Everything that goes through the back end, and the technical logs. The tasks hold no personal data | Belgium (`europe-west1`), except the logs, in a `global` storage without a chosen region | [Cloud Data Processing Addendum](https://cloud.google.com/terms/data-processing-addendum) |
+| **Firebase Hosting** | Every request on its way to the back end, and the IP address of every visitor | Worldwide: [no region can be chosen](https://firebase.google.com/support/privacy#data_storage_and_processing_locations) | [Firebase Data Processing and Security Terms](https://firebase.google.com/terms/data-processing-terms) |
+| **Neon** (Databricks) | The whole database | Germany (Frankfurt, `aws-eu-central-1`); some [subprocessors](https://www.databricks.com/legal/databricks-subprocessors) are elsewhere, including the United States | [Databricks DPA](https://www.databricks.com/legal/dpa), part of the [Neon Platform Terms](https://neon.com/platform-terms) |
+| **Google Contacts** | Name, phone number, email address, address and notes of each customer | Worldwide | Production: [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), once the instance uses a Google Workspace account (#221). **Missing** for a personal Google account, such as the one of the test instance |
+| **Google Calendar** | Name, phone number and address of the customer, date and notes of each appointment | Worldwide | Same as Google Contacts |
+| **Google Drive** | The nightly backups of the whole database, encrypted: Google does not hold the key | Worldwide | Same as Google Contacts |
+| **Google sign-in** | The Google account of the administrators, when they sign in | Worldwide | **Missing:** Google handles the account of each person under its own [privacy policy](https://policies.google.com/privacy) |
+| **Address service** (IGN Géoplateforme, a French public body) | The addresses and towns typed, the customers' addresses, and the positions between which a road is measured, and the parts of the map shown; never a name nor a phone number, nor the IP address of the person | Not stated in its [terms](https://cartes.gouv.fr/cgu/) | **Missing:** the terms of this open service offer none |
+| **Google Maps** | From the Android app, the address of a customer or the stops of a round, when the administrator opens the route in it | Worldwide | **Missing:** Google handles it under its own [privacy policy](https://policies.google.com/privacy) |
+| **Email provider:** **planned** (#164), Google Workspace | The email address of a customer and the text of the email | Worldwide | [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), to accept with the account (#214, #221) |
+| **Invoicing tool:** **planned**, not chosen (#219) | Name, contact details and invoices of the customers | To check when it is chosen: in the European Union | **Missing** until the tool is chosen (#219, #221) |
+
+**Outside the European Union:** Google relies on the
+[EU-U.S. Data Privacy Framework](https://firebase.google.com/support/privacy) and on its agreement, Databricks on the
+standard contractual clauses of its own.
+
+An agreement listed here is the one the provider offers: that the company has accepted it, and keeps a copy, is checked
+in [#221](https://github.com/gbetton/ramonage-web/issues/221).
+
+The administrators see all the data in the app, on the web and on Android. The Android app keeps on the phone the
+session and the account last signed in, both encrypted, but no customer. It uses the position of the car to draw the
+map, and does not send it: only the parts of the map around it are asked for.
+
+## Technical logs
+
+- **Requests, in Google Cloud:** the date, the IP address, the browser and the full address of each request. That
+  address holds what is searched: the name of a customer in the list or the history, the postal address or the town
+  typed in a form. It also holds the Google address of an administrator who is renamed or removed. What is sent in a
+  form, such as a callback request, is not in it.
+- **Back end, in Google Cloud:** the identifiers of the customers and appointments that could not be sent to Google,
+  without their name or contact details, and the Google address of an account that is refused or signed out.
+- **Firebase Hosting:** the IP addresses, [for a few months](https://firebase.google.com/support/privacy).
+- **Limits against abuse:** the IP address of a client is counted in memory only, for an hour at most, and never
+  written.
