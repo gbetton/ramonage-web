@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
+import { CUSTOMERS_QUERY_KEY, type CustomerDetails } from '../customer/useCustomers';
 
 const CALLBACK_REQUESTS_QUERY_KEY = ['callback-requests'];
 
@@ -31,5 +32,28 @@ export function useChangeCallbackRequest() {
       }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: CALLBACK_REQUESTS_QUERY_KEY }),
+  });
+}
+
+/** Adds the customer of the request [id], which is then handled, and returns them once both lists are up to date. */
+export function useCreateCustomer(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (details: CustomerDetails) => {
+      const { data, response } = await apiClient.POST('/callback-requests/{id}/customer', {
+        params: { path: { id } },
+        body: details,
+      });
+      if (!response.ok || data === undefined) {
+        throw new Error(`Creating the customer of a callback request failed with HTTP ${String(response.status)}`);
+      }
+      return data;
+    },
+    // After a failure too: another administrator may have created the customer meanwhile.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CALLBACK_REQUESTS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: CUSTOMERS_QUERY_KEY }),
+      ]),
   });
 }

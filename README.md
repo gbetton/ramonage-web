@@ -257,7 +257,12 @@ The check at the end of a row marks the request as handled, after a confirmation
 time it was handled, the latest first. The arrow there puts it back among the requests to handle. Every administrator
 sees the same lists, and the count beside the title only gives the requests to handle.
 
-![The callback requests to handle, each with a check at the end of its row, then the handled ones in grey, each with an arrow to put it back](docs/images/callback-requests.png)
+The person with a plus sign opens the form of a new customer, already filled in with the name, the phone number, the
+insert types and the town, to be completed with the street. Once the customer is saved, the request is marked as handled
+and their page opens. From then on, the name in the list leads to the customer, and deleting the customer deletes the
+request too. A request handled without a customer can still get one from **Traitées**.
+
+![The callback requests to handle, each with a button to create the customer and a check at the end of its row, then the handled ones in grey, each with an arrow to put it back, one of them with a link to its customer](docs/images/callback-requests.png)
 
 ### History
 

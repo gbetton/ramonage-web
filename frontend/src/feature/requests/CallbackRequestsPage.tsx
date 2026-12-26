@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { LoadingNotice } from '../../ui/LoadingNotice';
+import { customerPath } from '../customer/customerPaths';
 import { sortName } from '../customer/customerText';
 import { CallbackRequestTable, type ReceivedCallbackRequest } from './CallbackRequestTable';
 import { CheckIcon } from './CheckIcon';
+import { CreateCustomerDialog } from './CreateCustomerDialog';
 import { PutBackIcon } from './PutBackIcon';
 import dataTable from '../../ui/DataTable.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
@@ -17,6 +20,8 @@ export function CallbackRequestsPage() {
   const requests = useCallbackRequests();
   const markHandled = useChangeCallbackRequest();
   const putBack = useChangeCallbackRequest();
+  const navigate = useNavigate();
+  const [toCreate, setToCreate] = useState<ReceivedCallbackRequest | null>(null);
   const [toMark, setToMark] = useState<ReceivedCallbackRequest | null>(null);
 
   const waiting = requests.data?.filter((request) => request.handledAt === undefined) ?? [];
@@ -47,6 +52,7 @@ export function CallbackRequestsPage() {
           ) : (
             <CallbackRequestTable
               requests={waiting}
+              onCreateCustomer={setToCreate}
               action={(request) => {
                 const label = t('callbackRequests.markHandled', { name: sortName(request) });
                 return (
@@ -82,6 +88,7 @@ export function CallbackRequestsPage() {
             <CallbackRequestTable
               handled
               requests={handled}
+              onCreateCustomer={setToCreate}
               action={(request) => {
                 const label = t('callbackRequests.putBack', { name: sortName(request) });
                 return (
@@ -102,6 +109,18 @@ export function CallbackRequestsPage() {
             />
           </div>
         </>
+      )}
+      {toCreate !== null && (
+        <CreateCustomerDialog
+          request={toCreate}
+          onClose={() => {
+            setToCreate(null);
+          }}
+          onCreated={(customer) => {
+            setToCreate(null);
+            void navigate(customerPath(customer.id));
+          }}
+        />
       )}
       <ConfirmDialog
         open={toMark !== null}
