@@ -1,3 +1,4 @@
+import type { UseMutationResult } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { INSERT_TYPES } from '../../common/insertTypes';
@@ -8,8 +9,6 @@ import { AddressInput } from '../address/AddressInput';
 import { ChoiceGroup } from './ChoiceGroup';
 import {
   customerDetails,
-  EMPTY_FORM,
-  formValues,
   HEATING_SYSTEMS,
   isChanged,
   MAX_LENGTH,
@@ -22,11 +21,14 @@ import {
 import buttons from '../../ui/Button.module.css';
 import textField from '../../ui/TextField.module.css';
 import styles from './CustomerFormDialog.module.css';
-import { useSaveCustomer, type Customer } from './useCustomers';
+import type { Customer, CustomerDetails } from './useCustomers';
 
 interface CustomerFormDialogProps {
-  /** The customer to change, or undefined to add one. */
-  customer: Customer | undefined;
+  title: string;
+  /** What the form starts with. */
+  initial: CustomerFormValues;
+  /** Sends the details once they are valid. */
+  saving: Pick<UseMutationResult<Customer, Error, CustomerDetails>, 'mutate' | 'isPending' | 'isError'>;
   /** Called with the customer saved. */
   onSaved: (customer: Customer) => void;
   onClose: () => void;
@@ -39,19 +41,17 @@ const FIELD_ORDER: (keyof CustomerFormValues)[] = ['firstName', 'lastName', 'pho
 const FLUE_PIPE_CHOICES = ['yes', 'no'] as const;
 
 /**
- * Adds or changes a customer, in a modal dialog over the list: contact details, appliances, then notes. Saving asks no
- * confirmation; closing after a change does.
+ * The details of a customer to add or change, in a modal dialog over the page: contact details, appliances, then notes.
+ * Saving asks no confirmation; closing after a change does.
  */
-export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormDialogProps) {
+export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }: CustomerFormDialogProps) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const formId = useId();
-  const initial = customer === undefined ? EMPTY_FORM : formValues(customer);
   const [values, setValues] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
   // The fields typed in: each one is checked at every key, before the form is sent.
   const [edited, setEdited] = useState<ReadonlySet<keyof CustomerFormValues>>(new Set());
-  const saveCustomer = useSaveCustomer();
 
   // A field shows its error as soon as it is typed in, and every field does once the form was sent.
   const found = validateCustomer(values);
@@ -72,7 +72,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
       document.getElementById(`${formId}-${firstInvalid}`)?.focus();
       return;
     }
-    saveCustomer.mutate({ id: customer?.id, details: customerDetails(values) }, { onSuccess: onSaved });
+    saving.mutate(customerDetails(values), { onSuccess: onSaved });
   }
 
   function change<K extends keyof CustomerFormValues>(name: K, value: CustomerFormValues[K]) {
@@ -118,7 +118,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
     >
       <div className={styles.header}>
         <h2 id={`${formId}-title`} className={styles.title}>
-          {customer === undefined ? t('customers.form.newTitle') : t('customers.form.editTitle')}
+          {title}
         </h2>
         <button type="button" className={styles.close} aria-label={t('dialog.close')} onClick={close}>
           <span aria-hidden="true">{t('dialog.closeSymbol')}</span>
@@ -212,7 +212,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
           <textarea className={styles.textarea} rows={3} {...field('notes')} />
         </div>
         <div className={`${styles.footer} ${styles.section}`}>
-          {saveCustomer.isError && (
+          {saving.isError && (
             <p role="alert" className={styles.saveError}>
               {t('customers.form.saveError')}
             </p>
@@ -221,7 +221,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormD
             <button type="button" className={buttons.secondary} onClick={close}>
               {t('dialog.cancel')}
             </button>
-            <button type="submit" className={buttons.primary} disabled={saveCustomer.isPending}>
+            <button type="submit" className={buttons.primary} disabled={saving.isPending}>
               {t('customers.form.save')}
             </button>
           </div>

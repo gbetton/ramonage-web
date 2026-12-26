@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import type { components } from '../../api/schema';
 import { INSERT_TYPES } from '../../common/insertTypes';
 import { telAddress } from '../../common/telAddress';
 import { Tags } from '../../ui/Tags';
 import { dateAndTime } from '../appointment/appointmentText';
+import { customerPath } from '../customer/customerPaths';
 import { sortName } from '../customer/customerText';
+import { AddCustomerIcon } from './AddCustomerIcon';
 import dataTable from '../../ui/DataTable.module.css';
 import textLink from '../../ui/TextLink.module.css';
 import hidden from '../../ui/VisuallyHidden.module.css';
@@ -19,10 +22,17 @@ interface CallbackRequestTableProps {
   handled?: boolean;
   /** The button at the end of the row of a request. */
   action: (request: ReceivedCallbackRequest) => ReactNode;
+  /** Called from the button of a request without a customer yet. */
+  onCreateCustomer: (request: ReceivedCallbackRequest) => void;
 }
 
 /** Callback requests in the order given, a row each. */
-export function CallbackRequestTable({ requests, handled = false, action }: CallbackRequestTableProps) {
+export function CallbackRequestTable({
+  requests,
+  handled = false,
+  action,
+  onCreateCustomer,
+}: CallbackRequestTableProps) {
   const { t } = useTranslation();
   return (
     <table className={dataTable.table}>
@@ -50,7 +60,15 @@ export function CallbackRequestTable({ requests, handled = false, action }: Call
         {requests.map((request) => (
           <tr key={request.id}>
             <td className={styles.number}>{dateAndTime(t, new Date(request.handledAt ?? request.sentAt))}</td>
-            <td className={styles.visitor}>{sortName(request)}</td>
+            <td className={styles.visitor}>
+              {request.customerId === undefined ? (
+                sortName(request)
+              ) : (
+                <Link to={customerPath(request.customerId)} className={textLink.link}>
+                  {sortName(request)}
+                </Link>
+              )}
+            </td>
             <td className={styles.number}>
               <a href={telAddress(request.phone)} className={textLink.link}>
                 {request.phone}
@@ -72,10 +90,40 @@ export function CallbackRequestTable({ requests, handled = false, action }: Call
                 </div>
               )}
             </td>
-            <td className={styles.action}>{action(request)}</td>
+            <td>
+              <div className={styles.actions}>
+                {request.customerId === undefined && (
+                  <CreateCustomerButton request={request} onClick={onCreateCustomer} />
+                )}
+                {action(request)}
+              </div>
+            </td>
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+interface CreateCustomerButtonProps {
+  request: ReceivedCallbackRequest;
+  onClick: (request: ReceivedCallbackRequest) => void;
+}
+
+function CreateCustomerButton({ request, onClick }: CreateCustomerButtonProps) {
+  const { t } = useTranslation();
+  const label = t('callbackRequests.createCustomer', { name: sortName(request) });
+  return (
+    <button
+      type="button"
+      className={styles.createCustomer}
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        onClick(request);
+      }}
+    >
+      <AddCustomerIcon />
+    </button>
   );
 }

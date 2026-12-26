@@ -50,11 +50,11 @@ export function useCustomer(id: string | undefined) {
   });
 }
 
-/** Adds a customer, or changes the one with the given id, and returns it once the list is up to date. */
-export function useSaveCustomer() {
+/** Changes the customer [id], or adds one without an id, and returns it once the list is up to date. */
+export function useSaveCustomer(id: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, details }: { id: string | undefined; details: CustomerDetails }) => {
+    mutationFn: async (details: CustomerDetails) => {
       const { data, response } =
         id === undefined
           ? await apiClient.POST('/customers', { body: details })
