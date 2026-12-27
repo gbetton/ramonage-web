@@ -7,7 +7,10 @@ import javax.sql.DataSource
 
 /** Runs the workers of a kind of work, never two runs of a kind at once. */
 fun interface BackgroundRuns {
-    /** Runs the workers of [work] and returns true, or returns false at once when another run of it goes on. */
+    /**
+     * Runs the workers of [work] and returns true, or returns false at once when another run of it goes on. A worker
+     * that fails does not stop the others: throws its failure once they have all run.
+     */
     fun runAlone(work: BackgroundWork): Boolean
 }
 
@@ -30,8 +33,30 @@ class PostgresBackgroundRuns(
         }
 
     private fun run(work: BackgroundWork) {
-        workers.orderedStream().filter { it.work == work }.forEach { it.run() }
+        val failures =
+            workers
+                .orderedStream()
+                .filter { it.work == work }
+                .toList()
+                .mapNotNull { it.failure() }
+        val first = failures.firstOrNull() ?: return
+        failures.drop(1).forEach { first.addSuppressed(it) }
+        throw first
     }
+
+    /** Runs the worker, and gives its failure if any. An interruption or an error of the JVM ends the whole run. */
+    private fun BackgroundWorker.failure(): Exception? =
+        try {
+            run()
+            null
+        } catch (interruption: InterruptedException) {
+            throw interruption
+        } catch (
+            // Anything, such as the database being down: thrown again once the other workers have run.
+            @Suppress("TooGenericExceptionCaught") error: Exception,
+        ) {
+            error
+        }
 
     private fun Connection.whileLocked(
         key: String,

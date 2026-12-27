@@ -96,6 +96,35 @@ class PostgresBackgroundRunsTest(
         assertEquals(2, worker.runs.get())
     }
 
+    @Test
+    fun `runs the other workers of a work after one fails, then tells the failures`() {
+        val failing = List(2) { WaitingWorker(BackgroundWork.DAILY, failing = true).apply { release.countDown() } }
+        val working = WaitingWorker(BackgroundWork.DAILY).apply { release.countDown() }
+        val runs = runsOf(failing[0], working, failing[1])
+
+        val failure = assertThrows(IllegalStateException::class.java) { runs.runAlone(BackgroundWork.DAILY) }
+
+        assertEquals(1, failure.suppressed.size)
+        assertEquals(listOf(1, 1, 1), (failing + working).map { it.runs.get() })
+    }
+
+    @Test
+    fun `stops at once when interrupted`() {
+        val interrupted =
+            object : BackgroundWorker {
+                override val work = BackgroundWork.DAILY
+
+                override fun run() = throw InterruptedException()
+            }
+        val next = WaitingWorker(BackgroundWork.DAILY).apply { release.countDown() }
+
+        assertThrows(InterruptedException::class.java) {
+            runsOf(interrupted, next).runAlone(BackgroundWork.DAILY)
+        }
+
+        assertEquals(0, next.runs.get())
+    }
+
     companion object {
         @Container
         @ServiceConnection
