@@ -12,40 +12,40 @@ import java.util.UUID
 class JdbcChangeLog(
     private val jdbcClient: JdbcClient,
 ) : ChangeLog {
-    override fun add(change: Change): Long {
-        val id =
-            jdbcClient
-                .sql(
-                    """
-                    INSERT INTO change_log (subject, record_id, customer_name, action, changed_fields, starts_at,
-                        duration_minutes, previous_starts_at, previous_duration_minutes, done_by)
-                    VALUES (:subject, :recordId, :customerName, :action, :changedFields, :startsAt, :durationMinutes,
-                        :previousStartsAt, :previousDurationMinutes, :by)
-                    RETURNING id
-                    """.trimIndent(),
-                ).param("subject", change.subject.value)
-                .param("recordId", change.recordId)
-                .param("customerName", change.customerName)
-                .param("action", change.action.value)
-                // In the order of the enum, so that the same fields are always stored the same way.
-                .param(
-                    "changedFields",
-                    change.changedFields
-                        .sorted()
-                        .map { it.value }
-                        .toTypedArray(),
-                ).param("startsAt", change.time?.startsAt?.atUtc())
-                .param("durationMinutes", change.time?.durationMinutes)
-                .param("previousStartsAt", change.previousTime?.startsAt?.atUtc())
-                .param("previousDurationMinutes", change.previousTime?.durationMinutes)
-                .param("by", change.by)
-                .query(Long::class.java)
-                .single()
+    override fun add(change: Change): Long =
+        jdbcClient
+            .sql(
+                """
+                INSERT INTO change_log (subject, record_id, customer_name, action, changed_fields, starts_at,
+                    duration_minutes, previous_starts_at, previous_duration_minutes, done_by)
+                VALUES (:subject, :recordId, :customerName, :action, :changedFields, :startsAt, :durationMinutes,
+                    :previousStartsAt, :previousDurationMinutes, :by)
+                RETURNING id
+                """.trimIndent(),
+            ).param("subject", change.subject.value)
+            .param("recordId", change.recordId)
+            .param("customerName", change.customerName)
+            .param("action", change.action.value)
+            // In the order of the enum, so that the same fields are always stored the same way.
+            .param(
+                "changedFields",
+                change.changedFields
+                    .sorted()
+                    .map { it.value }
+                    .toTypedArray(),
+            ).param("startsAt", change.time?.startsAt?.atUtc())
+            .param("durationMinutes", change.time?.durationMinutes)
+            .param("previousStartsAt", change.previousTime?.startsAt?.atUtc())
+            .param("previousDurationMinutes", change.previousTime?.durationMinutes)
+            .param("by", change.by)
+            .query(Long::class.java)
+            .single()
+
+    override fun forgetOld() {
         jdbcClient
             .sql("DELETE FROM change_log WHERE done_at < now() - :retention * interval '1 day'")
             .param("retention", ChangeLog.RETENTION.toDays())
             .update()
-        return id
     }
 
     /**
@@ -159,9 +159,6 @@ class JdbcChangeLog(
             ActionFilter.UPDATE -> "e.action = 'update' AND NOT $MOVED"
         }
 
-    /** A pattern matching the texts that contain this one, whatever its own `%` and `_`. */
-    private fun String.containing() = "%" + replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-
     private companion object {
         // An update that changed the start of an appointment, which the history shows as a move.
         const val MOVED = "(e.subject = 'appointment' AND 'startsAt' = ANY (e.changed_fields))"
@@ -207,3 +204,6 @@ class JdbcChangeLog(
             """
     }
 }
+
+/** A pattern matching the texts that contain this one, whatever its own `%` and `_`. */
+private fun String.containing() = "%" + replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"

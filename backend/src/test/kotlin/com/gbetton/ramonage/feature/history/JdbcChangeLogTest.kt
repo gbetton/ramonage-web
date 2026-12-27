@@ -3,6 +3,9 @@ package com.gbetton.ramonage.feature.history
 import com.gbetton.ramonage.feature.appointment.AppointmentFields
 import com.gbetton.ramonage.feature.appointment.StoredAppointment
 import com.gbetton.ramonage.feature.appointment.camilleCustomer
+import com.gbetton.ramonage.feature.background.BackgroundDispatcher
+import com.gbetton.ramonage.feature.background.BackgroundRuns
+import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.gbetton.ramonage.feature.calendar.CalendarSyncHistory
 import com.gbetton.ramonage.feature.calendar.CalendarSyncQueueStore
 import com.gbetton.ramonage.feature.calendar.QueuedAppointment
@@ -10,7 +13,9 @@ import com.gbetton.ramonage.feature.contacts.JdbcContactSyncHistory
 import com.gbetton.ramonage.feature.contacts.SentChange
 import com.gbetton.ramonage.feature.contacts.SyncAction
 import com.gbetton.ramonage.feature.contacts.SyncFailureReason
+import com.ninjasquad.springmockk.MockkBean
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -30,7 +35,13 @@ class JdbcChangeLogTest(
     @Autowired private val changes: JdbcChangeLog,
     @Autowired private val syncs: JdbcContactSyncHistory,
     @Autowired private val jdbcClient: JdbcClient,
+    @Autowired private val runs: BackgroundRuns,
 ) {
+    // Nothing runs in the background meanwhile: the test does the daily work itself.
+    @Suppress("UnusedPrivateProperty")
+    @MockkBean(relaxed = true)
+    private lateinit var dispatcher: BackgroundDispatcher
+
     @Autowired
     private lateinit var calendar: CalendarSyncHistory
 
@@ -243,21 +254,33 @@ class JdbcChangeLogTest(
     }
 
     @Test
-    fun `forgets the changes older than 90 days`() {
-        changes.add(customerChange(paul, "Paul Lefèvre", ChangeAction.CREATE))
-        changes.add(customerChange(camille, "Camille Durand", ChangeAction.CREATE))
-        jdbcClient
-            .sql("UPDATE change_log SET done_at = now() - interval '91 days' WHERE record_id = :id")
-            .param("id", paul)
-            .update()
-        jdbcClient
-            .sql("UPDATE change_log SET done_at = now() - interval '89 days' WHERE record_id = :id")
-            .param("id", camille)
-            .update()
+    fun `forgets every day what is older than 90 days, without a new change`() {
+        fun visitOf(
+            name: String,
+            age: String,
+        ) {
+            val id = UUID.randomUUID()
+            val change = changes.add(customerChange(id, name, ChangeAction.UPDATE))
+            syncs.add(SentChange(id, name, SyncAction.UPDATE, "admin@example.com", change), null)
+            calendar.succeeded(QueuedAppointment(1, id, change, "admin@example.com"))
+            mapOf("change_log" to "record_id", "contact_sync" to "customer_id", "calendar_sync" to "appointment_id")
+                .forEach { (table, column) ->
+                    jdbcClient
+                        .sql("UPDATE $table SET done_at = now() - CAST(:age AS INTERVAL) WHERE $column = :id")
+                        .param("age", age)
+                        .param("id", id)
+                        .update()
+                }
+        }
+        visitOf("Paul Lefèvre", "91 days")
+        visitOf("Camille Durand", "89 days")
 
-        changes.add(customerChange(camille, "Camille Durand", ChangeAction.UPDATE))
+        assertTrue(runs.runAlone(BackgroundWork.DAILY))
 
-        assertEquals(listOf("Camille Durand", "Camille Durand"), changes.latest(10).map { it.change.customerName })
+        assertEquals(listOf("Camille Durand"), changes.latest(10).map { it.change.customerName })
+        listOf("change_log", "contact_sync", "calendar_sync").forEach { table ->
+            assertEquals(1, jdbcClient.sql("SELECT count(*) FROM $table").query(Int::class.java).single(), table)
+        }
     }
 
     companion object {

@@ -47,13 +47,15 @@ data class SentChange(
 interface ContactSyncHistory {
     /**
      * Keeps what became of a change: in place of the customer's latest operation when it is a failure of the same
-     * change, sent again, so that each attempt does not add one. Also forgets the operations older than
-     * [ChangeLog.RETENTION], like the changes they are shown with.
+     * change, sent again, so that each attempt does not add one.
      */
     fun add(
         change: SentChange,
         failure: SyncFailureReason?,
     )
+
+    /** Forgets the operations older than [ChangeLog.RETENTION], like the changes they are shown with. */
+    fun forgetOld()
 
     /** The latest operation for the customer, or null if there is none. */
     fun last(customerId: UUID): SyncOperation?
@@ -90,6 +92,9 @@ class JdbcContactSyncHistory(
                 .param("changeId", change.changeId)
                 .update()
         if (replaced == 0) insert(change, failure)
+    }
+
+    override fun forgetOld() {
         jdbcClient
             .sql("DELETE FROM contact_sync WHERE done_at < now() - :retention * interval '1 day'")
             .param("retention", ChangeLog.RETENTION.toDays())

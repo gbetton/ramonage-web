@@ -20,6 +20,8 @@ class InMemoryChangeLog : ChangeLog {
         return changes.size.toLong()
     }
 
+    override fun forgetOld() = error("Only the database forgets the old changes")
+
     override fun latest(
         limit: Int,
         filter: HistoryFilter,
