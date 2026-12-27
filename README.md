@@ -314,11 +314,14 @@ next to a name changes it in place: **Entrée** saves it, **Échap** cancels. **
 after a confirmation, removes an account; if it is signed in, its session ends at its next action. The primary
 administrator of the instance ("Principal") and your own account ("Vous") cannot be removed.
 
-Under the accounts, **Site public** tells whether the visitors can see the [home page](#home-page). Only the primary
-administrator can open or close it, with the switch **Ouvert aux visiteurs**, after a confirmation: it applies at once.
-A new instance is closed. The number below can be set before opening.
+Under the accounts, **Ouverture aux visiteurs** tells what is open. Only the primary administrator can change it, with a
+switch for each, after a confirmation: it applies at once. A new instance is closed.
 
-![The administrators page: the accounts, the switch of the public site, closed, and the phone number of the home page](docs/images/site-opening.png)
+- **Site public:** the visitors can see the [home page](#home-page). The number below can be set before opening.
+- **Compte client:** the customers will be able to sign in and open their space, once it is built. It needs the public
+  site: closing the site closes the customer account too, which opens again with it.
+
+![The administrators page: the accounts, the switches of the public site, open, and of the customer account, closed, and the phone number of the home page](docs/images/site-opening.png)
 
 Under it, **Page d'accueil** sets **Numéro de téléphone**, the number of the company that the
 [home page](#home-page) shows to the visitors, the same for all the administrators: choose **Enregistrer**. Emptied, no

@@ -30,7 +30,7 @@ function stubAdmins(initial: Admin[], overrides: ApiResponses = {}) {
     'GET /me': () => Response.json(signedInAdmin),
     'GET /admins': () => Response.json(admins),
     'GET /company-settings': () => Response.json({}),
-    'GET /site-opening': () => Response.json({ publicSite: false }),
+    'GET /site-opening': () => Response.json({ publicSite: false, customerAccount: false }),
     'GET /working-hours': () => Response.json(defaultWorkingHours),
     'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     'GET /route-settings': () => Response.json({}),
@@ -96,18 +96,20 @@ describe('AdminsPage', () => {
     expect(screen.getAllByRole('button', { name: /^Retirer/ })).toHaveLength(1);
   });
 
-  it('only shows an administrator who is not the primary one whether the public site is open', async () => {
+  it('only shows an administrator who is not the primary one what is open to the visitors', async () => {
     stubAdmins([primary, self]);
     renderPage();
 
-    expect(await screen.findByText("Seul l'administrateur principal peut l'ouvrir ou le fermer.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Seul l'administrateur principal peut les ouvrir ou les fermer."),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
-  it('lets the primary administrator open the public site', async () => {
+  it('lets the primary administrator change what is open to the visitors', async () => {
     stubAdmins([primary, self], { 'GET /me': () => Response.json({ email: 'Principal@example.com' }) });
     renderPage();
-    expect(await screen.findByRole('switch', { name: 'Ouvert aux visiteurs' })).toBeInTheDocument();
+    expect(await screen.findByRole('switch', { name: 'Site public' })).toBeInTheDocument();
   });
 
   it('renames an administrator in place', async () => {
@@ -226,7 +228,7 @@ describe('AdminsPage', () => {
       'GET /me': () => Response.json(signedInAdmin),
       'GET /admins': () => Response.json(admins),
       'GET /company-settings': () => Response.json({}),
-      'GET /site-opening': () => Response.json({ publicSite: false }),
+      'GET /site-opening': () => Response.json({ publicSite: false, customerAccount: false }),
       'GET /working-hours': () => Response.json(defaultWorkingHours),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
       'GET /route-settings': () => Response.json({}),

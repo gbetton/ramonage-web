@@ -17,26 +17,49 @@
     }
   },
   "opening": {
-    "title": "Site public",
-    "switch": "Ouvert aux visiteurs",
+    "title": "Ouverture aux visiteurs",
     "open": "Ouvert",
     "closed": "Fermé",
-    "openText": "Les visiteurs voient la page d'accueil et peuvent demander à être rappelés.",
-    "closedText": "Les visiteurs ne voient pas la page d'accueil : l'adresse du site mène à la connexion des administrateurs.",
-    "primaryOnly": "Seul l'administrateur principal peut l'ouvrir ou le fermer.",
-    "loadError": "L'état du site public n'a pas pu être chargé. Rechargez la page.",
-    "dialog": {
-      "open": {
-        "title": "Ouvrir le site public ?",
-        "text": "La page d'accueil et le formulaire de rappel seront visibles de tous, tout de suite.",
-        "confirm": "Ouvrir"
-      },
-      "close": {
-        "title": "Fermer le site public ?",
-        "text": "La page d'accueil et le formulaire de rappel ne seront plus accessibles, tout de suite.",
-        "confirm": "Fermer"
-      },
-      "error": "Le changement n'a pas abouti. Réessayez."
+    "primaryOnly": "Seul l'administrateur principal peut les ouvrir ou les fermer.",
+    "loadError": "L'ouverture aux visiteurs n'a pas pu être chargée. Rechargez la page.",
+    "dialogError": "Le changement n'a pas abouti. Réessayez.",
+    "publicSite": {
+      "name": "Site public",
+      "openText": "Les visiteurs voient la page d'accueil et peuvent demander à être rappelés.",
+      "closedText": "Les visiteurs ne voient pas la page d'accueil : l'adresse du site mène à la connexion des administrateurs.",
+      "dialog": {
+        "open": {
+          "title": "Ouvrir le site public ?",
+          "text": "La page d'accueil et le formulaire de rappel seront visibles de tous, tout de suite.",
+          "withAccount": "Le compte client rouvrira aussi.",
+          "confirm": "Ouvrir"
+        },
+        "close": {
+          "title": "Fermer le site public ?",
+          "text": "La page d'accueil et le formulaire de rappel ne seront plus accessibles, tout de suite.",
+          "withAccount": "Le compte client sera fermé aussi : les clients connectés seront déconnectés. Il rouvrira avec le site public.",
+          "confirm": "Fermer"
+        }
+      }
+    },
+    "customerAccount": {
+      "name": "Compte client",
+      "openText": "Les clients peuvent se connecter et ouvrir leur espace depuis la page d'accueil.",
+      "closedText": "La page d'accueil ne propose pas de se connecter, et l'espace client ne s'ouvre pas.",
+      "waitingText": "Fermé tant que le site public est fermé. Ouvrez d'abord le site public.",
+      "keptText": "Fermé tant que le site public est fermé. Il rouvrira avec lui.",
+      "dialog": {
+        "open": {
+          "title": "Ouvrir le compte client ?",
+          "text": "Les clients pourront se connecter et ouvrir leur espace, tout de suite.",
+          "confirm": "Ouvrir"
+        },
+        "close": {
+          "title": "Fermer le compte client ?",
+          "text": "Les clients ne pourront plus se connecter, et ceux qui le sont seront déconnectés, tout de suite.",
+          "confirm": "Fermer"
+        }
+      }
     }
   },
   "home": {

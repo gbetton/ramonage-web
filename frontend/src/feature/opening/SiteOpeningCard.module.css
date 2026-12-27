@@ -5,6 +5,11 @@
   gap: 16px;
 }
 
+.setting + .setting {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-stone-200);
+}
+
 .description {
   display: flex;
   flex-direction: column;
@@ -15,14 +20,9 @@
   font-weight: 600;
 }
 
-.heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
 .open,
 .closed {
+  flex: none;
   padding: 4px 10px;
   border-radius: 8px;
   font-size: 13px;
