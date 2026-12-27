@@ -145,6 +145,17 @@ gh api -X POST repos/gbetton/ramonage-web/environments/production/deployment-bra
 
 Then set its four variables as above, with `--env production`.
 
+**Address of the emails:** they come from the primary administrator's Google account. To use another address, such as
+`contact@<domain>`:
+
+1. in Gmail, signed in with that account: "Settings", "Accounts", "Send mail as", add the address and confirm it. Gmail
+   puts the account's own address in place of one that is not there;
+2. set it on the instance, then deploy again. It is a public address, shown in the log of the deployment:
+
+   ```sh
+   gh variable set EMAIL_SENDER --env production --body <address>
+   ```
+
 ### 6. Deploy
 
 - **Test:** every push on `main` deploys it once CI passes, if it is still the latest commit of `main`. For the first time, run it by hand: "Actions",

@@ -25,6 +25,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Day route map | Leaflet with react-leaflet; the Plan IGN v2 tiles of the IGN Géoplateforme (WMTS, Web Mercator), asked by the back end (`GET /api/map-tiles/{z}/{x}/{y}`); the road through the day's customers measured by the same IGN routing service (`GET /api/day-route`) | Light and common map library; free and official tiles without a key, from the same provider as the addresses and the roads; the IGN never sees the users' IP addresses |
 | Google Contacts | Google People API, called by the back end with Spring's `RestClient`; access granted in the app by the instance's Google account, its refresh token stored in the database, encrypted (AES-GCM) with a key from the configuration; changes sent in the background | No extra library; the token never reaches the browser; saving a customer never waits for Google |
 | Google Calendar | Google Calendar API, called with Spring's `RestClient` like Google Contacts, with the same consent and the same background work; a separate calendar created by the app, with the scope `calendar.app.created` | No access to the other calendars of the account; the owner can hide it or change its color; nothing more to install |
+| Emails | Gmail API, called with Spring's `RestClient` like Google Contacts, with the same consent and the same background work; scope `gmail.send`; from the address of the connected account, a Google Workspace one in production, or from another one set per instance (`EMAIL_SENDER`) | No price beyond the Workspace subscription, no new secret, and no reading of the mailbox, unlike SMTP with an app password; works with the free account of the test instance, unlike the SMTP relay of Workspace; no library, the message being plain text |
 | Agenda | A weekly grid written for the app (CSS grid), no calendar library | One view, the week; no dependency; same style as the other pages |
 | Dates (front end) | Native `Date` and `Intl.DateTimeFormat`, no date library | Enough for weeks and times; nothing to install |
 | Appointment times | Start stored as `TIMESTAMPTZ` with a duration in minutes; ISO 8601 date-times with an offset in the API; shown in the browser's time zone | One unambiguous instant, even at the clock changes; the end always follows the start |
@@ -130,18 +131,18 @@ Details:
   `api-adresse.data.gouv.fr` in January 2026) for at most five addresses, and gives up after three seconds: the
   address can always be typed in full. The front end waits for a pause in the typing before asking.
 - **Background work:** what there is to do waits in the database, and each run does all of it: the addresses not located
-  yet, and the `contact_sync_queue` and `calendar_sync_queue` tables for Google Contacts and Google Calendar, written in
-  the same transaction as the customer or the appointment. Locally, the work runs in the back end itself, on one thread
-  per kind of work. On Cloud Run, which barely runs the back end once a response is sent, a queue set by
-  `ramonage.background.cloud-tasks.*` has it done: each change creates a Cloud Tasks task (through its REST API, with
-  the token of the service account that Cloud Run runs the back end as), which calls `POST /tasks/<work>` with an ID
-  token of the tasks' service account; the back end checks that token with Google's library, and answers once the work
-  is done, so that Cloud Run keeps it running meanwhile. A failed call is tried again by Cloud Tasks, which waits up to
-  30 minutes for an answer (`dispatchDeadline`), the longest it allows; the Cloud Run service must let a request last as
-  long (`gcloud run deploy --timeout=1800`, set by the deployment), else a long catch-up is cut after 5 minutes. A run
-  holds a PostgreSQL advisory lock on a connection of its own, so that a kind of work never runs twice at once, even
-  when Cloud Tasks calls again during a long run: such a call is answered 409, and tried again later. A task that cannot
-  be created leaves the work waiting for the next change or start.
+  yet, and the `contact_sync_queue`, `calendar_sync_queue` and `email_queue` tables for Google Contacts, Google Calendar
+  and the emails, written in the same transaction as the customer or the appointment. Locally, the work runs in the back
+  end itself, on one thread per kind of work. On Cloud Run, which barely runs the back end once a response is sent, a
+  queue set by `ramonage.background.cloud-tasks.*` has it done: each change creates a Cloud Tasks task (through its REST
+  API, with the token of the service account that Cloud Run runs the back end as), which calls `POST /tasks/<work>` with
+  an ID token of the tasks' service account; the back end checks that token with Google's library, and answers once the
+  work is done, so that Cloud Run keeps it running meanwhile. A failed call is tried again by Cloud Tasks, which waits
+  up to 30 minutes for an answer (`dispatchDeadline`), the longest it allows; the Cloud Run service must let a request
+  last as long (`gcloud run deploy --timeout=1800`, set by the deployment), else a long catch-up is cut after 5 minutes.
+  A run holds a PostgreSQL advisory lock on a connection of its own, so that a kind of work never runs twice at once,
+  even when Cloud Tasks calls again during a long run: such a call is answered 409, and tried again later. A task that
+  cannot be created leaves the work waiting for the next change or start.
 - **Daily work:** each feature that has something to do every day has a `BackgroundWorker` of its own for
   `BackgroundWork.DAILY`; one that fails does not stop the others. On Cloud Run, the nightly job
   ([`backup.sh`](../backup/backup.sh)) calls `POST /tasks/daily` before the backup, with an ID token of its own service
@@ -178,6 +179,12 @@ Details:
   unlike its sample customers, so that the calendar shows the same as the app. Only the failures and the changes are
   kept in the history (`calendar_sync`), for 90 days. If Google creates the calendar but its answer is lost, an empty
   calendar stays in the account, to delete by hand: the scope does not let the app list the calendars.
+- **Emails:** a feature asks for one with `EmailQueue.add`, in the transaction of what causes it, and has an
+  `EmailWriter` that writes it when it is sent. The deployment sets `RAMONAGE_EMAIL_SEND=true`; without it, locally, the
+  emails are only logged, which the production instance refuses. The test instance only writes to its administrators.
+  The failures are tried again by Cloud Tasks, up to 10 times in all, and logged without the address or the text. Gmail
+  keeps a copy of each email in the "Sent" folder of the account, and replaces a sender address that the account does
+  not declare by its own.
 - **Appointments:** the agenda shows a week, Monday to Saturday from 8 h to 19 h, widened to Sunday and to the hours
   of any appointment outside them. An appointment fills slots of 30 minutes, on the hour or the half hour, ends on the
   day it starts (in the time of France, as the agenda shows it), and never overlaps another: the back end checks it after locking the `appointment` table for writing (`LOCK TABLE ... IN SHARE

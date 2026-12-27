@@ -111,7 +111,7 @@ class FeatureDependenciesTest {
                         "invoice",
                         "services",
                     ),
-                "email" to setOf("background", "instance"),
+                "email" to setOf("admin", "background", "contacts", "instance"),
                 "history" to setOf("background"),
                 "instance" to emptySet(),
                 "invoice" to setOf("auth", "customer"),

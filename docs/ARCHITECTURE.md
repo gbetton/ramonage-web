@@ -101,7 +101,7 @@ flowchart TD
   invoice --> customer
   callback --> customer & services
   appointment --> services
-  email --> background
+  email --> background & contacts & admin
 ```
 
 `auth` is left out, as almost every feature uses it, and so are the links that already existed.
@@ -116,7 +116,7 @@ flowchart TD
 | `customerspace` | The routes of `/api/customer-space/`, and nothing else: no table, no rule of its own |
 | `availability` | The free slots |
 | `appointmentrequest` | The appointment requests and their answers |
-| `email` | The queue of the emails and the provider |
+| `email` | The queue of the emails, and their sending through the connection of `contacts` to Google; `admin` tells whom a test may write to |
 | `invoice` | The link between a customer and the invoicing tool, and what is read from it |
 | `notice` | What the administrators are told until they dismiss it |
 | `retention` | The customers inactive for too long |
@@ -180,7 +180,7 @@ erDiagram
 | `invoicing_link` | Identifier of the customer in the invoicing tool (unique) | Deleted (cascade); the invoices stay in the tool |
 | `callback_request` | What the visitor gave, when it was sent and handled, and the customer created from it, at most one | Deleted with the customer created from it (cascade), or at the end of its own period, whichever comes first |
 | `admin_notice` | What happened, and when it was dismissed | Deleted if it is about them (cascade); the one that tells of the deletion only holds the date and time freed |
-| `email_queue` | What to send, never the text | Deleted (cascade) |
+| `email_queue` | The kind of email and the customer, never the address nor the text | Deleted (cascade) |
 | `change_log`, `contact_sync`, `calendar_sync` | The identifier of the customer, new in `change_log` and `calendar_sync`, without a foreign key | Kept without the name, which is erased by that identifier (#205) |
 | `company_settings` | A single row: the phone number of the company | Does not apply |
 | `site_opening` | A single row: whether the public site is open, and who last changed it | Does not apply |
@@ -256,9 +256,9 @@ single transaction.
 
 - What is new follows the existing way: the work waits in a table, written in the same transaction as its cause, and a
   `BackgroundWorker` does it all. Two kinds are added to `BackgroundWork`: `EMAILS` and `DAILY`.
-- **Emails:** `email_queue` keeps the kind and what it is about, and the text is written when it is sent, by the
-  feature that asked for it. A failure is tried again a few times, then logged without the address or the text. Except
-  in production, an email only goes to the address of an administrator; locally, it is only logged.
+- **Emails:** `email_queue` keeps the kind and the customer, and the text is written when it is sent, by the feature
+  that asked for it: its `EmailWriter`. A failure is tried again, up to 10 times in all, then logged without the address
+  or the text. Except in production, an email only goes to the address of an administrator; locally, it is only logged.
 - **Every day,** each feature removes what is too old, in a worker of its own for `DAILY`: the history (#206), the
   callback requests (#203), the expired links, the inactive customers
   (#204). One that fails does not stop the others. Locally, it runs when the back end starts.
