@@ -42,3 +42,11 @@
 .switch[aria-checked='true'] .knob {
   margin-left: auto;
 }
+
+.switch:disabled {
+  cursor: not-allowed;
+}
+
+.switch:disabled .track {
+  background: var(--color-stone-300);
+}
