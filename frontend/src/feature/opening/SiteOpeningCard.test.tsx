@@ -6,7 +6,7 @@ import { SiteOpeningCard } from './SiteOpeningCard';
 
 /** A back end that keeps the opening, and the changes sent to it. */
 function renderCard(initial: boolean, canChange: boolean, overrides: ApiResponses = {}) {
-  let opening: unknown = { publicSite: initial };
+  let opening: unknown = { publicSite: initial, customerAccount: false };
   const sent: unknown[] = [];
   stubApi({
     'GET /site-opening': () => Response.json(opening),
@@ -45,7 +45,7 @@ describe('SiteOpeningCard', () => {
     });
     expect(control).toHaveAccessibleDescription(description);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(sent).toEqual([{ publicSite: !initial }]);
+    expect(sent).toEqual([{ publicSite: !initial, customerAccount: false }]);
   });
 
   it('changes nothing when cancelled', async () => {

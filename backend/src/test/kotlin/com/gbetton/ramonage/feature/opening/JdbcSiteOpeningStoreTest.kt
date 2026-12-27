@@ -1,8 +1,6 @@
 package com.gbetton.ramonage.feature.opening
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -21,19 +19,24 @@ class JdbcSiteOpeningStoreTest(
 ) {
     @Test
     fun `starts closed, then keeps the opening and who changed it, until it is closed again`() {
-        assertFalse(store.find().publicSite)
+        assertEquals(SiteOpening(publicSite = false, customerAccount = false), store.find())
 
-        store.save(SiteOpening(publicSite = true), by = "admin@example.com")
+        val openings =
+            listOf(
+                SiteOpening(publicSite = true, customerAccount = false),
+                SiteOpening(publicSite = true, customerAccount = true),
+                SiteOpening(publicSite = false, customerAccount = true),
+                SiteOpening(publicSite = false, customerAccount = false),
+            )
+        openings.forEach {
+            store.save(it, by = "admin@example.com")
 
-        assertTrue(store.find().publicSite)
+            assertEquals(it, store.find())
+        }
         assertEquals(
             "admin@example.com",
             jdbcClient.sql("SELECT updated_by FROM site_opening").query(String::class.java).single(),
         )
-
-        store.save(SiteOpening(publicSite = false), by = "admin@example.com")
-
-        assertFalse(store.find().publicSite)
     }
 
     companion object {

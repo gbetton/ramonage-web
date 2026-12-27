@@ -24,6 +24,7 @@ import org.springframework.security.web.csrf.CsrfFilter
 class SecurityConfig(
     private val registrations: ClientRegistrationRepository,
     private val publicSite: PublicSite,
+    private val customerAccounts: CustomerAccounts,
 ) {
     @Bean
     fun securityFilterChain(
@@ -34,7 +35,7 @@ class SecurityConfig(
         admins: AdminDirectory,
     ): SecurityFilterChain =
         http
-            .authorizeHttpRequests { RouteAccess.apply(it, publicSite) }
+            .authorizeHttpRequests { RouteAccess.apply(it, publicSite, customerAccounts) }
             .oauth2Login {
                 it
                     .loginPage(SignInFailureHandler.SIGN_IN_PAGE)
@@ -63,6 +64,8 @@ class SecurityConfig(
             .addFilterAfter(ClientLimitFilter(), CsrfFilter::class.java)
             // An administrator removed by another is signed out at the next request, before any page or data.
             .addFilterBefore(RemovedAdminFilter(admins), AuthorizationFilter::class.java)
+            // So is a customer once the customer accounts are closed.
+            .addFilterBefore(ClosedCustomerAccountsFilter(customerAccounts), AuthorizationFilter::class.java)
             // The configured account that left its contacts consent is signed out too, before any page or data.
             .addFilterBefore(PendingContactsConsentFilter(), AuthorizationFilter::class.java)
             .build()

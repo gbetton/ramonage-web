@@ -278,7 +278,7 @@ paths:
     put:
       tags: [opening]
       operationId: changeSiteOpening
-      summary: Open or close the public site
+      summary: Open or close the public site and the customer account
       description: For the primary administrator only. It applies within seconds, to this instance only.
       requestBody:
         required: true
@@ -1742,7 +1742,7 @@ components:
           example: [admin@example.com]
     Session:
       type: object
-      required: [signedInAs, publicSiteOpen]
+      required: [signedInAs, publicSiteOpen, customerAccountOpen]
       properties:
         signedInAs:
           type: string
@@ -1751,6 +1751,9 @@ components:
         publicSiteOpen:
           type: boolean
           description: Whether the visitors can see the public site.
+        customerAccountOpen:
+          type: boolean
+          description: Whether the customers can sign in and use their space; never while the public site is closed.
     Company:
       type: object
       properties:
@@ -1867,11 +1870,16 @@ components:
       description: A kind of service of the company.
     SiteOpening:
       type: object
-      required: [publicSite]
+      required: [publicSite, customerAccount]
       properties:
         publicSite:
           type: boolean
           description: Whether the visitors can see the public site and use its routes.
+        customerAccount:
+          type: boolean
+          description: >-
+            Whether the customers can sign in and use their space, once the public site is open: while it is closed, the
+            customer account is closed too, and this setting is kept for when the site opens again.
     CompanySettings:
       type: object
       description: What the home page shows of the company; `phone` is absent when no number is shown.

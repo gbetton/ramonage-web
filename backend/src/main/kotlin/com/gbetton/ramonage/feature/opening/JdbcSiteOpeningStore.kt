@@ -9,17 +9,26 @@ class JdbcSiteOpeningStore(
 ) : SiteOpeningStore {
     override fun find(): SiteOpening =
         jdbcClient
-            .sql("SELECT public_site FROM site_opening")
-            .query { rs, _ -> SiteOpening(publicSite = rs.getBoolean("public_site")) }
-            .single()
+            .sql("SELECT public_site, customer_account FROM site_opening")
+            .query { rs, _ ->
+                SiteOpening(
+                    publicSite = rs.getBoolean("public_site"),
+                    customerAccount = rs.getBoolean("customer_account"),
+                )
+            }.single()
 
     override fun save(
         opening: SiteOpening,
         by: String,
     ) {
         jdbcClient
-            .sql("UPDATE site_opening SET public_site = :publicSite, updated_by = :by, updated_at = now()")
-            .param("publicSite", opening.publicSite)
+            .sql(
+                """
+                UPDATE site_opening
+                SET public_site = :publicSite, customer_account = :customerAccount, updated_by = :by, updated_at = now()
+                """,
+            ).param("publicSite", opening.publicSite)
+            .param("customerAccount", opening.customerAccount)
             .param("by", by)
             .update()
     }
