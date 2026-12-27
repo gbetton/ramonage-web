@@ -262,6 +262,8 @@ insert types and the town, to be completed with the street. Once the customer is
 and their page opens. From then on, the name in the list leads to the customer, and deleting the customer deletes the
 request too. A request handled without a customer can still get one from **Traitées**.
 
+A request is deleted 6 months after it was sent, handled or not; the customer created from it stays.
+
 ![The callback requests to handle, each with a button to create the customer and a check at the end of its row, then the handled ones in grey, each with an arrow to put it back, one of them with a link to its customer](docs/images/callback-requests.png)
 
 ### History

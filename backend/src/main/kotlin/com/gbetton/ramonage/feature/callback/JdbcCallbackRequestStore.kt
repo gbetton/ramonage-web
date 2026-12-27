@@ -73,6 +73,13 @@ class JdbcCallbackRequestStore(
             .param("id", id)
             .update() > 0
 
+    override fun deleteOld() {
+        jdbcClient
+            .sql("DELETE FROM callback_request WHERE sent_at < now() - make_interval(months => :months)")
+            .param("months", CallbackRequestStore.RETENTION.months)
+            .update()
+    }
+
     private fun ResultSet.toRequest() =
         StoredCallbackRequest(
             id = getObject("id", UUID::class.java),

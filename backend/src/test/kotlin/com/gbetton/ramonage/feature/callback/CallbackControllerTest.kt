@@ -85,6 +85,8 @@ class CallbackControllerTest(
             }
             return index >= 0
         }
+
+        override fun deleteOld() = error("Only the database deletes the old requests")
     }
 
     @TestConfiguration

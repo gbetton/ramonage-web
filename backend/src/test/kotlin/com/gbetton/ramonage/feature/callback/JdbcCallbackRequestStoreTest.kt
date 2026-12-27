@@ -1,9 +1,13 @@
 package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.common.Insert
+import com.gbetton.ramonage.feature.background.BackgroundDispatcher
+import com.gbetton.ramonage.feature.background.BackgroundRuns
+import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerInput
 import com.gbetton.ramonage.feature.services.ServiceKind
+import com.ninjasquad.springmockk.MockkBean
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -31,7 +35,13 @@ class JdbcCallbackRequestStoreTest(
     @Autowired private val jdbcClient: JdbcClient,
     @Autowired private val callbackCustomers: CallbackCustomers,
     @Autowired private val customers: CustomerBook,
+    @Autowired private val runs: BackgroundRuns,
 ) {
+    // Nothing runs in the background meanwhile: the test does the daily work itself.
+    @Suppress("UnusedPrivateProperty")
+    @MockkBean(relaxed = true)
+    private lateinit var dispatcher: BackgroundDispatcher
+
     @BeforeEach
     fun forgetRequests() {
         jdbcClient.sql("DELETE FROM callback_request").update()
@@ -120,6 +130,26 @@ class JdbcCallbackRequestStoreTest(
         val customer = callbackCustomers.create(id, CUSTOMER, "admin@example.com")
 
         assertEquals(handledAt, store.find(id)?.handledAt)
+        customers.delete(customer.id, "admin@example.com")
+    }
+
+    @Test
+    fun `deletes every day the requests sent more than 6 months ago, handled or not, but not their customer`() {
+        val ids = insertInOrder("Old", "Old handled", "Old with a customer", "Recent", "Recent handled")
+        listOf("Old handled", "Recent handled").forEach { store.setHandled(ids.getValue(it), true) }
+        val customer = callbackCustomers.create(ids.getValue("Old with a customer"), CUSTOMER, "admin@example.com")
+        jdbcClient
+            .sql(
+                """
+                UPDATE callback_request SET sent_at = now() - interval '6 months' +
+                    CASE WHEN last_name LIKE 'Old%' THEN interval '-1 day' ELSE interval '1 day' END
+                """.trimIndent(),
+            ).update()
+
+        assertTrue(runs.runAlone(BackgroundWork.DAILY))
+
+        assertEquals(listOf("Recent", "Recent handled"), store.findAll().map { it.request.lastName })
+        assertTrue(customers.list().any { it.id == customer.id })
         customers.delete(customer.id, "admin@example.com")
     }
 

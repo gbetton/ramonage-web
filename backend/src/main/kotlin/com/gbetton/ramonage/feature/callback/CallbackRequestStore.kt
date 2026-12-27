@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.callback
 import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.services.ServiceKind
 import java.time.Instant
+import java.time.Period
 import java.util.UUID
 
 /** What a visitor gave to be called back, valid and in its stored form. */
@@ -55,4 +56,15 @@ interface CallbackRequestStore {
         id: UUID,
         customerId: UUID,
     ): Boolean
+
+    /**
+     * Deletes the requests sent more than [RETENTION] ago, handled or not. The customer created from one stays, with a
+     * period of their own.
+     */
+    fun deleteOld()
+
+    companion object {
+        /** How long a request is kept once sent: see docs/PERSONAL_DATA.md. */
+        val RETENTION: Period = Period.ofMonths(6)
+    }
 }
