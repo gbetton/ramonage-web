@@ -16,7 +16,7 @@ enum class BackgroundWork(
 
     /**
      * What is done once a day, even when nobody uses the app, such as deleting what is too old: each feature has a
-     * worker of its own for it. On Cloud Run, a call from outside asks for it; locally, each start does.
+     * worker of its own for it. On Cloud Run, the nightly job (backup/backup.sh) asks for it; locally, each start does.
      */
     DAILY("daily"),
     ;

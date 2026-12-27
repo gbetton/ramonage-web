@@ -150,6 +150,7 @@ jobs:
             "RAMONAGE_BACKGROUND_CLOUD_TASKS_QUEUE=projects/$PROJECT/locations/$REGION/queues/background"
             "RAMONAGE_BACKGROUND_CLOUD_TASKS_SERVICE_URL=https://$SERVICE-$PROJECT_NUMBER.$REGION.run.app"
             "RAMONAGE_BACKGROUND_CLOUD_TASKS_SERVICE_ACCOUNT=ramonage-tasks@$PROJECT.iam.gserviceaccount.com"
+            "RAMONAGE_BACKGROUND_CLOUD_TASKS_NIGHTLY_SERVICE_ACCOUNT=ramonage-backup@$PROJECT.iam.gserviceaccount.com"
           )
           secrets=(
             SPRING_DATASOURCE_URL=datasource-url:latest
@@ -168,12 +169,17 @@ jobs:
             --set-secrets "$(IFS=,; echo "${secrets[*]}")"
 
       # Started every night by Cloud Scheduler (scripts/gcp-setup.sh). Its files stay in memory: 1 GiB for the export
-      # and its encrypted copy.
+      # and its encrypted copy. It first asks the back end for its daily work, with an ID token of its own account that
+      # the metadata server gives: "full", so that the token holds the address of the account.
       - name: Deploy the database backup job on Cloud Run
         env:
           IMAGE: ${{ steps.image.outputs.backup_image }}
         run: |
+          backend_url="https://$SERVICE-$PROJECT_NUMBER.$REGION.run.app"
+          identity_url=http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity
           env_vars=(
+            "DAILY_WORK_URL=$backend_url/tasks/daily"
+            "DAILY_WORK_TOKEN_URL=$identity_url?audience=$backend_url&format=full"
             "BACKUP_INSTANCE=$INSTANCE"
             "BACKUP_DESTINATION=drive:ramonage-backups-$INSTANCE"
             RCLONE_CONFIG_DRIVE_TYPE=drive

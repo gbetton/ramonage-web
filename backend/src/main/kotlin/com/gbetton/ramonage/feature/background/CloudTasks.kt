@@ -20,8 +20,10 @@ data class CloudTasksProperties(
     val queue: String? = null,
     /** The address of the back end on Cloud Run, which the tasks call, and the audience of their ID token. */
     val serviceUrl: URI? = null,
-    /** The service account whose ID token the tasks carry: the only one allowed to call `/tasks`. */
+    /** The service account whose ID token the tasks carry: allowed to ask for any work but the daily one. */
     val serviceAccount: String? = null,
+    /** The service account of the nightly job: the only one allowed to ask for the daily work, and nothing else. */
+    val nightlyServiceAccount: String? = null,
     /** The Cloud Tasks API. */
     val apiUrl: URI = URI.create("https://cloudtasks.googleapis.com"),
     /** How long to wait for Cloud Tasks, during the request that asks for the work. */

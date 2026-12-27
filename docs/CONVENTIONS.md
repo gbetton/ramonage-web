@@ -36,7 +36,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Customer interface (epic #148) | The public site, the customer space and the administrators' app are three areas of one front end, loaded separately; the customer space has its own routes and answers | A visitor does not download the administrators' app, and a customer never receives a field meant for the administrators; see [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Customers' passwords | Hashed with bcrypt by Spring Security's `DelegatingPasswordEncoder` | Already in the dependencies; can move to another algorithm later |
 | Free slots | Worked out by the back end for the administrators and the customers; the apps only look for the near ones | One set of rules for the web, the Android app and the customer space |
-| Daily work | One Cloud Scheduler job per instance, which calls `/tasks/daily` | The back end stops when unused, so a timer inside it does not run; within the free quota |
+| Daily work | The nightly backup job calls `/tasks/daily` before the backup | The back end stops when unused, so a timer inside it does not run; no second Cloud Scheduler job per instance, which would leave the free quota; the backup is made even when the back end fails, unlike a backup that the back end would start |
 | Limits against abuse | The in-memory count of the sign-in attempts, made reusable: for each client address, at most 5 callback requests in an hour and 100 searches for towns in 10 minutes; a hidden field in the callback form, which refuses the request when filled in | No visitor's data sent to a third party; a robot writes nothing to the database |
 | Invoices | Read from a third-party tool through its API, never stored | The tool keeps them for the legal period; it stays replaceable |
 | Android app (ramonage-android) | Native Kotlin with Jetpack Compose | Same language as the back end |
@@ -142,6 +142,13 @@ Details:
   holds a PostgreSQL advisory lock on a connection of its own, so that a kind of work never runs twice at once, even
   when Cloud Tasks calls again during a long run: such a call is answered 409, and tried again later. A task that cannot
   be created leaves the work waiting for the next change or start.
+- **Daily work:** each feature that has something to do every day has a `BackgroundWorker` of its own for
+  `BackgroundWork.DAILY`; one that fails does not stop the others. On Cloud Run, the nightly job
+  ([`backup.sh`](../backup/backup.sh)) calls `POST /tasks/daily` before the backup, with an ID token of its own service
+  account (`ramonage.background.cloud-tasks.nightly-service-account`), the only one allowed to ask for this work, and
+  for no other. It tries again 3 times. When the work still fails, the backup is made, then the job fails, which sends
+  the e-mail of the backups; Cloud Run runs a failed job once more, so the work gets a second chance and the backup is
+  made twice. Locally, each start of the back end does the daily work.
 - **Road distances:** each customer change, and each start, has the addresses not located yet, or changed since,
   located in the background, one address at a time; an address the service is not sure of (score under 0.5) is kept as
   not found. The roads are asked at the same time, on virtual threads, with a five-second timeout each, and kept in

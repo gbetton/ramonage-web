@@ -33,7 +33,7 @@ class TaskControllerTest(
     @TestConfiguration
     class Queue {
         @Bean
-        fun taskTokenCheck() = TaskTokenCheck { it == QUEUE_TOKEN }
+        fun taskTokenCheck() = TaskTokenCheck { idToken, _ -> idToken == QUEUE_TOKEN }
 
         @Bean
         fun countingWorker() = CountingWorker()

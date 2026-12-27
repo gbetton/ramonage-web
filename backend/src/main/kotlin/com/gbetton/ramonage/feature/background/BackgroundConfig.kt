@@ -27,6 +27,7 @@ class BackgroundConfig {
                 .setIssuers(GoogleIdTokenConfig.GOOGLE_ISSUERS)
                 .build(),
             checkNotNull(properties.serviceAccount),
+            properties.nightlyServiceAccount,
         )
 
     @Bean

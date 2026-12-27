@@ -12,37 +12,55 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RestController
 import java.io.IOException
 
-/** Tells whether a call to `/tasks` comes from the Cloud Tasks queue of this instance. */
+/** Tells whether a call to `/tasks` comes from this instance: its Cloud Tasks queue, or its nightly job. */
 fun interface TaskTokenCheck {
-    /** Whether [idToken] is valid, issued by Google for the back end, to the service account of the tasks. */
-    fun isFromQueue(idToken: String): Boolean
-}
-
-/** Checks the ID token with Google's own library: signature, issuer, expiry, audience, then the service account. */
-class GoogleTaskTokenCheck(
-    private val verifier: GoogleIdTokenVerifier,
-    private val serviceAccount: String,
-) : TaskTokenCheck {
-    override fun isFromQueue(idToken: String): Boolean {
-        val token =
-            // A token that is not even a JWT is just not valid.
-            @Suppress("SwallowedException")
-            try {
-                GoogleIdToken.parse(verifier.jsonFactory, idToken)
-            } catch (e: IOException) {
-                null
-            } catch (e: IllegalArgumentException) {
-                null
-            } ?: return false
-        // An IOException of the verifier, Google's keys out of reach, fails the call: Cloud Tasks tries again.
-        return verifier.verify(token) && token.payload.email == serviceAccount && token.payload.emailVerified == true
-    }
+    /** Whether [idToken] is valid, issued by Google for the back end to the service account that asks for [work]. */
+    fun allows(
+        idToken: String,
+        work: BackgroundWork,
+    ): Boolean
 }
 
 /**
- * Where the tasks of the Cloud Tasks queue do the work, on Cloud Run only: the back end is reachable there by
- * anyone, so a call without the queue's ID token is refused. Answers once the work is done, so that Cloud Run keeps
- * the back end running meanwhile; a failure makes Cloud Tasks try again later.
+ * Checks the ID token with Google's own library: signature, issuer, expiry, audience, then the service account. Each
+ * account only asks for its own work: the nightly job for the daily one, the tasks for all the others.
+ */
+class GoogleTaskTokenCheck(
+    private val verifier: GoogleIdTokenVerifier,
+    private val tasksAccount: String,
+    private val nightlyAccount: String?,
+) : TaskTokenCheck {
+    override fun allows(
+        idToken: String,
+        work: BackgroundWork,
+    ): Boolean {
+        val account = if (work == BackgroundWork.DAILY) nightlyAccount else tasksAccount
+        val token = parsed(idToken)
+        // An IOException of the verifier, Google's keys out of reach, fails the call: it is tried again.
+        return account != null &&
+            token != null &&
+            verifier.verify(token) &&
+            token.payload.email == account &&
+            token.payload.emailVerified == true
+    }
+
+    /** The token, or null for a text that is not even a JWT: it is just not valid. */
+    @Suppress("SwallowedException")
+    private fun parsed(idToken: String): GoogleIdToken? =
+        try {
+            GoogleIdToken.parse(verifier.jsonFactory, idToken)
+        } catch (e: IOException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+}
+
+/**
+ * Where the tasks of the Cloud Tasks queue do the work, and the nightly job (backup/backup.sh) the daily one, on Cloud
+ * Run only: the back end is reachable there by anyone, so a call without an ID token of theirs is refused. Answers
+ * once the work is done, so that Cloud Run keeps the back end running meanwhile; a failure makes the caller try again
+ * later.
  */
 @RestController
 class TaskController(
@@ -59,19 +77,15 @@ class TaskController(
         val kind = BackgroundWork.ofPath(work)
         return when {
             // Without a queue, locally, there are no tasks.
-            tokenCheck == null -> {
+            tokenCheck == null || kind == null -> {
                 ResponseEntity.notFound().build()
             }
 
-            idToken == null || !tokenCheck.isFromQueue(idToken) -> {
+            idToken == null || !tokenCheck.allows(idToken, kind) -> {
                 ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
             }
 
-            kind == null -> {
-                ResponseEntity.notFound().build()
-            }
-
-            // Another run of the work goes on: Cloud Tasks tries again later, and that run then does what is left.
+            // Another run of the work goes on: the caller tries again later, and that run then does what is left.
             !runs.runAlone(kind) -> {
                 ResponseEntity.status(HttpStatus.CONFLICT).build()
             }

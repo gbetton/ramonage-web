@@ -3,6 +3,10 @@
 # rclone, then deletes the old backups. Stops at the first failure, so nothing is deleted unless the new backup is
 # uploaded. The restore steps are in docs/DEPLOYMENT.md.
 #
+# First asks the back end for its daily work, when it has an address for it: one timer then starts both, and the backup
+# no longer holds what was too old. The backup is made even when that work fails, and the script then fails at the end.
+# Cloud Run then runs it once more (--max-retries): a second chance for that work, and a second backup, harmless.
+#
 # Read from the environment:
 #   DATABASE_URL        postgresql://<host>/<database>?sslmode=require, or the same as a JDBC URL, without the password
 #   DATABASE_USERNAME, DATABASE_PASSWORD
@@ -11,6 +15,9 @@
 #   BACKUP_DESTINATION  folder of the backups, as an rclone path: drive:<folder>, or a local folder
 #   BACKUP_KEEP_DAYS    age from which a backup is deleted, 30 days by default
 #   RCLONE_CONFIG_DRIVE_...  the "drive" remote of rclone, when the destination uses it
+#   DAILY_WORK_URL        address of the daily work of the back end, https://<back end>/tasks/daily; none: not asked for
+#   DAILY_WORK_TOKEN_URL  address that gives the ID token of that call: the metadata server on Google Cloud
+#   DAILY_WORK_RETRY_SECONDS  wait before each of the 3 new attempts, 30 by default
 set -euo pipefail
 
 : "${DATABASE_URL:?}" "${DATABASE_USERNAME:?}" "${DATABASE_PASSWORD:?}"
@@ -22,11 +29,31 @@ if [[ ! $BACKUP_INSTANCE =~ ^[a-z]+$ || ! $keep_days =~ ^[1-9][0-9]*$ ]]; then
   exit 2
 fi
 
+daily_work_url=${DAILY_WORK_URL:-}
+if [[ -n $daily_work_url ]]; then : "${DAILY_WORK_TOKEN_URL:?}"; fi
+
 umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 # rclone writes the access token it renews to its configuration file.
 export RCLONE_CONFIG="$work/rclone.conf"
+
+# At most 18 minutes with the new attempts, out of the 30 of the job. The token is not in the arguments of a command.
+ask_daily_work() {
+  local token request=(curl --fail --silent --show-error --max-time 240 --retry 3 --retry-all-errors
+    --retry-delay "${DAILY_WORK_RETRY_SECONDS:-30}")
+  token=$("${request[@]}" --header 'Metadata-Flavor: Google' "$DAILY_WORK_TOKEN_URL") || return
+  # An empty body, whose length is then sent: Google refuses a POST without one.
+  "${request[@]}" --header @<(printf 'Authorization: Bearer %s\n' "$token") --data '' "$daily_work_url"
+}
+daily_work_failed=0
+if [[ -n $daily_work_url ]]; then
+  echo "Asking the back end for its daily work"
+  if ! ask_daily_work; then
+    daily_work_failed=1
+    echo "The daily work failed: making the backup all the same." >&2
+  fi
+fi
 
 name="ramonage-$BACKUP_INSTANCE-$(date -u +%Y-%m-%dT%H-%M-%SZ).dump.age"
 
@@ -53,3 +80,7 @@ rclone delete "$BACKUP_DESTINATION" --max-depth 1 --include "/ramonage-$BACKUP_I
   --min-age "${keep_days}d" --drive-use-trash=false
 
 echo "Backup done"
+if ((daily_work_failed)); then
+  echo "The backup is made, but the daily work of the back end failed: see the log of the back end." >&2
+  exit 1
+fi
