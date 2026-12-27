@@ -63,23 +63,25 @@ back end accepts only the ID tokens addressed to it. In the same Google Cloud pr
 type "Android", with the package name and the SHA-1 fingerprint of the app's signing certificate; it needs no setting
 in the back end.
 
-### Google Contacts and Google Calendar
+### Google Contacts, Google Calendar and Gmail
 
 Each change to a customer is sent to the contacts of the primary administrator's Google account
-(`DEFAULT_ADMIN_EMAIL`), and each appointment to a "Ramonage" calendar that the app creates in it. The account is
-connected when it signs in to the app. In the Google Cloud project of the instance's OAuth client:
+(`DEFAULT_ADMIN_EMAIL`), and each appointment to a "Ramonage" calendar that the app creates in it. The same
+account sends the emails of the app, without letting it read the mailbox. The account is connected when it signs in to
+the app. In the Google Cloud project of the instance's OAuth client:
 
-1. enable the [People API](https://console.cloud.google.com/apis/library/people.googleapis.com) and the
-   [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com);
-2. in "Google Auth Platform", "Data access", add the scopes `https://www.googleapis.com/auth/contacts` and
-   `https://www.googleapis.com/auth/calendar.app.created`;
+1. enable the [People API](https://console.cloud.google.com/apis/library/people.googleapis.com), the
+   [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) and the
+   [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com);
+2. in "Google Auth Platform", "Data access", add the scopes `https://www.googleapis.com/auth/contacts`,
+   `https://www.googleapis.com/auth/calendar.app.created` and `https://www.googleapis.com/auth/gmail.send`;
 3. while the app is in "Testing", as locally, add the instance's account to the test users in "Audience": Google then
    ends the connection after 7 days, and the next sign-in of the account asks for it again. The deployed instances
    are published "In production", which keeps the connection (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md));
 4. add the authorized redirect URI `<address of the app>/oauth2/google-contacts/callback` to the OAuth client:
    `http://localhost:5173/oauth2/google-contacts/callback` locally.
 
-The access to the contacts and the calendar is kept in the database, encrypted with a key of 64 hexadecimal characters,
+The access to that account is kept in the database, encrypted with a key of 64 hexadecimal characters,
 one per instance (`openssl rand -hex 32`): `GOOGLE_CONTACTS_TOKEN_KEY` in `config/application-local.yaml` locally, as an
 environment variable elsewhere. The back end does not start without it; with a new key, connect the account again.
 
@@ -270,10 +272,10 @@ A request is deleted 6 months after it was sent, handled or not; the customer cr
 
 Each customer added, changed or deleted is copied a few seconds later to the contacts of the instance's Google account.
 That account connects when it signs in to the app: Google then asks it for access to its contacts and to a calendar of
-the app, once, and the app opens, while the customers already in the app are copied too, one every few seconds. Until it
-grants every permission asked, that account cannot get into the app: the sign-in screen says so ("Autorisations
-manquantes"). If the access is withdrawn, the next sign-in of the account asks again. A contact with the same e-mail or
-phone is updated instead of duplicated, unless it is already the contact of another customer.
+the app, and to send emails, once, and the app opens, while the customers already in the app are copied too, one every
+few seconds. Until it grants every permission asked, that account cannot get into the app: the sign-in screen says so
+("Autorisations manquantes"). If the access is withdrawn, the next sign-in of the account asks again. A contact with the
+same e-mail or phone is updated instead of duplicated, unless it is already the contact of another customer.
 
 Each appointment is copied the same way to a **Ramonage** calendar, which the app creates in that Google account: the
 customer's name, with the address, the phone and the notes. The app cannot see the other calendars of the account, which

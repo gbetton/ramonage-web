@@ -33,11 +33,13 @@ class ContactsConsentAtSignInTest {
     }
 
     @Test
-    fun `asks again an account connected before the app asked for its calendar`() {
-        accounts.save("ramonage@example.com", "1//refresh-token", by = "ramonage@example.com")
-        accounts.account = accounts.account?.copy(calendarGranted = false)
+    fun `asks again an account connected before the app asked for its calendar, or to send emails`() {
+        val account = accounts.save("ramonage@example.com", "1//refresh-token", by = "ramonage@example.com")
 
-        assertEquals("/oauth2/google-contacts", redirectAfterSignIn("ramonage@example.com"))
+        listOf(account.copy(calendarGranted = false), account.copy(emailGranted = false)).forEach {
+            accounts.account = it
+            assertEquals("/oauth2/google-contacts", redirectAfterSignIn("ramonage@example.com"))
+        }
     }
 
     @Test

@@ -50,6 +50,18 @@ class GoogleAccessTokensTest {
     }
 
     @Test
+    fun `sends no email for an account that was not asked for it`() {
+        every { google.refresh(any()) } returns GoogleAccessToken("ya29.first", now.plusSeconds(3600))
+        connect()
+        assertEquals("ya29.first", tokens.currentForEmail())
+
+        accounts.account = accounts.account?.copy(emailGranted = false)
+
+        assertEquals("ya29.first", tokens.currentForCalendar())
+        assertEquals(SyncFailureReason.NOT_CONNECTED, failure { tokens.currentForEmail() })
+    }
+
+    @Test
     fun `keeps an access token until shortly before it expires`() {
         connect()
         every { google.refresh("1//refresh-token") } returnsMany

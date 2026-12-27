@@ -32,8 +32,8 @@ step "APIs"
 gc services enable run.googleapis.com artifactregistry.googleapis.com cloudtasks.googleapis.com \
   secretmanager.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
   cloudresourcemanager.googleapis.com firebasehosting.googleapis.com people.googleapis.com \
-  calendar-json.googleapis.com drive.googleapis.com cloudscheduler.googleapis.com monitoring.googleapis.com \
-  logging.googleapis.com
+  calendar-json.googleapis.com gmail.googleapis.com drive.googleapis.com cloudscheduler.googleapis.com \
+  monitoring.googleapis.com logging.googleapis.com
 
 step "Image registry (keeps the 5 latest images)"
 if ! exists artifacts repositories describe ramonage --location "$region"; then

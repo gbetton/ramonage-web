@@ -2,7 +2,7 @@ package com.gbetton.ramonage.feature.contacts
 
 import java.time.Instant
 
-/** The Google account connected, with what lets the back end reach its contacts and its calendar. */
+/** The Google account connected, with what lets the back end reach its contacts and calendar, and send emails. */
 data class ConnectedAccount(
     val email: String,
     val refreshToken: String,
@@ -11,6 +11,8 @@ data class ConnectedAccount(
     val connectedAt: Instant,
     /** False for an account connected before the app asked for its calendar: only its contacts can be reached. */
     val calendarGranted: Boolean,
+    /** False for an account connected before the app asked to send emails. */
+    val emailGranted: Boolean,
 )
 
 /** Where the connected Google account is kept: one at most. */
