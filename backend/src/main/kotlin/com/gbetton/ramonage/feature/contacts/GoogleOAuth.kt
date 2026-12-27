@@ -36,7 +36,7 @@ data class GoogleGrant(
     val everythingGranted: Boolean,
 )
 
-/** A token that gives access to the contacts and the calendar until [expiresAt]. */
+/** A token that gives access to what the account granted until [expiresAt]. */
 data class GoogleAccessToken(
     val value: String,
     val expiresAt: Instant,
@@ -45,7 +45,7 @@ data class GoogleAccessToken(
 /** Google will not give an access token anymore: the account withdrew the access, or it expired. */
 class GoogleAccessRevokedException : RuntimeException("Google withdrew the access to the account")
 
-/** The OAuth exchanges with Google that connect an account's contacts and calendar. */
+/** The OAuth exchanges with Google that connect an account: its contacts, its calendar and its emails. */
 interface GoogleOAuth {
     /** Where to send the browser for the consent, with the state to check when it comes back. */
     fun authorizationRequest(request: HttpServletRequest): OAuth2AuthorizationRequest
@@ -62,8 +62,8 @@ interface GoogleOAuth {
 
 /**
  * The OAuth exchanges with Google, through Spring Security. They use the OAuth client of the sign-in, with other
- * permissions (the contacts, and a calendar of the app's own) and another return address, so that the sign-in never
- * sees them.
+ * permissions (the contacts, a calendar of the app's own, and sending emails) and another return address, so that the
+ * sign-in never sees them.
  */
 @Component
 class SpringGoogleOAuth(
@@ -74,7 +74,7 @@ class SpringGoogleOAuth(
         ClientRegistration
             .withClientRegistration(checkNotNull(registrations.findByRegistrationId("google")))
             .registrationId(REGISTRATION_ID)
-            .scope("email", CONTACTS_SCOPE, CALENDAR_SCOPE)
+            .scope("email", CONTACTS_SCOPE, CALENDAR_SCOPE, EMAIL_SCOPE)
             .redirectUri("{baseUrl}${GoogleContactsConnectionController.CALLBACK_PATH}")
             .build()
 
@@ -135,7 +135,10 @@ class SpringGoogleOAuth(
         return GoogleGrant(
             email = (account["email"] as? String)?.lowercase()?.takeIf { account["email_verified"] == true },
             refreshToken = token.refreshToken?.tokenValue,
-            everythingGranted = token.accessToken.scopes.containsAll(setOf(CONTACTS_SCOPE, CALENDAR_SCOPE)),
+            everythingGranted =
+                token.accessToken.scopes.containsAll(
+                    setOf(CONTACTS_SCOPE, CALENDAR_SCOPE, EMAIL_SCOPE),
+                ),
         )
     }
 
@@ -176,5 +179,8 @@ class SpringGoogleOAuth(
 
         /** The calendars that the app creates, and no other calendar of the account. */
         const val CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.app.created"
+
+        /** Sending emails, without reading nor changing anything in the mailbox. */
+        const val EMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.send"
     }
 }

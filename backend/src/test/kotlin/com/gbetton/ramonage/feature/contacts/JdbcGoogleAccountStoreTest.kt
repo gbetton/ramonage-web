@@ -36,14 +36,19 @@ class JdbcGoogleAccountStoreTest(
     }
 
     @Test
-    fun `tells an account connected before the calendar was asked for, until it connects again`() {
+    fun `tells an account connected before the calendar and the emails were asked for, until it connects again`() {
         store.save("ramonage@example.com", "1//refresh-token", by = "admin@example.com")
-        jdbcClient.sql("UPDATE google_contacts_account SET calendar_granted = DEFAULT").update()
+        jdbcClient
+            .sql(
+                "UPDATE google_contacts_account SET calendar_granted = DEFAULT, email_granted = DEFAULT",
+            ).update()
         assertEquals(false, store.find()?.calendarGranted)
+        assertEquals(false, store.find()?.emailGranted)
 
         store.save("ramonage@example.com", "1//refresh-token", by = "admin@example.com")
 
         assertEquals(true, store.find()?.calendarGranted)
+        assertEquals(true, store.find()?.emailGranted)
     }
 
     @Test

@@ -65,8 +65,8 @@ Platform":
 2. **Audience:** "External", then **"Publish app"**, so that it is "In production": in "Testing", Google ends the
    Google Contacts access after 7 days. The app is not verified by Google: the consent screen says so, and the
    administrator continues through "Advanced". Verification is not needed for the few accounts that use it.
-3. **Data access:** add the scopes `https://www.googleapis.com/auth/contacts` and
-   `https://www.googleapis.com/auth/calendar.app.created`.
+3. **Data access:** add the scopes `https://www.googleapis.com/auth/contacts`,
+   `https://www.googleapis.com/auth/calendar.app.created` and `https://www.googleapis.com/auth/gmail.send`.
 4. **Clients:** "Create client", type "Web application", with the authorized redirect URIs
    `https://ramonage-betton-test.web.app/login/oauth2/code/google` and
    `https://ramonage-betton-test.web.app/oauth2/google-contacts/callback`. Keep its ID and secret for step 4.

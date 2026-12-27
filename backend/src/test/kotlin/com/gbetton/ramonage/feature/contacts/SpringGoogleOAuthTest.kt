@@ -38,14 +38,15 @@ class SpringGoogleOAuthTest {
         )
 
     @Test
-    fun `asks for the contacts, a calendar and a lasting access, for the configured account`() {
+    fun `asks for the contacts, a calendar, sending emails and a lasting access, for the configured account`() {
         val consent = UriComponentsBuilder.fromUriString(startConsent().authorizationRequestUri).build()
         val asked = consent.queryParams.toSingleValueMap()
 
         assertEquals("accounts.google.com", consent.host)
         assertEquals("test-client-id", asked["client_id"])
         assertEquals(
-            "email%20https://www.googleapis.com/auth/contacts%20https://www.googleapis.com/auth/calendar.app.created",
+            "email%20https://www.googleapis.com/auth/contacts%20https://www.googleapis.com/auth/calendar.app.created" +
+                "%20https://www.googleapis.com/auth/gmail.send",
             asked["scope"],
         )
         assertEquals("http://localhost:5173/oauth2/google-contacts/callback", asked["redirect_uri"])
@@ -72,7 +73,7 @@ class SpringGoogleOAuthTest {
 
     @Test
     fun `gives no address that Google has not verified, and tells when a permission was not granted`() {
-        google.answer("/token", TOKENS.replace("https://www.googleapis.com/auth/calendar.app.created ", ""))
+        google.answer("/token", TOKENS.replace("https://www.googleapis.com/auth/gmail.send ", ""))
         google.answer("/userinfo", """{"sub": "42", "email": "ramonage@example.com", "email_verified": false}""")
 
         val grant = oauth.exchange(startConsent(), "code-1")
@@ -125,6 +126,7 @@ class SpringGoogleOAuthTest {
         val TOKENS =
             """{"access_token": "ya29.access", "token_type": "Bearer", "expires_in": 3599,
             "refresh_token": "1//refresh-token", "scope": "https://www.googleapis.com/auth/contacts
-            https://www.googleapis.com/auth/calendar.app.created openid email"}""".replace(Regex("\\s+"), " ")
+            https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/gmail.send openid
+            email"}""".replace(Regex("\\s+"), " ")
     }
 }

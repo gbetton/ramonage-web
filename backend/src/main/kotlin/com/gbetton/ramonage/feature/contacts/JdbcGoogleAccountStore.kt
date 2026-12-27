@@ -24,6 +24,7 @@ class JdbcGoogleAccountStore(
                     connectedBy = rs.getString("connected_by"),
                     connectedAt = rs.getObject("connected_at", OffsetDateTime::class.java).toInstant(),
                     calendarGranted = rs.getBoolean("calendar_granted"),
+                    emailGranted = rs.getBoolean("email_granted"),
                 )
             }.optional()
             .orElse(null)
@@ -36,10 +37,10 @@ class JdbcGoogleAccountStore(
         jdbcClient
             .sql(
                 """
-                INSERT INTO google_contacts_account (email, refresh_token, connected_by, calendar_granted)
-                VALUES (:email, :token, :by, true)
+                INSERT INTO google_contacts_account (email, refresh_token, connected_by, calendar_granted, email_granted)
+                VALUES (:email, :token, :by, true, true)
                 ON CONFLICT (singleton) DO UPDATE SET email = :email, refresh_token = :token, connected_by = :by,
-                    connected_at = now(), calendar_granted = true
+                    connected_at = now(), calendar_granted = true, email_granted = true
                 """.trimIndent(),
             ).param("email", email)
             .param("token", cipher.encrypt(refreshToken))
@@ -57,6 +58,6 @@ class JdbcGoogleAccountStore(
     }
 
     private companion object {
-        const val COLUMNS = "email, refresh_token, connected_by, connected_at, calendar_granted"
+        const val COLUMNS = "email, refresh_token, connected_by, connected_at, calendar_granted, email_granted"
     }
 }
