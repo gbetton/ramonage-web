@@ -2,9 +2,11 @@ package com.gbetton.ramonage.feature.auth
 
 import com.gbetton.ramonage.testing.withXsrfToken
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
+import org.springframework.mock.web.MockHttpSession
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
@@ -19,6 +21,7 @@ import java.util.UUID
 class SessionControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val publicSite: SwitchedPublicSite,
+    @Autowired private val customerAccounts: SwitchedCustomerAccounts,
 ) {
     private val admin =
         oidcLogin().idToken {
@@ -55,6 +58,42 @@ class SessionControllerTest(
                 status { isOk() }
                 jsonPath("$.publicSiteOpen") { value(false) }
             }
+        }
+    }
+
+    @Test
+    fun `tells whether the customer account is open`() {
+        mockMvc.get("/api/session").andExpect { jsonPath("$.customerAccountOpen") { value(true) } }
+
+        customerAccounts.whileClosed {
+            mockMvc.get("/api/session").andExpect { jsonPath("$.customerAccountOpen") { value(false) } }
+        }
+    }
+
+    @Test
+    fun `signs out a customer once the customer account is closed`() {
+        val session = MockHttpSession()
+        mockMvc
+            .get("/api/session") {
+                with(customer)
+                this.session = session
+            }.andExpect { jsonPath("$.signedInAs") { value("customer") } }
+
+        customerAccounts.whileClosed {
+            mockMvc
+                .get("/api/customer-space/me") {
+                    with(customer)
+                    this.session = session
+                }.andExpect { status { isUnauthorized() } }
+        }
+
+        assertTrue(session.isInvalid)
+    }
+
+    @Test
+    fun `keeps an administrator signed in once the customer account is closed`() {
+        customerAccounts.whileClosed {
+            mockMvc.get("/api/me") { with(admin) }.andExpect { status { isOk() } }
         }
     }
 

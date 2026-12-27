@@ -17,7 +17,9 @@ class SiteOpeningController(
     private val admins: AdminDirectory,
 ) : OpeningApi {
     override fun getSiteOpening(): ResponseEntity<ApiSiteOpening> =
-        ResponseEntity.ok(ApiSiteOpening(publicSite = store.find().publicSite))
+        store.find().let {
+            ResponseEntity.ok(ApiSiteOpening(publicSite = it.publicSite, customerAccount = it.customerAccount))
+        }
 
     override fun changeSiteOpening(siteOpening: ApiSiteOpening): ResponseEntity<ApiSiteOpening> {
         // Every request that reaches this route is signed in, checked by RouteAccess.
@@ -25,7 +27,10 @@ class SiteOpeningController(
         if (!admins.isPrimary(email)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
         }
-        store.save(SiteOpening(publicSite = siteOpening.publicSite), by = email)
+        store.save(
+            SiteOpening(publicSite = siteOpening.publicSite, customerAccount = siteOpening.customerAccount),
+            by = email,
+        )
         memory.forget()
         return getSiteOpening()
     }

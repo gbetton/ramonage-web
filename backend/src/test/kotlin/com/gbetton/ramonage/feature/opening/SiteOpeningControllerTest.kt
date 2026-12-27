@@ -26,7 +26,7 @@ class SiteOpeningControllerTest(
     @Autowired private val admins: AdminStore,
 ) {
     class InMemorySiteOpeningStore : SiteOpeningStore {
-        var opening = SiteOpening(publicSite = false)
+        var opening = CLOSED
         var updatedBy: String? = null
 
         override fun find() = opening
@@ -52,25 +52,34 @@ class SiteOpeningControllerTest(
 
     @BeforeEach
     fun close() {
-        store.opening = SiteOpening(publicSite = false)
+        store.opening = CLOSED
         store.updatedBy = null
         memory.forget()
         admins.insert("secretariat@example.com", name = null, addedBy = "admin@example.com")
     }
 
     @Test
-    fun `lets the primary administrator open and close the public site`() {
-        assertEquals(SiteOpening(publicSite = false), memory.find())
-        for (open in listOf(true, false)) {
-            mockMvc.put(PATH) { json(mockMvc, primary, body(open)) }.andExpect {
+    fun `lets the primary administrator open and close the public site and the customer account`() {
+        assertEquals(CLOSED, memory.find())
+        val openings =
+            listOf(
+                SiteOpening(publicSite = true, customerAccount = false),
+                SiteOpening(publicSite = true, customerAccount = true),
+                // The setting of the customer account is kept while the public site is closed.
+                SiteOpening(publicSite = false, customerAccount = true),
+                CLOSED,
+            )
+        for (opening in openings) {
+            mockMvc.put(PATH) { json(mockMvc, primary, body(opening)) }.andExpect {
                 status { isOk() }
-                jsonPath("$.publicSite") { value(open) }
+                jsonPath("$.publicSite") { value(opening.publicSite) }
+                jsonPath("$.customerAccount") { value(opening.customerAccount) }
             }
 
-            assertEquals(SiteOpening(publicSite = open), store.opening)
+            assertEquals(opening, store.opening)
             assertEquals("Admin@example.com", store.updatedBy)
             // At once for the visitors, not once the time it is kept is over.
-            assertEquals(SiteOpening(publicSite = open), memory.find())
+            assertEquals(opening, memory.find())
         }
     }
 
@@ -79,18 +88,22 @@ class SiteOpeningControllerTest(
         mockMvc.get(PATH) { with(other) }.andExpect {
             status { isOk() }
             jsonPath("$.publicSite") { value(false) }
+            jsonPath("$.customerAccount") { value(false) }
         }
 
-        mockMvc.put(PATH) { json(mockMvc, other, body(true)) }.andExpect { status { isForbidden() } }
+        mockMvc.put(PATH) { json(mockMvc, other, body(OPEN)) }.andExpect { status { isForbidden() } }
 
-        assertEquals(SiteOpening(publicSite = false), store.opening)
+        assertEquals(CLOSED, store.opening)
         // The primary administrator gets through with the same request: the refusal is not about its CSRF token.
-        mockMvc.put(PATH) { json(mockMvc, primary, body(true)) }.andExpect { status { isOk() } }
+        mockMvc.put(PATH) { json(mockMvc, primary, body(OPEN)) }.andExpect { status { isOk() } }
     }
 
     @Test
     fun `refuses a change that does not say what to open`() {
-        mockMvc.put(PATH) { json(mockMvc, primary, "{}") }.andExpect { status { isBadRequest() } }
+        listOf("{}", """{"publicSite": true}""", """{"customerAccount": true}""").forEach { incomplete ->
+            mockMvc.put(PATH) { json(mockMvc, primary, incomplete) }.andExpect { status { isBadRequest() } }
+        }
+        assertEquals(CLOSED, store.opening)
     }
 
     @Test
@@ -98,9 +111,12 @@ class SiteOpeningControllerTest(
         mockMvc.get(PATH).andExpect { status { isUnauthorized() } }
     }
 
-    private fun body(open: Boolean) = """{"publicSite": $open}"""
+    private fun body(opening: SiteOpening) =
+        """{"publicSite": ${opening.publicSite}, "customerAccount": ${opening.customerAccount}}"""
 
     private companion object {
         const val PATH = "/api/site-opening"
+        val CLOSED = SiteOpening(publicSite = false, customerAccount = false)
+        val OPEN = SiteOpening(publicSite = true, customerAccount = true)
     }
 }

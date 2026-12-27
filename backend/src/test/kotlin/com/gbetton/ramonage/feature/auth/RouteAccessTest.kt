@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.test.context.SpringBootTest
@@ -68,8 +70,11 @@ class RouteAccessTest(
     private fun Authentication.canCall(route: Route) =
         access.isAllowed("", route.pattern.replace(Regex("\\{[^}]+}"), "1"), route.method, this)
 
-    private fun openPublicSite(open: Boolean) {
-        opening.save(SiteOpening(publicSite = open), by = "admin@example.com")
+    private fun open(
+        publicSite: Boolean,
+        customerAccount: Boolean,
+    ) {
+        opening.save(SiteOpening(publicSite, customerAccount), by = "admin@example.com")
         openingMemory.forget()
     }
 
@@ -80,7 +85,7 @@ class RouteAccessTest(
             .toSet()
 
     @BeforeEach
-    fun openPublicSite() = openPublicSite(true)
+    fun openAll() = open(publicSite = true, customerAccount = true)
 
     @Test
     fun `says who can call every route`() {
@@ -112,12 +117,39 @@ class RouteAccessTest(
     @Test
     fun `refuses the routes of the public site to everyone while it is closed, and only those`() {
         val whileOpen = openToVisitors()
-        openPublicSite(false)
+        open(publicSite = false, customerAccount = true)
 
         val publicSite = setOf("/api/company", "/api/callback", "/api/towns")
         assertEquals(whileOpen - publicSite, openToVisitors())
         val reached = routes.keys.filter { it.pattern in publicSite && (admin.canCall(it) || customer.canCall(it)) }
         assertEquals(emptyList<Route>(), reached)
+    }
+
+    @ParameterizedTest
+    @CsvSource("true, true, true", "true, false, false", "false, true, false", "false, false, false")
+    fun `opens the customers' routes only while the public site and the customer account are open`(
+        publicSite: Boolean,
+        customerAccount: Boolean,
+        expected: Boolean,
+    ) {
+        open(publicSite, customerAccount)
+
+        val signIn =
+            listOf("", "/link", "/password").map { Route("POST", "/api/customer-sign-in$it") }
+        signIn.forEach { route ->
+            listOf(visitor, customer, admin).forEach { assertEquals(expected, it.canCall(route), route.pattern) }
+        }
+        val space = Route("GET", "${RouteAccess.CUSTOMER_SPACE}anything")
+        assertEquals(expected, customer.canCall(space))
+        assertTrue(!visitor.canCall(space) && !admin.canCall(space))
+    }
+
+    @Test
+    fun `leaves the public site open while the customer account is closed`() {
+        val whileOpen = openToVisitors()
+        open(publicSite = true, customerAccount = false)
+
+        assertEquals(whileOpen, openToVisitors())
     }
 
     @Test

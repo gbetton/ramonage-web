@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/api")
 class SessionController(
     private val publicSite: PublicSite,
+    private val customerAccounts: CustomerAccounts,
 ) : SessionApi {
     override fun getSession(): ResponseEntity<Session> =
         ResponseEntity.ok(
@@ -23,6 +24,7 @@ class SessionController(
                         else -> Session.SignedInAs.NOBODY
                     },
                 publicSiteOpen = publicSite.isOpen(),
+                customerAccountOpen = customerAccounts.areOpen(),
             ),
         )
 

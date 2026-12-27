@@ -80,8 +80,8 @@ New: the public site, the customer space, the daily work, the email provider and
   `GET /api/company`, and shows once the back end answers. Setting it at build time, which would show it at once, was
   left out by the owner (#152).
 - `GET /api/session`, public, says who is signed in, nobody, an administrator or a customer, and whether the public site
-  is open. It replaces `/api/me` as
-  the first question of the home page, since `/api/me` answers 403 to a customer. It never opens a session.
+  and the customer account are open. It replaces `/api/me` as the first question of the home page, since `/api/me`
+  answers 403 to a customer. It never opens a session.
 - A visitor has no CSRF token: only `GET /api/instance` opens a session, and gives one. The front end calls it when a
   customer signs in or asks for a link, not when the page opens, so that a mere visit writes nothing to the database.
   `POST /api/callback` needs no token: it relies on no session.
@@ -110,7 +110,7 @@ flowchart TD
 | --- | --- |
 | `services` | The kinds of service (`chimney-sweeping`, `roof-cleaning`) and how long each takes |
 | `company` | What the public pages say of the company: its phone number, later the area served (#244) |
-| `opening` | What the primary administrator opened to the visitors: the public site, later the customer account (#250) |
+| `opening` | What the primary administrator opened to the visitors: the public site and the customer account |
 | `callback` | The callback requests: sent by a visitor, listed and handled by the administrators, who create a customer from them |
 | `customeraccount` | The accounts, the links by email, the sign-in with a password or Google |
 | `customerspace` | The routes of `/api/customer-space/`, and nothing else: no table, no rule of its own |
@@ -139,16 +139,18 @@ flowchart TD
 
 [`RouteAccess`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/RouteAccess.kt) decides by address, not by
 method: an address is never shared between two kinds of people. While the public site is closed, it refuses the routes
-that only serve it, to everyone **(tested)**. `auth` declares what it needs to know as an interface, `PublicSite`, which
-`opening` implements. It is asked at each request, so `opening` keeps it in memory for 10 seconds: a robot that calls in
-a loop does not make a query each time. A change applies at once on the instance of the back end that receives it, and
-within 10 seconds on another one.
+that only serve it, to everyone **(tested)**. The routes of the customers, sign-in included, are refused in the same way
+unless both the public site and the customer account are open **(tested)**. `auth` declares what it needs to know as two
+interfaces, `PublicSite` and `CustomerAccounts`, which `opening` implements. They are asked at each request, so `opening`
+keeps the answer in memory for 10 seconds: a robot that calls in a loop does not make a query each time. A change applies
+at once on the instance of the back end that receives it, and within 10 seconds on another one.
 
 | For | Routes |
 | --- | --- |
 | Everyone, while the public site is open | `GET /api/company`, `POST /api/callback`, `GET /api/towns` |
-| Everyone | `GET /api/session`, `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
-| Customers | `/api/customer-space/...`: `me`, `appointments`, `contact-details`, `installation`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
+| Everyone | `GET /api/session` |
+| Everyone, while the customer account is open | `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
+| Customers, while the customer account is open | `/api/customer-space/...`: `me`, `appointments`, `contact-details`, `installation`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
 | Administrators | `/api/company-settings`, `/api/site-opening` (changed by the primary one only), `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
 
 ## Data
@@ -183,7 +185,7 @@ erDiagram
 | `email_queue` | The kind of email and the customer, never the address nor the text | Deleted (cascade) |
 | `change_log`, `contact_sync`, `calendar_sync` | The identifier of the customer, new in `change_log` and `calendar_sync`, without a foreign key | Kept without the name, which is erased by that identifier (#205) |
 | `company_settings` | A single row: the phone number of the company | Does not apply |
-| `site_opening` | A single row: whether the public site is open, and who last changed it | Does not apply |
+| `site_opening` | A single row: whether the public site and the customer account are open, and who last changed them | Does not apply |
 | `service_duration` | Minutes for a sweeping and for a roof cleaning | Does not apply |
 
 - A list of services is a `TEXT[]` with a `CHECK`, like `customer.inserts`; a missing one means chimney sweeping, so
@@ -235,6 +237,12 @@ single transaction.
 - **Proposed until #213 is decided:** only the customers already recorded have an account; an address shared by two
   records opens none, and the link email asks to call the company. *Anyone could have one* would need a sign-up form,
   and accounts without a record.
+- **Closed by default (#250):** the customer account is open only while its own switch and the one of the public site are
+  both on. Closing the public site keeps the setting of the customer account, which opens again with it, as chosen by
+  the owner. `CustomerAccounts.areOpen()` gives the answer, and what is not a route asks it too: the worker that sends
+  the links by email (#165) and the sign-in with Google (#169). The pages under `/espace-client` go inside a
+  `RequireCustomerAccount`, like `RequirePublicSite`, built with the first of them (#165). Once closed,
+  `ClosedCustomerAccountsFilter` ends the session of a customer at their next request.
 
 ## Free slots and requests
 

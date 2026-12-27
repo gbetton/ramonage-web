@@ -16,8 +16,9 @@ import org.springframework.test.context.TestPropertySource
 /**
  * Applies the security rules of the app to a `@WebMvcTest`, which does not load them on its own. The primary
  * administrator is admin@example.com, and the administrators added in the app are kept in memory: see
- * [InMemoryAdminStore]. The public site is open, unless a test closes it: see [SwitchedPublicSite]. After a sign-in,
- * the contacts of ramonage@example.com are never connected.
+ * [InMemoryAdminStore]. The public site and the customer accounts are open, unless a test closes them: see
+ * [SwitchedPublicSite] and [SwitchedCustomerAccounts]. After a sign-in, the contacts of ramonage@example.com are never
+ * connected.
  */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
@@ -28,6 +29,7 @@ import org.springframework.test.context.TestPropertySource
     SignInFailureHandler::class,
     InMemoryAdminStoreConfig::class,
     SwitchedPublicSite::class,
+    SwitchedCustomerAccounts::class,
     SignInSuccessConfig::class,
 )
 @EnableConfigurationProperties(InstanceProperties::class)
@@ -40,13 +42,12 @@ class InMemoryAdminStoreConfig {
     fun adminStore(): AdminStore = InMemoryAdminStore()
 }
 
-/** A [PublicSite] that a test opens and closes. */
-class SwitchedPublicSite : PublicSite {
-    private var open = true
+/** Something open to the visitors that a test closes. */
+abstract class SwitchedOpening {
+    protected var open = true
+        private set
 
-    override fun isOpen() = open
-
-    /** Closes the public site during [test] only, as the tests share it. */
+    /** Closes it during [test] only, as the tests share it. */
     fun whileClosed(test: () -> Unit) {
         open = false
         try {
@@ -55,6 +56,18 @@ class SwitchedPublicSite : PublicSite {
             open = true
         }
     }
+}
+
+class SwitchedPublicSite :
+    SwitchedOpening(),
+    PublicSite {
+    override fun isOpen() = open
+}
+
+class SwitchedCustomerAccounts :
+    SwitchedOpening(),
+    CustomerAccounts {
+    override fun areOpen() = open
 }
 
 @TestConfiguration

@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.auth
 import com.gbetton.ramonage.feature.contacts.GoogleContactsConnectionController
 import org.springframework.security.authorization.AuthorizationDecision
 import org.springframework.security.authorization.AuthorizationManager
+import org.springframework.security.authorization.AuthorizationManagers.allOf
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer
 import org.springframework.security.oauth2.core.oidc.user.OidcUser
@@ -44,6 +45,17 @@ object RouteAccess {
             "/api/towns",
         )
 
+    /**
+     * The sign-in of the customers, with its links by email. Open to everyone while the customer accounts are open, and
+     * to nobody while they are closed.
+     */
+    private val CUSTOMER_SIGN_IN =
+        listOf(
+            "/api/customer-sign-in",
+            "/api/customer-sign-in/link",
+            "/api/customer-sign-in/password",
+        )
+
     private val ADMIN =
         listOf(
             "/api/me",
@@ -83,23 +95,28 @@ object RouteAccess {
 
     /**
      * The customer routes. They never take the customer from the request, only from the session, with
-     * [signedInCustomer].
+     * [signedInCustomer]. Refused to everyone while the customer accounts are closed.
      */
     const val CUSTOMER_SPACE = "/api/customer-space/"
 
     fun apply(
         requests: AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry,
         publicSite: PublicSite,
+        customerAccounts: CustomerAccounts,
     ) {
         PUBLIC.forEach { requests.requestMatchers(it).permitAll() }
-        PUBLIC_SITE.forEach { requests.requestMatchers(it).access(whileOpen(publicSite)) }
+        PUBLIC_SITE.forEach { requests.requestMatchers(it).access(whileOpen(publicSite::isOpen)) }
+        CUSTOMER_SIGN_IN.forEach { requests.requestMatchers(it).access(whileOpen(customerAccounts::areOpen)) }
         ADMIN.forEach { requests.requestMatchers(it).access(onlyFor<OidcUser>()) }
-        requests.requestMatchers("$CUSTOMER_SPACE**").access(onlyFor<SignedInCustomer>())
+        // Who is signed in first: a customer just signed out then gets 401, like anybody else, not 403.
+        requests
+            .requestMatchers("$CUSTOMER_SPACE**")
+            .access(allOf(onlyFor<SignedInCustomer>(), whileOpen(customerAccounts::areOpen)))
         requests.anyRequest().denyAll()
     }
 
-    private fun whileOpen(publicSite: PublicSite) =
-        AuthorizationManager<RequestAuthorizationContext> { _, _ -> AuthorizationDecision(publicSite.isOpen()) }
+    private fun whileOpen(isOpen: () -> Boolean) =
+        AuthorizationManager<RequestAuthorizationContext> { _, _ -> AuthorizationDecision(isOpen()) }
 
     /** The kind of a signed-in person is the type of the principal kept in the session: see [signedInAdmin]. */
     private inline fun <reified T : Any> onlyFor() =

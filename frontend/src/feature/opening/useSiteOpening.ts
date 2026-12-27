@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 
-type SiteOpening = components['schemas']['SiteOpening'];
+export type SiteOpening = components['schemas']['SiteOpening'];
 
 const SITE_OPENING_QUERY_KEY = ['site-opening'];
 
