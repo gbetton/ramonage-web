@@ -9,6 +9,7 @@ within the free quotas:
 | Back end | Cloud Run, `europe-west1` (Belgium), service `ramonage-backend` | project `ramonage-betton-test` | project `ramonage-betton` |
 | Background work | Cloud Tasks, queue `background`, same region | | |
 | Database | Neon PostgreSQL 18, `aws-eu-central-1` (Frankfurt) | its own Neon project | its own Neon project |
+| Daily work of the back end | asked for by the backup job, before the backup | | |
 | Database backup | Cloud Run job `ramonage-backup`, started every night by Cloud Scheduler, same region; encrypted files in Google Drive | folder `ramonage-backups-test` | folder `ramonage-backups-production` |
 | Secrets | Secret Manager, same region | | |
 
@@ -172,16 +173,19 @@ first start.
 3. Open the route of a day with an appointment: the addresses are located on the map.
 4. Start a backup, `gcloud run jobs execute ramonage-backup --region europe-west1 --wait`: a file
    `ramonage-test-<date>.dump.age` reaches the folder in Google Drive. Restore it once, as described
-   [below](#database-backup).
+   [below](#database-backup). The job's log shows "Asking the back end for its daily work", without a failure after it.
 
 The back end's log: `gcloud run services logs read ramonage-backend --region europe-west1`, or "Cloud Run",
 `ramonage-backend`, "Logs" in the console.
 
 ## Database backup
 
-Every night at 4:30 (Paris time), the job `ramonage-backup` exports the database, encrypts the export, uploads it to
-Google Drive, then deletes for good the backups older than 30 days ([`backup/backup.sh`](../backup/backup.sh)). When a
-step fails, nothing is deleted, and an e-mail warns you. The files hold customers' data: do not share the folder.
+Every night at 4:30 (Paris time), the job `ramonage-backup` first asks the back end for its daily work, such as deleting
+the old history. It then exports the database, encrypts the export, uploads it to Google Drive, then deletes for good
+the backups older than 30 days ([`backup/backup.sh`](../backup/backup.sh)). When a step fails, no backup is deleted, and
+an e-mail warns you. When only the daily work fails, the backup is made all the same, and the e-mail is sent too: the
+job's log says which of the two failed. A failed job runs once more: two backups of the same night are then normal. The
+files hold customers' data: do not share the folder.
 
 **Start one by hand:** the command of step 7. **Read the log:** "Cloud Run", "Jobs", `ramonage-backup` in the console.
 

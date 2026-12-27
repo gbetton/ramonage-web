@@ -31,13 +31,14 @@ flowchart LR
   backend --> db[(PostgreSQL on Neon)]
   backend --> invoicing[Invoicing tool]
   backend -->|creates a task| tasks[Cloud Tasks]
-  scheduler[Cloud Scheduler, once a day] -->|/tasks/daily| backend
+  scheduler[Cloud Scheduler, every night] --> nightly[Backup job on Cloud Run]
+  nightly -->|/tasks/daily| backend
   tasks -->|/tasks/...| backend
   backend --> mail[Email provider]
   backend --> google[Google Contacts and Calendar]
 ```
 
-New: the public site, the customer space, Cloud Scheduler, the email provider and the invoicing tool.
+New: the public site, the customer space, the daily work, the email provider and the invoicing tool.
 
 ## Choices
 
@@ -50,7 +51,7 @@ New: the public site, the customer space, Cloud Scheduler, the email provider an
 | 5 | Customer account | A `customer_account` table beside `customer`; passwords hashed with bcrypt by Spring Security's `DelegatingPasswordEncoder` | Already in the dependencies, and it can move to another algorithm later; Argon2 needs one more library |
 | 6 | Free slots | Worked out by the back end, for the administrators and the customers; the apps keep the search for the *near* ones | One set of rules instead of three. The near slots need the roads, asked little by little: worked out by the back end, the first one would show later |
 | 7 | Slot waiting for an answer | Still offered to the other customers | Holding it would let requests block the agenda; the agenda is only taken when an administrator accepts |
-| 8 | Daily work | One Cloud Scheduler job per instance, which calls `/tasks/daily` | The back end stops when unused, so a timer inside it does not run. 3 jobs are free per billing account: the two instances use 2 |
+| 8 | Daily work | The nightly backup job (#230) calls `/tasks/daily`, then makes the backup | The back end stops when unused, so a timer inside it does not run. 3 Cloud Scheduler jobs are free per billing account: one job of its own per instance would make 4. The backup does not depend on the back end: it is made even when the daily work fails |
 | 9 | Limits against abuse | The in-memory count of #137, made reusable, plus a hidden field in the callback form | No visitor data sent to a third party, nothing written to the database by a robot. A challenge such as reCAPTCHA is left for the day robots get through |
 | 10 | Invoices | Read from a third-party invoicing tool through its API when they are asked for; the app stores none, only the link between a customer and the tool | Decided by the owner (#219). The tool stays replaceable, and keeps the invoices for the legal period. Files stored by the app would need a storage, its deletion on time, and an exception to the erasure of names |
 | 11 | Delivery | Each finished part goes to `main`, closed to the visitors by a feature flag (#249, #250) until it is opened | Decided by the owner, in place of a branch kept until the epic is finished: small merges, few conflicts, and each part can be tried on the test instance |

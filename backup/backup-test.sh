@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests the backup image against a real PostgreSQL, with a local folder instead of Google Drive: a backup restored
-# into an empty database gives the same rows, only the old backups are deleted, and none is after a failure.
+# into an empty database gives the same rows, only the old backups are deleted, and none is after a failure. A made-up
+# back end is asked for its daily work.
 # Needs Docker only.
 set -euo pipefail
 
@@ -46,7 +47,7 @@ done
 ((ready)) || { echo "PostgreSQL did not start." >&2; exit 1; }
 
 sql() { docker exec "$id" psql --username postgres --dbname "$1" --quiet --tuples-only --no-align --command "$2"; }
-shell() { docker exec "$id-tools" bash -euo pipefail -c "$1"; }
+shell() { docker exec --interactive "$id-tools" bash -euo pipefail -c "$1"; }
 files() { shell 'cd /backups && ls'; }
 # backup [<docker options>...]: the last value given to a variable wins.
 backup() {
@@ -103,5 +104,45 @@ shell "age --decrypt --identity <(echo '$(grep AGE-SECRET-KEY <<<"$key")') '/bac
   | pg_restore --no-owner --no-privileges --exit-on-error --dbname 'postgresql://postgres@$id/restored'"
 rows="SELECT count(*), md5(string_agg(id || name, ',' ORDER BY id)) FROM customer"
 check "restores the same rows" "$(sql source "$rows")" "$(sql restored "$rows")"
+
+# The made-up back end, and what gives the token: keeps each call, and only does the work with the token.
+shell "cat >/tmp/answer && chmod +x /tmp/answer" <<'ANSWER'
+#!/usr/bin/env bash
+read -r method path _
+authorization= flavor= length=
+while IFS= read -r line && line=${line%$'\r'} && [[ -n $line ]]; do
+  case ${line,,} in
+    authorization:*) authorization=${line#*: } ;;
+    metadata-flavor:*) flavor=${line#*: } ;;
+    content-length:*) length=${line#*: } ;;
+  esac
+done
+echo "$method $path" >>/tmp/calls
+status='500 Error' body=
+case "$method $path $flavor$authorization$length" in
+  'GET /token?audience=back-end&format=full Google') status='200 OK' body=made-up-token ;;
+  'POST /tasks/daily Bearer made-up-token0') status='204 No Content' ;;
+esac
+printf 'HTTP/1.1 %s\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s' "$status" "${#body}" "$body"
+ANSWER
+docker exec --detach "$id-tools" nc -lk -p 8080 -e /tmp/answer
+daily=(--env DAILY_WORK_TOKEN_URL="http://$id-tools:8080/token?audience=back-end&format=full"
+  --env DAILY_WORK_RETRY_SECONDS=1)
+# Without the backups made before: two of the same second have the same name.
+forget_backups() { shell 'rm -f /backups/ramonage-test-2*'; }
+count() { files | grep -c '^ramonage-test-2' || true; }
+
+forget_backups
+output=$(backup "${daily[@]}" --env DAILY_WORK_URL="http://$id-tools:8080/tasks/daily") || { echo "$output"; exit 1; }
+check "asks for the daily work once, with the token" \
+  $'GET /token?audience=back-end&format=full\nPOST /tasks/daily' "$(shell 'cat /tmp/calls')"
+check "never prints the token" 0 "$(grep -c made-up-token <<<"$output" || true)"
+check "then makes the backup" 1 "$(count)"
+
+shell 'rm /tmp/calls'
+forget_backups
+check "fails when the daily work does" 1 "$(fails "${daily[@]}" --env DAILY_WORK_URL="http://$id-tools:8080/tasks/broken")"
+check "after 3 new attempts" 4 "$(shell 'grep -c "POST /tasks/broken" /tmp/calls')"
+check "and still makes the backup" 1 "$(count)"
 
 ((failures == 0))
