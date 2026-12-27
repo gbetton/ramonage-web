@@ -178,7 +178,7 @@ erDiagram
 | `customer_link` | Hash of a single-use link, its expiry | Deleted (cascade) |
 | `appointment_request`, `appointment_request_slot` | Services, message, slots, state (`waiting`, `accepted`, `refused`, `cancelled`), who answered and when | Deleted (cascade) |
 | `invoicing_link` | Identifier of the customer in the invoicing tool (unique) | Deleted (cascade); the invoices stay in the tool |
-| `callback_request` | What the visitor gave, when it was sent and handled, and the customer created from it, at most one | Deleted with the customer created from it (cascade); otherwise after its own period |
+| `callback_request` | What the visitor gave, when it was sent and handled, and the customer created from it, at most one | Deleted with the customer created from it (cascade), or at the end of its own period, whichever comes first |
 | `admin_notice` | What happened, and when it was dismissed | Deleted if it is about them (cascade); the one that tells of the deletion only holds the date and time freed |
 | `email_queue` | What to send, never the text | Deleted (cascade) |
 | `change_log`, `contact_sync`, `calendar_sync` | The identifier of the customer, new in `change_log` and `calendar_sync`, without a foreign key | Kept without the name, which is erased by that identifier (#205) |

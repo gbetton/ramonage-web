@@ -23,7 +23,7 @@ tags:
   - name: callback
     description: >-
       The requests of the visitors who are not customers yet, to be called back: sent from the public site, read by the
-      administrators.
+      administrators, and deleted 6 months after they are sent, handled or not.
   - name: sign-in
     description: >-
       Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
