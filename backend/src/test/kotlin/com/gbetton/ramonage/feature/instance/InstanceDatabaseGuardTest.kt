@@ -62,7 +62,8 @@ class InstanceDatabaseGuardTest(
                     "spring.datasource.username=${postgres.username}",
                     "spring.datasource.password=${postgres.password}",
                 ).listeners(ApplicationListener<WebServerInitializedEvent> { webServerStarted = true })
-                .run()
+                // Required in production, which would stop before the check of the database without it.
+                .run("--ramonage.email.send=true")
                 .close()
         }
         assertFalse(webServerStarted)

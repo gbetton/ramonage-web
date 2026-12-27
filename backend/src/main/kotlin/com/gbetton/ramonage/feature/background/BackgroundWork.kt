@@ -13,6 +13,7 @@ enum class BackgroundWork(
     CALENDAR_SYNC("calendar-sync"),
     ADDRESS_LOCATION("address-location"),
     SAMPLE_DATA("sample-data"),
+    EMAILS("emails"),
 
     /**
      * What is done once a day, even when nobody uses the app, such as deleting what is too old: each feature has a

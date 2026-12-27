@@ -143,6 +143,8 @@ jobs:
       - name: Deploy the back end on Cloud Run
         env:
           IMAGE: ${{ steps.image.outputs.image }}
+          # Optional: the address the emails come from, when it is not the connected account's.
+          EMAIL_SENDER: ${{ vars.EMAIL_SENDER }}
         run: |
           # Each flag once, with its values separated by commas.
           env_vars=(
@@ -151,7 +153,9 @@ jobs:
             "RAMONAGE_BACKGROUND_CLOUD_TASKS_SERVICE_URL=https://$SERVICE-$PROJECT_NUMBER.$REGION.run.app"
             "RAMONAGE_BACKGROUND_CLOUD_TASKS_SERVICE_ACCOUNT=ramonage-tasks@$PROJECT.iam.gserviceaccount.com"
             "RAMONAGE_BACKGROUND_CLOUD_TASKS_NIGHTLY_SERVICE_ACCOUNT=ramonage-backup@$PROJECT.iam.gserviceaccount.com"
+            RAMONAGE_EMAIL_SEND=true
           )
+          if [[ -n $EMAIL_SENDER ]]; then env_vars+=("EMAIL_SENDER=$EMAIL_SENDER"); fi
           secrets=(
             SPRING_DATASOURCE_URL=datasource-url:latest
             SPRING_DATASOURCE_USERNAME=datasource-username:latest
