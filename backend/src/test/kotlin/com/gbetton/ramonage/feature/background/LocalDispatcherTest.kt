@@ -50,6 +50,19 @@ class LocalDispatcherTest {
     }
 
     @Test
+    fun `does the daily work at the start`() {
+        val daily = CountingWorker(BackgroundWork.DAILY).apply { release.countDown() }
+        val contacts = CountingWorker(BackgroundWork.CONTACT_SYNC).apply { release.countDown() }
+        val dispatcher = dispatcherOf(daily, contacts)
+
+        dispatcher.onStart()
+        dispatcher.stop()
+
+        assertEquals(1, daily.runs.get())
+        assertEquals(0, contacts.runs.get())
+    }
+
+    @Test
     fun `runs once for the requests that come while a run waits to start, and again for those during a run`() {
         val worker = CountingWorker(BackgroundWork.CONTACT_SYNC)
         val dispatcher = dispatcherOf(worker)

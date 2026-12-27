@@ -6,13 +6,19 @@ package com.gbetton.ramonage.feature.background
  * each run does all of it.
  */
 enum class BackgroundWork(
-    /** The name of the work in the address that Cloud Tasks calls: `/tasks/<path>`. */
+    /** The name of the work in the address called to have it done on Cloud Run: `/tasks/<path>`. */
     val path: String,
 ) {
     CONTACT_SYNC("contact-sync"),
     CALENDAR_SYNC("calendar-sync"),
     ADDRESS_LOCATION("address-location"),
     SAMPLE_DATA("sample-data"),
+
+    /**
+     * What is done once a day, even when nobody uses the app, such as deleting what is too old: each feature has a
+     * worker of its own for it. On Cloud Run, a call from outside asks for it; locally, each start does.
+     */
+    DAILY("daily"),
     ;
 
     companion object {

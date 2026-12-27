@@ -2,6 +2,8 @@ package com.gbetton.ramonage.feature.background
 
 import jakarta.annotation.PreDestroy
 import org.slf4j.LoggerFactory
+import org.springframework.boot.context.event.ApplicationReadyEvent
+import org.springframework.context.event.EventListener
 import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
@@ -24,6 +26,12 @@ class LocalDispatcher(
 
     override fun dispatch(work: BackgroundWork) {
         checkNotNull(lanes[work]).dispatch()
+    }
+
+    /** Does the daily work at each start: nothing asks for it every day here. */
+    @EventListener(ApplicationReadyEvent::class)
+    fun onStart() {
+        dispatch(BackgroundWork.DAILY)
     }
 
     /**
