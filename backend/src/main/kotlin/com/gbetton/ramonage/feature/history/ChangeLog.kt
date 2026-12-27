@@ -109,8 +109,11 @@ data class HistorySuggestions(
 
 /** The history of the changes made to the customers and the appointments. */
 interface ChangeLog {
-    /** Keeps a change, forgets those older than [RETENTION], and returns the id of the change. */
+    /** Keeps a change, and returns its id. */
     fun add(change: Change): Long
+
+    /** Forgets the changes older than [RETENTION]. */
+    fun forgetOld()
 
     /** The [limit] latest entries that [filter] keeps, the latest first. */
     fun latest(

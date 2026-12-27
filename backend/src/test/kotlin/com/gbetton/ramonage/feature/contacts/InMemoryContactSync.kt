@@ -55,6 +55,8 @@ class InMemoryContactSyncHistory : ContactSyncHistory {
             )
     }
 
+    override fun forgetOld() = error("Only the database forgets the old operations")
+
     override fun last(customerId: UUID): SyncOperation? = operations.lastOrNull { it.customerId == customerId }
 
     override fun lastSuccess(): Instant? = operations.filter { it.failure == null }.maxOfOrNull { it.doneAt }

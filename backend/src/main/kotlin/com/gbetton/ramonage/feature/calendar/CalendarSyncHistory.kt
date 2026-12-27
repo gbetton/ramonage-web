@@ -26,6 +26,9 @@ interface CalendarSyncHistory {
         failure: SyncFailureReason,
     )
 
+    /** Forgets what is older than [ChangeLog.RETENTION], like the changes it is shown with. */
+    fun forgetOld()
+
     /** Whether a sending of the appointment failed, and was not made up for. */
     fun hasFailed(appointmentId: UUID): Boolean
 }
@@ -41,7 +44,6 @@ class JdbcCalendarSyncHistory(
             .param("id", sent.appointmentId)
             .update()
         if (sent.changeId != null) saveChange(sent, sent.changeId, failure = null)
-        forgetOld()
     }
 
     @Transactional
@@ -55,7 +57,6 @@ class JdbcCalendarSyncHistory(
         } else if (!failedAgain(sent.appointmentId, failure) && appointment != null) {
             insertWithoutChange(sent, appointment, failure)
         }
-        forgetOld()
     }
 
     override fun hasFailed(appointmentId: UUID): Boolean =
@@ -117,7 +118,7 @@ class JdbcCalendarSyncHistory(
             .update()
     }
 
-    private fun forgetOld() {
+    override fun forgetOld() {
         jdbcClient
             .sql("DELETE FROM calendar_sync WHERE done_at < now() - :retention * interval '1 day'")
             .param("retention", ChangeLog.RETENTION.toDays())

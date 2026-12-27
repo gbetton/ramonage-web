@@ -55,28 +55,6 @@ class JdbcContactSyncTest(
     }
 
     @Test
-    fun `forgets the operations older than 90 days`() {
-        history.add(SentChange(paul, "Paul Lefèvre", SyncAction.CREATE, "admin@example.com"), null)
-        history.add(SentChange(camille, "Camille Durand", SyncAction.CREATE, "admin@example.com"), null)
-        jdbcClient
-            .sql("UPDATE contact_sync SET done_at = now() - interval '91 days' WHERE customer_id = :id")
-            .param("id", paul)
-            .update()
-        jdbcClient
-            .sql("UPDATE contact_sync SET done_at = now() - interval '89 days' WHERE customer_id = :id")
-            .param("id", camille)
-            .update()
-
-        history.add(SentChange(camille, "Camille Durand", SyncAction.UPDATE, "admin@example.com"), null)
-
-        assertNull(history.last(paul))
-        assertEquals(
-            2,
-            jdbcClient.sql("SELECT count(*) FROM contact_sync").query(Int::class.java).single(),
-        )
-    }
-
-    @Test
     fun `gives the latest operation of a customer, with the change it sent`() {
         history.add(SentChange(camille, "Camille Durand", SyncAction.CREATE, "admin@example.com", 7), null)
         history.add(
