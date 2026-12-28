@@ -34,3 +34,5 @@ export const signedInAdmin = { email: 'admin@example.com', name: 'Alex Bernard' 
 /** An answer that never comes, as while the server wakes up. */
 export const noAnswer = () => new Promise<Response>(() => undefined);
 export const notSignedIn = () => new Response(null, { status: 401 });
+/** What the routes of the administrators answer to a signed-in customer. */
+export const signedInAsCustomer = () => new Response(null, { status: 403 });
