@@ -23,7 +23,11 @@ class EmailConfig {
         tokens: GoogleAccessTokens,
         admins: AdminDirectory,
     ): EmailSender {
-        if (properties.send) return GmailSender(properties, instance, tokens, admins)
+        if (properties.send) {
+            // Else the links in the emails would lead nowhere.
+            check(properties.siteUrl.scheme == "https") { "ramonage.email.site-url is required to send emails" }
+            return GmailSender(properties, instance, tokens, admins)
+        }
         // The log would then hold the addresses of real customers, and what is written to them.
         check(instance.id != InstanceId.PRODUCTION) { "ramonage.email.send is required on the production instance" }
         return LoggingSender()

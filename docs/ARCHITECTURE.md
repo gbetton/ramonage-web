@@ -95,7 +95,7 @@ flowchart TD
   customerspace --> customer & appointment & appointmentrequest & availability & invoice & customeraccount & address
   appointmentrequest --> appointment & availability & customer & email
   availability --> appointment & absence & workinghours
-  customeraccount --> customer & email
+  customeraccount --> customer & email & company
   retention --> customer & appointment & customeraccount
   notice --> customer & appointment
   invoice --> customer
@@ -167,6 +167,7 @@ erDiagram
   customer |o--o| callback_request : "created from"
   admin_notice
   email_queue
+  customer_link_request
   service_duration
   company_settings
   site_opening
@@ -176,8 +177,9 @@ erDiagram
 | --- | --- | --- |
 | `customer` | No new column: the insert types and heating systems are optional, for those who only want roof cleaning; no service is recorded, as decided by the owner (#161) | Deleted |
 | `appointment` | New column `services`; those already recorded are for chimney sweeping | Deleted, as today |
-| `customer_account` | Address signed in with (unique), password hash if any, last sign-in | Deleted (`ON DELETE CASCADE`) |
-| `customer_link` | Hash of a single-use link, its expiry | Deleted (cascade) |
+| `customer_account` | Address signed in with (unique), password hash; later the last sign-in (#166), and no password for who signs in with Google (#169) | Deleted (`ON DELETE CASCADE`) |
+| `customer_link` | Hash of a single-use link, the address it was sent to, its expiry | Deleted (cascade) |
+| `customer_link_request` | The address typed to get a link, a customer's or not, for the few seconds until the background work looks for its customer | Does not apply: emptied at each run |
 | `appointment_request`, `appointment_request_slot` | Services, message, slots, state (`waiting`, `accepted`, `refused`, `cancelled`), who answered and when | Deleted (cascade) |
 | `invoicing_link` | Identifier of the customer in the invoicing tool (unique) | Deleted (cascade); the invoices stay in the tool |
 | `callback_request` | What the visitor gave, when it was sent and handled, and the customer created from it, at most one | Deleted with the customer created from it (cascade), or at the end of its own period, whichever comes first |
@@ -228,8 +230,14 @@ single transaction.
 - **Links by email**, for the first password and for a forgotten one, are the same thing: 32 random bytes, of which the
   database only keeps the SHA-256 hash. The token is made when the email is sent, so that it never waits in the queue.
   It is placed after the `#` of the address, which the browser does not send to the servers, so it is in no log.
-- **Known or unknown address:** the request does exactly the same work, that is, queue the address; the background work
-  then looks for the customer. Neither the answer nor its duration tells which.
+  It works for 1 hour, as chosen by the owner, and choosing a password uses up all the links of the customer.
+- **Known or unknown address:** the request does exactly the same work, that is, keep the address in
+  `customer_link_request`; the background work `CUSTOMER_LINKS` then looks for the customer, and queues the email if
+  there is one. Neither the answer nor its duration tells which. `email_queue` cannot hold the address: it only knows
+  customers.
+- **The passwords** have at least 8 characters, of 3 kinds among lower case, upper case, digits and others, as chosen by
+  the owner. The CNIL accepts it when the attempts are limited: #167 comes before the customer account is opened. The
+  same rule is checked by the front end (`common/password.ts`) and by the back end (`CustomerPasswords`).
 - **One address, one record (#253):** `CustomerBook` refuses the address of another customer, with that address locked
   while it checks, so that two administrators at once cannot both take it. There is no unique index: the records that
   shared an address before the rule are kept as they are, and the list of customers shows them to the administrators
@@ -238,9 +246,10 @@ single transaction.
   (`FindByIndexNameSessionRepository`): when the password changes, when the address of the record changes, and when the
   customer is deleted. When the address changes, the account goes too, and the customer opens it again with the new
   one.
-- **Proposed until #213 is decided:** only the customers already recorded have an account; an address shared by two
-  records opens none, and the link email asks to call the company. *Anyone could have one* would need a sign-up form,
-  and accounts without a record.
+- **Who can have one,** as decided by the owner (#213): only the customers already recorded. An address shared by two
+  records opens none, and the email asks to write to the contact address of the company, which `company` keeps. The
+  screens tell everyone to write there when no email arrives. *Anyone could have one* would need a sign-up form, and
+  accounts without a record.
 - **Closed by default (#250):** the customer account is open only while its own switch and the one of the public site are
   both on. Closing the public site keeps the setting of the customer account, which opens again with it, as chosen by
   the owner. `CustomerAccounts.areOpen()` gives the answer, and what is not a route asks it too: the worker that sends
@@ -267,7 +276,7 @@ single transaction.
 ## Background and daily work
 
 - What is new follows the existing way: the work waits in a table, written in the same transaction as its cause, and a
-  `BackgroundWorker` does it all. Two kinds are added to `BackgroundWork`: `EMAILS` and `DAILY`.
+  `BackgroundWorker` does it all. Three kinds are added to `BackgroundWork`: `EMAILS`, `CUSTOMER_LINKS` and `DAILY`.
 - **Emails:** `email_queue` keeps the kind and the customer, and the text is written when it is sent, by the feature
   that asked for it: its `EmailWriter`. A failure is tried again, up to 10 times in all, then logged without the address
   or the text. Except in production, an email only goes to the address of an administrator; locally, it is only logged.
@@ -287,7 +296,7 @@ limits already accepted in CONVENTIONS.md ("Limits by client"). What is counted 
 | Callback requests | Client address | 5 in an hour, in place |
 | Searches for towns | Client address | 100 in 10 minutes, in place |
 | Passwords | Client address, and account | Proposed: 20 and 10 in 10 minutes |
-| Links by email | Client address, and email address | Proposed: 5 and 3 in an hour |
+| Links by email | Client address, and email address | 5 and 3 in an hour, in place |
 
 The count by account stops an attack that comes from many addresses. It also lets someone lock a customer out for ten
 minutes: the link by email still works meanwhile.

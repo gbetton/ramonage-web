@@ -25,6 +25,13 @@ class JdbcCustomerStore(
             .optional()
             .orElse(null)
 
+    override fun findByEmail(email: String): List<StoredCustomer> =
+        jdbcClient
+            .sql("SELECT $COLUMNS FROM customer WHERE email = :email ORDER BY $ORDER")
+            .param("email", email)
+            .query { rs, _ -> rs.toStoredCustomer() }
+            .list()
+
     override fun findPage(
         search: String?,
         sharedEmail: Boolean,
@@ -120,28 +127,6 @@ class JdbcCustomerStore(
             .optional()
             .orElse(null)
 
-    private fun ResultSet.toStoredCustomer() =
-        StoredCustomer(
-            id = getObject("id", UUID::class.java),
-            fields =
-                CustomerFields(
-                    firstName = getString("first_name"),
-                    lastName = getString("last_name"),
-                    phone = getString("phone"),
-                    email = getString("email"),
-                    address = getString("address"),
-                    notes = getString("notes"),
-                    inserts = values("inserts").mapTo(sortedSetOf(), Insert::of),
-                    fluePipe = getBoolean("flue_pipe"),
-                    heatingSystems = values("heating_systems").mapTo(sortedSetOf(), HeatingSystem::of),
-                ),
-            createdAt = getObject("created_at", OffsetDateTime::class.java).toInstant(),
-            updatedAt = getObject("updated_at", OffsetDateTime::class.java).toInstant(),
-        )
-
-    @Suppress("UNCHECKED_CAST") // A TEXT[] column is read as an array of strings.
-    private fun ResultSet.values(column: String): List<String> = (getArray(column).array as Array<String>).toList()
-
     internal companion object {
         const val COLUMNS =
             "id, first_name, last_name, phone, email, address, notes, inserts, flue_pipe, heating_systems, " +
@@ -165,6 +150,28 @@ class JdbcCustomerStore(
             """
     }
 }
+
+private fun ResultSet.toStoredCustomer() =
+    StoredCustomer(
+        id = getObject("id", UUID::class.java),
+        fields =
+            CustomerFields(
+                firstName = getString("first_name"),
+                lastName = getString("last_name"),
+                phone = getString("phone"),
+                email = getString("email"),
+                address = getString("address"),
+                notes = getString("notes"),
+                inserts = values("inserts").mapTo(sortedSetOf(), Insert::of),
+                fluePipe = getBoolean("flue_pipe"),
+                heatingSystems = values("heating_systems").mapTo(sortedSetOf(), HeatingSystem::of),
+            ),
+        createdAt = getObject("created_at", OffsetDateTime::class.java).toInstant(),
+        updatedAt = getObject("updated_at", OffsetDateTime::class.java).toInstant(),
+    )
+
+@Suppress("UNCHECKED_CAST") // A TEXT[] column is read as an array of strings.
+private fun ResultSet.values(column: String): List<String> = (getArray(column).array as Array<String>).toList()
 
 /**
  * The insertion of a customer, for whoever adds customers: the parameters are given by [customer]. Followed by what to

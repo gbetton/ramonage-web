@@ -23,7 +23,7 @@ decided but not built yet is marked **planned**, with its issue.
 | **Administrators:** Google address, name, who added them, their settings (including the address where their rounds start), the absences and their text, their name on what they changed | Give access to the app, and plan the rounds | Legitimate interest: run and secure the app | The access, until it is removed: in place. The settings, and their address on what they changed, stay after that: **no period decided** (#265) | Google Cloud, Neon, Google (sign-in), the address service |
 | **Sessions** of the administrators: Google identity, dates of the session | Stay signed in | Legitimate interest: secure the app | Ended after 30 minutes without use; the expired ones are deleted at 3:00, when the back end is running at that time (#264) | Google Cloud, Neon |
 | **Technical logs:** see [below](#technical-logs) | Find failures and abuse | Legitimate interest: security | 30 days in Google Cloud, "a few months" in Firebase Hosting: in place | Google Cloud, Firebase |
-| **Customer accounts:** email address, password hash, last sign-in: **planned** (#148) | Let customers follow their appointments and invoices | Contract | As long as the customer's record, and deleted with it | Google Cloud, Neon, Google (sign-in), the email provider |
+| **Customer accounts:** email address and password hash: in place; last sign-in: **planned** (#166) | Let customers follow their appointments and invoices | Contract | As long as the customer's record, and deleted with it, or once the record has another address. The hash of a link by email works for 1 hour, and is deleted the next night; an address typed to get a link, a customer's or not, is deleted within seconds: in place | Google Cloud, Neon, Google (sign-in), the email provider |
 | **Invoices:** **planned** (#192, #194). Read from the invoicing tool, never stored by the app | Give customers their invoices | Legal obligation | 10 years from the end of the financial year, in the invoicing tool | The invoicing tool, Google Cloud |
 
 The notes are free text: they must only hold what is factual and useful, since a customer can ask to read them (#225).
@@ -72,7 +72,7 @@ the public site gets no cookie; an administrator gets only the two that the sign
 | **Google sign-in** | The Google account of the administrators, when they sign in | Worldwide | **Missing:** Google handles the account of each person under its own [privacy policy](https://policies.google.com/privacy) |
 | **Address service** (IGN Géoplateforme, a French public body) | The addresses and towns typed, the customers' addresses, and the positions between which a road is measured, and the parts of the map shown; never a name nor a phone number, nor the IP address of the person | Not stated in its [terms](https://cartes.gouv.fr/cgu/) | **Missing:** the terms of this open service offer none |
 | **Google Maps** | From the Android app, the address of a customer or the stops of a round, when the administrator opens the route in it | Worldwide | **Missing:** Google handles it under its own [privacy policy](https://policies.google.com/privacy) |
-| **Gmail:** in place, but no email is written yet: **planned** (#165) | The email address of a customer and the text of the email, kept in the "Sent" folder of the connected account until someone deletes it | Worldwide | [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), to accept with the account (#214, #221) |
+| **Gmail** | The email address of a customer and the text of the email, kept in the "Sent" folder of the connected account until someone deletes it | Worldwide | [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), to accept with the account (#214, #221) |
 | **Invoicing tool:** **planned**, not chosen (#219) | Name, contact details and invoices of the customers | To check when it is chosen: in the European Union | **Missing** until the tool is chosen (#219, #221) |
 
 **Outside the European Union:** Google relies on the
@@ -95,5 +95,5 @@ map, and does not send it: only the parts of the map around it are asked for.
 - **Back end, in Google Cloud:** the identifiers of the customers and appointments that could not be sent to Google,
   without their name or contact details, and the Google address of an account that is refused or signed out.
 - **Firebase Hosting:** the IP addresses, [for a few months](https://firebase.google.com/support/privacy).
-- **Limits against abuse:** the IP address of a client is counted in memory only, for an hour at most, and never
-  written.
+- **Limits against abuse:** the IP address of a client, and the email address typed to get a link, are counted in memory
+  only, for an hour at most, and never written.

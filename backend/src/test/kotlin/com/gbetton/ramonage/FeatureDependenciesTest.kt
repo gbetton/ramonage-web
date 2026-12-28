@@ -98,7 +98,7 @@ class FeatureDependenciesTest {
                 "company" to setOf("auth"),
                 "contacts" to setOf("auth", "background", "customer", "history", "sample"),
                 "customer" to setOf("appointment", "auth", "history"),
-                "customeraccount" to setOf("auth", "background", "customer", "email"),
+                "customeraccount" to setOf("auth", "background", "company", "customer", "email"),
                 CUSTOMER_SPACE to
                     setOf(
                         "address",

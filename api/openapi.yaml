@@ -24,6 +24,10 @@ tags:
     description: >-
       The requests of the visitors who are not customers yet, to be called back: sent from the public site, read by the
       administrators, and deleted 6 months after they are sent, handled or not.
+  - name: customer-sign-in
+    description: >-
+      The account of a customer already recorded: a link received by email proves that the address is theirs, and lets
+      them choose a password. Open to everyone while the customer accounts are open.
   - name: sign-in
     description: >-
       Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
@@ -173,6 +177,63 @@ paths:
           description: >-
             Too many requests from the same address, whatever their outcome. Nothing is stored; they are accepted again
             within an hour.
+  /customer-sign-in/link:
+    post:
+      tags: [customer-sign-in]
+      operationId: requestCustomerLink
+      summary: Ask for a link by email to choose a password
+      description: >-
+        Public. The link goes to the customer whose record has this address, works once and expires after 1 hour. The
+        answer is the same, and takes as long, whether the address is a customer's or not. When several records share
+        the address, the email asks to write to the company instead.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerLinkRequest'
+      responses:
+        '204':
+          description: The address is kept until the background work looks for its customer.
+        '400':
+          description: This is not an e-mail address.
+        '401':
+          description: The customer accounts are closed.
+        '403':
+          description: >-
+            The X-XSRF-TOKEN header is missing or not valid, or the customer accounts are closed and somebody is signed
+            in.
+        '429':
+          description: >-
+            Too many links asked for from the same network address, or for the same e-mail address, a customer's or not.
+            They are accepted again within an hour.
+  /customer-sign-in/password:
+    post:
+      tags: [customer-sign-in]
+      operationId: chooseCustomerPassword
+      summary: Choose a password with the link received by email
+      description: >-
+        Public. Opens the account of the customer whom the link was sent to, or changes its password. It signs nobody
+        in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerPasswordChoice'
+      responses:
+        '204':
+          description: The password is saved, and the links of the customer work no more.
+        '400':
+          description: The password does not follow the rule. The link still works.
+        '401':
+          description: The customer accounts are closed.
+        '403':
+          description: >-
+            The X-XSRF-TOKEN header is missing or not valid, or the customer accounts are closed and somebody is signed
+            in.
+        '410':
+          description: The link is unknown, expired or already used.
   /callback-requests:
     get:
       tags: [callback]
@@ -1912,6 +1973,27 @@ components:
           description: >-
             Whether the customers can sign in and use their space, once the public site is open: while it is closed, the
             customer account is closed too, and this setting is kept for when the site opens again.
+    # No length on these fields: Spring logs the value it refuses, and neither an address nor a password may be logged.
+    CustomerLinkRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          description: The address of the customer's record, whatever its case.
+          example: camille.durand@example.com
+    CustomerPasswordChoice:
+      type: object
+      required: [token, password]
+      properties:
+        token:
+          type: string
+          description: The end of the link received by email, after its number sign.
+        password:
+          type: string
+          description: >-
+            At least 8 characters, of 3 kinds among lower case, upper case, digits and others; at most 72 bytes in
+            UTF-8.
     CompanySettings:
       type: object
       description: >-

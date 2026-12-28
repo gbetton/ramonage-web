@@ -22,6 +22,8 @@ data class EmailProperties(
     val gmailUrl: URI = URI.create("https://gmail.googleapis.com"),
     /** How long to wait for Gmail: the sending happens in the background, nobody waits for it. */
     val timeout: Duration = DEFAULT_TIMEOUT,
+    /** The address of the site, for the links in the emails: set by the deployment, else the local front end. */
+    val siteUrl: URI = URI.create("http://localhost:5173"),
 ) {
     private companion object {
         val DEFAULT_TIMEOUT: Duration = Duration.ofSeconds(10)

@@ -196,6 +196,16 @@ class JdbcCustomerStoreTest(
     }
 
     @Test
+    fun `finds the customers with an e-mail, several when they share it`() {
+        val camille = store.insert(camilleFields, by = "admin@example.com")
+        val alice = store.insert(camilleFields.copy(lastName = "Arnaud"), by = "admin@example.com")
+        store.insert(customer("Paul", "Lefèvre"), by = "admin@example.com")
+
+        assertEquals(listOf(alice, camille), store.findByEmail("camille.durand@example.com"))
+        assertEquals(emptyList<StoredCustomer>(), store.findByEmail("paul@example.com"))
+    }
+
+    @Test
     fun `gives an e-mail to a single customer, even when several are saved at once`() {
         val start = CountDownLatch(1)
 
