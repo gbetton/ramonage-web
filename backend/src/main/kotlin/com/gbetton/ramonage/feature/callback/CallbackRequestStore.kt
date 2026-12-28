@@ -39,7 +39,11 @@ data class StoredCallbackPage(
 
 /** Where the callback requests are kept, each with the time it was sent. */
 interface CallbackRequestStore {
+    /** Keeps a request sent now, to handle. */
     fun insert(request: CallbackRequest)
+
+    /** Keeps a request as it is, with its own times and customer, such as a sample one. */
+    fun insert(stored: StoredCallbackRequest)
 
     /** The requests to handle, the oldest first, then the handled ones, the latest handled first. */
     fun findAll(): List<StoredCallbackRequest>

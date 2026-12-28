@@ -5,27 +5,49 @@ import com.gbetton.ramonage.feature.services.ServiceKind
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
+import java.time.Instant
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 
 @Repository
 class JdbcCallbackRequestStore(
     private val jdbcClient: JdbcClient,
 ) : CallbackRequestStore {
-    override fun insert(request: CallbackRequest) {
+    override fun insert(request: CallbackRequest) = insert(UUID.randomUUID(), request)
+
+    override fun insert(stored: StoredCallbackRequest) =
+        insert(stored.id, stored.request, stored.sentAt, stored.handledAt, stored.customerId)
+
+    /** Sent now, by the clock of the database, without a [sentAt]. */
+    private fun insert(
+        id: UUID,
+        request: CallbackRequest,
+        sentAt: Instant? = null,
+        handledAt: Instant? = null,
+        customerId: UUID? = null,
+    ) {
         jdbcClient
             .sql(
                 """
-                INSERT INTO callback_request (id, services, inserts, last_name, first_name, phone, town)
-                VALUES (:id, :services, :inserts, :lastName, :firstName, :phone, :town)
+                INSERT INTO callback_request (
+                    id, services, inserts, last_name, first_name, phone, town, sent_at, handled_at, customer_id
+                ) VALUES (
+                    :id, :services, :inserts, :lastName, :firstName, :phone, :town,
+                    COALESCE(CAST(:sentAt AS TIMESTAMPTZ), now()), CAST(:handledAt AS TIMESTAMPTZ),
+                    CAST(:customerId AS UUID)
+                )
                 """.trimIndent(),
-            ).param("id", UUID.randomUUID())
+            ).param("id", id)
             .param("services", request.services.stored { it.value })
             .param("inserts", request.inserts.stored { it.value })
             .param("lastName", request.lastName)
             .param("firstName", request.firstName)
             .param("phone", request.phone)
             .param("town", request.town)
+            .param("sentAt", sentAt?.atOffset(ZoneOffset.UTC))
+            .param("handledAt", handledAt?.atOffset(ZoneOffset.UTC))
+            .param("customerId", customerId)
             .update()
     }
 
@@ -104,28 +126,6 @@ class JdbcCallbackRequestStore(
             .update()
     }
 
-    private fun ResultSet.toRequest() =
-        StoredCallbackRequest(
-            id = getObject("id", UUID::class.java),
-            request =
-                CallbackRequest(
-                    services = values("services").mapTo(mutableSetOf(), ServiceKind::of),
-                    inserts = values("inserts").mapTo(mutableSetOf(), Insert::of),
-                    lastName = getString("last_name"),
-                    firstName = getString("first_name"),
-                    phone = getString("phone"),
-                    town = getString("town"),
-                ),
-            sentAt = getObject("sent_at", OffsetDateTime::class.java).toInstant(),
-            handledAt = getObject("handled_at", OffsetDateTime::class.java)?.toInstant(),
-            customerId = getObject("customer_id", UUID::class.java),
-        )
-
-    private fun <T : Enum<T>> Set<T>.stored(value: (T) -> String): Array<String> = sorted().map(value).toTypedArray()
-
-    @Suppress("UNCHECKED_CAST") // A TEXT[] column is read as an array of strings.
-    private fun ResultSet.values(column: String): Array<String> = getArray(column).array as Array<String>
-
     private companion object {
         const val SELECT =
             "SELECT id, services, inserts, last_name, first_name, phone, town, sent_at, handled_at, customer_id " +
@@ -145,3 +145,25 @@ class JdbcCallbackRequestStore(
             """
     }
 }
+
+private fun <T : Enum<T>> Set<T>.stored(value: (T) -> String): Array<String> = sorted().map(value).toTypedArray()
+
+private fun ResultSet.toRequest() =
+    StoredCallbackRequest(
+        id = getObject("id", UUID::class.java),
+        request =
+            CallbackRequest(
+                services = values("services").mapTo(mutableSetOf(), ServiceKind::of),
+                inserts = values("inserts").mapTo(mutableSetOf(), Insert::of),
+                lastName = getString("last_name"),
+                firstName = getString("first_name"),
+                phone = getString("phone"),
+                town = getString("town"),
+            ),
+        sentAt = getObject("sent_at", OffsetDateTime::class.java).toInstant(),
+        handledAt = getObject("handled_at", OffsetDateTime::class.java)?.toInstant(),
+        customerId = getObject("customer_id", UUID::class.java),
+    )
+
+@Suppress("UNCHECKED_CAST") // A TEXT[] column is read as an array of strings.
+private fun ResultSet.values(column: String): Array<String> = getArray(column).array as Array<String>
