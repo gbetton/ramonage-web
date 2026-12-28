@@ -55,15 +55,22 @@ class CustomerBook(
         return store.findPage(wanted, (number - 1L) * PAGE_SIZE, PAGE_SIZE)
     }
 
-    /** Adds a customer, on behalf of the signed-in administrator [by]. */
+    /** Adds a customer, on behalf of the signed-in administrator [by]; their e-mail must be no other customer's. */
     @Transactional
     fun create(
         input: CustomerInput,
         by: String,
-    ): StoredCustomer =
-        store.insert(validate(input), by).also { published(it, CustomerChanged.Change.CREATED, emptySet(), by) }
+    ): StoredCustomer {
+        val fields = validate(input)
+        store.lockFor(fields.email)
+        store.refuseUsed(fields.email, except = null)
+        return store.insert(fields, by).also { published(it, CustomerChanged.Change.CREATED, emptySet(), by) }
+    }
 
-    /** Replaces the details of a customer, on behalf of the signed-in administrator [by]. */
+    /**
+     * Replaces the details of a customer, on behalf of the signed-in administrator [by]. A new e-mail must be no other
+     * customer's; one shared since before this rule does not keep the rest from being changed.
+     */
     @Transactional
     fun update(
         id: UUID,
@@ -71,7 +78,10 @@ class CustomerBook(
         by: String,
     ): StoredCustomer {
         val fields = validate(input)
+        // Before reading the e-mail that the customer has: it could change meanwhile.
+        store.lockFor(fields.email)
         val previous = store.find(id) ?: throw UnknownCustomerException(id)
+        if (fields.email != previous.fields.email) store.refuseUsed(fields.email, except = id)
         val updated = store.update(id, fields, by) ?: throw UnknownCustomerException(id)
         published(updated, CustomerChanged.Change.UPDATED, fields.changedFrom(previous.fields), by)
         return updated
@@ -171,9 +181,25 @@ class CustomerBook(
     }
 }
 
+/** Without an [email], there is nothing to keep unique, and nobody has to wait. */
+private fun CustomerStore.lockFor(email: String?) {
+    if (email != null) lockEmail(email)
+}
+
+/** Refuses the [email] of a customer other than [except]; it must be locked, so that it stays free. */
+private fun CustomerStore.refuseUsed(
+    email: String?,
+    except: UUID?,
+) {
+    if (email != null && emailUsed(email, except)) throw CustomerEmailUsedException()
+}
+
 class InvalidCustomerException(
     fields: String,
 ) : RuntimeException("Not valid: $fields")
+
+/** Without the address: the message may be logged. */
+class CustomerEmailUsedException : RuntimeException("The e-mail address is already the one of another customer")
 
 class UnknownCustomerException(
     id: UUID,

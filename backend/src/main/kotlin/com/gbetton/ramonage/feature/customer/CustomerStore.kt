@@ -58,6 +58,18 @@ interface CustomerStore {
         limit: Int,
     ): StoredPage
 
+    /**
+     * Makes whoever else locks the same [email] wait until the end of the transaction, so that two customers saved at
+     * the same time cannot both take it. The customers with another e-mail are saved meanwhile.
+     */
+    fun lockEmail(email: String)
+
+    /** Whether a customer other than [except] has the [email]. */
+    fun emailUsed(
+        email: String,
+        except: UUID?,
+    ): Boolean
+
     fun insert(
         fields: CustomerFields,
         by: String,
