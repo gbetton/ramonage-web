@@ -177,7 +177,7 @@ erDiagram
 | --- | --- | --- |
 | `customer` | No new column: the insert types and heating systems are optional, for those who only want roof cleaning; no service is recorded, as decided by the owner (#161) | Deleted |
 | `appointment` | New column `services`; those already recorded are for chimney sweeping | Deleted, as today |
-| `customer_account` | Address signed in with (unique), password hash, last sign-in; later no password for who signs in with Google (#169) | Deleted (`ON DELETE CASCADE`) |
+| `customer_account` | Password hash, last sign-in; later no password for who signs in with Google (#169) | Deleted (`ON DELETE CASCADE`) |
 | `customer_link` | Hash of a single-use link, the address it was sent to, its expiry | Deleted (cascade) |
 | `customer_link_request` | The address typed to get a link, a customer's or not, for the few seconds until the background work looks for its customer | Does not apply: emptied at each run |
 | `appointment_request`, `appointment_request_slot` | Services, message, slots, state (`waiting`, `accepted`, `refused`, `cancelled`), who answered and when | Deleted (cascade) |
@@ -245,6 +245,9 @@ single transaction.
   while it checks, so that two administrators at once cannot both take it. There is no unique index: the records that
   shared an address before the rule are kept as they are, and the list of customers shows them to the administrators
   until they are corrected.
+- **The address signed in with** is the one of the record, read through `customer_id`: the account does not copy it.
+  `CustomerBook` announces a changed address with `CustomerEmailChanged`, and the account and its links go with the
+  previous one. A link keeps the address it was sent to, and only works while the record still has it.
 - **Closing the sessions** of a customer deletes those of their id, by which Spring Session indexes them
   (`FindByIndexNameSessionRepository`): when the password changes, when the address of the record changes, and when the
   customer is deleted. When the address changes, the account goes too, and the customer opens it again with the new

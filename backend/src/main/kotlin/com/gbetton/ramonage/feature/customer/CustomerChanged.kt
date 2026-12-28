@@ -16,6 +16,14 @@ data class CustomerChanged(
 }
 
 /**
+ * Published once the e-mail of a customer is changed or removed, in the same transaction, for what was only granted to
+ * whoever reads the previous one, such as their account.
+ */
+data class CustomerEmailChanged(
+    val customerId: UUID,
+)
+
+/**
  * Published just before a customer is deleted, in the same transaction, for the features whose records go with it,
  * such as its appointments, which the database deletes with the customer.
  */
