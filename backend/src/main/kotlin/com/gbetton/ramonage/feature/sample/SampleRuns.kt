@@ -16,19 +16,35 @@ data class SampleRequest(
     val withAppointments: Boolean,
     /** The number of days between today and the latest appointment. */
     val days: Int,
+    val callbackRequests: SampleCallbackCount = SampleCallbackCount(),
 ) {
-    /** Whether there is something to do: customers to add, or appointments. */
-    val hasWork get() = customerCount > 0 || withAppointments
+    /** Whether there is something to do: customers to add, appointments, or callback requests. */
+    val hasWork get() = customerCount > 0 || withAppointments || callbackRequests.total > 0
 
     /** Whether every value is within its limits. */
     val isValid
-        get() = customerCount in 0..MAX_CUSTOMERS && maxKilometers in 1..MAX_KILOMETERS && days in 1..MAX_DAYS
+        get() =
+            customerCount in 0..MAX_CUSTOMERS && maxKilometers in 1..MAX_KILOMETERS && days in 1..MAX_DAYS &&
+                callbackRequests.isValid
 
     companion object {
         // Small enough that a generation stays within the free quotas of the services it uses.
         const val MAX_CUSTOMERS = 200
         const val MAX_KILOMETERS = 100
         const val MAX_DAYS = 180
+    }
+}
+
+/** How many callback requests to generate. */
+data class SampleCallbackCount(
+    val toHandle: Int = 0,
+    val handled: Int = 0,
+) {
+    val total get() = toHandle + handled
+    val isValid get() = toHandle in 0..MAX && handled in 0..MAX
+
+    companion object {
+        const val MAX = 50
     }
 }
 
@@ -70,10 +86,23 @@ data class SampleRun(
     val requestedAt: Instant,
     val requestedBy: String,
     val state: SampleRunState,
-    val customersAdded: Int,
-    val appointmentsAdded: Int,
+    val added: SampleAdded,
     val failure: SampleRunFailure?,
 )
+
+/** What a generation added so far. */
+data class SampleAdded(
+    val customers: Int = 0,
+    val appointments: Int = 0,
+    val callbackRequests: Int = 0,
+) {
+    operator fun plus(other: SampleAdded) =
+        SampleAdded(
+            customers + other.customers,
+            appointments + other.appointments,
+            callbackRequests + other.callbackRequests,
+        )
+}
 
 /** Where the generations are kept. */
 interface SampleRunStore {
@@ -89,11 +118,10 @@ interface SampleRunStore {
     /** The oldest generation waiting to run, now running, or null when none waits. */
     fun start(): SampleRun?
 
-    /** Counts a customer or an appointment added by a running generation. */
+    /** Counts what a running generation just added. */
     fun added(
         id: UUID,
-        customers: Int,
-        appointments: Int,
+        more: SampleAdded,
     )
 
     /** How many customers all the generations added, including those deleted since. */
@@ -120,8 +148,12 @@ class JdbcSampleRunStore(
         jdbcClient
             .sql(
                 """
-                INSERT INTO sample_data_run (id, requested_by, customer_count, max_kilometers, with_appointments, days)
-                VALUES (:id, :by, :customerCount, :maxKilometers, :withAppointments, :days)
+                INSERT INTO sample_data_run (
+                    id, requested_by, customer_count, max_kilometers, with_appointments, days,
+                    callback_requests_to_handle, callback_requests_handled
+                ) VALUES (
+                    :id, :by, :customerCount, :maxKilometers, :withAppointments, :days, :toHandle, :handled
+                )
                 RETURNING *
                 """.trimIndent(),
             ).param("id", UUID.randomUUID())
@@ -130,6 +162,8 @@ class JdbcSampleRunStore(
             .param("maxKilometers", request.maxKilometers)
             .param("withAppointments", request.withAppointments)
             .param("days", request.days)
+            .param("toHandle", request.callbackRequests.toHandle)
+            .param("handled", request.callbackRequests.handled)
             .query { rs, _ -> rs.toRun() }
             .single()
 
@@ -154,19 +188,21 @@ class JdbcSampleRunStore(
 
     override fun added(
         id: UUID,
-        customers: Int,
-        appointments: Int,
+        more: SampleAdded,
     ) {
         jdbcClient
             .sql(
                 """
                 UPDATE sample_data_run
-                SET customers_added = customers_added + :customers, appointments_added = appointments_added + :appointments
+                SET customers_added = customers_added + :customers,
+                    appointments_added = appointments_added + :appointments,
+                    callback_requests_added = callback_requests_added + :callbackRequests
                 WHERE id = :id
                 """.trimIndent(),
             ).param("id", id)
-            .param("customers", customers)
-            .param("appointments", appointments)
+            .param("customers", more.customers)
+            .param("appointments", more.appointments)
+            .param("callbackRequests", more.callbackRequests)
             .update()
     }
 
@@ -203,12 +239,21 @@ class JdbcSampleRunStore(
                     maxKilometers = getInt("max_kilometers"),
                     withAppointments = getBoolean("with_appointments"),
                     days = getInt("days"),
+                    callbackRequests =
+                        SampleCallbackCount(
+                            toHandle = getInt("callback_requests_to_handle"),
+                            handled = getInt("callback_requests_handled"),
+                        ),
                 ),
             requestedAt = getObject("requested_at", OffsetDateTime::class.java).toInstant(),
             requestedBy = getString("requested_by"),
             state = SampleRunState.of(getString("state")),
-            customersAdded = getInt("customers_added"),
-            appointmentsAdded = getInt("appointments_added"),
+            added =
+                SampleAdded(
+                    customers = getInt("customers_added"),
+                    appointments = getInt("appointments_added"),
+                    callbackRequests = getInt("callback_requests_added"),
+                ),
             failure = getString("failure")?.let { SampleRunFailure.of(it) },
         )
 }

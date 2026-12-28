@@ -28,7 +28,8 @@ class JdbcSampleRunStoreTest(
     @Autowired private val customers: JdbcCustomerStore,
     @Autowired private val jdbcClient: JdbcClient,
 ) {
-    private val request = SampleRequest(20, 30, withAppointments = true, days = 60)
+    private val request =
+        SampleRequest(20, 30, withAppointments = true, days = 60, SampleCallbackCount(toHandle = 5, handled = 10))
 
     @AfterEach
     fun empty() {
@@ -46,13 +47,12 @@ class JdbcSampleRunStoreTest(
         assertEquals(request, first.request)
 
         assertEquals(first.id, runs.start()?.id)
-        runs.added(first.id, customers = 1, appointments = 0)
-        runs.added(first.id, customers = 1, appointments = 2)
+        runs.added(first.id, SampleAdded(customers = 1))
+        runs.added(first.id, SampleAdded(customers = 1, appointments = 2, callbackRequests = 3))
         runs.finish(first.id, null)
         val done = runs.latest(10).single { it.id == first.id }
         assertEquals(SampleRunState.DONE, done.state)
-        assertEquals(2, done.customersAdded)
-        assertEquals(2, done.appointmentsAdded)
+        assertEquals(SampleAdded(customers = 2, appointments = 2, callbackRequests = 3), done.added)
         assertEquals(2, runs.customersAdded())
 
         assertEquals(second.id, runs.start()?.id)

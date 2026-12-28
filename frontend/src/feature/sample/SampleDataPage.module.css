@@ -27,6 +27,18 @@
   accent-color: var(--color-ember);
 }
 
+/* Two numbers side by side, aligned even when a label takes two lines. */
+.pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.pair > * {
+  flex: 1;
+  min-width: 0;
+}
+
 .runs {
   margin: 0;
   padding: 0;

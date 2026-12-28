@@ -13,7 +13,7 @@ class InMemorySampleRunStore : SampleRunStore {
         by: String,
     ): SampleRun {
         clock = clock.plusSeconds(60)
-        val run = SampleRun(UUID.randomUUID(), request, clock, by, SampleRunState.PENDING, 0, 0, null)
+        val run = SampleRun(UUID.randomUUID(), request, clock, by, SampleRunState.PENDING, SampleAdded(), null)
         runs += run
         return run
     }
@@ -27,19 +27,12 @@ class InMemorySampleRunStore : SampleRunStore {
 
     override fun added(
         id: UUID,
-        customers: Int,
-        appointments: Int,
+        more: SampleAdded,
     ) {
-        replace(id) {
-            it.copy(
-                customersAdded = it.customersAdded + customers,
-                appointmentsAdded =
-                    it.appointmentsAdded + appointments,
-            )
-        }
+        replace(id) { it.copy(added = it.added + more) }
     }
 
-    override fun customersAdded() = runs.sumOf { it.customersAdded }
+    override fun customersAdded() = runs.sumOf { it.added.customers }
 
     override fun finish(
         id: UUID,

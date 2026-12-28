@@ -42,6 +42,11 @@ class SampleDataController(
                 maxKilometers = sampleDataRequest.maxKilometers,
                 withAppointments = sampleDataRequest.withAppointments,
                 days = sampleDataRequest.days,
+                callbackRequests =
+                    SampleCallbackCount(
+                        toHandle = sampleDataRequest.callbackRequestsToHandle,
+                        handled = sampleDataRequest.callbackRequestsHandled,
+                    ),
             )
         val status =
             when {
@@ -70,6 +75,8 @@ class SampleDataController(
             maxKilometers = request.maxKilometers,
             withAppointments = request.withAppointments,
             days = request.days,
+            callbackRequestsToHandle = request.callbackRequests.toHandle,
+            callbackRequestsHandled = request.callbackRequests.handled,
             id = id,
             requestedAt = requestedAt.atOffset(ZoneOffset.UTC),
             requestedBy = requestedBy,
@@ -80,8 +87,9 @@ class SampleDataController(
                     SampleRunState.DONE -> SampleDataRunState.DONE
                     SampleRunState.FAILED -> SampleDataRunState.FAILED
                 },
-            customersAdded = customersAdded,
-            appointmentsAdded = appointmentsAdded,
+            customersAdded = added.customers,
+            appointmentsAdded = added.appointments,
+            callbackRequestsAdded = added.callbackRequests,
             failure =
                 when (failure) {
                     null -> null
