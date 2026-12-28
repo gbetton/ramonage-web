@@ -1,13 +1,16 @@
-import { useState, type SubmitEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isValidEmail, MAX_EMAIL_LENGTH } from '../../common/email';
 import { isValidFrenchPhone, MAX_FRENCH_PHONE_LENGTH } from '../../common/frenchPhone';
 import buttons from '../../ui/Button.module.css';
 import formCard from '../../ui/FormCard.module.css';
+import { formFields } from '../../ui/formFields';
 import styles from '../../ui/FormFields.module.css';
 import { PhoneInput } from '../../ui/PhoneInput';
-import { useChangeCompanySettings, useCompanySettings } from './useCompanySettings';
+import textField from '../../ui/TextField.module.css';
+import { useChangeCompanySettings, useCompanySettings, type CompanySettings } from './useCompanySettings';
 
-/** What the home page says of the company to the visitors: its phone number. */
+/** How to reach the company: the number of the home page, and the address of the customer space. */
 export function CompanySettingsForm() {
   const { t } = useTranslation();
   const settings = useCompanySettings();
@@ -22,59 +25,111 @@ export function CompanySettingsForm() {
           {t('company.settings.loadError')}
         </p>
       )}
-      {settings.data !== undefined && <PhoneForm saved={settings.data.phone ?? ''} />}
+      {settings.data !== undefined && <SettingsForm saved={settings.data} />}
     </section>
   );
 }
 
-function PhoneForm({ saved }: { saved: string }) {
+const FIELD_ORDER = ['phone', 'email'] as const;
+type Field = (typeof FIELD_ORDER)[number];
+
+function SettingsForm({ saved }: { saved: CompanySettings }) {
   const { t } = useTranslation();
+  const formId = useId();
   const changeSettings = useChangeCompanySettings();
-  const [phone, setPhone] = useState(saved);
-  const [refused, setRefused] = useState(false);
+  const [values, setValues] = useState({ phone: saved.phone ?? '', email: saved.email ?? '' });
+  const [submitted, setSubmitted] = useState(false);
   const [done, setDone] = useState(false);
+
+  const found: Partial<Record<Field, 'phoneInvalid' | 'emailInvalid'>> = {
+    ...(values.phone !== '' && !isValidFrenchPhone(values.phone) && { phone: 'phoneInvalid' }),
+    ...(values.email.trim() !== '' && !isValidEmail(values.email) && { email: 'emailInvalid' }),
+  };
+  const { described, errorMessage, focusFirstInvalid } = formFields({
+    formId,
+    order: FIELD_ORDER,
+    found,
+    shown: submitted ? found : {},
+    message: (error) => t(`company.settings.${error}`),
+    errorClassName: styles.error,
+  });
+  const phone = withHint('phone');
+  const email = withHint('email');
+
+  /** The attributes of a field, described by its hint too. */
+  function withHint(name: Field) {
+    const field = described(name);
+    const hintId = `${formId}-${name}-hint`;
+    return { ...field, hintId, 'aria-describedby': [field['aria-describedby'], hintId].filter(Boolean).join(' ') };
+  }
+
+  function change(name: Field, value: string) {
+    setValues({ ...values, [name]: value });
+    setSubmitted(false);
+    setDone(false);
+    changeSettings.reset();
+  }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (phone !== '' && !isValidFrenchPhone(phone)) {
-      setRefused(true);
+    setSubmitted(true);
+    if (focusFirstInvalid()) {
       return;
     }
-    changeSettings.mutate(phone === '' ? {} : { phone }, {
-      onSuccess: () => {
-        setDone(true);
+    changeSettings.mutate(
+      { ...(values.phone !== '' && { phone: values.phone }), ...(values.email !== '' && { email: values.email }) },
+      {
+        onSuccess: (settings) => {
+          // As it is stored: without spaces around, in lower case.
+          setValues({ phone: settings.phone ?? '', email: settings.email ?? '' });
+          setDone(true);
+        },
       },
-    });
+    );
   }
 
   return (
     <form className={styles.form} noValidate onSubmit={submit}>
       <div className={styles.field}>
-        <label htmlFor="company-phone" className={styles.label}>
+        <label htmlFor={phone.id} className={styles.label}>
           {t('company.settings.phone')}
         </label>
         <PhoneInput
-          id="company-phone"
-          value={phone}
+          id={phone.id}
+          value={values.phone}
           maxLength={MAX_FRENCH_PHONE_LENGTH}
-          invalid={refused}
-          describedBy={refused ? 'company-phone-error company-phone-hint' : 'company-phone-hint'}
+          invalid={phone['aria-invalid']}
+          describedBy={phone['aria-describedby']}
           onChange={(value) => {
-            setPhone(value);
-            setRefused(false);
-            setDone(false);
-            changeSettings.reset();
+            change('phone', value);
           }}
         />
-        <p id="company-phone-hint" className={styles.hint}>
+        {errorMessage('phone')}
+        <p id={phone.hintId} className={styles.hint}>
           {t('company.settings.phoneHint')}
         </p>
       </div>
-      {refused && (
-        <p id="company-phone-error" role="alert" className={formCard.error}>
-          {t('company.settings.phoneInvalid')}
+      <div className={styles.field}>
+        <label htmlFor={email.id} className={styles.label}>
+          {t('company.settings.email')}
+        </label>
+        <input
+          type="email"
+          id={email.id}
+          className={textField.input}
+          maxLength={MAX_EMAIL_LENGTH}
+          value={values.email}
+          aria-invalid={email['aria-invalid']}
+          aria-describedby={email['aria-describedby']}
+          onChange={(event) => {
+            change('email', event.target.value);
+          }}
+        />
+        {errorMessage('email')}
+        <p id={email.hintId} className={styles.hint}>
+          {t('company.settings.emailHint')}
         </p>
-      )}
+      </div>
       {changeSettings.isError && (
         <p role="alert" className={formCard.error}>
           {t('company.settings.failed')}
@@ -85,11 +140,13 @@ function PhoneForm({ saved }: { saved: string }) {
           {t('company.settings.saved')}
         </p>
       )}
-      {/* Greyed out until the number is changed. */}
+      {/* Greyed out until something is changed. */}
       <button
         type="submit"
         className={`${buttons.primary} ${styles.submit}`}
-        disabled={phone === saved || changeSettings.isPending}
+        disabled={
+          (values.phone === (saved.phone ?? '') && values.email === (saved.email ?? '')) || changeSettings.isPending
+        }
       >
         {t('company.settings.submit')}
       </button>

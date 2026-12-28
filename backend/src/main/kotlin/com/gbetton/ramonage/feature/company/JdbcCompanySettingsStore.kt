@@ -9,8 +9,8 @@ class JdbcCompanySettingsStore(
 ) : CompanySettingsStore {
     override fun find(): CompanySettings =
         jdbcClient
-            .sql("SELECT phone FROM company_settings")
-            .query { rs, _ -> CompanySettings(phone = rs.getString("phone")) }
+            .sql("SELECT phone, email FROM company_settings")
+            .query { rs, _ -> CompanySettings(phone = rs.getString("phone"), email = rs.getString("email")) }
             .single()
 
     override fun save(
@@ -18,8 +18,9 @@ class JdbcCompanySettingsStore(
         by: String,
     ) {
         jdbcClient
-            .sql("UPDATE company_settings SET phone = :phone, updated_by = :by, updated_at = now()")
+            .sql("UPDATE company_settings SET phone = :phone, email = :email, updated_by = :by, updated_at = now()")
             .param("phone", settings.phone)
+            .param("email", settings.email)
             .param("by", by)
             .update()
     }

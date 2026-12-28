@@ -93,7 +93,7 @@ The main features are described here, with screenshots and made-up data, as they
 
 While the [public site](#administrators) is open, anyone who opens the site sees its public page, with the name of the company and its two activities, chimney sweeping
 and roof cleaning. **Appeler le…**, under the title, calls the company: it shows once an administrator has set the
-number, in [Page d'accueil](#administrators). **Accès administrateur**, at the bottom of the white panel, leads to the
+number, in [Coordonnées de l'entreprise](#administrators). **Accès administrateur**, at the bottom of the white panel, leads to the
 sign-in of the administrators. An administrator already signed in goes straight to the app instead.
 
 ![The public home page: the button to call the company and the two activities on the left, the button to make an appointment on the right](docs/images/home.png)
@@ -326,13 +326,15 @@ switch for each, after a confirmation: it applies at once. A new instance is clo
 - **Compte client:** the customers will be able to sign in and open their space, once it is built. It needs the public
   site: closing the site closes the customer account too, which opens again with it.
 
-![The administrators page: the accounts, the switches of the public site, open, and of the customer account, closed, and the phone number of the home page](docs/images/site-opening.png)
+![The administrators page: the accounts, the switches of the public site, open, and of the customer account, closed, and how to reach the company](docs/images/site-opening.png)
 
-Under it, **Page d'accueil** sets **Numéro de téléphone**, the number of the company that the
-[home page](#home-page) shows to the visitors, the same for all the administrators: choose **Enregistrer**. Emptied, no
-number is shown.
+Under it, **Coordonnées de l'entreprise** sets how to reach the company, the same for all the administrators: choose
+**Enregistrer**. A field left empty shows nothing.
 
-Under the home page settings, **Horaires de travail** sets the morning and the afternoon in which appointments are scheduled,
+- **Numéro de téléphone:** the number that the [home page](#home-page) shows to the visitors.
+- **Adresse e-mail de contact:** where the customers write, shown in their space and in its emails.
+
+Under them, **Horaires de travail** sets the morning and the afternoon in which appointments are scheduled,
 8 h 00 to 12 h 00 and 13 h 00 to 18 h 00 for a new instance: choose the start and the end of each, every half hour
 from 6 h 00 to 22 h 00, then **Enregistrer**. Each period must end after it starts, and the morning before the
 afternoon starts. Appointments already scheduled outside the new hours stay, and are still shown.

@@ -76,7 +76,7 @@ New: the public site, the customer space, the daily work, the email provider and
   sends everybody to the administrators' app while it is closed. The pages wait for that answer, under the logo and the
   name of the company, even when the back end is asleep: keeping the last answer in the browser could show a closed site
   again for a moment, and a public file on Cloud Storage is one more service per instance (#249).
-- What the public pages say of the company (phone, area served) is set by the administrators in the app, so that it changes without a deployment: it is asked from
+- What the public pages say of the company (phone, contact address, area served) is set by the administrators in the app, so that it changes without a deployment: it is asked from
   `GET /api/company`, and shows once the back end answers. Setting it at build time, which would show it at once, was
   left out by the owner (#152).
 - `GET /api/session`, public, says who is signed in, nobody, an administrator or a customer, and whether the public site
@@ -109,7 +109,7 @@ flowchart TD
 | New feature | What it does |
 | --- | --- |
 | `services` | The kinds of service (`chimney-sweeping`, `roof-cleaning`) and how long each takes |
-| `company` | What the public pages say of the company: its phone number, later the area served (#244) |
+| `company` | What the public pages say of the company: its phone number, shown by the home page, its contact address, shown by the customer space and its emails, later the area served (#244) |
 | `opening` | What the primary administrator opened to the visitors: the public site and the customer account |
 | `callback` | The callback requests: sent by a visitor, listed and handled by the administrators, who create a customer from them |
 | `customeraccount` | The accounts, the links by email, the sign-in with a password or Google |
@@ -184,7 +184,7 @@ erDiagram
 | `admin_notice` | What happened, and when it was dismissed | Deleted if it is about them (cascade); the one that tells of the deletion only holds the date and time freed |
 | `email_queue` | The kind of email and the customer, never the address nor the text | Deleted (cascade) |
 | `change_log`, `contact_sync`, `calendar_sync` | The identifier of the customer, new in `change_log` and `calendar_sync`, without a foreign key | Kept without the name, which is erased by that identifier (#205) |
-| `company_settings` | A single row: the phone number of the company | Does not apply |
+| `company_settings` | A single row: the phone number and the contact address of the company | Does not apply |
 | `site_opening` | A single row: whether the public site and the customer account are open, and who last changed them | Does not apply |
 | `service_duration` | Minutes for a sweeping and for a roof cleaning | Does not apply |
 

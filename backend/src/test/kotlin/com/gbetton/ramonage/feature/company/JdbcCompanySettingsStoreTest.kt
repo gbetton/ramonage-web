@@ -18,20 +18,23 @@ class JdbcCompanySettingsStoreTest(
     @Autowired private val jdbcClient: JdbcClient,
 ) {
     @Test
-    fun `starts empty, then keeps the phone and who changed it, until it is removed`() {
-        assertEquals(CompanySettings(phone = null), store.find())
+    fun `starts empty, then keeps how to reach the company and who changed it, until it is removed`() {
+        assertEquals(CompanySettings(phone = null, email = null), store.find())
 
-        store.save(CompanySettings(phone = "06 39 98 12 34"), by = "secretariat@example.com")
+        store.save(
+            CompanySettings(phone = "06 39 98 12 34", email = "contact@example.com"),
+            by = "secretariat@example.com",
+        )
 
-        assertEquals(CompanySettings(phone = "06 39 98 12 34"), store.find())
+        assertEquals(CompanySettings(phone = "06 39 98 12 34", email = "contact@example.com"), store.find())
         assertEquals(
             "secretariat@example.com",
             jdbcClient.sql("SELECT updated_by FROM company_settings").query(String::class.java).single(),
         )
 
-        store.save(CompanySettings(phone = null), by = "admin@example.com")
+        store.save(CompanySettings(phone = null, email = null), by = "admin@example.com")
 
-        assertEquals(CompanySettings(phone = null), store.find())
+        assertEquals(CompanySettings(phone = null, email = null), store.find())
     }
 
     companion object {
