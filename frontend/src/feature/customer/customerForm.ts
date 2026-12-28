@@ -45,7 +45,8 @@ export const MAX_LENGTH: Record<TextField, number> = {
 };
 
 /** Why a field is not valid: the key of its message in `customers.form.error`. */
-export type FieldError = 'lastNameMissing' | 'phoneMissing' | 'phoneInvalid' | 'emailInvalid' | 'addressMissing';
+export type FieldError =
+  'lastNameMissing' | 'phoneMissing' | 'phoneInvalid' | 'emailInvalid' | 'emailUsed' | 'addressMissing';
 
 export type CustomerFormErrors = Partial<Record<keyof CustomerFormValues, FieldError>>;
 

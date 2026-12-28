@@ -21,14 +21,14 @@ import {
 import buttons from '../../ui/Button.module.css';
 import textField from '../../ui/TextField.module.css';
 import styles from './CustomerFormDialog.module.css';
-import type { Customer, CustomerDetails } from './useCustomers';
+import { EmailUsedError, type Customer, type CustomerDetails } from './useCustomers';
 
 interface CustomerFormDialogProps {
   title: string;
   /** What the form starts with. */
   initial: CustomerFormValues;
   /** Sends the details once they are valid. */
-  saving: Pick<UseMutationResult<Customer, Error, CustomerDetails>, 'mutate' | 'isPending' | 'isError'>;
+  saving: Pick<UseMutationResult<Customer, Error, CustomerDetails>, 'mutate' | 'isPending' | 'error'>;
   /** Called with the customer saved. */
   onSaved: (customer: Customer) => void;
   onClose: () => void;
@@ -53,11 +53,18 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
   // The fields typed in: each one is checked at every key, before the form is sent.
   const [edited, setEdited] = useState<ReadonlySet<keyof CustomerFormValues>>(new Set());
 
+  // The address the back end refused, already used by another customer: in error until it is changed.
+  const [usedEmail, setUsedEmail] = useState<string>();
+
   // A field shows its error as soon as it is typed in, and every field does once the form was sent.
   const found = validateCustomer(values);
   const errors: CustomerFormErrors = Object.fromEntries(
     FIELD_ORDER.filter((name) => submitted || edited.has(name)).map((name) => [name, found[name]]),
   );
+  // Not in the way of saving again: the other record may have been corrected meanwhile.
+  if (usedEmail !== undefined && values.email.trim() === usedEmail) {
+    errors.email = 'emailUsed';
+  }
   const { close, confirmation } = useDiscardConfirmation(isChanged(values, initial), onClose);
 
   useEffect(() => {
@@ -72,7 +79,16 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
       document.getElementById(`${formId}-${firstInvalid}`)?.focus();
       return;
     }
-    saving.mutate(customerDetails(values), { onSuccess: onSaved });
+    const details = customerDetails(values);
+    saving.mutate(details, {
+      onSuccess: onSaved,
+      onError: (error) => {
+        if (error instanceof EmailUsedError) {
+          setUsedEmail(details.email);
+          document.getElementById(`${formId}-email`)?.focus();
+        }
+      },
+    });
   }
 
   function change<K extends keyof CustomerFormValues>(name: K, value: CustomerFormValues[K]) {
@@ -212,7 +228,7 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
           <textarea className={styles.textarea} rows={3} {...field('notes')} />
         </div>
         <div className={`${styles.footer} ${styles.section}`}>
-          {saving.isError && (
+          {saving.error !== null && !(saving.error instanceof EmailUsedError) && (
             <p role="alert" className={styles.saveError}>
               {t('customers.form.saveError')}
             </p>

@@ -5,6 +5,7 @@ import type { components } from '../../api/schema';
 export type Customer = components['schemas']['Customer'];
 export type CustomerDetails = components['schemas']['CustomerDetails'];
 export type CustomerPage = components['schemas']['CustomerPage'];
+type CustomerConflict = components['schemas']['CustomerConflict'];
 
 export const CUSTOMERS_QUERY_KEY = ['customers'];
 
@@ -50,15 +51,31 @@ export function useCustomer(id: string | undefined) {
   });
 }
 
+/** The e-mail address is already the one of another customer. */
+export class EmailUsedError extends Error {
+  constructor() {
+    super('The e-mail address is already the one of another customer');
+    this.name = 'EmailUsedError';
+  }
+}
+
+/** Throws when the back end refused a customer for their e-mail address, from the [error] it answered with. */
+export function throwIfEmailUsed(error: CustomerConflict | undefined) {
+  if (error?.code === 'email_used') {
+    throw new EmailUsedError();
+  }
+}
+
 /** Changes the customer [id], or adds one without an id, and returns it once the list is up to date. */
 export function useSaveCustomer(id: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (details: CustomerDetails) => {
-      const { data, response } =
+      const { data, error, response } =
         id === undefined
           ? await apiClient.POST('/customers', { body: details })
           : await apiClient.PUT('/customers/{id}', { params: { path: { id } }, body: details });
+      throwIfEmailUsed(error);
       if (!response.ok || data === undefined) {
         throw new Error(`Saving a customer failed with HTTP ${String(response.status)}`);
       }

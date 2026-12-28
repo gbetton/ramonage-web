@@ -194,7 +194,8 @@ describe('CallbackRequestsPage', () => {
   it('keeps the form open when the customer cannot be created', async () => {
     stubApi({
       'GET /callback-requests': () => Response.json([both]),
-      [`POST /callback-requests/${both.id}/customer`]: () => new Response(null, { status: 409 }),
+      [`POST /callback-requests/${both.id}/customer`]: () =>
+        Response.json({ code: 'customer_exists' }, { status: 409 }),
     });
     renderRoutes(routes, '/demandes-de-rappel');
     const user = userEvent.setup();
@@ -203,6 +204,24 @@ describe('CallbackRequestsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('tells under the field that the e-mail is already the one of another customer', async () => {
+    stubApi({
+      'GET /callback-requests': () => Response.json([both]),
+      [`POST /callback-requests/${both.id}/customer`]: () => Response.json({ code: 'email_used' }, { status: 409 }),
+    });
+    renderRoutes(routes, '/demandes-de-rappel');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /^Créer le client/ }));
+    const email = within(screen.getByRole('dialog')).getByLabelText('E-mail');
+    await user.type(email, 'camille.durand@example.com');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await vi.waitFor(() => {
+      expect(email).toHaveAccessibleDescription("Cette adresse est déjà celle d'un autre client.");
+    });
   });
 
   it('links a request to its customer, and only offers to create the missing ones', async () => {

@@ -30,6 +30,8 @@ const created: Customer = {
   updatedAt: '2026-12-04T09:00:00Z',
 };
 
+const camilleEmail = 'camille.durand@example.com';
+
 /** A back end that keeps the customers added or changed: camille, as given. */
 function stubCustomers(initial: Customer = camille) {
   let customers = [initial];
@@ -337,5 +339,51 @@ describe('CustomerFormDialog', () => {
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent("L'enregistrement n'a pas abouti. Réessayez.");
     expect(within(dialog).getByLabelText('Nom *')).toHaveValue('Roux');
+  });
+
+  it('tells under the field that the e-mail is already used, keeps what was typed, and saves another one', async () => {
+    let customers: Customer[] = [];
+    const fetchMock = stubApi({
+      ...customerReads(() => customers, [created]),
+      'GET /addresses': () => Response.json([]),
+      'POST /customers': async (request) => {
+        const { email } = (await request.clone().json()) as Partial<Customer>;
+        if (email === camilleEmail) {
+          return Response.json({ code: 'email_used' }, { status: 409 });
+        }
+        customers = [created];
+        return Response.json(created, { status: 201 });
+      },
+    });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: '+ Nouveau client' }));
+    const dialog = screen.getByRole('dialog');
+    await fillRequiredFields(dialog);
+    const email = within(dialog).getByLabelText('E-mail');
+    await userEvent.type(email, camilleEmail);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => {
+      expect(email).toHaveAccessibleDescription("Cette adresse est déjà celle d'un autre client.");
+    });
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(email).toHaveFocus();
+    // Said once, not also as a failure to try again.
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    expect(email).toHaveValue(camilleEmail);
+    expect(within(dialog).getByLabelText('Nom *')).toHaveValue('Roux');
+
+    // Once the other record is corrected, the same address can be sent again.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.filter(([request]) => request.method === 'POST')).toHaveLength(2);
+    });
+
+    await userEvent.clear(email);
+    expect(email).toHaveAttribute('aria-invalid', 'false');
+    await userEvent.type(email, 'ines.roux@example.com');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByRole('region', { name: 'Roux' })).toBeInTheDocument();
   });
 });
