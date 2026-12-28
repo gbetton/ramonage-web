@@ -177,7 +177,7 @@ erDiagram
 | --- | --- | --- |
 | `customer` | No new column: the insert types and heating systems are optional, for those who only want roof cleaning; no service is recorded, as decided by the owner (#161) | Deleted |
 | `appointment` | New column `services`; those already recorded are for chimney sweeping | Deleted, as today |
-| `customer_account` | Address signed in with (unique), password hash; later the last sign-in (#166), and no password for who signs in with Google (#169) | Deleted (`ON DELETE CASCADE`) |
+| `customer_account` | Address signed in with (unique), password hash, last sign-in; later no password for who signs in with Google (#169) | Deleted (`ON DELETE CASCADE`) |
 | `customer_link` | Hash of a single-use link, the address it was sent to, its expiry | Deleted (cascade) |
 | `customer_link_request` | The address typed to get a link, a customer's or not, for the few seconds until the background work looks for its customer | Does not apply: emptied at each run |
 | `appointment_request`, `appointment_request_slot` | Services, message, slots, state (`waiting`, `accepted`, `refused`, `cancelled`), who answered and when | Deleted (cascade) |
@@ -212,8 +212,8 @@ single transaction.
 - **The queues** only hold the identifier of a deleted customer. That is enough to delete the Google contact, through
   `google_contact_link`, and the calendar events. The changes of the same customer that still wait are dropped.
 - **The sessions** are closed after the transaction. Since one may be opened meanwhile, each request of a customer also
-  checks that their account still exists, and signs them out otherwise, as `RemovedAdminFilter` does for the
-  administrators.
+  checks that their account still exists, and signs them out otherwise (`RemovedCustomerFilter`), as
+  `RemovedAdminFilter` does for the administrators.
 - **A test** creates a customer with something in every table, deletes them, runs the background work, then looks for
   the name, the phone number, the email address and the address in every text column of the database: a table added
   later is covered without a change.
@@ -225,8 +225,10 @@ single transaction.
   is saved, and a test must show that such a customer gets 403 on the administrators' routes.
 - **Google** uses a second registration, `google-customer`, with the same OAuth client and only `openid`, `email` and
   `profile`. Its return address is added to the client in the Google console (#216).
-- **`auth` does not depend on `customeraccount`**: it declares what it needs as an interface, which `customeraccount`
-  implements.
+- **`auth` does not depend on `customeraccount`**: it declares what it needs as an interface, `CustomerAccountHolders`,
+  which `customeraccount` implements.
+- **A wrong password or an address without an account** gets the same answer, 401, after the same work: a password is
+  checked against a made-up hash when there is no account. Neither the answer nor its duration tells which.
 - **Links by email**, for the first password and for a forgotten one, are the same thing: 32 random bytes, of which the
   database only keeps the SHA-256 hash. The token is made when the email is sent, so that it never waits in the queue.
   It is placed after the `#` of the address, which the browser does not send to the servers, so it is in no log.

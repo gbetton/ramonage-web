@@ -1,13 +1,17 @@
 package com.gbetton.ramonage.feature.customeraccount
 
 import com.gbetton.ramonage.api.CustomerSignInApi
+import com.gbetton.ramonage.api.model.CustomerCredentials
 import com.gbetton.ramonage.api.model.CustomerLinkRequest
 import com.gbetton.ramonage.api.model.CustomerPasswordChoice
 import com.gbetton.ramonage.common.EmailAddress
 import com.gbetton.ramonage.feature.auth.ClientAttempts
+import com.gbetton.ramonage.feature.auth.SignedInCustomer
+import com.gbetton.ramonage.feature.auth.openSession
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import java.time.Duration
@@ -18,9 +22,22 @@ import java.time.Duration
 class CustomerSignInController(
     private val requests: CustomerLinkRequests,
     private val passwords: CustomerPasswords,
+    private val signIn: CustomerSignIn,
 ) : CustomerSignInApi {
     /** Counted whether the address is a customer's or not, so that the limit does not tell either. */
     private val attempts = ClientAttempts(MAX_LINKS, PERIOD)
+
+    override fun signInCustomer(customerCredentials: CustomerCredentials): ResponseEntity<Unit> {
+        val customerId = signIn.check(customerCredentials.email, customerCredentials.password)
+        if (customerId == null) {
+            log.warn("Refused the sign-in of a customer: wrong address or password")
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
+        }
+        openSession(
+            UsernamePasswordAuthenticationToken.authenticated(SignedInCustomer(customerId), null, emptyList()),
+        )
+        return ResponseEntity.noContent().build()
+    }
 
     override fun requestCustomerLink(customerLinkRequest: CustomerLinkRequest): ResponseEntity<Unit> {
         val email = EmailAddress.normalize(customerLinkRequest.email)

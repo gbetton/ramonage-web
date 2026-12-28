@@ -12,13 +12,14 @@ import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.test.context.TestPropertySource
+import java.util.UUID
 
 /**
  * Applies the security rules of the app to a `@WebMvcTest`, which does not load them on its own. The primary
  * administrator is admin@example.com, and the administrators added in the app are kept in memory: see
  * [InMemoryAdminStore]. The public site and the customer accounts are open, unless a test closes them: see
- * [SwitchedPublicSite] and [SwitchedCustomerAccounts]. After a sign-in, the contacts of ramonage@example.com are never
- * connected.
+ * [SwitchedPublicSite] and [SwitchedCustomerAccounts]. Every customer has an account: see
+ * [SwitchedCustomerAccountHolders]. After a sign-in, the contacts of ramonage@example.com are never connected.
  */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
@@ -30,6 +31,7 @@ import org.springframework.test.context.TestPropertySource
     InMemoryAdminStoreConfig::class,
     SwitchedPublicSite::class,
     SwitchedCustomerAccounts::class,
+    SwitchedCustomerAccountHolders::class,
     SignInSuccessConfig::class,
 )
 @EnableConfigurationProperties(InstanceProperties::class)
@@ -68,6 +70,13 @@ class SwitchedCustomerAccounts :
     SwitchedOpening(),
     CustomerAccounts {
     override fun areOpen() = open
+}
+
+/** Every customer has an account, but during `whileClosed`. */
+class SwitchedCustomerAccountHolders :
+    SwitchedOpening(),
+    CustomerAccountHolders {
+    override fun hasAccount(customerId: UUID) = open
 }
 
 @TestConfiguration

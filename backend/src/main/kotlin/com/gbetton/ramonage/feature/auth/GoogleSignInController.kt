@@ -5,19 +5,13 @@ import com.gbetton.ramonage.api.model.CurrentAdmin
 import com.gbetton.ramonage.api.model.GoogleCodeSignIn
 import com.gbetton.ramonage.api.model.GoogleSignIn
 import com.gbetton.ramonage.api.model.SignInRefusal
-import jakarta.servlet.http.HttpServletRequest
-import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.context.request.RequestContextHolder
-import org.springframework.web.context.request.ServletRequestAttributes
 
 /**
  * Signs in the Android app with a Google ID token, or with a one-time code exchanged for one: once the token is
@@ -31,8 +25,6 @@ class GoogleSignInController(
     private val codes: GoogleCodeExchange,
     private val adminOidcUserService: AdminOidcUserService,
 ) : SignInApi {
-    private val sessions = HttpSessionSecurityContextRepository()
-
     override fun signInWithGoogle(googleSignIn: GoogleSignIn): ResponseEntity<CurrentAdmin> =
         signIn(googleSignIn.idToken)
 
@@ -44,17 +36,6 @@ class GoogleSignInController(
         val admin = adminOidcUserService.requireAdmin(googleUser)
         openSession(OAuth2AuthenticationToken(admin, admin.authorities, GOOGLE_REGISTRATION))
         return ResponseEntity.ok(CurrentAdmin(email = checkNotNull(admin.email), name = admin.fullName))
-    }
-
-    private fun openSession(authentication: OAuth2AuthenticationToken) {
-        val attributes = RequestContextHolder.currentRequestAttributes() as ServletRequestAttributes
-        val request: HttpServletRequest = attributes.request
-        val response: HttpServletResponse = checkNotNull(attributes.response)
-        // A new session id once signed in, as for the web sign-in, so that an id known before cannot be reused.
-        request.getSession(false)?.let { request.changeSessionId() }
-        val context = SecurityContextHolder.createEmptyContext().also { it.authentication = authentication }
-        SecurityContextHolder.setContext(context)
-        sessions.saveContext(context, request, response)
     }
 
     @ExceptionHandler(InvalidGoogleIdTokenException::class)
