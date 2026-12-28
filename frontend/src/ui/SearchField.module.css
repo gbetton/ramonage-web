@@ -1,0 +1,9 @@
+.search {
+  composes: control from './Control.module.css';
+  min-width: 330px;
+}
+
+.search:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}

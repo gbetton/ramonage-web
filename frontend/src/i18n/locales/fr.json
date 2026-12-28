@@ -295,6 +295,13 @@
       "error": "Le nom n'a pas pu être enregistré. Réessayez."
     }
   },
+  "pager": {
+    "page": "Page {{page}} sur {{pages}}",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "previousSymbol": "‹",
+    "nextSymbol": "›"
+  },
   "customers": {
     "title": "Clients",
     "search": "Rechercher un client",
@@ -309,11 +316,6 @@
       "showAll": "Afficher tous les clients"
     },
     "pages": "Pages des clients",
-    "page": "Page {{page}} sur {{pages}}",
-    "previousPage": "Page précédente",
-    "nextPage": "Page suivante",
-    "previousSymbol": "‹",
-    "nextSymbol": "›",
     "column": {
       "name": "Nom",
       "phone": "Téléphone",

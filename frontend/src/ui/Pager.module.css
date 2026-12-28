@@ -1,0 +1,18 @@
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.number {
+  font-size: 14px;
+  color: var(--color-stone-600);
+  white-space: nowrap;
+}
+
+.arrow {
+  composes: secondary from './Button.module.css';
+  width: var(--size-touch);
+  padding: 0;
+  font-size: 18px;
+}

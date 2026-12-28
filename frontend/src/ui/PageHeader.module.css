@@ -21,3 +21,19 @@
   font-size: 14px;
   color: var(--color-stone-600);
 }
+
+/* A title with, at the other end of the line, what acts on the list under it. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

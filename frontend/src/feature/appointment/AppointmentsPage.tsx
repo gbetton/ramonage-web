@@ -72,9 +72,9 @@ export function AppointmentsPage() {
 
   return (
     <>
-      <div className={styles.header}>
+      <div className={pageHeader.bar}>
         <h1 className={pageHeader.title}>{t('appointments.title')}</h1>
-        <div className={styles.tools}>
+        <div className={pageHeader.tools}>
           <button
             type="button"
             className={styles.arrow}
