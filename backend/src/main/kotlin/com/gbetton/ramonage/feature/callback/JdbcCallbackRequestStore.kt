@@ -31,9 +31,33 @@ class JdbcCallbackRequestStore(
 
     override fun findAll(): List<StoredCallbackRequest> =
         jdbcClient
-            .sql("$SELECT ORDER BY handled_at DESC NULLS FIRST, sent_at, id")
+            .sql("$SELECT ORDER BY $ORDER")
             .query { rs, _ -> rs.toRequest() }
             .list()
+
+    override fun findPage(
+        search: String?,
+        offset: Long,
+        limit: Int,
+    ): StoredCallbackPage {
+        val requests =
+            jdbcClient
+                .sql("$SELECT WHERE $MATCHES ORDER BY $ORDER LIMIT :limit OFFSET :offset")
+                .param("search", search)
+                .param("limit", limit)
+                .param("offset", offset)
+                .query { rs, _ -> rs.toRequest() }
+                .list()
+        return jdbcClient
+            .sql(
+                """
+                SELECT count(*) AS total, count(*) FILTER (WHERE handled_at IS NULL) AS to_handle
+                FROM callback_request WHERE $MATCHES
+                """.trimIndent(),
+            ).param("search", search)
+            .query { rs, _ -> StoredCallbackPage(requests, rs.getInt("total"), rs.getInt("to_handle")) }
+            .single()
+    }
 
     override fun find(id: UUID): StoredCallbackRequest? =
         jdbcClient
@@ -106,5 +130,18 @@ class JdbcCallbackRequestStore(
         const val SELECT =
             "SELECT id, services, inserts, last_name, first_name, phone, town, sent_at, handled_at, customer_id " +
                 "FROM callback_request"
+
+        const val ORDER = "handled_at DESC NULLS FIRST, sent_at, id"
+
+        // The name both ways, as the list shows it and as it is said; simplified() comes from V25.
+        const val MATCHES =
+            """
+            (CAST(:search AS TEXT) IS NULL OR EXISTS (
+                SELECT 1 FROM unnest(ARRAY[
+                    concat_ws(' ', last_name, first_name), concat_ws(' ', first_name, last_name), phone, town
+                ]) AS field
+                WHERE strpos(simplified(field), simplified(:search)) > 0
+            ))
+            """
     }
 }

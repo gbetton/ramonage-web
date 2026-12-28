@@ -89,6 +89,35 @@ class JdbcCallbackRequestStoreTest(
     }
 
     @Test
+    fun `cuts the list into pages, from the requests to handle to the handled ones`() {
+        val ids = insertInOrder("First", "Second", "Third", "Fourth", "Fifth")
+        listOf("First", "Fourth").forEach { store.setHandled(ids.getValue(it), true) }
+
+        val pages = listOf(0L, 2L, 4L, 6L).map { store.findPage(null, it, 2) }
+
+        assertEquals(
+            listOf(listOf("Second", "Third"), listOf("Fifth", "Fourth"), listOf("First"), emptyList()),
+            pages.map { page -> page.requests.map { it.request.lastName } },
+        )
+        assertTrue(pages.all { it.total == 5 && it.toHandle == 3 })
+    }
+
+    @Test
+    fun `finds the requests by name, phone or town, whatever the case, the accents and the spaces`() {
+        val elise = REQUEST.copy(lastName = "Lefèvre", firstName = "Élise", phone = "06 39 98 11 22", town = "Thônes")
+        store.insert(elise)
+        store.insert(REQUEST)
+
+        listOf("lefevre", "elise LEFEVRE", "Lefèvre Élise", "0639981122", "thones").forEach { search ->
+            val found = store.findPage(search, 0, 10)
+            assertEquals(listOf(elise), found.requests.map { it.request }, search)
+            assertEquals(1, found.total, search)
+            assertEquals(1, found.toHandle, search)
+        }
+        assertEquals(0, store.findPage("100%", 0, 10).total)
+    }
+
+    @Test
     fun `keeps the time a request was first handled, until it is put back`() {
         val id = insertInOrder("First").getValue("First")
 
