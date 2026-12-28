@@ -26,6 +26,9 @@ follow them on every change. The customer interface (epic #148) also follows
   the user choose.
 - Commands the user runs by hand must work in zsh (`read -rs "v?Prompt: "`, not the bash-only `read -rsp`). Say
   plainly which `<placeholders>` to replace.
+- Never trigger a real email yourself, on any instance (local, test or production): no link request, form or API call
+  that sends one. Emails only go out when the user asks for them from the app. Get the app ready, say which screen and
+  address to use, then only read the log to check the result.
 - Never ask the user to paste a secret (OAuth client secret, connection string, key) in the chat: they enter it
   themselves, for example into Secret Manager. When reading `config/application-local.yaml`, mask its values.
 
