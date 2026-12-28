@@ -32,6 +32,7 @@ import java.util.UUID
 class CustomerPageControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val customers: CustomerBook,
+    @Autowired private val store: CustomerStore,
     @Autowired controller: CustomerPageController,
 ) {
     @MockkBean
@@ -105,6 +106,23 @@ class CustomerPageControllerTest(
             }.andExpect {
                 jsonPath("$.total") { value(3) }
             }
+    }
+
+    @Test
+    fun `gives the customers who share an e-mail when asked, and always how many they are`() {
+        noNextAppointment()
+        add("Durand")
+        // Stored without the check, as before it was refused.
+        listOf("Martin", "Petit").forEach { store.insert(camilleFields.copy(lastName = it), "admin@example.com") }
+
+        mockMvc.get("/api/customers/page") { with(admin) }.andExpect {
+            jsonPath("$.total") { value(3) }
+            jsonPath("$.sharedEmailCount") { value(2) }
+        }
+        mockMvc.get("/api/customers/page?sharedEmail=true") { with(admin) }.andExpect {
+            jsonPath("$.customers[*].lastName") { value(contains("Martin", "Petit")) }
+            jsonPath("$.total") { value(2) }
+        }
     }
 
     @Test

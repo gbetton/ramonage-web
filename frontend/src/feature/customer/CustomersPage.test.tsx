@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubApi, type ApiResponses } from '../../test/api';
@@ -78,7 +78,7 @@ describe('CustomersPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Chargement…');
     expect(screen.queryByText(/Aucun client/)).not.toBeInTheDocument();
 
-    answer(Response.json({ customers: [], nextAppointments: [], total: 0, pageSize: 10 }));
+    answer(Response.json({ customers: [], nextAppointments: [], total: 0, pageSize: 10, sharedEmailCount: 0 }));
     expect(await screen.findByText(/Aucun client/)).toBeInTheDocument();
     expect(screen.queryByTestId('customers-loading')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
@@ -229,6 +229,44 @@ describe('CustomersPage', () => {
     });
     expect(screen.getByText('Client00 Paul')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /^Clients/ })).toHaveTextContent('10');
+  });
+
+  it('shows the customers who share an e-mail address, until one of them is corrected', async () => {
+    const email = 'camille.durand@example.com';
+    const hugo: Customer = { ...paul, id: '44444444-4444-4444-8444-444444444444', lastName: 'Arnaud', email };
+    let customers: Customer[] = [camille, paul, hugo];
+    stubApi({
+      ...customerReads(() => customers, [camille, paul, hugo]),
+      [`PUT /customers/${hugo.id}`]: async (request) => {
+        const corrected = { ...hugo, ...((await request.clone().json()) as Partial<Customer>) };
+        customers = [camille, paul, corrected];
+        return Response.json(corrected);
+      },
+    });
+    renderPage();
+
+    const notice = await screen.findByText('2 clients partagent une adresse e-mail.');
+    expect(screen.getByText('Lefèvre Paul')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Afficher ces clients' }));
+    await waitFor(() => {
+      expect(screen.queryByText('Lefèvre Paul')).not.toBeInTheDocument();
+    });
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Afficher tous les clients' }));
+    expect(await screen.findByText('Lefèvre Paul')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Afficher ces clients' }));
+    await userEvent.click(screen.getByText('Arnaud Paul'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
+    const field = within(screen.getByRole('dialog')).getByLabelText('E-mail');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'hugo@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    // Nothing to correct any more: the whole list is back.
+    expect(await screen.findByText('Lefèvre Paul')).toBeInTheDocument();
+    expect(notice).not.toBeInTheDocument();
   });
 
   it('opens from the address a customer that is not on the page shown', async () => {

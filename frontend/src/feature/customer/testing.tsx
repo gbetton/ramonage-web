@@ -44,7 +44,11 @@ export function customerReads(
     'GET /customers/page': (request) => {
       const query = new URL(request.url).searchParams;
       const page = Number(query.get('page') ?? '1');
-      const found = current()
+      const emails = current().map(({ email }) => email);
+      const shared = current().filter(
+        ({ email }) => email !== undefined && emails.filter((e) => e === email).length > 1,
+      );
+      const found = (query.get('sharedEmail') === 'true' ? shared : [...current()])
         .filter((customer) => matchesSearch(customer, query.get('search') ?? ''))
         .sort((a, b) => sortName(a).localeCompare(sortName(b)));
       const customers = found.slice((page - 1) * 10, page * 10);
@@ -52,6 +56,7 @@ export function customerReads(
         customers,
         total: found.length,
         pageSize: 10,
+        sharedEmailCount: shared.length,
         nextAppointments: next.filter((appointment) => customers.some(({ id }) => id === appointment.customerId)),
       });
     },

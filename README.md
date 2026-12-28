@@ -145,9 +145,13 @@ client.", and **‹ Retour au client** comes back to the details.
 
 ![The appointments of a customer, the most recent first](docs/images/customer-appointments.png)
 
+When customers share the same e-mail address, a notice above the list says how many: none of them can open a customer
+account until one of the records is corrected. **Afficher ces clients** shows only them, those with the same address one
+after the other, and **Afficher tous les clients** comes back to the whole list.
+
 **+ Nouveau client** adds a customer, and **Modifier** changes the one shown. The last name, the phone and the
 address are required. The phone is a French number, 06 12 34 56 78 or +33 6 12 34 56 78: type the digits, the spaces
-are added for you. The e-mail is written in lower case. Each field is checked while you type, with a message under it
+are added for you. The e-mail is optional, written in lower case, and can only be the one of a single customer. Each field is checked while you type, with a message under it
 when something is wrong. While you type the address,
 addresses from the Base Adresse Nationale are suggested: pick one with a click, or with the arrows and **Entrée**.
 **Enregistrer** saves at once. **Supprimer** deletes the customer shown, after a confirmation.

@@ -27,12 +27,16 @@ class JdbcCustomerStore(
 
     override fun findPage(
         search: String?,
+        sharedEmail: Boolean,
         offset: Long,
         limit: Int,
     ): StoredPage {
+        val matches = if (sharedEmail) "$MATCHES AND $SHARED_EMAIL" else MATCHES
+        // Those who share an e-mail one after the other.
+        val order = if (sharedEmail) "email, $ORDER" else ORDER
         val customers =
             jdbcClient
-                .sql("SELECT $COLUMNS FROM customer WHERE $MATCHES $ORDER LIMIT :limit OFFSET :offset")
+                .sql("SELECT $COLUMNS FROM customer WHERE $matches ORDER BY $order LIMIT :limit OFFSET :offset")
                 .param("search", search)
                 .param("limit", limit)
                 .param("offset", offset)
@@ -40,11 +44,16 @@ class JdbcCustomerStore(
                 .list()
         val total =
             jdbcClient
-                .sql("SELECT count(*) FROM customer WHERE $MATCHES")
+                .sql("SELECT count(*) FROM customer WHERE $matches")
                 .param("search", search)
                 .query(Int::class.java)
                 .single()
-        return StoredPage(customers, total)
+        val sharedEmailCount =
+            jdbcClient
+                .sql("SELECT count(*) FROM customer WHERE $SHARED_EMAIL")
+                .query(Int::class.java)
+                .single()
+        return StoredPage(customers, total, sharedEmailCount)
     }
 
     override fun lockEmail(email: String) {
@@ -139,8 +148,10 @@ class JdbcCustomerStore(
                 "created_at, updated_at"
 
         // In the order of the customer_list_order index, so that the list is read from it without sorting.
-        const val ORDER = "ORDER BY lower(last_name), lower(first_name) NULLS FIRST, id"
-        const val FIND_ALL = "SELECT $COLUMNS FROM customer $ORDER"
+        const val ORDER = "lower(last_name), lower(first_name) NULLS FIRST, id"
+        const val FIND_ALL = "SELECT $COLUMNS FROM customer ORDER BY $ORDER"
+
+        const val SHARED_EMAIL = "email IN (SELECT email FROM customer GROUP BY email HAVING count(*) > 1)"
 
         // The name both ways, as the list shows it and as it is said; simplified() comes from V25.
         const val MATCHES =

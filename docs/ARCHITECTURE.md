@@ -230,6 +230,10 @@ single transaction.
   It is placed after the `#` of the address, which the browser does not send to the servers, so it is in no log.
 - **Known or unknown address:** the request does exactly the same work, that is, queue the address; the background work
   then looks for the customer. Neither the answer nor its duration tells which.
+- **One address, one record (#253):** `CustomerBook` refuses the address of another customer, with that address locked
+  while it checks, so that two administrators at once cannot both take it. There is no unique index: the records that
+  shared an address before the rule are kept as they are, and the list of customers shows them to the administrators
+  until they are corrected.
 - **Closing the sessions** of a customer deletes those of their id, by which Spring Session indexes them
   (`FindByIndexNameSessionRepository`): when the password changes, when the address of the record changes, and when the
   customer is deleted. When the address changes, the account goes too, and the customer opens it again with the new

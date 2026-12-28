@@ -29,7 +29,7 @@ export function CustomerPicker({ id, value, onType, onPick, invalid, describedBy
   const [typing, setTyping] = useState(false);
   const searched = useDebouncedValue(value.trim(), SEARCH_DELAY_MS);
   const searching = typing && value.trim() !== '' && searched !== '';
-  const found = useCustomerPage(1, searched, searching);
+  const found = useCustomerPage(1, searched, { enabled: searching });
   // Only the answer to the text shown: none while the typing goes on, nor the previous search kept while loading.
   const answer = searched === value.trim() && !found.isPlaceholderData ? found.data : undefined;
   const options = searching ? (answer?.customers ?? []) : [];

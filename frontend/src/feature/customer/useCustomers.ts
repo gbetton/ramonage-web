@@ -9,17 +9,29 @@ type CustomerConflict = components['schemas']['CustomerConflict'];
 
 export const CUSTOMERS_QUERY_KEY = ['customers'];
 
+/** What to ask besides the search: only the customers who share an e-mail address, or nothing until it is wanted. */
+interface CustomerPageOptions {
+  sharedEmail?: boolean;
+  enabled?: boolean;
+}
+
 /**
  * The page [page] of the customers, from 1, that match [search], with how many there are; the previous page stays
- * shown while the next one loads; not asked unless [enabled].
+ * shown while the next one loads.
  */
-export function useCustomerPage(page: number, search: string, enabled = true) {
+export function useCustomerPage(
+  page: number,
+  search: string,
+  { sharedEmail = false, enabled = true }: CustomerPageOptions = {},
+) {
   const wanted = search.trim();
   return useQuery({
-    queryKey: [...CUSTOMERS_QUERY_KEY, 'page', page, wanted],
+    queryKey: [...CUSTOMERS_QUERY_KEY, 'page', page, wanted, sharedEmail],
     queryFn: async () => {
       const { data, response } = await apiClient.GET('/customers/page', {
-        params: { query: wanted === '' ? { page } : { page, search: wanted } },
+        params: {
+          query: { page, ...(wanted === '' ? {} : { search: wanted }), ...(sharedEmail ? { sharedEmail } : {}) },
+        },
       });
       if (!response.ok || data === undefined) {
         throw new Error(`Customer page request failed with HTTP ${String(response.status)}`);
