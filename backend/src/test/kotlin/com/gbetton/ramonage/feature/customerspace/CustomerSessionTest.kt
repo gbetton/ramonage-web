@@ -65,9 +65,8 @@ class CustomerSessionTest(
         jdbcClient.sql("DELETE FROM spring_session").update()
         camille = customers.create(input(EMAIL), ADMIN).id
         jdbcClient
-            .sql("INSERT INTO customer_account (customer_id, email, password_hash) VALUES (:id, :email, :hash)")
+            .sql("INSERT INTO customer_account (customer_id, password_hash) VALUES (:id, :hash)")
             .param("id", camille)
-            .param("email", EMAIL)
             .param("hash", encoder.encode(PASSWORD))
             .update()
     }
@@ -124,6 +123,20 @@ class CustomerSessionTest(
         assertEquals(401, signIn("not an address"))
         assertEquals(401, call("/customer-space/me").statusCode())
         assertFalse(hasSignedInOnce())
+    }
+
+    @Test
+    fun `signs nobody in with an address that two accounts would have`() {
+        val paul = customers.create(input("paul@example.com"), ADMIN).id
+        jdbcClient
+            .sql("INSERT INTO customer_account (customer_id, password_hash) VALUES (:id, :hash)")
+            .param("id", paul)
+            .param("hash", encoder.encode(PASSWORD))
+            .update()
+        // CustomerBook refuses it.
+        jdbcClient.sql("UPDATE customer SET email = :email").param("email", EMAIL).update()
+
+        assertEquals(401, signIn())
     }
 
     @Test

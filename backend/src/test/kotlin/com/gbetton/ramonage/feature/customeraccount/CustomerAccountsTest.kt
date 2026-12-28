@@ -238,6 +238,17 @@ class CustomerAccountsTest(
     }
 
     @Test
+    fun `refuses a link sent to an address that the record has no more`() {
+        val camille = customer()
+        val token = receiveToken()
+        // As when the address changes just before the link is kept: it is not there yet to be deleted.
+        jdbcClient.sql("UPDATE customer SET email = 'autre@example.com'").update()
+
+        assertEquals(CustomerPasswords.Outcome.INVALID_LINK, passwords.choose(token, PASSWORD))
+        assertEquals(null, passwordHash(camille))
+    }
+
+    @Test
     fun `has the account and the links go with a record left without an address, or deleted`() {
         val camille = customer()
         passwords.choose(receiveToken(), PASSWORD)

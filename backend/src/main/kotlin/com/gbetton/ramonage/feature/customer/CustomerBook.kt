@@ -83,8 +83,10 @@ class CustomerBook(
         // Before reading the e-mail that the customer has: it could change meanwhile.
         store.lockFor(fields.email)
         val previous = store.find(id) ?: throw UnknownCustomerException(id)
-        if (fields.email != previous.fields.email) store.refuseUsed(fields.email, except = id)
+        val emailChanged = fields.email != previous.fields.email
+        if (emailChanged) store.refuseUsed(fields.email, except = id)
         val updated = store.update(id, fields, by) ?: throw UnknownCustomerException(id)
+        if (emailChanged) events.publishEvent(CustomerEmailChanged(id))
         published(updated, CustomerChanged.Change.UPDATED, fields.changedFrom(previous.fields), by)
         return updated
     }

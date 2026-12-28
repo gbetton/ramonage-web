@@ -20,7 +20,10 @@ data class CustomerAccount(
 
 /** Where the accounts of the customers and the links sent to them are kept. */
 interface CustomerAccountStore : CustomerAccountHolders {
-    /** The account opened with this [email], in its stored form. */
+    /**
+     * The account of the customer whose record has this [email], in its stored form; none if several accounts had it,
+     * which CustomerBook prevents.
+     */
     fun find(email: String): CustomerAccount?
 
     /** Keeps that the customer signs in now. */
@@ -34,22 +37,19 @@ interface CustomerAccountStore : CustomerAccountHolders {
     )
 
     /**
-     * Uses the link up, and returns whom it was sent to, or null when it is unknown, used or expired. Until the end of
-     * the transaction, the record of the customer cannot change.
+     * Uses the link up, and returns the customer it was sent to, or null when it is unknown, used or expired, or when
+     * their record has another address since. Until the end of the transaction, the record cannot change.
      */
-    fun useLink(hash: ByteArray): LinkOwner?
+    fun useLink(hash: ByteArray): UUID?
 
-    /** Opens the account of [owner] with this password, or changes the one it has; their other links work no more. */
+    /** Opens the account of the customer with this password, or changes the one it has; their links work no more. */
     fun savePassword(
-        owner: LinkOwner,
+        customerId: UUID,
         passwordHash: String,
     )
 
-    /** Deletes the account and the links of the customer that are for another address than [email]. */
-    fun forgetOtherAddresses(
-        customerId: UUID,
-        email: String?,
-    )
+    /** Deletes the account and the links of the customer. */
+    fun forget(customerId: UUID)
 
     fun deleteExpiredLinks()
 }
@@ -67,12 +67,17 @@ class JdbcCustomerAccountStore(
 
     override fun find(email: String): CustomerAccount? =
         jdbcClient
-            .sql("SELECT customer_id, password_hash FROM customer_account WHERE email = :email")
-            .param("email", email)
+            .sql(
+                """
+                SELECT account.customer_id, account.password_hash
+                FROM customer_account account JOIN customer ON customer.id = account.customer_id
+                WHERE customer.email = :email
+                """.trimIndent(),
+            ).param("email", email)
             .query { rs, _ ->
                 CustomerAccount(rs.getObject("customer_id", UUID::class.java), rs.getString("password_hash"))
-            }.optional()
-            .orElse(null)
+            }.list()
+            .singleOrNull()
 
     override fun recordSignIn(customerId: UUID) {
         jdbcClient
@@ -99,8 +104,8 @@ class JdbcCustomerAccountStore(
             .update()
     }
 
-    override fun useLink(hash: ByteArray): LinkOwner? {
-        // The customer first, like a change of their record, which then deletes the links to the previous address.
+    override fun useLink(hash: ByteArray): UUID? {
+        // The customer first, like a change of their record, which then deletes their links.
         jdbcClient
             .sql(
                 """
@@ -113,46 +118,43 @@ class JdbcCustomerAccountStore(
         return jdbcClient
             .sql(
                 """
-                DELETE FROM customer_link WHERE token_hash = :hash AND expires_at > now()
-                RETURNING customer_id, email
+                DELETE FROM customer_link link USING customer
+                WHERE link.token_hash = :hash AND link.expires_at > now()
+                    AND customer.id = link.customer_id AND customer.email = link.email
+                RETURNING link.customer_id
                 """.trimIndent(),
             ).param("hash", hash)
-            .query { rs, _ -> LinkOwner(rs.getObject("customer_id", UUID::class.java), rs.getString("email")) }
+            .query(UUID::class.java)
             .optional()
             .orElse(null)
     }
 
     override fun savePassword(
-        owner: LinkOwner,
+        customerId: UUID,
         passwordHash: String,
     ) {
         jdbcClient
             .sql(
                 """
-                INSERT INTO customer_account (customer_id, email, password_hash)
-                VALUES (:customerId, :email, :passwordHash)
+                INSERT INTO customer_account (customer_id, password_hash)
+                VALUES (:customerId, :passwordHash)
                 ON CONFLICT (customer_id)
-                DO UPDATE SET email = excluded.email, password_hash = excluded.password_hash, updated_at = now()
+                DO UPDATE SET password_hash = excluded.password_hash, updated_at = now()
                 """.trimIndent(),
-            ).param("customerId", owner.customerId)
-            .param("email", owner.email)
+            ).param("customerId", customerId)
             .param("passwordHash", passwordHash)
             .update()
         jdbcClient
             .sql("DELETE FROM customer_link WHERE customer_id = :customerId")
-            .param("customerId", owner.customerId)
+            .param("customerId", customerId)
             .update()
     }
 
-    override fun forgetOtherAddresses(
-        customerId: UUID,
-        email: String?,
-    ) {
+    override fun forget(customerId: UUID) {
         for (table in listOf("customer_account", "customer_link")) {
             jdbcClient
-                .sql("DELETE FROM $table WHERE customer_id = :customerId AND email IS DISTINCT FROM :email")
+                .sql("DELETE FROM $table WHERE customer_id = :customerId")
                 .param("customerId", customerId)
-                .param("email", email)
                 .update()
         }
     }
