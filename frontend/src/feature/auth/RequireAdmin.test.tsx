@@ -1,7 +1,7 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { noAnswer, notSignedIn, renderRoutes, signedInAdmin, stubApi } from '../../test/api';
+import { noAnswer, notSignedIn, renderRoutes, signedInAdmin, signedInAsCustomer, stubApi } from '../../test/api';
 import { RequireAdmin } from './RequireAdmin';
 
 function renderProtectedPage() {
@@ -34,8 +34,11 @@ describe('RequireAdmin', () => {
     expect(await screen.findByText('Page protégée')).toBeInTheDocument();
   });
 
-  it('sends anybody else to the sign-in screen', async () => {
-    stubApi({ 'GET /me': notSignedIn });
+  it.each([
+    ['nobody', notSignedIn],
+    ['a customer', signedInAsCustomer],
+  ])('sends %s to the sign-in screen', async (_, me) => {
+    stubApi({ 'GET /me': me });
     const router = renderProtectedPage();
 
     expect(await screen.findByText('Écran de connexion')).toBeInTheDocument();

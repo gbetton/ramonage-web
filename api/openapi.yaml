@@ -501,6 +501,8 @@ paths:
                 $ref: '#/components/schemas/CurrentAdmin'
         '401':
           description: Nobody is signed in.
+        '403':
+          description: A customer is signed in.
   /sign-in/google:
     post:
       tags: [sign-in]

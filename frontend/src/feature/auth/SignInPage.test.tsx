@@ -1,7 +1,15 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { noAnswer, notSignedIn, renderRoutes, signedInAdmin, stubApi, type ApiResponses } from '../../test/api';
+import {
+  noAnswer,
+  notSignedIn,
+  renderRoutes,
+  signedInAdmin,
+  signedInAsCustomer,
+  stubApi,
+  type ApiResponses,
+} from '../../test/api';
 import { SignInPage } from './SignInPage';
 
 const publicSite = (open: boolean) => () => Response.json({ signedInAs: 'nobody', publicSiteOpen: open });
@@ -38,6 +46,13 @@ describe('SignInPage', () => {
     expect(screen.queryByText(/instance/i)).not.toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Gmail' })).toHaveAttribute('href', '/oauth2/authorization/google');
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('offers to sign in to a customer too, whose session it replaces', async () => {
+    renderSignIn('/connexion', signedInAsCustomer);
+
+    expect(await screen.findByRole('link', { name: 'Gmail' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
