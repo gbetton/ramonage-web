@@ -106,16 +106,18 @@ Details:
   be reached or refuses the back end itself. The app must not ask for a new refresh token each time
   (`forceCodeForRefreshToken`): Google keeps a limited number per account and client, and drops the oldest, which could
   be the one of the contacts.
-- **Limits by client:** beyond a limit, [`ClientLimitFilter`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/ClientLimitFilter.kt)
-  refuses the return of the web sign-in (`/connexion?erreur=trop-de-tentatives`) and `POST /api/sign-in/google/code`
-  (429) without calling Google, `POST /api/callback` (429) without storing anything, and `GET /api/towns` (429) without
-  asking the address service: the form then shows no suggestion. Every attempt counts, whatever its outcome, and a count
-  starts again once the period of its first attempt is over (ten minutes, or an hour for the callback requests). Each of
-  the two Cloud Run instances at most counts on its own, and forgets when it stops. The client's address is read from
-  the end of `X-Forwarded-For`, as measured on the test project in December 2026: Firebase Hosting drops the header a
-  client sends and gives `client, Google proxy`; Cloud Run, which anyone can also call directly, adds the address of its
-  caller at the end. So the last address is the client, or the one before when the last is a proxy of Firebase Hosting.
-  An attack from very many addresses stays possible.
+- **Limits by client:** beyond a limit,
+  [`ClientLimitFilter`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/ClientLimitFilter.kt) refuses the
+  return of the web sign-in (`/connexion?erreur=trop-de-tentatives`) and `POST /api/sign-in/google/code` (429) without
+  calling Google, `POST /api/callback` and `POST /api/customer-sign-in/link` (429) without storing anything, and `GET
+  /api/towns` (429) without asking the address service: the form then shows no suggestion. Every attempt counts,
+  whatever its outcome, and a count starts again once the period of its first attempt is over (ten minutes, or an hour
+  for the callback requests and the links). The links are counted by e-mail address too, a customer's or not, by their
+  controller. Each of the two Cloud Run instances at most counts on its own, and forgets when it stops. The client's
+  address is read from the end of `X-Forwarded-For`, as measured on the test project in December 2026: Firebase Hosting
+  drops the header a client sends and gives `client, Google proxy`; Cloud Run, which anyone can also call directly, adds
+  the address of its caller at the end. So the last address is the client, or the one before when the last is a proxy of
+  Firebase Hosting. An attack from very many addresses stays possible.
 - **Hidden field:** the callback form has a `subject` field that visitors do not see; a robot that fills it in gets 400,
   and the form shows its usual message of a failed sending, so that a visitor whose browser filled it knows it.
 - **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or
@@ -132,7 +134,8 @@ Details:
   address can always be typed in full. The front end waits for a pause in the typing before asking.
 - **Background work:** what there is to do waits in the database, and each run does all of it: the addresses not located
   yet, and the `contact_sync_queue`, `calendar_sync_queue` and `email_queue` tables for Google Contacts, Google Calendar
-  and the emails, written in the same transaction as the customer or the appointment. Locally, the work runs in the back
+  and the emails, written in the same transaction as the customer or the appointment, and `customer_link_request` for
+  the addresses that asked for a link. Locally, the work runs in the back
   end itself, on one thread per kind of work. On Cloud Run, which barely runs the back end once a response is sent, a
   queue set by `ramonage.background.cloud-tasks.*` has it done: each change creates a Cloud Tasks task (through its REST
   API, with the token of the service account that Cloud Run runs the back end as), which calls `POST /tasks/<work>` with
@@ -181,10 +184,11 @@ Details:
   calendar stays in the account, to delete by hand: the scope does not let the app list the calendars.
 - **Emails:** a feature asks for one with `EmailQueue.add`, in the transaction of what causes it, and has an
   `EmailWriter` that writes it when it is sent. The deployment sets `RAMONAGE_EMAIL_SEND=true`; without it, locally, the
-  emails are only logged, which the production instance refuses. The test instance only writes to its administrators.
-  The failures are tried again by Cloud Tasks, up to 10 times in all, and logged without the address or the text. Gmail
-  keeps a copy of each email in the "Sent" folder of the account, and replaces a sender address that the account does
-  not declare by its own.
+  emails are only logged, which the production instance refuses. The deployment also sets `RAMONAGE_EMAIL_SITE_URL`, the
+  address of the site, for the links in the emails; without it, they lead to the local front end. The test instance only writes to
+  its administrators. The failures are tried again by Cloud Tasks, up to 10 times in all, and logged without the address
+  or the text. Gmail keeps a copy of each email in the "Sent" folder of the account, and replaces a sender address that
+  the account does not declare by its own.
 - **Appointments:** the agenda shows a week, Monday to Saturday from 8 h to 19 h, widened to Sunday and to the hours
   of any appointment outside them. An appointment fills slots of 30 minutes, on the hour or the half hour, ends on the
   day it starts (in the time of France, as the agenda shows it), and never overlaps another: the back end checks it after locking the `appointment` table for writing (`LOCK TABLE ... IN SHARE
@@ -212,6 +216,8 @@ Details:
   fixed identifiers and are marked in `sample_customer`: they are added once, again only if some are missing, never sent
   to Google Contacts (their appointments do go to Google Calendar), and located at once. The names are made up, the
   phones in the 06 39 98 range kept for fiction, the e-mails at example.com.
+- **Values refused by the API:** Spring logs the value that breaks a rule of the contract. A field that must not be
+  logged, such as a password, has no such rule in `api/openapi.yaml`: its controller checks it.
 - **User-facing strings:** react-i18next keeps one JSON file per language, with typed keys so a missing key fails the
   TypeScript build.
 - **Secret detection:** [`scripts/check-secrets.sh`](../scripts/check-secrets.sh) runs Gitleaks from its Docker

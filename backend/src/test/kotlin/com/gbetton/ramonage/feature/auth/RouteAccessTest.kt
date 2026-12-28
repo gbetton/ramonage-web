@@ -105,6 +105,8 @@ class RouteAccessTest(
                 "/api/company",
                 "/api/callback",
                 "/api/towns",
+                "/api/customer-sign-in/link",
+                "/api/customer-sign-in/password",
                 "/api/sign-in/google",
                 "/api/sign-in/google/code",
                 "/tasks/{work}",
@@ -120,7 +122,7 @@ class RouteAccessTest(
         open(publicSite = false, customerAccount = true)
 
         val publicSite = setOf("/api/company", "/api/callback", "/api/towns")
-        assertEquals(whileOpen - publicSite, openToVisitors())
+        assertEquals(whileOpen - publicSite - CUSTOMER_SIGN_IN, openToVisitors())
         val reached = routes.keys.filter { it.pattern in publicSite && (admin.canCall(it) || customer.canCall(it)) }
         assertEquals(emptyList<Route>(), reached)
     }
@@ -149,7 +151,7 @@ class RouteAccessTest(
         val whileOpen = openToVisitors()
         open(publicSite = true, customerAccount = false)
 
-        assertEquals(whileOpen, openToVisitors())
+        assertEquals(whileOpen - CUSTOMER_SIGN_IN, openToVisitors())
     }
 
     @Test
@@ -222,6 +224,9 @@ class RouteAccessTest(
     }
 
     companion object {
+        /** Closed with the customer account, itself closed with the public site. */
+        private val CUSTOMER_SIGN_IN = setOf("/api/customer-sign-in/link", "/api/customer-sign-in/password")
+
         @Container
         @ServiceConnection
         @JvmStatic

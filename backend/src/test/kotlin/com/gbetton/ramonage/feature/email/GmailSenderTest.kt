@@ -34,8 +34,10 @@ class GmailSenderTest {
         }
     private val path = "/gmail/v1/users/me/messages/send"
 
-    private fun properties(send: Boolean = true) =
-        EmailProperties("contact@example.com", send, URI.create(google.url), Duration.ofSeconds(2))
+    private fun properties(
+        send: Boolean = true,
+        siteUrl: URI = URI.create("https://ramonage.example.com"),
+    ) = EmailProperties("contact@example.com", send, URI.create(google.url), Duration.ofSeconds(2), siteUrl)
 
     private fun instance(id: InstanceId) = InstanceProperties(id, "admin@example.com")
 
@@ -63,6 +65,15 @@ class GmailSenderTest {
         val raw = checkNotNull(Regex("""^\{"raw":"([A-Za-z0-9_=-]+)"}$""").find(request.body)).groupValues[1]
         val mime = String(Base64.getUrlDecoder().decode(raw))
         assertTrue(mime.startsWith("From: contact@example.com\r\nTo: camille@example.com\r\n"), mime)
+    }
+
+    @Test
+    fun `refuses to send emails whose links would lead to the front end of a developer`() {
+        val local = properties(siteUrl = URI.create("http://localhost:5173"))
+
+        assertThrows<IllegalStateException> {
+            EmailConfig().emailSender(local, instance(InstanceId.TEST), tokens, admins)
+        }
     }
 
     @Test

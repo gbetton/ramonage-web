@@ -51,6 +51,9 @@ interface CustomerStore {
 
     fun find(id: UUID): StoredCustomer?
 
+    /** The customers with this [email]: one at most, but for those who share it since before this was refused. */
+    fun findByEmail(email: String): List<StoredCustomer>
+
     /**
      * At most [limit] customers after the first [offset], sorted like [findAll], with how many there are in all; only
      * those whose name, phone, e-mail or address contains [search], if any, ignoring the case, the accents and the

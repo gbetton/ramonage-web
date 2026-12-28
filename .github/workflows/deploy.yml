@@ -154,6 +154,8 @@ jobs:
             "RAMONAGE_BACKGROUND_CLOUD_TASKS_SERVICE_ACCOUNT=ramonage-tasks@$PROJECT.iam.gserviceaccount.com"
             "RAMONAGE_BACKGROUND_CLOUD_TASKS_NIGHTLY_SERVICE_ACCOUNT=ramonage-backup@$PROJECT.iam.gserviceaccount.com"
             RAMONAGE_EMAIL_SEND=true
+            # For the links in the emails.
+            "RAMONAGE_EMAIL_SITE_URL=https://$PROJECT.web.app"
           )
           if [[ -n $EMAIL_SENDER ]]; then env_vars+=("EMAIL_SENDER=$EMAIL_SENDER"); fi
           secrets=(

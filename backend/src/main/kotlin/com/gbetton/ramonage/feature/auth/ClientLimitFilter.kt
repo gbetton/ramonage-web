@@ -31,6 +31,8 @@ class ClientLimitFilter : OncePerRequestFilter() {
             Limit("callback request", ClientAttempts(MAX_CALLBACK_REQUESTS, CALLBACK_PERIOD), CALLBACK),
             // So that nobody can have the public geocoding service refuse the back end.
             Limit("search for towns", ClientAttempts(MAX_TOWN_SEARCHES, TOWN_PERIOD), TOWNS),
+            // So that a robot does not have the company write to all its customers, nor try many addresses.
+            Limit("link for a customer", ClientAttempts(MAX_CUSTOMER_LINKS, CUSTOMER_LINK_PERIOD), CUSTOMER_LINK),
         )
 
     override fun doFilterInternal(
@@ -68,6 +70,12 @@ class ClientLimitFilter : OncePerRequestFilter() {
         internal const val MAX_TOWN_SEARCHES = 100
         private val TOWN_PERIOD = Duration.ofMinutes(10)
 
+        /** A customer asks for one, or a few when the email is late; each address has a lower limit of its own. */
+        internal const val MAX_CUSTOMER_LINKS = 5
+
+        /** The customer space tells to wait this long. */
+        private val CUSTOMER_LINK_PERIOD = Duration.ofHours(1)
+
         private val log = LoggerFactory.getLogger(ClientLimitFilter::class.java)
         private val paths = PathPatternRequestMatcher.withDefaults()
 
@@ -78,5 +86,6 @@ class ClientLimitFilter : OncePerRequestFilter() {
         // Whatever the method, so that no other one, such as HEAD, gets around the count.
         private val CALLBACK = paths.matcher("/api/callback")
         private val TOWNS = paths.matcher("/api/towns")
+        private val CUSTOMER_LINK = paths.matcher("/api/customer-sign-in/link")
     }
 }
