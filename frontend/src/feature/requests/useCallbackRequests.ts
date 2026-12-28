@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
-import { CUSTOMERS_QUERY_KEY, type CustomerDetails } from '../customer/useCustomers';
+import { CUSTOMERS_QUERY_KEY, throwIfEmailUsed, type CustomerDetails } from '../customer/useCustomers';
 
 export type ReceivedCallbackRequest = components['schemas']['ReceivedCallbackRequest'];
 
@@ -54,10 +54,11 @@ export function useCreateCustomer(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (details: CustomerDetails) => {
-      const { data, response } = await apiClient.POST('/callback-requests/{id}/customer', {
+      const { data, error, response } = await apiClient.POST('/callback-requests/{id}/customer', {
         params: { path: { id } },
         body: details,
       });
+      throwIfEmailUsed(error);
       if (!response.ok || data === undefined) {
         throw new Error(`Creating the customer of a callback request failed with HTTP ${String(response.status)}`);
       }
