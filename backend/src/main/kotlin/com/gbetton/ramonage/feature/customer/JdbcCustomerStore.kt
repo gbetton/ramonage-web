@@ -47,6 +47,31 @@ class JdbcCustomerStore(
         return StoredPage(customers, total)
     }
 
+    override fun lockEmail(email: String) {
+        // Two keys, the first for the e-mails: never the lock of a background work, which has a single one.
+        jdbcClient
+            .sql("SELECT pg_advisory_xact_lock(hashtext('customer.email'), hashtext(:email))")
+            .param("email", email)
+            .query { _, _ -> }
+            .list()
+    }
+
+    override fun emailUsed(
+        email: String,
+        except: UUID?,
+    ): Boolean =
+        jdbcClient
+            .sql(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM customer WHERE email = :email AND id IS DISTINCT FROM CAST(:except AS UUID)
+                )
+                """.trimIndent(),
+            ).param("email", email)
+            .param("except", except)
+            .query(Boolean::class.java)
+            .single()
+
     override fun insert(
         fields: CustomerFields,
         by: String,

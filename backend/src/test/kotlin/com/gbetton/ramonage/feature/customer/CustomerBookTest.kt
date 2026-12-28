@@ -119,6 +119,45 @@ class CustomerBookTest {
     }
 
     @Test
+    fun `refuses the e-mail of another customer, and tells no change`() {
+        customers.create(camille, by = "admin@example.com")
+        val paul = customers.create(camille.copy(email = "paul@example.com"), by = "admin@example.com")
+        changes.clear()
+
+        assertThrows<CustomerEmailUsedException> { customers.create(camille, by = "admin@example.com") }
+        assertThrows<CustomerEmailUsedException> { customers.update(paul.id, camille, by = "admin@example.com") }
+
+        assertEquals("paul@example.com", customers.find(paul.id).fields.email)
+        assertEquals(2, customers.list().size)
+        assertTrue(changes.isEmpty())
+    }
+
+    @Test
+    fun `keeps several customers without an e-mail`() {
+        val first = customers.create(camille.copy(email = null), by = "admin@example.com")
+        customers.create(camille.copy(email = " "), by = "admin@example.com")
+
+        customers.update(first.id, camille.copy(email = null, notes = "Portail."), by = "admin@example.com")
+
+        assertEquals(listOf(null, null), customers.list().map { it.fields.email })
+    }
+
+    @Test
+    fun `changes the rest of a customer whose e-mail was already shared, and lets them take a free one`() {
+        // Stored without the check, as before the rule.
+        store.insert(camilleFields, by = "admin@example.com")
+        val shared = store.insert(camilleFields.copy(firstName = "Hugo"), by = "admin@example.com")
+
+        val updated = customers.update(shared.id, camille.copy(phone = "04 50 11 22 33"), by = "admin@example.com")
+        assertEquals("04 50 11 22 33", updated.fields.phone)
+        assertEquals("camille.durand@example.com", updated.fields.email)
+
+        customers.update(shared.id, camille.copy(email = "hugo@example.com"), by = "admin@example.com")
+        // Given up: it is the other customer's alone from now on.
+        assertThrows<CustomerEmailUsedException> { customers.update(shared.id, camille, by = "admin@example.com") }
+    }
+
+    @Test
     fun `deletes a customer`() {
         val stored = customers.create(camille, by = "admin@example.com")
 

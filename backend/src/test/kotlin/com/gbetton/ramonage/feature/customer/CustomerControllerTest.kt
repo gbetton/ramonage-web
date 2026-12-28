@@ -190,6 +190,29 @@ class CustomerControllerTest(
     }
 
     @Test
+    fun `refuses the e-mail of another customer, whatever its case, and says why`() {
+        customers.create(camille.copy(email = "camille.durand@example.com"), "admin@example.com")
+        val martin = customers.create(camille.copy(lastName = "Martin"), "admin@example.com")
+
+        fun body(email: String) =
+            """{"lastName": "Martin", "phone": "06 12 34 56 78", "address": "Annecy", "email": "$email", $appliances}"""
+        val used = body("camille.durand@example.com")
+        mockMvc.post("/api/customers") { json(mockMvc, admin, used) }.andExpect {
+            status { isConflict() }
+            jsonPath("$.code") { value("email_used") }
+        }
+        mockMvc.put("/api/customers/{id}", martin.id) { json(mockMvc, admin, used) }.andExpect {
+            status { isConflict() }
+            jsonPath("$.code") { value("email_used") }
+        }
+        // Never stored with capitals, so never beside the same address in lower case.
+        mockMvc
+            .post("/api/customers") { json(mockMvc, admin, body("Camille.Durand@example.com")) }
+            .andExpect { status { isBadRequest() } }
+        check(customers.list().count { it.fields.email != null } == 1)
+    }
+
+    @Test
     fun `deletes a customer`() {
         val stored = customers.create(camille, "admin@example.com")
 

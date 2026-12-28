@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.customer
 import com.gbetton.ramonage.common.Insert
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -18,18 +19,36 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 // Skipped on machines without Docker; CI always runs it.
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest
 class JdbcCustomerStoreTest(
     @Autowired private val store: JdbcCustomerStore,
+    @Autowired private val customers: CustomerBook,
     @Autowired private val jdbcClient: JdbcClient,
 ) {
     private fun customer(
         firstName: String?,
         lastName: String,
     ) = camilleFields.copy(firstName = firstName, lastName = lastName, email = null, notes = null)
+
+    private val input =
+        CustomerInput(
+            firstName = null,
+            lastName = "Durand",
+            phone = "06 12 34 56 78",
+            email = "camille.durand@example.com",
+            address = "Annecy",
+            notes = null,
+            inserts = emptySet(),
+            fluePipe = false,
+            heatingSystems = emptySet(),
+        )
 
     @BeforeEach
     fun emptyTheTable() {
@@ -147,6 +166,57 @@ class JdbcCustomerStoreTest(
     }
 
     @Test
+    fun `tells whether another customer has an e-mail`() {
+        val stored = store.insert(camilleFields, by = "admin@example.com")
+        store.insert(customer("Paul", "Lefèvre"), by = "admin@example.com")
+
+        assertTrue(store.emailUsed("camille.durand@example.com", except = null))
+        assertTrue(store.emailUsed("camille.durand@example.com", except = UUID.randomUUID()))
+        assertFalse(store.emailUsed("camille.durand@example.com", except = stored.id))
+        assertFalse(store.emailUsed("paul@example.com", except = null))
+    }
+
+    @Test
+    fun `gives an e-mail to a single customer, even when several are saved at once`() {
+        val start = CountDownLatch(1)
+
+        val outcomes =
+            Executors.newFixedThreadPool(WRITERS).use { writers ->
+                val saved =
+                    List(WRITERS) {
+                        writers.submit<Result<StoredCustomer>> {
+                            start.await()
+                            runCatching { customers.create(input, by = "admin@example.com") }
+                        }
+                    }
+                start.countDown()
+                saved.map { it.get() }
+            }
+
+        assertEquals(1, outcomes.count { it.isSuccess })
+        outcomes.mapNotNull { it.exceptionOrNull() }.forEach {
+            assertInstanceOf(
+                CustomerEmailUsedException::class.java,
+                it,
+            )
+        }
+        assertEquals(1, store.findAll().size)
+    }
+
+    @Test
+    @Transactional // The lock holds until the end of a transaction, and needs one.
+    fun `saves a customer while another e-mail is locked`() {
+        store.lockEmail("camille.durand@example.com")
+
+        val saved =
+            CompletableFuture
+                .supplyAsync { customers.create(input.copy(email = "paul@example.com"), by = "admin@example.com") }
+                .get(10, TimeUnit.SECONDS)
+
+        assertEquals("paul@example.com", saved.fields.email)
+    }
+
+    @Test
     fun `deletes a customer`() {
         val stored = store.insert(customer("Camille", "Durand"), by = "admin@example.com")
 
@@ -193,6 +263,8 @@ class JdbcCustomerStoreTest(
     }
 
     companion object {
+        private const val WRITERS = 8
+
         @Container
         @ServiceConnection
         @JvmStatic

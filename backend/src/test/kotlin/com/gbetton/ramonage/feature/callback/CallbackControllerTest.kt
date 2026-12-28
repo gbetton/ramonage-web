@@ -6,6 +6,7 @@ import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.SwitchedPublicSite
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.customer.CustomerBook
+import com.gbetton.ramonage.feature.customer.CustomerEmailUsedException
 import com.gbetton.ramonage.feature.customer.InvalidCustomerException
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.camilleFields
@@ -369,7 +370,10 @@ class CallbackControllerTest(
             status { isCreated() }
             jsonPath("$.id") { value(customer.id.toString()) }
         }
-        createCustomer(id).andExpect { status { isConflict() } }
+        createCustomer(id).andExpect {
+            status { isConflict() }
+            jsonPath("$.code") { value("customer_exists") }
+        }
 
         verify { customers.create(match { it.lastName == "Durand" }, any()) }
         assertNotNull(store.stored.single().handledAt)
@@ -377,6 +381,20 @@ class CallbackControllerTest(
             .get("/api/callback-requests") {
                 with(oidcLogin().idToken { it.claim("email", "admin@example.com") })
             }.andExpect { jsonPath("$[0].customerId") { value(customer.id.toString()) } }
+    }
+
+    @Test
+    fun `creates no customer with the e-mail of another one, and leaves the request to handle`() {
+        send(body())
+        val id = store.stored.single().id
+        every { customers.create(any(), any()) } throws CustomerEmailUsedException()
+
+        createCustomer(id).andExpect {
+            status { isConflict() }
+            jsonPath("$.code") { value("email_used") }
+        }
+
+        assertNull(store.stored.single().handledAt)
     }
 
     @Test

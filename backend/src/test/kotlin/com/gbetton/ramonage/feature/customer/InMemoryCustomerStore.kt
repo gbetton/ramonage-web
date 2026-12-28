@@ -50,6 +50,15 @@ class InMemoryCustomerStore : CustomerStore {
             .lowercase()
             .replace(Regex("\\s+"), "")
 
+    override fun lockEmail(email: String) {
+        // A single thread uses it.
+    }
+
+    override fun emailUsed(
+        email: String,
+        except: UUID?,
+    ): Boolean = customers.values.any { it.fields.email == email && it.id != except }
+
     override fun insert(
         fields: CustomerFields,
         by: String,

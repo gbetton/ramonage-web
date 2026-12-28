@@ -23,10 +23,11 @@ class CallbackCustomers(
         input: CustomerInput,
         by: String,
     ): StoredCustomer {
-        if (store.find(id) == null) throw UnknownCallbackRequestException(id)
-        val customer = customers.create(input, by)
-        // The request already has a customer, maybe since a moment ago: the one just added is rolled back.
-        if (!store.setCustomer(id, customer.id)) throw CallbackCustomerExistsException(id)
+        val request = store.find(id) ?: throw UnknownCallbackRequestException(id)
+        // None is added when the request already has one: their e-mail would be refused, as already used.
+        val customer = if (request.customerId == null) customers.create(input, by) else null
+        // The request has had a customer since a moment ago: the one just added is rolled back.
+        if (customer == null || !store.setCustomer(id, customer.id)) throw CallbackCustomerExistsException(id)
         return customer
     }
 }

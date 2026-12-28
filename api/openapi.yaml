@@ -260,7 +260,13 @@ paths:
         '404':
           description: There is no such callback request.
         '409':
-          description: A customer was already created from this request. Nothing is changed.
+          description: >-
+            A customer was already created from this request (code customer_exists), or the e-mail address is already
+            the one of another customer (code email_used). Nothing is changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerConflict'
   /site-opening:
     get:
       tags: [opening]
@@ -528,6 +534,8 @@ paths:
           description: A field is missing or not valid.
         '401':
           description: Nobody is signed in.
+        '409':
+          $ref: '#/components/responses/CustomerEmailUsed'
   /customers/page:
     get:
       tags: [customer-pages]
@@ -594,7 +602,9 @@ paths:
       tags: [customers]
       operationId: updateCustomer
       summary: Change a customer's details
-      description: Replaces every field; an empty optional field is removed.
+      description: >-
+        Replaces every field; an empty optional field is removed. Only a new e-mail address is checked against the other
+        customers: one that already shares its address can still be changed.
       requestBody:
         required: true
         content:
@@ -614,6 +624,8 @@ paths:
           description: Nobody is signed in.
         '404':
           description: There is no such customer.
+        '409':
+          $ref: '#/components/responses/CustomerEmailUsed'
     delete:
       tags: [customers]
       operationId: deleteCustomer
@@ -1435,6 +1447,14 @@ components:
         type: string
       example: secretariat@example.com
   responses:
+    CustomerEmailUsed:
+      description: >-
+        The e-mail address is already the one of another customer: the answer gives the code email_used. Nothing is
+        changed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CustomerConflict'
     SignInRefused:
       description: >-
         The account is not an administrator of this instance, or Google has not verified its address: the answer
@@ -1925,6 +1945,16 @@ components:
           description: >-
             Why the sign-in was refused. not_admin: the account is not an administrator of this instance, or Google
             has not verified its address.
+    CustomerConflict:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [email_used, customer_exists]
+          description: >-
+            Why the customer was not saved. email_used: the e-mail address is already the one of another customer.
+            customer_exists: a customer was already created from the callback request.
     CustomerPage:
       type: object
       required: [customers, total, pageSize, nextAppointments]
