@@ -17,11 +17,12 @@ class InMemoryCustomerStore : CustomerStore {
 
     override fun findPage(
         search: String?,
+        sharedEmail: Boolean,
         offset: Long,
         limit: Int,
     ): StoredPage {
         val found =
-            findAll().filter { customer ->
+            (if (sharedEmail) withSharedEmail() else findAll()).filter { customer ->
                 val fields = customer.fields
                 search == null ||
                     listOfNotNull(
@@ -39,6 +40,7 @@ class InMemoryCustomerStore : CustomerStore {
                 .take(limit)
                 .toList(),
             found.size,
+            withSharedEmail().size,
         )
     }
 
@@ -53,6 +55,15 @@ class InMemoryCustomerStore : CustomerStore {
     override fun lockEmail(email: String) {
         // A single thread uses it.
     }
+
+    private fun withSharedEmail() =
+        findAll()
+            .filter { it.fields.email != null }
+            .groupBy { it.fields.email }
+            .toSortedMap(compareBy { it })
+            .values
+            .filter { it.size > 1 }
+            .flatten()
 
     override fun emailUsed(
         email: String,

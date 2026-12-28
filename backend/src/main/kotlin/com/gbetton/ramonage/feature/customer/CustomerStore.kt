@@ -34,10 +34,14 @@ data class StoredCustomer(
     val updatedAt: Instant,
 )
 
-/** Some of the customers, with how many there are in all. */
+/**
+ * Some of the customers, with how many there are in all, and how many, whatever the search, have an e-mail that is also
+ * another customer's: since before this was refused.
+ */
 data class StoredPage(
     val customers: List<StoredCustomer>,
     val total: Int,
+    val sharedEmailCount: Int,
 )
 
 /** Where the customers are kept. */
@@ -50,10 +54,11 @@ interface CustomerStore {
     /**
      * At most [limit] customers after the first [offset], sorted like [findAll], with how many there are in all; only
      * those whose name, phone, e-mail or address contains [search], if any, ignoring the case, the accents and the
-     * spaces.
+     * spaces. With [sharedEmail], only those whose e-mail is also another customer's, sorted by e-mail first.
      */
     fun findPage(
         search: String?,
+        sharedEmail: Boolean,
         offset: Long,
         limit: Int,
     ): StoredPage

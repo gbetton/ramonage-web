@@ -166,6 +166,25 @@ class JdbcCustomerStoreTest(
     }
 
     @Test
+    fun `gives the customers who share an e-mail, together, with how many there are`() {
+        assertEquals(0, store.findPage(null, sharedEmail = false, offset = 0, limit = 10).sharedEmailCount)
+        listOf("Martin" to "b@example.com", "Durand" to "a@example.com", "Petit" to "b@example.com")
+            .plus(listOf("Zola" to "a@example.com", "Roux" to "alone@example.com", "Blanc" to null, "Noir" to null))
+            .forEach { (name, email) ->
+                store.insert(customer("Camille", name).copy(email = email), by = "admin@example.com")
+            }
+
+        val page = store.findPage(null, sharedEmail = true, offset = 0, limit = 10)
+
+        assertEquals(listOf("Durand", "Zola", "Martin", "Petit"), page.customers.map { it.fields.lastName })
+        assertEquals(4, page.total)
+        assertEquals(4, page.sharedEmailCount)
+        assertEquals(4, store.findPage("roux", sharedEmail = false, offset = 0, limit = 10).sharedEmailCount)
+        assertEquals(1, store.findPage("zola", sharedEmail = true, offset = 0, limit = 10).total)
+        assertEquals(0, store.findPage("roux", sharedEmail = true, offset = 0, limit = 10).total)
+    }
+
+    @Test
     fun `tells whether another customer has an e-mail`() {
         val stored = store.insert(camilleFields, by = "admin@example.com")
         store.insert(customer("Paul", "Lefèvre"), by = "admin@example.com")
@@ -230,12 +249,18 @@ class JdbcCustomerStoreTest(
         val names = listOf("Martin", "Durand", "Petit", "Bernard", "Roux")
         names.forEach { store.insert(customer("Camille", it), by = "admin@example.com") }
 
-        val page = store.findPage(null, offset = 2, limit = 2)
+        val page = store.findPage(null, sharedEmail = false, offset = 2, limit = 2)
 
         assertEquals(listOf("Martin", "Petit"), page.customers.map { it.fields.lastName })
         assertEquals(5, page.total)
-        assertEquals(emptyList<StoredCustomer>(), store.findPage(null, offset = 10, limit = 2).customers)
-        assertEquals(emptyList<StoredCustomer>(), store.findPage(null, offset = Long.MAX_VALUE, limit = 2).customers)
+        assertEquals(
+            emptyList<StoredCustomer>(),
+            store.findPage(null, sharedEmail = false, offset = 10, limit = 2).customers,
+        )
+        assertEquals(
+            emptyList<StoredCustomer>(),
+            store.findPage(null, sharedEmail = false, offset = Long.MAX_VALUE, limit = 2).customers,
+        )
     }
 
     @Test
@@ -254,12 +279,12 @@ class JdbcCustomerStoreTest(
         store.insert(customer("Paul", "Lefèvre"), by = "admin@example.com")
 
         listOf("elise martin", "MARTIN Élise", "0698", "ELISE@", "eglise", "rumilly").forEach { search ->
-            val page = store.findPage(search, offset = 0, limit = 10)
+            val page = store.findPage(search, sharedEmail = false, offset = 0, limit = 10)
             assertEquals(listOf(elise.id), page.customers.map { it.id }, search)
             assertEquals(1, page.total, search)
         }
-        assertEquals(2, store.findPage("e", offset = 0, limit = 10).total)
-        assertEquals(0, store.findPage("Durand", offset = 0, limit = 10).total)
+        assertEquals(2, store.findPage("e", sharedEmail = false, offset = 0, limit = 10).total)
+        assertEquals(0, store.findPage("Durand", sharedEmail = false, offset = 0, limit = 10).total)
     }
 
     companion object {

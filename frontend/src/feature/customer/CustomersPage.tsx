@@ -12,6 +12,7 @@ import type { AppointmentDate } from '../appointment/useAppointments';
 import { CustomerDetails } from './CustomerDetails';
 import { CustomerRowsSkeleton } from './CustomerRowsSkeleton';
 import { SaveCustomerDialog } from './SaveCustomerDialog';
+import { SharedEmailNotice } from './SharedEmailNotice';
 import { customerPath, CUSTOMERS_PATH } from './customerPaths';
 import buttons from '../../ui/Button.module.css';
 import dataTable from '../../ui/DataTable.module.css';
@@ -46,7 +47,15 @@ export function CustomersPage() {
     setPagedSearch(searched);
     setPage(1);
   }
-  const customers = useCustomerPage(page, searched);
+  // Only the customers who share an e-mail address, from the notice above the list.
+  const [sharedOnly, setSharedOnly] = useState(false);
+  const customers = useCustomerPage(page, searched, { sharedEmail: sharedOnly });
+  const sharedCount = customers.data?.sharedEmailCount ?? 0;
+  // Back to the whole list once the last shared address is corrected: set while rendering, like the page above.
+  if (sharedOnly && customers.isSuccess && sharedCount === 0) {
+    setSharedOnly(false);
+    setPage(1);
+  }
   const [deleting, setDeleting] = useState(false);
   // The customer for whom an appointment is being scheduled, from its row or its details.
   const [scheduling, setScheduling] = useState<Customer | null>(null);
@@ -135,6 +144,16 @@ export function CustomersPage() {
         </div>
       </div>
       <LoadingNotice loading={customers.isPending} />
+      {sharedCount > 0 && (
+        <SharedEmailNotice
+          count={sharedCount}
+          shown={sharedOnly}
+          onToggle={() => {
+            setSharedOnly(!sharedOnly);
+            setPage(1);
+          }}
+        />
+      )}
       <div className={styles.columns}>
         <div className={`${dataTable.card} ${styles.tableCard}`}>
           {customers.isError ? (

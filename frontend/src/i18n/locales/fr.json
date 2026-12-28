@@ -253,6 +253,12 @@
     "loadError": "La liste des clients n'a pas pu être chargée. Rechargez la page.",
     "empty": "Aucun client pour le moment.",
     "noMatch": "Aucun client ne correspond à « {{search}} ».",
+    "sharedEmail": {
+      "title": "{{count}} clients partagent une adresse e-mail.",
+      "text": "Ils ne pourront pas ouvrir de compte client tant qu'une des fiches n'est pas corrigée.",
+      "show": "Afficher ces clients",
+      "showAll": "Afficher tous les clients"
+    },
     "pages": "Pages des clients",
     "page": "Page {{page}} sur {{pages}}",
     "previousPage": "Page précédente",

@@ -22,8 +22,9 @@ class CustomerPageController(
     override fun getCustomerPage(
         page: Int,
         search: String?,
+        sharedEmail: Boolean,
     ): ResponseEntity<CustomerPage> {
-        val found = customers.page(page, search)
+        val found = customers.page(page, search, sharedEmail)
         // Only the customers of the page: never the next appointment of every customer at once.
         val next = nextAppointments.of(found.customers.map { it.id }, clock.instant())
         return ResponseEntity.ok(
@@ -35,6 +36,7 @@ class CustomerPageController(
                     found.customers.mapNotNull { customer ->
                         next[customer.id]?.let { NextAppointment(customer.id, it.toApi()) }
                     },
+                sharedEmailCount = found.sharedEmailCount,
             ),
         )
     }

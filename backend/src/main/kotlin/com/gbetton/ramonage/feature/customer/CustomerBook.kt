@@ -42,17 +42,19 @@ class CustomerBook(
 
     /**
      * The page [number] of the customers, from 1, [PAGE_SIZE] at most, with how many there are in all; only those
-     * that match [search], if it has more than spaces.
+     * that match [search], if it has more than spaces, and with [sharedEmail], only those whose e-mail is also another
+     * customer's.
      */
     fun page(
         number: Int,
         search: String?,
+        sharedEmail: Boolean,
     ): StoredPage {
         if (number < 1) throw InvalidCustomerException("page")
         if ((search?.length ?: 0) > MAX_SEARCH_LENGTH) throw InvalidCustomerException("search")
         val wanted = search?.takeIf { it.isNotBlank() }
         // In Long: the offset of the last pages would overflow an Int.
-        return store.findPage(wanted, (number - 1L) * PAGE_SIZE, PAGE_SIZE)
+        return store.findPage(wanted, sharedEmail, (number - 1L) * PAGE_SIZE, PAGE_SIZE)
     }
 
     /** Adds a customer, on behalf of the signed-in administrator [by]; their e-mail must be no other customer's. */
