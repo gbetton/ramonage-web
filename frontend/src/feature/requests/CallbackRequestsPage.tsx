@@ -5,14 +5,19 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { LoadingNotice } from '../../ui/LoadingNotice';
 import { customerPath } from '../customer/customerPaths';
 import { sortName } from '../customer/customerText';
-import { CallbackRequestTable, type ReceivedCallbackRequest } from './CallbackRequestTable';
+import { CallbackRequestTable } from './CallbackRequestTable';
 import { CheckIcon } from './CheckIcon';
 import { CreateCustomerDialog } from './CreateCustomerDialog';
 import { PutBackIcon } from './PutBackIcon';
 import dataTable from '../../ui/DataTable.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
 import styles from './CallbackRequestsPage.module.css';
-import { useCallbackRequests, useChangeCallbackRequest } from './useCallbackRequests';
+import {
+  isToHandle,
+  useCallbackRequests,
+  useChangeCallbackRequest,
+  type ReceivedCallbackRequest,
+} from './useCallbackRequests';
 
 /** The visitors who asked to be called back, those who have waited the longest first, then the handled requests. */
 export function CallbackRequestsPage() {
@@ -24,8 +29,8 @@ export function CallbackRequestsPage() {
   const [toCreate, setToCreate] = useState<ReceivedCallbackRequest | null>(null);
   const [toMark, setToMark] = useState<ReceivedCallbackRequest | null>(null);
 
-  const waiting = requests.data?.filter((request) => request.handledAt === undefined) ?? [];
-  const handled = requests.data?.filter((request) => request.handledAt !== undefined) ?? [];
+  const waiting = requests.data?.filter(isToHandle) ?? [];
+  const handled = requests.data?.filter((request) => !isToHandle(request)) ?? [];
 
   function closeDialog() {
     setToMark(null);

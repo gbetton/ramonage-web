@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { components } from '../../api/schema';
 import { INSERT_TYPES } from '../../common/insertTypes';
 import { telAddress } from '../../common/telAddress';
 import { Tags } from '../../ui/Tags';
@@ -13,8 +12,7 @@ import dataTable from '../../ui/DataTable.module.css';
 import textLink from '../../ui/TextLink.module.css';
 import hidden from '../../ui/VisuallyHidden.module.css';
 import styles from './CallbackRequestTable.module.css';
-
-export type ReceivedCallbackRequest = components['schemas']['ReceivedCallbackRequest'];
+import type { ReceivedCallbackRequest } from './useCallbackRequests';
 
 interface CallbackRequestTableProps {
   requests: ReceivedCallbackRequest[];
