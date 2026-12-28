@@ -60,6 +60,20 @@ class JdbcCallbackRequestStoreTest(
     }
 
     @Test
+    fun `keeps a request with its own times and customer`() {
+        val customer = customers.create(CUSTOMER, "admin@example.com")
+        val sentAt = Instant.parse("2026-12-01T09:00:00Z")
+        val toHandle = StoredCallbackRequest(UUID.randomUUID(), REQUEST, sentAt)
+        val handled = StoredCallbackRequest(UUID.randomUUID(), REQUEST, sentAt, sentAt.plusSeconds(60), customer.id)
+
+        store.insert(toHandle)
+        store.insert(handled)
+
+        assertEquals(listOf(toHandle, handled), store.findAll())
+        customers.delete(customer.id, "admin@example.com")
+    }
+
+    @Test
     fun `lists the oldest request first`() {
         listOf("Second" to 1, "First" to 2, "Third" to 0).forEach { (name, daysAgo) ->
             store.insert(REQUEST.copy(lastName = name))

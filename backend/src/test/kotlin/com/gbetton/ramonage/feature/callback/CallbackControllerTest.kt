@@ -59,7 +59,11 @@ class CallbackControllerTest(
         val requests get() = stored.map { it.request }
 
         override fun insert(request: CallbackRequest) {
-            stored += StoredCallbackRequest(UUID.randomUUID(), request, Instant.now())
+            insert(StoredCallbackRequest(UUID.randomUUID(), request, Instant.now()))
+        }
+
+        override fun insert(stored: StoredCallbackRequest) {
+            this.stored += stored
         }
 
         override fun findAll() = stored.sortedBy { it.sentAt }
