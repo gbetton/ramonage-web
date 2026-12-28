@@ -15,6 +15,7 @@ import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.hamcrest.Matchers.contains
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -62,6 +63,19 @@ class CallbackControllerTest(
         }
 
         override fun findAll() = stored.sortedBy { it.sentAt }
+
+        override fun findPage(
+            search: String?,
+            offset: Long,
+            limit: Int,
+        ): StoredCallbackPage {
+            val (handled, toHandle) =
+                findAll()
+                    .filter { search == null || it.request.lastName == search }
+                    .partition { it.handledAt != null }
+            val found = toHandle + handled
+            return StoredCallbackPage(found.drop(offset.toInt()).take(limit), found.size, toHandle.size)
+        }
 
         override fun setHandled(
             id: UUID,
@@ -292,14 +306,65 @@ class CallbackControllerTest(
     }
 
     @Test
-    fun `keeps the list from visitors and customers`() {
-        mockMvc.get("/api/callback-requests").andExpect { status { isUnauthorized() } }
-
+    fun `keeps the lists from visitors and customers`() {
         val customer =
             UsernamePasswordAuthenticationToken.authenticated(SignedInCustomer(UUID.randomUUID()), null, emptyList())
-        mockMvc
-            .get("/api/callback-requests") { with(authentication(customer)) }
-            .andExpect { status { isForbidden() } }
+        listOf("/api/callback-requests", "/api/callback-requests/page").forEach { route ->
+            mockMvc.get(route).andExpect { status { isUnauthorized() } }
+            mockMvc.get(route) { with(authentication(customer)) }.andExpect { status { isForbidden() } }
+        }
+    }
+
+    private fun page(vararg params: Pair<String, String>) =
+        mockMvc.get("/api/callback-requests/page") {
+            with(oidcLogin().idToken { it.claim("email", "admin@example.com") })
+            params.forEach { (name, value) -> param(name, value) }
+        }
+
+    /** A stored request for each last name, a minute after the one before. */
+    private fun storeInOrder(
+        lastNames: List<String>,
+        handledAt: Instant? = null,
+    ) = lastNames.forEachIndexed { index, name ->
+        val request =
+            CallbackRequest(setOf(ServiceKind.ROOF_CLEANING), emptySet(), name, "Camille", PHONE, "Annecy")
+        val sentAt = Instant.parse("2026-12-21T17:42:00Z").plusSeconds(index * 60L)
+        store.stored += StoredCallbackRequest(UUID.randomUUID(), request, sentAt, handledAt)
+    }
+
+    @Test
+    fun `gives ten requests a page, those to handle first, with how many there are`() {
+        storeInOrder(List(12) { "Demande%02d".format(it) })
+        storeInOrder(listOf("Traitée"), HANDLED_AT)
+
+        page().andExpect {
+            status { isOk() }
+            jsonPath("$.requests.length()") { value(10) }
+            jsonPath("$.requests[0].lastName") { value("Demande00") }
+            jsonPath("$.total") { value(13) }
+            jsonPath("$.toHandle") { value(12) }
+            jsonPath("$.pageSize") { value(10) }
+        }
+        page("page" to "2").andExpect {
+            jsonPath("$.requests[*].lastName") { value(contains("Demande10", "Demande11", "Traitée")) }
+        }
+    }
+
+    @Test
+    fun `gives only the requests that match the search, every one when it is blank`() {
+        storeInOrder(listOf("Durand", "Faure"))
+
+        page("search" to "Faure").andExpect {
+            jsonPath("$.requests[*].lastName") { value(contains("Faure")) }
+            jsonPath("$.total") { value(1) }
+        }
+        page("search" to "  ").andExpect { jsonPath("$.total") { value(2) } }
+    }
+
+    @Test
+    fun `refuses a page before the first or a search too long`() {
+        page("page" to "0").andExpect { status { isBadRequest() } }
+        page("search" to "a".repeat(201)).andExpect { status { isBadRequest() } }
     }
 
     private fun change(

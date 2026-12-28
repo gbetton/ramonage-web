@@ -239,7 +239,9 @@ paths:
       tags: [callback]
       operationId: listCallbackRequests
       summary: List the callback requests
-      description: The requests to handle, the oldest first, then the handled ones, the latest handled first.
+      description: >-
+        Every request at once, for the Android app: those to handle, the oldest first, then the handled ones, the
+        latest handled first.
       responses:
         '200':
           description: The callback requests; empty without any.
@@ -249,6 +251,45 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ReceivedCallbackRequest'
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: A customer is signed in, not an administrator.
+  /callback-requests/page:
+    get:
+      tags: [callback]
+      operationId: getCallbackRequestPage
+      summary: List one page of the callback requests
+      description: >-
+        10 requests at most, sorted like the list: a page can hold the last ones to handle, then the first handled
+        ones. With a search, only the requests whose name, phone or town contains it, ignoring the case, the accents and
+        the spaces.
+      parameters:
+        - name: page
+          in: query
+          description: The number of the page, from 1; past the last one, the page is empty.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+          example: 2
+        - name: search
+          in: query
+          description: The text searched; empty or left out, every request.
+          schema:
+            type: string
+            maxLength: 200
+          example: Durand
+      responses:
+        '200':
+          description: The requests of the page, with how many there are in all.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallbackRequestPage'
+        '400':
+          description: The page or the search is not valid.
         '401':
           description: Nobody is signed in.
         '403':
@@ -1950,6 +1991,32 @@ components:
           type: string
           format: uuid
           description: The customer created from the request; absent without one.
+    CallbackRequestPage:
+      type: object
+      required: [requests, total, toHandle, pageSize]
+      properties:
+        requests:
+          type: array
+          description: The requests of the page, sorted like the list.
+          items:
+            $ref: '#/components/schemas/ReceivedCallbackRequest'
+        total:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many requests there are in all, or match the search.
+          example: 71
+        toHandle:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many of them are to handle.
+          example: 23
+        pageSize:
+          type: integer
+          format: int32
+          description: How many requests a page holds at most.
+          example: 10
     CallbackRequestChange:
       type: object
       required: [handled]

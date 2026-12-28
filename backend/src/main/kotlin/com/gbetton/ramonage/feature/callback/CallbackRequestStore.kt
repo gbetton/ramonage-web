@@ -30,12 +30,29 @@ data class StoredCallbackRequest(
     val customerId: UUID? = null,
 )
 
+/** Some of the callback requests, with how many there are in all, and how many of these are to handle. */
+data class StoredCallbackPage(
+    val requests: List<StoredCallbackRequest>,
+    val total: Int,
+    val toHandle: Int,
+)
+
 /** Where the callback requests are kept, each with the time it was sent. */
 interface CallbackRequestStore {
     fun insert(request: CallbackRequest)
 
     /** The requests to handle, the oldest first, then the handled ones, the latest handled first. */
     fun findAll(): List<StoredCallbackRequest>
+
+    /**
+     * At most [limit] requests after the first [offset], sorted like [findAll], with how many there are in all;
+     * only those whose name, phone or town contains [search], if any, ignoring the case, the accents and the spaces.
+     */
+    fun findPage(
+        search: String?,
+        offset: Long,
+        limit: Int,
+    ): StoredCallbackPage
 
     fun find(id: UUID): StoredCallbackRequest?
 

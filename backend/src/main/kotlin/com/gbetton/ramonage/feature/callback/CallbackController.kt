@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.api.CallbackApi
 import com.gbetton.ramonage.api.model.CallbackRequestChange
+import com.gbetton.ramonage.api.model.CallbackRequestPage
 import com.gbetton.ramonage.api.model.Customer
 import com.gbetton.ramonage.api.model.CustomerDetails
 import com.gbetton.ramonage.api.model.InsertType
@@ -54,6 +55,23 @@ class CallbackController(
     override fun listCallbackRequests(): ResponseEntity<List<ReceivedCallbackRequest>> =
         ResponseEntity.ok(store.findAll().map { it.toApi() })
 
+    /** For the administrators, checked by RouteAccess. The generated interface checks the page and the search. */
+    override fun getCallbackRequestPage(
+        page: Int,
+        search: String?,
+    ): ResponseEntity<CallbackRequestPage> {
+        // In Long: the offset of the last pages would overflow an Int.
+        val found = store.findPage(search?.takeIf { it.isNotBlank() }, (page - 1L) * PAGE_SIZE, PAGE_SIZE)
+        return ResponseEntity.ok(
+            CallbackRequestPage(
+                requests = found.requests.map { it.toApi() },
+                total = found.total,
+                toHandle = found.toHandle,
+                pageSize = PAGE_SIZE,
+            ),
+        )
+    }
+
     /** For the administrators, checked by RouteAccess. */
     override fun changeCallbackRequest(
         id: UUID,
@@ -74,6 +92,10 @@ class CallbackController(
         return ResponseEntity
             .status(HttpStatus.CREATED)
             .body(customers.create(id, customerDetails.toInput(), by).toApi())
+    }
+
+    private companion object {
+        const val PAGE_SIZE = 10
     }
 }
 
