@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customeraccount
 
+import com.gbetton.ramonage.feature.auth.CustomerAccountHolders
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.time.Duration
@@ -11,8 +12,20 @@ data class LinkOwner(
     val email: String,
 )
 
+/** What a customer signs in with. */
+data class CustomerAccount(
+    val customerId: UUID,
+    val passwordHash: String,
+)
+
 /** Where the accounts of the customers and the links sent to them are kept. */
-interface CustomerAccountStore {
+interface CustomerAccountStore : CustomerAccountHolders {
+    /** The account opened with this [email], in its stored form. */
+    fun find(email: String): CustomerAccount?
+
+    /** Keeps that the customer signs in now. */
+    fun recordSignIn(customerId: UUID)
+
     /** Keeps a link sent to [owner], by the [hash] of its token, valid for [validity] from now. */
     fun addLink(
         hash: ByteArray,
@@ -45,6 +58,29 @@ interface CustomerAccountStore {
 class JdbcCustomerAccountStore(
     private val jdbcClient: JdbcClient,
 ) : CustomerAccountStore {
+    override fun hasAccount(customerId: UUID): Boolean =
+        jdbcClient
+            .sql("SELECT EXISTS (SELECT 1 FROM customer_account WHERE customer_id = :customerId)")
+            .param("customerId", customerId)
+            .query(Boolean::class.java)
+            .single()
+
+    override fun find(email: String): CustomerAccount? =
+        jdbcClient
+            .sql("SELECT customer_id, password_hash FROM customer_account WHERE email = :email")
+            .param("email", email)
+            .query { rs, _ ->
+                CustomerAccount(rs.getObject("customer_id", UUID::class.java), rs.getString("password_hash"))
+            }.optional()
+            .orElse(null)
+
+    override fun recordSignIn(customerId: UUID) {
+        jdbcClient
+            .sql("UPDATE customer_account SET last_sign_in_at = now() WHERE customer_id = :customerId")
+            .param("customerId", customerId)
+            .update()
+    }
+
     override fun addLink(
         hash: ByteArray,
         owner: LinkOwner,

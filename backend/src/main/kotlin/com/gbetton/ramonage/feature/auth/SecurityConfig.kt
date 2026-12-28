@@ -17,7 +17,8 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 import org.springframework.security.web.csrf.CsrfFilter
 
 /**
- * Administrators sign in with their Google account only (OpenID Connect), and the session is kept by a cookie.
+ * Administrators sign in with their Google account only (OpenID Connect), and the session is kept by a cookie, like the
+ * one of a customer, whose sign-in is a route of the API.
  * The API answers 401 instead of redirecting: the front end shows its own sign-in screen.
  */
 @Configuration
@@ -25,6 +26,7 @@ class SecurityConfig(
     private val registrations: ClientRegistrationRepository,
     private val publicSite: PublicSite,
     private val customerAccounts: CustomerAccounts,
+    private val customerAccountHolders: CustomerAccountHolders,
 ) {
     @Bean
     fun securityFilterChain(
@@ -66,6 +68,8 @@ class SecurityConfig(
             .addFilterBefore(RemovedAdminFilter(admins), AuthorizationFilter::class.java)
             // So is a customer once the customer accounts are closed.
             .addFilterBefore(ClosedCustomerAccountsFilter(customerAccounts), AuthorizationFilter::class.java)
+            // And one whose own account is gone.
+            .addFilterBefore(RemovedCustomerFilter(customerAccountHolders), AuthorizationFilter::class.java)
             // The configured account that left its contacts consent is signed out too, before any page or data.
             .addFilterBefore(PendingContactsConsentFilter(), AuthorizationFilter::class.java)
             .build()

@@ -27,7 +27,11 @@ tags:
   - name: customer-sign-in
     description: >-
       The account of a customer already recorded: a link received by email proves that the address is theirs, and lets
-      them choose a password. Open to everyone while the customer accounts are open.
+      them choose a password, with which they sign in. Open to everyone while the customer accounts are open.
+  - name: customer-space
+    description: >-
+      What a signed-in customer reads of their own record: the customer always comes from the session. Closed to
+      everyone else, the administrators included, and to everyone while the customer accounts are closed.
   - name: sign-in
     description: >-
       Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
@@ -177,6 +181,30 @@ paths:
           description: >-
             Too many requests from the same address, whatever their outcome. Nothing is stored; they are accepted again
             within an hour.
+  /customer-sign-in:
+    post:
+      tags: [customer-sign-in]
+      operationId: signInCustomer
+      summary: Sign in as a customer with an email address and a password
+      description: >-
+        Public. Opens the session of the customer, kept by the session cookie, in place of the one of whoever was signed
+        in; `POST /logout` ends it. The answer is the same, and takes as long, whether the address or the password is
+        wrong.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerCredentials'
+      responses:
+        '204':
+          description: The customer is signed in.
+        '401':
+          description: The address or the password is wrong, or the customer accounts are closed.
+        '403':
+          description: >-
+            The X-XSRF-TOKEN header is missing or not valid, or the customer accounts are closed and somebody is signed
+            in.
   /customer-sign-in/link:
     post:
       tags: [customer-sign-in]
@@ -234,6 +262,22 @@ paths:
             in.
         '410':
           description: The link is unknown, expired or already used.
+  /customer-space/me:
+    get:
+      tags: [customer-space]
+      operationId: getSpaceCustomer
+      summary: Get the signed-in customer
+      responses:
+        '200':
+          description: The customer of the session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceCustomer'
+        '401':
+          description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
+        '403':
+          description: An administrator is signed in, not a customer.
   /callback-requests:
     get:
       tags: [callback]
@@ -2049,6 +2093,28 @@ components:
           type: string
           description: The address of the customer's record, whatever its case.
           example: camille.durand@example.com
+    CustomerCredentials:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          description: The address of the customer's record, whatever its case.
+          example: camille.durand@example.com
+        password:
+          type: string
+    SpaceCustomer:
+      type: object
+      description: What the customer space shows of the signed-in customer, and nothing else of their record.
+      required: [lastName]
+      properties:
+        firstName:
+          type: string
+          description: Absent when the record has none.
+          example: Camille
+        lastName:
+          type: string
+          example: Durand
     CustomerPasswordChoice:
       type: object
       required: [token, password]

@@ -105,6 +105,7 @@ class RouteAccessTest(
                 "/api/company",
                 "/api/callback",
                 "/api/towns",
+                "/api/customer-sign-in",
                 "/api/customer-sign-in/link",
                 "/api/customer-sign-in/password",
                 "/api/sign-in/google",
@@ -225,7 +226,8 @@ class RouteAccessTest(
 
     companion object {
         /** Closed with the customer account, itself closed with the public site. */
-        private val CUSTOMER_SIGN_IN = setOf("/api/customer-sign-in/link", "/api/customer-sign-in/password")
+        private val CUSTOMER_SIGN_IN =
+            setOf("/api/customer-sign-in", "/api/customer-sign-in/link", "/api/customer-sign-in/password")
 
         @Container
         @ServiceConnection

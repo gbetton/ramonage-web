@@ -1,13 +1,19 @@
 package com.gbetton.ramonage.feature.customeraccount
 
 import com.gbetton.ramonage.feature.auth.ClientLimitFilter
+import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.SwitchedCustomerAccounts
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.testing.withXsrfToken
+import com.gbetton.ramonage.testing.xsrfToken
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
 import io.mockk.verify
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
@@ -15,8 +21,11 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.http.MediaType
+import org.springframework.security.core.context.SecurityContext
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.post
+import java.util.UUID
 
 /** Each test asks from its own network address and for its own e-mail address, as the counts outlast a test. */
 @WebMvcTest(CustomerSignInController::class)
@@ -31,6 +40,16 @@ class CustomerSignInControllerTest(
 
     @MockkBean
     private lateinit var passwords: CustomerPasswords
+
+    @MockkBean
+    private lateinit var signIn: CustomerSignIn
+
+    private fun signInWith(password: String) =
+        mockMvc.post("/api/customer-sign-in") {
+            withXsrfToken(mockMvc)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email": "camille@example.com", "password": "$password"}"""
+        }
 
     private fun askForLink(
         email: String,
@@ -48,6 +67,48 @@ class CustomerSignInControllerTest(
             contentType = MediaType.APPLICATION_JSON
             content = """{"token": "made-up", "password": "$password"}"""
         }
+
+    @Test
+    fun `opens the session of the customer who signs in, under a new id, until they sign out`() {
+        val customerId = UUID.randomUUID()
+        every { signIn.check("camille@example.com", "Ramonage7") } returns customerId
+        val token = mockMvc.xsrfToken()
+        val idBefore = token.session.id
+
+        mockMvc
+            .post("/api/customer-sign-in") {
+                withXsrfToken(token)
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"email": "camille@example.com", "password": "Ramonage7"}"""
+            }.andExpect {
+                status { isNoContent() }
+                content { string("") }
+            }
+
+        assertNotEquals(idBefore, token.session.id)
+        val context = token.session.getAttribute(SPRING_SECURITY_CONTEXT_KEY) as SecurityContext
+        assertEquals(SignedInCustomer(customerId), context.authentication?.principal)
+        mockMvc.post("/api/logout") { withXsrfToken(token) }.andExpect { status { isNoContent() } }
+        assertTrue(token.session.isInvalid)
+    }
+
+    @Test
+    fun `signs nobody in with a wrong address or password, and logs neither`(output: CapturedOutput) {
+        every { signIn.check(any(), any()) } returns null
+
+        val session =
+            signInWith("secret")
+                .andExpect {
+                    status { isUnauthorized() }
+                    content { string("") }
+                }.andReturn()
+                .request
+                .getSession(false)
+
+        assertNull(session?.getAttribute(SPRING_SECURITY_CONTEXT_KEY))
+        assertTrue(output.all.contains("Refused the sign-in of a customer"))
+        assertFalse(output.all.contains("secret") || output.all.contains("camille@example.com"))
+    }
 
     @Test
     fun `asks for a link, for the address in its stored form`() {
@@ -116,10 +177,12 @@ class CustomerSignInControllerTest(
         customerAccounts.whileClosed {
             askForLink("lea@example.com").andExpect { status { isUnauthorized() } }
             choose("Ramonage7").andExpect { status { isUnauthorized() } }
+            signInWith("Ramonage7").andExpect { status { isUnauthorized() } }
         }
 
         verify(exactly = 0) { requests.add("lea@example.com") }
         verify(exactly = 0) { passwords.choose(any(), any()) }
+        verify(exactly = 0) { signIn.check(any(), any()) }
     }
 
     private companion object {

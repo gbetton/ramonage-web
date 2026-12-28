@@ -22,6 +22,7 @@ class SessionControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val publicSite: SwitchedPublicSite,
     @Autowired private val customerAccounts: SwitchedCustomerAccounts,
+    @Autowired private val customerAccountHolders: SwitchedCustomerAccountHolders,
 ) {
     private val admin =
         oidcLogin().idToken {
@@ -71,7 +72,12 @@ class SessionControllerTest(
     }
 
     @Test
-    fun `signs out a customer once the customer account is closed`() {
+    fun `signs out a customer once the customer account is closed`() = assertSignedOut(customerAccounts)
+
+    @Test
+    fun `signs out a customer whose own account is gone`() = assertSignedOut(customerAccountHolders)
+
+    private fun assertSignedOut(closed: SwitchedOpening) {
         val session = MockHttpSession()
         mockMvc
             .get("/api/session") {
@@ -79,7 +85,7 @@ class SessionControllerTest(
                 this.session = session
             }.andExpect { jsonPath("$.signedInAs") { value("customer") } }
 
-        customerAccounts.whileClosed {
+        closed.whileClosed {
             mockMvc
                 .get("/api/customer-space/me") {
                     with(customer)

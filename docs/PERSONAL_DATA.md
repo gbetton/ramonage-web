@@ -21,9 +21,9 @@ decided but not built yet is marked **planned**, with its issue.
 | **Appointments:** customer, date, duration, notes, road to the next one | Plan the visits and the rounds | Contract | As long as the customer, and deleted with them: in place | Google Cloud, Neon, Google Calendar, the address service, Google Maps |
 | **History** of the changes to the customers and appointments, and of their sending to Google: name of the customer, fields changed (not their values), dates of the appointment, administrator | Know who changed what, and correct a mistake | Legitimate interest: security and traceability | 6 months: **planned** (#254), 90 days today, the older entries being deleted every night: in place. The name of a deleted customer leaves at once: **planned** (#205) | Google Cloud, Neon |
 | **Administrators:** Google address, name, who added them, their settings (including the address where their rounds start), the absences and their text, their name on what they changed | Give access to the app, and plan the rounds | Legitimate interest: run and secure the app | The access, until it is removed: in place. The settings, and their address on what they changed, stay after that: **no period decided** (#265) | Google Cloud, Neon, Google (sign-in), the address service |
-| **Sessions** of the administrators: Google identity, dates of the session | Stay signed in | Legitimate interest: secure the app | Ended after 30 minutes without use; the expired ones are deleted at 3:00, when the back end is running at that time (#264) | Google Cloud, Neon |
+| **Sessions** of the administrators and of the customers: Google identity, or identifier of the customer, dates of the session | Stay signed in | Legitimate interest: secure the app | Ended after 30 minutes without use; the expired ones are deleted at 3:00, when the back end is running at that time (#264) | Google Cloud, Neon |
 | **Technical logs:** see [below](#technical-logs) | Find failures and abuse | Legitimate interest: security | 30 days in Google Cloud, "a few months" in Firebase Hosting: in place | Google Cloud, Firebase |
-| **Customer accounts:** email address and password hash: in place; last sign-in: **planned** (#166) | Let customers follow their appointments and invoices | Contract | As long as the customer's record, and deleted with it, or once the record has another address. The hash of a link by email works for 1 hour, and is deleted the next night; an address typed to get a link, a customer's or not, is deleted within seconds: in place | Google Cloud, Neon, Google (sign-in), the email provider |
+| **Customer accounts:** email address, password hash and last sign-in | Let customers follow their appointments and invoices | Contract | As long as the customer's record, and deleted with it, or once the record has another address. The hash of a link by email works for 1 hour, and is deleted the next night; an address typed to get a link, a customer's or not, is deleted within seconds: in place | Google Cloud, Neon, Google (sign-in), the email provider |
 | **Invoices:** **planned** (#192, #194). Read from the invoicing tool, never stored by the app | Give customers their invoices | Legal obligation | 10 years from the end of the financial year, in the invoicing tool | The invoicing tool, Google Cloud |
 
 The notes are free text: they must only hold what is factual and useful, since a customer can ask to read them (#225).
@@ -58,8 +58,8 @@ They were approved by the company ([#220](https://github.com/gbetton/ramonage-we
 
 The app sells nothing, sends no advertising and measures no audience. The pages load nothing from another site: the
 fonts, the pictures and the map come through the app, so these services never see the visitor's IP address. A visitor of
-the public site gets no cookie; an administrator gets only the two that the sign-in needs (`__session` and
-`XSRF-TOKEN`).
+the public site gets no cookie; an administrator or a customer gets only the two that the sign-in needs (`__session`
+and `XSRF-TOKEN`).
 
 | Recipient | What it receives | Where it processes it | Data processing agreement |
 | --- | --- | --- | --- |
