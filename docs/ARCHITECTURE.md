@@ -232,7 +232,8 @@ single transaction.
 - **Links by email**, for the first password and for a forgotten one, are the same thing: 32 random bytes, of which the
   database only keeps the SHA-256 hash. The token is made when the email is sent, so that it never waits in the queue.
   It is placed after the `#` of the address, which the browser does not send to the servers, so it is in no log.
-  It works for 1 hour, as chosen by the owner, and choosing a password uses up all the links of the customer.
+  It works for 1 hour, as chosen by the owner, and choosing a password uses up all the links of the customer. The link
+  leads to `/espace-client/mot-de-passe`; without a token, that same page asks for one.
 - **Known or unknown address:** the request does exactly the same work, that is, keep the address in
   `customer_link_request`; the background work `CUSTOMER_LINKS` then looks for the customer, and queues the email if
   there is one. Neither the answer nor its duration tells which. `email_queue` cannot hold the address: it only knows

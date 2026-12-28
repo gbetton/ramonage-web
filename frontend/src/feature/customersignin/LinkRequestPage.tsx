@@ -1,16 +1,16 @@
 import { useId, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isValidEmail, MAX_EMAIL_LENGTH, normalizeEmail } from '../../common/email';
+import { isValidEmail, normalizeEmail } from '../../common/email';
 import { useCompany } from '../../common/useCompany';
 import buttons from '../../ui/Button.module.css';
 import formCard from '../../ui/FormCard.module.css';
 import { formFields } from '../../ui/formFields';
 import fieldStyles from '../../ui/FormFields.module.css';
 import { StepTitle } from '../../ui/StepTitle';
-import textField from '../../ui/TextField.module.css';
 import { ContactLink } from './ContactLink';
 import styles from './CustomerSignIn.module.css';
 import { CustomerSignInLayout } from './CustomerSignInLayout';
+import { EmailField } from './EmailField';
 import { TooManyLinksError, useRequestLink } from './useCustomerSignIn';
 
 /**
@@ -65,26 +65,17 @@ export function LinkRequestPage() {
         <h2 className={styles.title}>{t('customerSignIn.link.title')}</h2>
         <p className={styles.text}>{t('customerSignIn.link.text')}</p>
         <form className={fieldStyles.form} noValidate onSubmit={submit}>
-          <div className={fieldStyles.field}>
-            <label htmlFor={`${formId}-email`} className={fieldStyles.label}>
-              {t('customerSignIn.link.email')}
-            </label>
-            <input
-              type="email"
-              className={textField.input}
-              autoComplete="email"
-              required
-              maxLength={MAX_EMAIL_LENGTH}
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-                setSubmitted(false);
-                requestLink.reset();
-              }}
-              {...described('email')}
-            />
-            {errorMessage('email')}
-          </div>
+          <EmailField
+            described={described('email')}
+            autoComplete="email"
+            value={email}
+            error={errorMessage('email')}
+            onChange={(value) => {
+              setEmail(value);
+              setSubmitted(false);
+              requestLink.reset();
+            }}
+          />
           {requestLink.isError && (
             <p role="alert" className={formCard.error}>
               {t('customerSignIn.failed')}

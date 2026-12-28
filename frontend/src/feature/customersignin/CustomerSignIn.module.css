@@ -23,7 +23,15 @@
   font-size: 15px;
 }
 
-/* What to do without an email, under the form. */
+/* The title of what comes under the form. */
+.subtitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* What to do when the form is not enough, under it. */
 .help {
   padding-top: 20px;
   display: flex;

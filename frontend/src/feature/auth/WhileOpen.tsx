@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { OpeningScreen } from './OpeningScreen';
-import { useSession } from './useSession';
-
-type Session = NonNullable<ReturnType<typeof useSession>['data']>;
+import { useSession, type Session } from './useSession';
 
 interface WhileOpenProps {
   /** Whether what the page belongs to is open to the visitors. */

@@ -1,5 +1,9 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
+import { SESSION_QUERY_KEY, type Session } from '../auth/useSession';
+
+/** The address or the password is wrong: the back end does not tell which. */
+export class WrongCredentialsError extends Error {}
 
 /** Too many links were asked for from here or for this address: it works again within an hour. */
 export class TooManyLinksError extends Error {}
@@ -16,6 +20,30 @@ async function openSession() {
   if (!response.ok) {
     throw new Error(`Instance request failed with HTTP ${String(response.status)}`);
   }
+}
+
+/** Signs in a customer: the pages then know it from the session. */
+export function useSignInCustomer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (credentials: { email: string; password: string }) => {
+      await openSession();
+      const { response } = await apiClient.POST('/customer-sign-in', { body: credentials });
+      if (response.status === 401) {
+        throw new WrongCredentialsError('Wrong address or password');
+      }
+      if (!response.ok) {
+        throw new Error(`Signing in failed with HTTP ${String(response.status)}`);
+      }
+    },
+    onSuccess: () => {
+      queryClient.setQueryData<Session>(
+        SESSION_QUERY_KEY,
+        (session) => session && { ...session, signedInAs: 'customer' },
+      );
+    },
+    networkMode: 'always',
+  });
 }
 
 /** Asks for the link to choose a password; the answer is the same whether the address is a customer's or not. */

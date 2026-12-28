@@ -7,6 +7,7 @@ import { SIGN_IN_PATH } from './feature/auth/signInPath';
 import { HISTORY_PATH } from './feature/contacts/contactSyncPaths';
 import { CUSTOMERS_PATH } from './feature/customer/customerPaths';
 import { CUSTOMER_PASSWORD_PATH, CUSTOMER_SIGN_IN_PATH } from './feature/customersignin/customerSignInPaths';
+import { CUSTOMER_SPACE_PATH } from './feature/customerspace/customerSpacePaths';
 import { HOME_PATH } from './feature/home/homePath';
 import { CALLBACK_REQUESTS_PATH } from './feature/requests/callbackRequestPaths';
 import { ROUTE_PATH } from './feature/route/routePaths';
@@ -46,7 +47,9 @@ const router = createBrowserRouter([
             children: [
               {
                 path: HOME_PATH,
-                lazy: publicSite(({ HomePage }) => ({ element: <HomePage appPath={CUSTOMERS_PATH} /> })),
+                lazy: publicSite(({ HomePage }) => ({
+                  element: <HomePage appPath={CUSTOMERS_PATH} customerSignInPath={CUSTOMER_SIGN_IN_PATH} />,
+                })),
               },
             ],
           },
@@ -66,11 +69,12 @@ const router = createBrowserRouter([
               ),
             })),
             children: [
-              { path: CUSTOMER_SIGN_IN_PATH, lazy: customerSpace((space) => ({ Component: space.LinkRequestPage })) },
+              { path: CUSTOMER_SPACE_PATH, lazy: customerSpace((space) => ({ Component: space.CustomerSpacePage })) },
               {
-                path: CUSTOMER_PASSWORD_PATH,
-                lazy: customerSpace(({ PasswordPage }) => ({ element: <PasswordPage homePath={HOME_PATH} /> })),
+                path: CUSTOMER_SIGN_IN_PATH,
+                lazy: customerSpace((space) => ({ Component: space.CustomerSignInPage })),
               },
+              { path: CUSTOMER_PASSWORD_PATH, lazy: customerSpace((space) => ({ Component: space.PasswordPage })) },
             ],
           },
         ],

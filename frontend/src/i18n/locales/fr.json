@@ -91,7 +91,12 @@
         "title": "Je suis un nouveau client",
         "text": "Laissez votre numéro, nous vous rappelons."
       },
-      "call": "Je préfère appeler"
+      "call": "Je préfère appeler",
+      "customer": {
+        "title": "Déjà client ?",
+        "text": "Retrouvez vos rendez-vous dans votre espace.",
+        "open": "Ouvrir mon espace client"
+      }
     },
     "adminSignIn": "Accès administrateur"
   },
@@ -104,6 +109,20 @@
     "intro": "Retrouvez vos rendez-vous de ramonage et de nettoyage de toit.",
     "write": "Écrire à {{email}}",
     "failed": "Une erreur est survenue. Réessayez dans un instant.",
+    "signIn": {
+      "title": "Se connecter",
+      "submit": "Se connecter",
+      "wrong": "Adresse e-mail ou mot de passe incorrect.",
+      "missing": {
+        "email": "Saisissez une adresse comme nom@exemple.fr.",
+        "password": "Saisissez votre mot de passe."
+      },
+      "first": {
+        "title": "Première connexion ?",
+        "text": "Nous vous envoyons un lien par e-mail pour choisir votre mot de passe.",
+        "choose": "Choisir mon mot de passe"
+      }
+    },
     "link": {
       "title": "Choisir votre mot de passe",
       "text": "Saisissez votre adresse e-mail. Nous vous envoyons un lien pour choisir votre mot de passe.",
@@ -132,14 +151,19 @@
         "different": "Les deux mots de passe sont différents."
       },
       "savedTitle": "Mot de passe enregistré",
-      "savedText": "Votre compte est prêt.",
-      "home": "Retour à l'accueil"
+      "savedText": "Votre compte est prêt. Connectez-vous avec votre nouveau mot de passe."
     },
     "notValid": {
       "title": "Ce lien n'est plus valable",
       "text": "Ce lien ne sert qu'une fois, pendant 1 heure. Demandez-en un nouveau pour choisir votre mot de passe.",
       "again": "Demander un nouveau lien"
     }
+  },
+  "customerSpace": {
+    "signOut": "Se déconnecter",
+    "signOutFailed": "La déconnexion n'a pas abouti. Réessayez.",
+    "greeting": "Bonjour {{name}}",
+    "intro": "Bienvenue dans votre espace client."
   },
   "callback": {
     "title": "Nouveau client ? On vous appelle",

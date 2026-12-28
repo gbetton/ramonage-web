@@ -17,7 +17,7 @@ function renderPanel({
       return callback(request);
     },
   });
-  renderRoutes([{ path: '/', element: <HomePanel companyPhone={phone} /> }], '/');
+  renderRoutes([{ path: '/', element: <HomePanel companyPhone={phone} customerSignInPath={undefined} /> }], '/');
   return sent;
 }
 
