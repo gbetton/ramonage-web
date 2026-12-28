@@ -117,10 +117,11 @@ No other way to sign in is offered. An account that is not an administrator of t
 | --- | --- |
 | ![Sign-in screen with the Gmail button](docs/images/sign-in.png) | ![Sign-in screen with the "Accès refusé" alert](docs/images/sign-in-access-denied.png) |
 
-Once signed in, the app opens on the customers. The sidebar shows the pages and your account.
-**Se déconnecter** ends the session.
+Once signed in, the app opens on the customers. The sidebar shows the pages and your account. On every page, the orange
+badge beside **Demandes de rappel** gives the number of [callback requests](#callback-requests) to handle; without any,
+there is no badge. **Se déconnecter** ends the session.
 
-![The app after signing in: the sidebar and the list of customers](docs/images/app-shell.png)
+![The app after signing in: the sidebar, with the number of callback requests to handle, and the list of customers](docs/images/app-shell.png)
 
 ### Customers
 
@@ -257,7 +258,7 @@ gives how many there are. Clicking a number starts the call, on a device that ca
 
 The check at the end of a row marks the request as handled, after a confirmation: it moves under **Traitées**, with the
 time it was handled, the latest first. The arrow there puts it back among the requests to handle. Every administrator
-sees the same lists, and the count beside the title only gives the requests to handle.
+sees the same lists, and the count beside the title, like the badge of the sidebar, only gives the requests to handle.
 
 The person with a plus sign opens the form of a new customer, already filled in with the name, the phone number, the
 insert types and the town, to be completed with the street. Once the customer is saved, the request is marked as handled

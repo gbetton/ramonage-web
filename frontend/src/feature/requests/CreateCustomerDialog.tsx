@@ -3,8 +3,7 @@ import { INSERT_TYPES } from '../../common/insertTypes';
 import { CustomerFormDialog } from '../customer/CustomerFormDialog';
 import { EMPTY_FORM } from '../customer/customerForm';
 import type { Customer } from '../customer/useCustomers';
-import type { ReceivedCallbackRequest } from './CallbackRequestTable';
-import { useCreateCustomer } from './useCallbackRequests';
+import { useCreateCustomer, type ReceivedCallbackRequest } from './useCallbackRequests';
 
 interface CreateCustomerDialogProps {
   request: ReceivedCallbackRequest;

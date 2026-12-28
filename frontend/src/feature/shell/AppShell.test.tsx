@@ -1,11 +1,31 @@
-import { screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { notSignedIn, renderRoutes, signedInAdmin, stubApi } from '../../test/api';
 import { RequireAdmin } from '../auth/RequireAdmin';
+import { CallbackRequestsPage } from '../requests/CallbackRequestsPage';
+import type { ReceivedCallbackRequest } from '../requests/useCallbackRequests';
 import { AppShell } from './AppShell';
 
-function renderShell() {
+const perrin: ReceivedCallbackRequest = {
+  id: '6f1c1f0e-0000-4000-8000-000000000001',
+  services: ['chimney-sweeping'],
+  inserts: [],
+  lastName: 'Perrin',
+  firstName: 'Marc',
+  phone: '06 39 98 72 46',
+  town: 'Rumilly',
+  sentAt: '2026-12-22T08:05:00',
+};
+const faure: ReceivedCallbackRequest = {
+  ...perrin,
+  id: '6f1c1f0e-0000-4000-8000-000000000002',
+  lastName: 'Faure',
+  firstName: 'Inès',
+};
+const handled = (request: ReceivedCallbackRequest) => ({ ...request, handledAt: '2026-12-25T10:20:00' });
+
+function renderShell(callbackRequestsPage = <h1>Page des demandes de rappel</h1>) {
   return renderRoutes(
     [
       { path: '/connexion', element: <p>Écran de connexion</p> },
@@ -20,7 +40,7 @@ function renderShell() {
           { index: true, element: <h1>Page d'accueil</h1> },
           { path: 'clients', element: <h1>Page des clients</h1> },
           { path: 'rendez-vous', element: <h1>Page des rendez-vous</h1> },
-          { path: 'demandes-de-rappel', element: <h1>Page des demandes de rappel</h1> },
+          { path: 'demandes-de-rappel', element: callbackRequestsPage },
           { path: 'historique', element: <h1>Page de l'historique</h1> },
           { path: 'administrateurs', element: <h1>Page des administrateurs</h1> },
           { path: 'donnees-de-test', element: <h1>Page des données de test</h1> },
@@ -83,6 +103,77 @@ describe('AppShell', () => {
 
     expect(await screen.findByRole('heading', { name: 'Page des demandes de rappel' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/demandes-de-rappel');
+  });
+
+  it('counts the callback requests to handle in the menu, without the handled ones', async () => {
+    stubApi({
+      'GET /me': () => Response.json(signedInAdmin),
+      'GET /callback-requests': () => Response.json([perrin, faure, handled({ ...perrin, id: 'handled' })]),
+    });
+    renderShell();
+
+    const link = await screen.findByRole('link', { name: 'Demandes de rappel, 2 à traiter' });
+    expect(within(link).getByText('2')).toBeInTheDocument();
+  });
+
+  it('updates the number once a request is handled or put back', async () => {
+    let requests = [perrin, faure];
+    stubApi({
+      'GET /me': () => Response.json(signedInAdmin),
+      'GET /callback-requests': () => Response.json(requests),
+      [`PATCH /callback-requests/${perrin.id}`]: async (request) => {
+        const change = (await request.json()) as { handled: boolean };
+        requests = change.handled ? [faure, handled(perrin)] : [perrin, faure];
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderShell(<CallbackRequestsPage />);
+    await userEvent.click(await screen.findByRole('link', { name: 'Demandes de rappel, 2 à traiter' }));
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Marquer comme traitée la demande de Perrin Marc' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Traitée' }));
+    expect(await screen.findByRole('link', { name: 'Demandes de rappel, 1 à traiter' })).toBeInTheDocument();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Remettre à traiter la demande de Perrin Marc' }));
+    expect(await screen.findByRole('link', { name: 'Demandes de rappel, 2 à traiter' })).toBeInTheDocument();
+  });
+
+  it('counts a request sent meanwhile when the administrator comes back to the app', async () => {
+    let requests = [perrin];
+    stubApi({
+      'GET /me': () => Response.json(signedInAdmin),
+      'GET /callback-requests': () => Response.json(requests),
+    });
+    renderShell();
+    await screen.findByRole('link', { name: 'Demandes de rappel, 1 à traiter' });
+
+    requests = [perrin, faure];
+    act(() => {
+      window.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(await screen.findByRole('link', { name: 'Demandes de rappel, 2 à traiter' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['without a request to handle', () => Response.json([handled(perrin)])],
+    ['when the requests cannot be loaded', () => new Response(null, { status: 500 })],
+  ])('shows no number %s', async (_, answer) => {
+    const fetchMock = stubApi({
+      'GET /me': () => Response.json(signedInAdmin),
+      'GET /callback-requests': answer,
+    });
+    renderShell();
+
+    const link = await screen.findByRole('link', { name: 'Demandes de rappel' });
+    await vi.waitFor(() => {
+      expect(fetchMock.mock.calls.some(([request]) => request.url.endsWith('/api/callback-requests'))).toBe(true);
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(link).toHaveAccessibleName('Demandes de rappel');
+    expect(link).toHaveTextContent(/^Demandes de rappel$/);
   });
 
   it('leads to the history page', async () => {

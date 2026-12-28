@@ -1,8 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
+import type { components } from '../../api/schema';
 import { CUSTOMERS_QUERY_KEY, type CustomerDetails } from '../customer/useCustomers';
 
+export type ReceivedCallbackRequest = components['schemas']['ReceivedCallbackRequest'];
+
 const CALLBACK_REQUESTS_QUERY_KEY = ['callback-requests'];
+
+/** Whether a request is still to handle. */
+export function isToHandle(request: ReceivedCallbackRequest) {
+  return request.handledAt === undefined;
+}
 
 /** The callback requests: those to handle, the oldest first, then the handled ones, the latest handled first. */
 export function useCallbackRequests() {
@@ -16,6 +24,12 @@ export function useCallbackRequests() {
       return data;
     },
   });
+}
+
+/** The number of requests to handle, or 0 while it is not known: before the first answer, or after a failure. */
+export function useToHandleCount() {
+  const { data, isError } = useCallbackRequests();
+  return isError || data === undefined ? 0 : data.filter(isToHandle).length;
 }
 
 /** Marks a request as handled, or puts it back among the ones to handle; it ends once the list is up to date. */

@@ -9,7 +9,7 @@
   flex: 1 1 220px;
   max-width: 240px;
   box-sizing: border-box;
-  padding: 24px 16px;
+  padding: 24px 12px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -31,7 +31,7 @@
 }
 
 .brand {
-  padding: 0 8px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -51,8 +51,8 @@
 
 /* Sets the pages of the test instance apart. */
 .divider {
-  width: calc(100% - 24px);
-  margin: 8px 12px;
+  width: calc(100% - 32px);
+  margin: 8px 16px;
   border: 0;
   border-top: 1px solid var(--color-soot-border);
 }
@@ -60,7 +60,8 @@
 .link,
 .activeLink {
   min-height: var(--size-touch);
-  padding: 0 12px;
+  /* Less on the right, so that the longest link and its badge fit on one line. */
+  padding: 0 8px 0 16px;
   display: flex;
   align-items: center;
   border-radius: 8px;
@@ -86,9 +87,27 @@
   outline-offset: 2px;
 }
 
+/* The number of items waiting for the administrator, at the end of a link. */
+.badge {
+  flex-shrink: 0;
+  min-width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0 6px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: var(--color-ember);
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
 .account {
   margin-top: auto;
-  padding: 0 8px;
+  padding: 0 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;

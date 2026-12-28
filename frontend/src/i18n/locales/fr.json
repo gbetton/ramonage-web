@@ -181,6 +181,7 @@
   "shell": {
     "navigation": "Navigation principale",
     "signOut": "Se déconnecter",
+    "callbackRequestsToHandle": "Demandes de rappel, {{number}} à traiter",
     "links": {
       "customers": "Clients",
       "appointments": "Rendez-vous",

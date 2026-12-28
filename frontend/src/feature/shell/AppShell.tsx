@@ -5,6 +5,7 @@ import { APPOINTMENTS_PATH } from '../appointment/appointmentPaths';
 import { HISTORY_PATH } from '../contacts/contactSyncPaths';
 import { useInstance } from '../instance/useInstance';
 import { CALLBACK_REQUESTS_PATH } from '../requests/callbackRequestPaths';
+import { useToHandleCount } from '../requests/useCallbackRequests';
 import { SAMPLE_DATA_PATH } from '../sample/samplePaths';
 import { CUSTOMERS_PATH } from '../customer/customerPaths';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
@@ -18,6 +19,7 @@ export function AppShell() {
   const { data: admin } = useCurrentAdmin();
   const signOut = useSignOut();
   const { data: instance } = useInstance();
+  const toHandle = useToHandleCount();
 
   return (
     <div className={styles.shell}>
@@ -36,8 +38,10 @@ export function AppShell() {
           <NavLink
             to={CALLBACK_REQUESTS_PATH}
             className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}
+            aria-label={toHandle > 0 ? t('shell.callbackRequestsToHandle', { number: toHandle }) : undefined}
           >
             {t('shell.links.callbackRequests')}
+            {toHandle > 0 && <span className={styles.badge}>{toHandle}</span>}
           </NavLink>
           <NavLink to={HISTORY_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
             {t('shell.links.history')}
