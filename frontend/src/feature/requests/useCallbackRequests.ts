@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 import { CUSTOMERS_QUERY_KEY, throwIfEmailUsed, type CustomerDetails } from '../customer/useCustomers';
@@ -12,27 +12,39 @@ export function isToHandle(request: ReceivedCallbackRequest) {
   return request.handledAt === undefined;
 }
 
-/** The callback requests: those to handle, the oldest first, then the handled ones, the latest handled first. */
-export function useCallbackRequests() {
-  return useQuery({
-    queryKey: CALLBACK_REQUESTS_QUERY_KEY,
+/** The page [page] of the requests that match [search], with how many there are in all and to handle. */
+function callbackRequestPageQuery(page: number, search: string) {
+  const wanted = search.trim();
+  return queryOptions({
+    queryKey: [...CALLBACK_REQUESTS_QUERY_KEY, page, wanted],
     queryFn: async () => {
-      const { data, response } = await apiClient.GET('/callback-requests');
+      const { data, response } = await apiClient.GET('/callback-requests/page', {
+        params: { query: { page, ...(wanted === '' ? {} : { search: wanted }) } },
+      });
       if (!response.ok || data === undefined) {
-        throw new Error(`Callback requests request failed with HTTP ${String(response.status)}`);
+        throw new Error(`Callback request page request failed with HTTP ${String(response.status)}`);
       }
       return data;
     },
   });
 }
 
-/** The number of requests to handle, or 0 while it is not known: before the first answer, or after a failure. */
-export function useToHandleCount() {
-  const { data, isError } = useCallbackRequests();
-  return isError || data === undefined ? 0 : data.filter(isToHandle).length;
+/**
+ * The page [page], from 1, of the callback requests that match [search]: those to handle, the oldest first, then the
+ * handled ones, the latest handled first. The previous page stays shown while the next one loads.
+ */
+export function useCallbackRequestPage(page: number, search: string) {
+  return useQuery({ ...callbackRequestPageQuery(page, search), placeholderData: keepPreviousData });
 }
 
-/** Marks a request as handled, or puts it back among the ones to handle; it ends once the list is up to date. */
+/** The number of requests to handle, or 0 while it is not known: before the first answer, or after a failure. */
+export function useToHandleCount() {
+  // Given with any page: the first one is also the one that the page of the requests opens on.
+  const { data, isError } = useQuery(callbackRequestPageQuery(1, ''));
+  return isError || data === undefined ? 0 : data.toHandle;
+}
+
+/** Marks a request as handled, or puts it back among the ones to handle; it ends once the lists are up to date. */
 export function useChangeCallbackRequest() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -49,7 +61,7 @@ export function useChangeCallbackRequest() {
   });
 }
 
-/** Adds the customer of the request [id], which is then handled, and returns them once both lists are up to date. */
+/** Adds the customer of the request [id], which is then handled, and returns them once the lists are up to date. */
 export function useCreateCustomer(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
