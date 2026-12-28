@@ -1,0 +1,80 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  background: var(--color-soot);
+  color: var(--color-stone-50);
+}
+
+.presentation {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 48px 56px;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+
+.title {
+  margin: 0;
+  max-width: 8em;
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.intro {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--color-stone-300);
+  text-wrap: balance;
+}
+
+.side {
+  flex: 0 0 500px;
+  box-sizing: border-box;
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #ffffff;
+  color: var(--color-soot);
+}
+
+/* On a phone, only the name of the company stays above the panel; the title is still read by screen readers. */
+@media (max-width: 860px) {
+  .page {
+    flex-direction: column;
+  }
+
+  .presentation {
+    flex: none;
+    padding: 20px;
+  }
+
+  .content {
+    /* As ui/VisuallyHidden.module.css, which cannot be used for a width only. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .side {
+    flex: 1;
+    padding: 32px 20px;
+    justify-content: flex-start;
+  }
+}

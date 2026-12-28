@@ -106,6 +106,26 @@ The administrators find the request in [Demandes de rappel](#callback-requests).
 
 ![The form to be called back, in the panel of the home page: the services needed, with the insert types under chimney sweeping, then the last name and the first name](docs/images/callback-form.png)
 
+### Customer space
+
+While the [customer account](#administrators) is open, a customer already recorded chooses their password on
+`/espace-client/connexion`: they give the email address of their record, choose **Recevoir le lien**, and receive a link
+that works once, for 1 hour. The screen says the same whether the address is known or not; without an email, or without
+an address on their record, it asks to write to the company, at the address set in
+[Coordonnées de l'entreprise](#administrators).
+
+![The page that sends the link: the email address, the button to receive the link, and the one to write to the company](docs/images/customer-link.png)
+
+The link opens the page where the customer types their password twice; the eye shows what is typed. It has at least 8
+characters, of 3 kinds among lower case, upper case, digits and special characters. When several records share the
+address, the email asks to write to the company instead: an administrator corrects one of them, found from the
+[list of customers](#customers).
+
+![The page to choose a password, typed twice, with the rule it follows](docs/images/customer-password.png)
+
+A customer whose record gets another address chooses a password again, with the new address. Signing in with the password
+comes next.
+
 ### Signing in
 
 Choose **Accès administrateur** on the home page, or open any page of the app, then choose **Gmail** and the Google
@@ -323,8 +343,9 @@ Under the accounts, **Ouverture aux visiteurs** tells what is open. Only the pri
 switch for each, after a confirmation: it applies at once. A new instance is closed.
 
 - **Site public:** the visitors can see the [home page](#home-page). The number below can be set before opening.
-- **Compte client:** the customers will be able to sign in and open their space, once it is built. It needs the public
-  site: closing the site closes the customer account too, which opens again with it.
+- **Compte client:** the customers can choose their password (see [Customer space](#customer-space)), and will be able to
+  sign in and open their space, once it is built. It needs the public site: closing the site closes the customer account
+  too, which opens again with it.
 
 ![The administrators page: the accounts, the switches of the public site, open, and of the customer account, closed, and how to reach the company](docs/images/site-opening.png)
 

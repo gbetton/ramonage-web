@@ -68,7 +68,7 @@ New: the public site, the customer space, the daily work, the email provider and
 - Each area has its own layout and is loaded on its first visit. The public site and the customer space only import
   from `ui/`, `common/`, `api/`, `auth` and `address`, never from a feature of the administrators: an ESLint rule
   checks it **(tested)**.
-- The screens of an area are listed in one file, `publicSite.ts` or `adminApp.ts`, which `App.tsx` imports on the first
+- The screens of an area are listed in one file, `publicSite.ts`, `customerSpace.ts` or `adminApp.ts`, which `App.tsx` imports on the first
   visit; `App.tsx` itself only imports the addresses of the pages **(tested)**. When that file cannot be downloaded,
   `AreaErrorScreen` offers to try again.
 - What two areas need moves to `ui/` (a component) or `common/` (logic); it is not imported from one area by another.
@@ -254,7 +254,7 @@ single transaction.
   both on. Closing the public site keeps the setting of the customer account, which opens again with it, as chosen by
   the owner. `CustomerAccounts.areOpen()` gives the answer, and what is not a route asks it too: the worker that sends
   the links by email (#165) and the sign-in with Google (#169). The pages under `/espace-client` go inside a
-  `RequireCustomerAccount`, like `RequirePublicSite`, built with the first of them (#165). Once closed,
+  `RequireCustomerAccount`, like `RequirePublicSite`, which sends everybody to the home page while it is closed. Once closed,
   `ClosedCustomerAccountsFilter` ends the session of a customer at their next request.
 
 ## Free slots and requests

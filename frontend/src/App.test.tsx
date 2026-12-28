@@ -34,6 +34,7 @@ describe('App', () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     vi.doUnmock('./publicSite');
+    vi.doUnmock('./customerSpace');
     vi.doUnmock('./adminApp');
     window.history.replaceState(null, '', '/');
   });
@@ -110,6 +111,28 @@ describe('App', () => {
     },
   );
 
+  it.each(['/espace-client/connexion', '/espace-client/mot-de-passe#token'])(
+    'opens %s without downloading the other areas, while the customer accounts are open',
+    async (path) => {
+      const download = vi.fn(() => ({}));
+      vi.doMock('./adminApp', download);
+      vi.doMock('./publicSite', download);
+      await openSite(path, {
+        'GET /session': () => Response.json({ signedInAs: 'nobody', publicSiteOpen: true, customerAccountOpen: true }),
+      });
+
+      expect(await screen.findByRole('heading', { name: 'Choisir votre mot de passe' })).toBeInTheDocument();
+      expect(download).not.toHaveBeenCalled();
+    },
+  );
+
+  it('shows the home page instead of the customer space while the customer accounts are closed', async () => {
+    await openSite('/espace-client/connexion', { 'GET /session': signedInAs('nobody') });
+
+    expect(await screen.findByRole('heading', homePageTitle)).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/');
+  });
+
   it('shows the home page without downloading the app of the administrators', async () => {
     const download = vi.fn(() => ({}));
     vi.doMock('./adminApp', download);
@@ -129,6 +152,7 @@ describe('App', () => {
 
   it.each([
     ['public site', './publicSite', '/', fr.company.name],
+    ['customer space', './customerSpace', '/espace-client/connexion', fr.company.name],
     ['app of the administrators', './adminApp', '/clients', 'Ramonage Gestion'],
   ])('offers to reload the page when the %s cannot be downloaded', async (_, area, path, name) => {
     vi.doMock(area, () => Promise.reject(new TypeError('Failed to fetch dynamically imported module')));

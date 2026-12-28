@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router';
-import { AppLogo } from '../../ui/AppLogo';
+import { useCompany } from '../../common/useCompany';
+import { CompanyBrand } from '../../ui/CompanyBrand';
 import { SIGN_IN_PATH } from '../auth/signInPath';
 import { useSession } from '../auth/useSession';
 import { Activities } from './Activities';
 import { CallLink } from './CallLink';
 import styles from './HomePage.module.css';
 import { HomePanel } from './HomePanel';
-import { useCompany } from './useCompany';
 
 /**
  * The public page of the company, shown while the public site is open (see RequirePublicSite). An administrator already
@@ -25,10 +25,7 @@ export function HomePage({ appPath }: { appPath: string }) {
   return (
     <main className={styles.page}>
       <div className={styles.presentation}>
-        <div className={styles.brand}>
-          <AppLogo size={28} />
-          <span className={styles.companyName}>{t('company.name')}</span>
-        </div>
+        <CompanyBrand />
         <div className={styles.content}>
           <div>
             <h1 className={styles.title}>{t('home.title')}</h1>

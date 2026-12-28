@@ -5,6 +5,12 @@
   line-height: 1.2;
 }
 
+/* Alone in its panel. */
+.titleLarge {
+  composes: title;
+  font-size: clamp(24px, 6.6vw, 28px);
+}
+
 /* It is not a control: it only gets the focus from the app. */
 .title:focus {
   outline: none;
