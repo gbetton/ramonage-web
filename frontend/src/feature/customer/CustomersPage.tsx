@@ -4,6 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { CalendarIcon } from '../../ui/CalendarIcon';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { LoadingNotice } from '../../ui/LoadingNotice';
+import { Pager } from '../../ui/Pager';
+import { SearchField } from '../../ui/SearchField';
 import { Tags } from '../../ui/Tags';
 import { AppointmentFormDialog } from '../appointment/AppointmentFormDialog';
 import { savedAppointmentPath } from '../appointment/appointmentPaths';
@@ -23,6 +25,7 @@ import styles from './CustomersPage.module.css';
 import { INSERT_TYPES } from '../../common/insertTypes';
 import { fullName, sortName } from './customerText';
 import { useDebouncedValue } from '../../common/useDebouncedValue';
+import { usePage } from '../../common/usePage';
 import { useCustomer, useCustomerPage, useDeleteCustomer, type Customer } from './useCustomers';
 
 const SEARCH_DELAY_MS = 300;
@@ -35,18 +38,11 @@ export function CustomersPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { customerId } = useParams();
-  const [page, setPage] = useState(1);
   const deleteCustomer = useDeleteCustomer();
   const [search, setSearch] = useState('');
   // Searched once the typing pauses, not at every key.
   const searched = useDebouncedValue(search, SEARCH_DELAY_MS);
-  // A new search starts again from the first page, once it is sent: set while rendering, as React advises for a
-  // state that follows another.
-  const [pagedSearch, setPagedSearch] = useState(searched);
-  if (searched !== pagedSearch) {
-    setPagedSearch(searched);
-    setPage(1);
-  }
+  const [page, setPage] = usePage(searched);
   // Only the customers who share an e-mail address, from the notice above the list.
   const [sharedOnly, setSharedOnly] = useState(false);
   const customers = useCustomerPage(page, searched, { sharedEmail: sharedOnly });
@@ -89,48 +85,20 @@ export function CustomersPage() {
 
   return (
     <>
-      <div className={styles.header}>
+      <div className={pageHeader.bar}>
         <h1 className={pageHeader.title}>
           {t('customers.title')}
           {customers.isSuccess && <span className={pageHeader.count}>{total}</span>}
         </h1>
-        <div className={styles.tools}>
+        <div className={pageHeader.tools}>
           {customers.isSuccess && total > 0 && (
-            <nav className={styles.pages} aria-label={t('customers.pages')}>
-              <span className={styles.pageNumber}>{t('customers.page', { page, pages })}</span>
-              <button
-                type="button"
-                className={styles.arrow}
-                aria-label={t('customers.previousPage')}
-                disabled={page <= 1}
-                onClick={() => {
-                  setPage(page - 1);
-                }}
-              >
-                <span aria-hidden="true">{t('customers.previousSymbol')}</span>
-              </button>
-              <button
-                type="button"
-                className={styles.arrow}
-                aria-label={t('customers.nextPage')}
-                disabled={page >= pages}
-                onClick={() => {
-                  setPage(page + 1);
-                }}
-              >
-                <span aria-hidden="true">{t('customers.nextSymbol')}</span>
-              </button>
-            </nav>
+            <Pager label={t('customers.pages')} page={page} pages={pages} onChange={setPage} />
           )}
-          <input
-            type="search"
-            className={styles.search}
-            value={search}
-            aria-label={t('customers.search')}
+          <SearchField
+            label={t('customers.search')}
             placeholder={t('customers.searchPlaceholder')}
-            onChange={(event) => {
-              setSearch(event.target.value);
-            }}
+            value={search}
+            onChange={setSearch}
           />
           <button
             type="button"

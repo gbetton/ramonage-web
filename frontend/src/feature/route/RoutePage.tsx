@@ -42,7 +42,7 @@ export function RoutePage() {
         <Link to={appointmentsPath({ week: toIsoDate(mondayOf(day)) })} className={backLink.back}>
           {t('route.back')}
         </Link>
-        <div className={styles.header}>
+        <div className={pageHeader.bar}>
           <h1 className={pageHeader.title}>
             {t('route.title', { day: title.charAt(0).toLowerCase() + title.slice(1) })}
             {road !== undefined && ' '}
