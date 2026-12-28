@@ -14,9 +14,8 @@ function renderPage(hash: string, choosePassword: ApiResponses[string] = saved) 
   });
   const router = renderRoutes(
     [
-      { path: '/', element: <p>Accueil</p> },
-      { path: '/espace-client/connexion', element: <p>Demande de lien</p> },
-      { path: '/espace-client/mot-de-passe', element: <PasswordPage homePath="/" /> },
+      { path: '/espace-client/connexion', element: <p>Connexion</p> },
+      { path: '/espace-client/mot-de-passe', element: <PasswordPage /> },
     ],
     `/espace-client/mot-de-passe${hash}`,
   );
@@ -36,7 +35,7 @@ describe('PasswordPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('saves the password with the token of the link, then leads to the home page', async () => {
+  it('saves the password with the token of the link, then leads to the sign-in', async () => {
     const { fetchMock } = renderPage('#the-token');
 
     expect(password()).toHaveAccessibleDescription(/^Au moins 8 caractères, avec 3 types parmi/);
@@ -45,8 +44,8 @@ describe('PasswordPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Mot de passe enregistré' })).toHaveFocus();
     expect(await fetchMock.mock.lastCall?.[0].json()).toEqual({ token: 'the-token', password: 'Ramonage7' });
-    await userEvent.click(screen.getByRole('link', { name: "Retour à l'accueil" }));
-    expect(screen.getByText('Accueil')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Se connecter' }));
+    expect(screen.getByText('Connexion')).toBeInTheDocument();
   });
 
   it('sends nothing until the password follows the rule and is typed twice', async () => {
@@ -73,7 +72,7 @@ describe('PasswordPage', () => {
     expect(await screen.findByRole('heading', { name: "Ce lien n'est plus valable" })).toHaveFocus();
     expect(screen.queryByLabelText('Mot de passe')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Demander un nouveau lien' }));
-    expect(screen.getByText('Demande de lien')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recevoir le lien' })).toBeInTheDocument();
   });
 
   it('starts again with another link opened in the same tab', async () => {
@@ -86,10 +85,10 @@ describe('PasswordPage', () => {
     expect(password()).toHaveValue('');
   });
 
-  it('asks for a new link when the address was cut', () => {
+  it('asks for the link without the token of one', () => {
     renderPage('');
 
-    expect(screen.getByRole('heading', { name: "Ce lien n'est plus valable" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recevoir le lien' })).toBeInTheDocument();
   });
 
   it('keeps the password when saving it fails', async () => {

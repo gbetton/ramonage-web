@@ -1,0 +1,115 @@
+import { useId, useState, type SubmitEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, Navigate } from 'react-router';
+import { isValidEmail, normalizeEmail } from '../../common/email';
+import buttons from '../../ui/Button.module.css';
+import formCard from '../../ui/FormCard.module.css';
+import { formFields } from '../../ui/formFields';
+import fieldStyles from '../../ui/FormFields.module.css';
+import { PasswordInput } from '../../ui/PasswordInput';
+import { useSession } from '../auth/useSession';
+import { CUSTOMER_SPACE_PATH } from '../customerspace/customerSpacePaths';
+import styles from './CustomerSignIn.module.css';
+import { CustomerSignInLayout } from './CustomerSignInLayout';
+import { CUSTOMER_PASSWORD_PATH } from './customerSignInPaths';
+import { EmailField } from './EmailField';
+import { useSignInCustomer, WrongCredentialsError } from './useCustomerSignIn';
+
+const FIELD_ORDER = ['email', 'password'] as const;
+type Field = (typeof FIELD_ORDER)[number];
+
+/**
+ * The sign-in of the customers. One already signed in goes on to their space; one without a password yet is led to where
+ * they choose it.
+ */
+export function CustomerSignInPage() {
+  const { t } = useTranslation();
+  const formId = useId();
+  const { data: session } = useSession();
+  const [values, setValues] = useState({ email: '', password: '' });
+  const [submitted, setSubmitted] = useState(false);
+  const signIn = useSignInCustomer();
+
+  const found: Partial<Record<Field, Field>> = {
+    ...(!isValidEmail(values.email) && { email: 'email' }),
+    ...(values.password === '' && { password: 'password' }),
+  };
+  const { described, errorMessage, focusFirstInvalid } = formFields({
+    formId,
+    order: FIELD_ORDER,
+    found,
+    shown: submitted ? found : {},
+    message: (field) => t(`customerSignIn.signIn.missing.${field}`),
+    errorClassName: fieldStyles.error,
+  });
+  const password = described('password');
+
+  function change(name: Field, value: string) {
+    setValues({ ...values, [name]: value });
+    setSubmitted(false);
+    signIn.reset();
+  }
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitted(true);
+    if (!focusFirstInvalid()) {
+      signIn.mutate({ email: normalizeEmail(values.email), password: values.password });
+    }
+  }
+
+  if (session?.signedInAs === 'customer') {
+    return <Navigate to={CUSTOMER_SPACE_PATH} replace />;
+  }
+  return (
+    <CustomerSignInLayout>
+      <div className={styles.panel}>
+        <h2 className={styles.title}>{t('customerSignIn.signIn.title')}</h2>
+        <form className={fieldStyles.form} noValidate onSubmit={submit}>
+          <EmailField
+            described={described('email')}
+            autoComplete="username"
+            value={values.email}
+            error={errorMessage('email')}
+            onChange={(value) => {
+              change('email', value);
+            }}
+          />
+          <div className={fieldStyles.field}>
+            <label htmlFor={password.id} className={fieldStyles.label}>
+              {t('customerSignIn.password.password')}
+            </label>
+            <PasswordInput
+              id={password.id}
+              autoComplete="current-password"
+              value={values.password}
+              invalid={password['aria-invalid']}
+              describedBy={password['aria-describedby']}
+              onChange={(value) => {
+                change('password', value);
+              }}
+            />
+            {errorMessage('password')}
+          </div>
+          {signIn.isError && (
+            <p role="alert" className={formCard.error}>
+              {t(
+                signIn.error instanceof WrongCredentialsError ? 'customerSignIn.signIn.wrong' : 'customerSignIn.failed',
+              )}
+            </p>
+          )}
+          <button type="submit" className={buttons.primary} disabled={signIn.isPending}>
+            {t('customerSignIn.signIn.submit')}
+          </button>
+        </form>
+        <div className={styles.help}>
+          <h3 className={styles.subtitle}>{t('customerSignIn.signIn.first.title')}</h3>
+          <p className={styles.small}>{t('customerSignIn.signIn.first.text')}</p>
+          <Link className={`${buttons.secondary} ${styles.action}`} to={CUSTOMER_PASSWORD_PATH}>
+            {t('customerSignIn.signIn.first.choose')}
+          </Link>
+        </div>
+      </div>
+    </CustomerSignInLayout>
+  );
+}

@@ -1,14 +1,21 @@
 import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { noAnswer, renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import { HomePage } from './HomePage';
 
-function renderPage(company: ApiResponses[string]) {
+function renderPage(company: ApiResponses[string], customerAccountOpen = false) {
   const fetchMock = stubApi({
-    'GET /session': () => Response.json({ signedInAs: 'nobody', publicSiteOpen: true }),
+    'GET /session': () => Response.json({ signedInAs: 'nobody', publicSiteOpen: true, customerAccountOpen }),
     'GET /company': company,
   });
-  renderRoutes([{ path: '/', element: <HomePage appPath="/clients" /> }], '/');
+  renderRoutes(
+    [
+      { path: '/', element: <HomePage appPath="/clients" customerSignInPath="/espace-client/connexion" /> },
+      { path: '/espace-client/connexion', element: <p>Connexion du client</p> },
+    ],
+    '/',
+  );
   return fetchMock;
 }
 
@@ -25,6 +32,22 @@ describe('HomePage', () => {
 
     const link = await screen.findByRole('link', { name: `Appeler le ${phone}` });
     expect(link).toHaveAttribute('href', address);
+  });
+
+  it('leads the customers to their sign-in while the customer accounts are open', async () => {
+    renderPage(() => Response.json({}), true);
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Ouvrir mon espace client' }));
+
+    expect(screen.getByText('Connexion du client')).toBeInTheDocument();
+  });
+
+  it('says nothing of the customer space while the customer accounts are closed', async () => {
+    const fetchMock = renderPage(() => Response.json({ phone: '06 39 98 12 34' }));
+
+    await screen.findByRole('link', { name: /Appeler/ });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('Déjà client ?')).not.toBeInTheDocument();
   });
 
   it.each<[string, ApiResponses[string]]>([

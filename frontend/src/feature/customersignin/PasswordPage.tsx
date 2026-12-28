@@ -11,20 +11,23 @@ import { StepTitle } from '../../ui/StepTitle';
 import { SuccessIcon } from '../../ui/SuccessIcon';
 import styles from './CustomerSignIn.module.css';
 import { CustomerSignInLayout } from './CustomerSignInLayout';
-import { CUSTOMER_SIGN_IN_PATH } from './customerSignInPaths';
+import { CUSTOMER_PASSWORD_PATH, CUSTOMER_SIGN_IN_PATH } from './customerSignInPaths';
+import { LinkRequestPage } from './LinkRequestPage';
 import { LinkNotValidError, useChoosePassword } from './useCustomerSignIn';
 
-/** Has a customer choose their password, with the token of the link received by email, after the # of the address. */
-export function PasswordPage({ homePath }: { homePath: string }) {
+/**
+ * Has a customer choose their password, with the token of the link received by email, after the # of the address. Without
+ * a token, the customer asks for that link.
+ */
+export function PasswordPage() {
   const token = useLocation().hash.slice(1);
+  if (token === '') {
+    return <LinkRequestPage />;
+  }
   return (
     <CustomerSignInLayout>
-      {token === '' ? (
-        <LinkNotValid />
-      ) : (
-        // Another link opened in the same tab starts again.
-        <PasswordForm key={token} token={token} homePath={homePath} />
-      )}
+      {/* Another link opened in the same tab starts again. */}
+      <PasswordForm key={token} token={token} />
     </CustomerSignInLayout>
   );
 }
@@ -40,7 +43,7 @@ function validate(values: Record<Field, string>): Partial<Record<Field, Password
   };
 }
 
-function PasswordForm({ token, homePath }: { token: string; homePath: string }) {
+function PasswordForm({ token }: { token: string }) {
   const { t } = useTranslation();
   const formId = useId();
   const [values, setValues] = useState({ password: '', repeated: '' });
@@ -93,8 +96,8 @@ function PasswordForm({ token, homePath }: { token: string; homePath: string }) 
         <SuccessIcon />
         <StepTitle large>{t('customerSignIn.password.savedTitle')}</StepTitle>
         <p className={styles.text}>{t('customerSignIn.password.savedText')}</p>
-        <Link className={`${buttons.secondary} ${styles.action}`} to={homePath}>
-          {t('customerSignIn.password.home')}
+        <Link className={`${buttons.primary} ${styles.action}`} to={CUSTOMER_SIGN_IN_PATH}>
+          {t('customerSignIn.signIn.submit')}
         </Link>
       </div>
     );
@@ -124,14 +127,14 @@ function PasswordForm({ token, homePath }: { token: string; homePath: string }) 
   );
 }
 
-/** The link was used, is too old, or was cut: leads back to where another one is asked for. */
+/** The link was used, or is too old: leads back to where another one is asked for. */
 function LinkNotValid() {
   const { t } = useTranslation();
   return (
     <div className={styles.panel}>
       <StepTitle large>{t('customerSignIn.notValid.title')}</StepTitle>
       <p className={styles.text}>{t('customerSignIn.notValid.text')}</p>
-      <Link className={`${buttons.primary} ${styles.action}`} to={CUSTOMER_SIGN_IN_PATH}>
+      <Link className={`${buttons.primary} ${styles.action}`} to={CUSTOMER_PASSWORD_PATH}>
         {t('customerSignIn.notValid.again')}
       </Link>
     </div>

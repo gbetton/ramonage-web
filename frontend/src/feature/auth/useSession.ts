@@ -1,5 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
+import type { components } from '../../api/schema';
+
+export type Session = components['schemas']['Session'];
+
+export const SESSION_QUERY_KEY = ['session'];
 
 /**
  * Who is signed in (nobody, an administrator or a customer), and whether the public site is open. Anyone can ask, unlike
@@ -7,7 +12,7 @@ import { apiClient } from '../../api/client';
  */
 export function useSession() {
   return useQuery({
-    queryKey: ['session'],
+    queryKey: SESSION_QUERY_KEY,
     queryFn: async () => {
       const { data, response } = await apiClient.GET('/session');
       if (!response.ok || data === undefined) {

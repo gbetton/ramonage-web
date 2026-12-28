@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { telAddress } from '../../common/telAddress';
 import buttons from '../../ui/Button.module.css';
+import { PersonIcon } from '../../ui/PersonIcon';
 import { PhoneIcon } from '../../ui/PhoneIcon';
 import { StepTitle } from '../../ui/StepTitle';
 import type { CallbackRequest } from '../callbackform/callbackRequest';
@@ -23,8 +25,17 @@ const ICON = {
 /** What the panel shows; `closed` is the start, once the visitor came back to it. */
 type Step = { name: 'start' | 'closed' | 'choice' | 'form' } | { name: 'sent'; request: CallbackRequest };
 
-/** Leads a visitor to an appointment, one step in place of the other: a button, how to ask for it, then the form. */
-export function HomePanel({ companyPhone }: { companyPhone: string | undefined }) {
+interface HomePanelProps {
+  companyPhone: string | undefined;
+  /** Where the customers sign in, while they can. */
+  customerSignInPath: string | undefined;
+}
+
+/**
+ * Leads a visitor to an appointment, one step in place of the other: a button, how to ask for it, then the form. It
+ * starts with the way to the customer space too, for those who already are customers.
+ */
+export function HomePanel({ companyPhone, customerSignInPath }: HomePanelProps) {
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>({ name: 'start' });
 
@@ -116,6 +127,16 @@ export function HomePanel({ companyPhone }: { companyPhone: string | undefined }
           >
             {t('home.panel.open')}
           </button>
+          {customerSignInPath !== undefined && (
+            <div className={styles.customer}>
+              <h3 className={styles.customerTitle}>{t('home.panel.customer.title')}</h3>
+              <p className={styles.text}>{t('home.panel.customer.text')}</p>
+              <Link className={styles.customerLink} to={customerSignInPath}>
+                <PersonIcon />
+                {t('home.panel.customer.open')}
+              </Link>
+            </div>
+          )}
         </div>
       );
   }

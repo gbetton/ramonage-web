@@ -11,10 +11,11 @@ import { HomePanel } from './HomePanel';
 
 /**
  * The public page of the company, shown while the public site is open (see RequirePublicSite). An administrator already
- * signed in goes on to the app, at the given address. The phone number shows once the server gives it. Beside what the
- * company does, a panel leads to an appointment.
+ * signed in goes on to the app, at [appPath]. The phone number shows once the server gives it. Beside what the
+ * company does, a panel leads to an appointment and, while the customer accounts are open, to the customers' sign-in, at
+ * [customerSignInPath].
  */
-export function HomePage({ appPath }: { appPath: string }) {
+export function HomePage({ appPath, customerSignInPath }: { appPath: string; customerSignInPath: string }) {
   const { t } = useTranslation();
   const { data: session } = useSession();
   const { data: company } = useCompany();
@@ -37,7 +38,10 @@ export function HomePage({ appPath }: { appPath: string }) {
       </div>
       <div className={styles.side}>
         <div className={styles.panel}>
-          <HomePanel companyPhone={company?.phone} />
+          <HomePanel
+            companyPhone={company?.phone}
+            customerSignInPath={session?.customerAccountOpen === true ? customerSignInPath : undefined}
+          />
         </div>
         <div className={styles.footer}>
           <Link className={styles.adminLink} to={SIGN_IN_PATH}>

@@ -111,20 +111,47 @@ describe('App', () => {
     },
   );
 
-  it.each(['/espace-client/connexion', '/espace-client/mot-de-passe#token'])(
-    'opens %s without downloading the other areas, while the customer accounts are open',
-    async (path) => {
-      const download = vi.fn(() => ({}));
-      vi.doMock('./adminApp', download);
-      vi.doMock('./publicSite', download);
-      await openSite(path, {
-        'GET /session': () => Response.json({ signedInAs: 'nobody', publicSiteOpen: true, customerAccountOpen: true }),
-      });
+  it.each([
+    ['/espace-client/connexion', 'Se connecter'],
+    ['/espace-client/mot-de-passe', 'Choisir votre mot de passe'],
+    ['/espace-client/mot-de-passe#token', 'Choisir votre mot de passe'],
+  ])('opens %s without downloading the other areas, while the customer accounts are open', async (path, title) => {
+    const download = vi.fn(() => ({}));
+    vi.doMock('./adminApp', download);
+    vi.doMock('./publicSite', download);
+    await openSite(path, {
+      'GET /session': () => Response.json({ signedInAs: 'nobody', publicSiteOpen: true, customerAccountOpen: true }),
+    });
 
-      expect(await screen.findByRole('heading', { name: 'Choisir votre mot de passe' })).toBeInTheDocument();
-      expect(download).not.toHaveBeenCalled();
-    },
-  );
+    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+    expect(download).not.toHaveBeenCalled();
+  });
+
+  it('signs a customer in and out, and closes their space with the session', async () => {
+    let signedInAs = 'nobody';
+    const answer = (kind: string) => () => {
+      signedInAs = kind;
+      return new Response(null, { status: 204 });
+    };
+    const fetchMock = await openSite('/espace-client', {
+      'GET /session': () => Response.json({ signedInAs, publicSiteOpen: true, customerAccountOpen: true }),
+      'GET /instance': () => Response.json({ id: 'test' }),
+      'POST /customer-sign-in': answer('customer'),
+      'GET /customer-space/me': () => Response.json({ firstName: 'Camille', lastName: 'Durand' }),
+      'POST /logout': answer('nobody'),
+    });
+
+    await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.com');
+    expect(window.location.pathname).toBe('/espace-client/connexion');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'Ramonage7{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Bonjour Camille Durand' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/espace-client');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+    expect(await screen.findByRole('heading', { name: 'Se connecter' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/espace-client/connexion');
+    expect(fetchMock.mock.calls.filter(([request]) => request.url.endsWith('/customer-space/me'))).toHaveLength(1);
+  });
 
   it('shows the home page instead of the customer space while the customer accounts are closed', async () => {
     await openSite('/espace-client/connexion', { 'GET /session': signedInAs('nobody') });

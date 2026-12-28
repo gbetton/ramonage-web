@@ -96,7 +96,7 @@ and roof cleaning. **Appeler le…**, under the title, calls the company: it sho
 number, in [Coordonnées de l'entreprise](#administrators). **Accès administrateur**, at the bottom of the white panel, leads to the
 sign-in of the administrators. An administrator already signed in goes straight to the app instead.
 
-![The public home page: the button to call the company and the two activities on the left, the button to make an appointment on the right](docs/images/home.png)
+![The public home page: the button to call the company and the two activities on the left, the button to make an appointment and the one to open the customer space on the right](docs/images/home.png)
 
 **Prendre un rendez-vous** offers to call the company, or to be called back: choose **Je suis un nouveau client**, check
 **Ramonage**, **Nettoyage de toit** or both, give a last name, a first name, a phone number and a town, then choose
@@ -108,11 +108,21 @@ The administrators find the request in [Demandes de rappel](#callback-requests).
 
 ### Customer space
 
-While the [customer account](#administrators) is open, a customer already recorded chooses their password on
-`/espace-client/connexion`: they give the email address of their record, choose **Recevoir le lien**, and receive a link
-that works once, for 1 hour. The screen says the same whether the address is known or not; without an email, or without
-an address on their record, it asks to write to the company, at the address set in
-[Coordonnées de l'entreprise](#administrators).
+While the [customer account](#administrators) is open, the home page shows **Déjà client ?** under the appointment:
+**Ouvrir mon espace client** leads to the sign-in of the customers, with the email address of their record and their
+password. The message is the same for a wrong address and a wrong password.
+
+![The sign-in of the customers: the email address, the password, and under them the button to choose a password for the first sign-in](docs/images/customer-sign-in.png)
+
+The customer space greets the customer. They stay signed in when they reload the page; **Se déconnecter** ends the
+session, as do 30 minutes without use.
+
+![The customer space: the bar with the company and the sign-out button, then the greeting](docs/images/customer-space.png)
+
+For the first sign-in, **Choisir mon mot de passe** opens the page that sends a link by email: the customer gives the
+address of their record, chooses **Recevoir le lien**, and receives a link that works once, for 1 hour. The screen says
+the same whether the address is known or not; without an email, or without an address on their record, it asks to write
+to the company, at the address set in [Coordonnées de l'entreprise](#administrators).
 
 ![The page that sends the link: the email address, the button to receive the link, and the one to write to the company](docs/images/customer-link.png)
 
@@ -123,8 +133,7 @@ address, the email asks to write to the company instead: an administrator correc
 
 ![The page to choose a password, typed twice, with the rule it follows](docs/images/customer-password.png)
 
-A customer whose record gets another address chooses a password again, with the new address. Signing in with the password
-comes next.
+A customer whose record gets another address is signed out, and chooses a password again with the new address.
 
 ### Signing in
 
@@ -349,9 +358,9 @@ Under the accounts, **Ouverture aux visiteurs** tells what is open. Only the pri
 switch for each, after a confirmation: it applies at once. A new instance is closed.
 
 - **Site public:** the visitors can see the [home page](#home-page). The number below can be set before opening.
-- **Compte client:** the customers can choose their password (see [Customer space](#customer-space)), and will be able to
-  sign in and open their space, once it is built. It needs the public site: closing the site closes the customer account
-  too, which opens again with it.
+- **Compte client:** the customers can choose their password, sign in and open their space (see
+  [Customer space](#customer-space)). It needs the public site: closing the site closes the customer account too, which
+  opens again with it.
 
 ![The administrators page: the accounts, the switches of the public site, open, and of the customer account, closed, and how to reach the company](docs/images/site-opening.png)
 

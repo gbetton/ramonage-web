@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import { CURRENT_ADMIN_QUERY_KEY } from './useCurrentAdmin';
+import { SESSION_QUERY_KEY, type Session } from './useSession';
 
-/** Ends the session; the protected pages then send the browser to the sign-in screen. */
+/** Ends the session of an administrator or a customer; the protected pages then lead to the sign-in of each. */
 export function useSignOut() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -14,6 +15,12 @@ export function useSignOut() {
     },
     onSuccess: () => {
       queryClient.setQueryData(CURRENT_ADMIN_QUERY_KEY, null);
+      queryClient.setQueryData<Session>(
+        SESSION_QUERY_KEY,
+        (session) => session && { ...session, signedInAs: 'nobody' },
+      );
     },
+    // The session may have ended by itself meanwhile, which refuses the sign-out: the page then learns it.
+    onError: () => queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY }),
   });
 }
