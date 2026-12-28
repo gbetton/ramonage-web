@@ -26,7 +26,21 @@ class SamplePeopleTest {
         }
         val emails = customers.mapNotNull { it.email }
         assertTrue(emails.size in 30..40)
-        emails.forEach { assertTrue(Regex("[a-z-]+\\.[a-z-]+@example\\.com").matches(it), it) }
+        emails.forEach { assertTrue(Regex("[a-z-]+\\.[a-z-]+\\.\\d+@example\\.com").matches(it), it) }
+    }
+
+    @Test
+    fun `never gives an e-mail twice, even once the names come back`() {
+        val emails =
+            (0 until 5_000 step 100)
+                .flatMap {
+                    SamplePeople.customers(
+                        sampleAddresses(),
+                        firstIndex = it,
+                    )
+                }.mapNotNull { it.email }
+
+        assertEquals(emails.size, emails.toSet().size)
     }
 
     @Test

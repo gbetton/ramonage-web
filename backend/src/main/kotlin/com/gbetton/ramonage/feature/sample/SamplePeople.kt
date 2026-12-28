@@ -161,13 +161,15 @@ object SamplePeople {
             val firstName = FIRST_NAMES[index % FIRST_NAMES.size]
             // Another step through the last names, so that no two customers have the same name.
             val lastName = LAST_NAMES[(index * 2 + index / LAST_NAMES.size) % LAST_NAMES.size]
+            val hasEmail = index % EMAIL_EVERY == 0
             SampleCustomer(
                 id = customerId(index),
                 firstName = firstName,
                 lastName = lastName,
                 // In the 06 39 98 range, kept by the French regulator for fiction: it never rings anyone.
                 phone = "06 39 98 %02d %02d".format(index / PHONE_DIGITS % PHONE_DIGITS, index % PHONE_DIGITS),
-                email = if (index % EMAIL_EVERY == 0) "${ascii(firstName)}.${ascii(lastName)}@example.com" else null,
+                // With the index: the names come back after some 2,000 customers, but an address is never given twice.
+                email = if (hasEmail) "${ascii(firstName)}.${ascii(lastName)}.$index@example.com" else null,
                 address = address,
                 notes = if (index % NOTES_EVERY == 1) NOTES[index / NOTES_EVERY % NOTES.size] else null,
                 inserts = INSERT_SETS[index % INSERT_SETS.size],
