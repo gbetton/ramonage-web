@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import buttons from '../../ui/Button.module.css';
 import fieldList from '../../ui/FieldList.module.css';
 import { StepTitle } from '../../ui/StepTitle';
+import { SuccessIcon } from '../../ui/SuccessIcon';
 import { FIELD_ORDER, type CallbackRequest } from './callbackRequest';
 import styles from './CallbackForm.module.css';
 
@@ -20,20 +21,7 @@ export function CallbackSent({ request, onClose }: { request: CallbackRequest; o
   };
   return (
     <div className={styles.sent}>
-      <svg
-        width="44"
-        height="44"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="var(--color-success)"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="9.5" />
-        <path d="M7.5 12.5l3 3 6-6.5" />
-      </svg>
+      <SuccessIcon />
       <StepTitle>{t('callback.sent.title')}</StepTitle>
       <p className={styles.text}>{t('callback.sent.text')}</p>
       <div className={styles.summary}>

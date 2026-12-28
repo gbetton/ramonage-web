@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiClient } from '../../api/client';
+import { apiClient } from '../api/client';
 
-/** What the administrators say of the company to the visitors. */
+/** What the administrators say of the company to the visitors and the customers. */
 export function useCompany() {
   return useQuery({
     queryKey: ['company'],

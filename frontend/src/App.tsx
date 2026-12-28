@@ -6,6 +6,7 @@ import { APPOINTMENTS_PATH } from './feature/appointment/appointmentPaths';
 import { SIGN_IN_PATH } from './feature/auth/signInPath';
 import { HISTORY_PATH } from './feature/contacts/contactSyncPaths';
 import { CUSTOMERS_PATH } from './feature/customer/customerPaths';
+import { CUSTOMER_PASSWORD_PATH, CUSTOMER_SIGN_IN_PATH } from './feature/customersignin/customerSignInPaths';
 import { HOME_PATH } from './feature/home/homePath';
 import { CALLBACK_REQUESTS_PATH } from './feature/requests/callbackRequestPaths';
 import { ROUTE_PATH } from './feature/route/routePaths';
@@ -17,6 +18,7 @@ import { LoadingScreen } from './ui/LoadingScreen';
 // The areas of docs/ARCHITECTURE.md: only these imports lead to their screens, so that a visitor of one does not
 // download the others.
 const publicSite = lazyArea(() => import('./publicSite'));
+const customerSpace = lazyArea(() => import('./customerSpace'));
 const adminApp = lazyArea(() => import('./adminApp'));
 
 function AdminAppLoading() {
@@ -45,6 +47,29 @@ const router = createBrowserRouter([
               {
                 path: HOME_PATH,
                 lazy: publicSite(({ HomePage }) => ({ element: <HomePage appPath={CUSTOMERS_PATH} /> })),
+              },
+            ],
+          },
+        ],
+      },
+      {
+        HydrateFallback: DarkBackground,
+        errorElement: <AreaErrorScreen brand="company.name" />,
+        children: [
+          {
+            // Around every page of the customer space, so that none shows while the customer accounts are closed.
+            lazy: customerSpace(({ RequireCustomerAccount }) => ({
+              element: (
+                <RequireCustomerAccount homePath={HOME_PATH}>
+                  <Outlet />
+                </RequireCustomerAccount>
+              ),
+            })),
+            children: [
+              { path: CUSTOMER_SIGN_IN_PATH, lazy: customerSpace((space) => ({ Component: space.LinkRequestPage })) },
+              {
+                path: CUSTOMER_PASSWORD_PATH,
+                lazy: customerSpace(({ PasswordPage }) => ({ element: <PasswordPage homePath={HOME_PATH} /> })),
               },
             ],
           },

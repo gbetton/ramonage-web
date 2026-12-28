@@ -1,0 +1,66 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.title {
+  margin: 0;
+  /* On a single line on a phone too. */
+  font-size: clamp(24px, 6.6vw, 28px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.text {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--color-stone-600);
+}
+
+.small {
+  composes: text;
+  font-size: 15px;
+}
+
+/* What to do without an email, under the form. */
+.help {
+  padding-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--color-stone-200);
+}
+
+.notice {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--color-ember-light);
+  border-radius: 12px;
+  background: var(--color-ember-wash);
+}
+
+.noticeText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.icon {
+  flex: none;
+  display: inline-flex;
+  color: var(--color-ember);
+}
+
+/* A link that looks like the button it stands for. */
+.action {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}

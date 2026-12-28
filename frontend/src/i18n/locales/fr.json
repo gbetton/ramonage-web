@@ -95,6 +95,52 @@
     },
     "adminSignIn": "Accès administrateur"
   },
+  "password": {
+    "show": "Afficher le mot de passe",
+    "hide": "Masquer le mot de passe"
+  },
+  "customerSignIn": {
+    "title": "Votre espace client",
+    "intro": "Retrouvez vos rendez-vous de ramonage et de nettoyage de toit.",
+    "write": "Écrire à {{email}}",
+    "failed": "Une erreur est survenue. Réessayez dans un instant.",
+    "link": {
+      "title": "Choisir votre mot de passe",
+      "text": "Saisissez votre adresse e-mail. Nous vous envoyons un lien pour choisir votre mot de passe.",
+      "email": "Adresse e-mail",
+      "emailInvalid": "Saisissez une adresse comme nom@exemple.fr.",
+      "submit": "Recevoir le lien",
+      "sendAgain": "Renvoyer le lien",
+      "help": "Aucun e-mail reçu, ou pas d'adresse sur votre fiche ? Contactez-nous.",
+      "helpWithContact": "Aucun e-mail reçu, ou pas d'adresse sur votre fiche ? Écrivez-nous.",
+      "sent": "Si cette adresse est sur votre fiche client, un lien vient d'y être envoyé. Il est valable 1 heure.",
+      "nothing": "Rien reçu d'ici quelques minutes ? Regardez dans les courriers indésirables, puis contactez-nous.",
+      "nothingWithContact": "Rien reçu d'ici quelques minutes ? Regardez dans les courriers indésirables, puis écrivez-nous.",
+      "tooMany": "Trop de liens demandés. Réessayez dans une heure, ou contactez-nous.",
+      "tooManyWithContact": "Trop de liens demandés. Réessayez dans une heure, ou écrivez-nous."
+    },
+    "password": {
+      "title": "Choisir votre mot de passe",
+      "password": "Mot de passe",
+      "repeated": "Le même, une seconde fois",
+      "rule": "Au moins 8 caractères, avec 3 types parmi : minuscules, majuscules, chiffres, caractères spéciaux.",
+      "submit": "Enregistrer le mot de passe",
+      "error": {
+        "passwordTooShort": "Saisissez au moins 8 caractères.",
+        "passwordTooSimple": "Mélangez au moins 3 types de caractères.",
+        "passwordTooLong": "Ce mot de passe est trop long.",
+        "different": "Les deux mots de passe sont différents."
+      },
+      "savedTitle": "Mot de passe enregistré",
+      "savedText": "Votre compte est prêt.",
+      "home": "Retour à l'accueil"
+    },
+    "notValid": {
+      "title": "Ce lien n'est plus valable",
+      "text": "Ce lien ne sert qu'une fois, pendant 1 heure. Demandez-en un nouveau pour choisir votre mot de passe.",
+      "again": "Demander un nouveau lien"
+    }
+  },
   "callback": {
     "title": "Nouveau client ? On vous appelle",
     "text": "Laissez votre numéro, nous fixons le rendez-vous ensemble.",
