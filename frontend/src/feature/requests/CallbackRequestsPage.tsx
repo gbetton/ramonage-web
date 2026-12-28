@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { useDebouncedValue } from '../../common/useDebouncedValue';
+import { usePage } from '../../common/usePage';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { LoadingNotice } from '../../ui/LoadingNotice';
+import { Pager } from '../../ui/Pager';
+import { SearchField } from '../../ui/SearchField';
 import { customerPath } from '../customer/customerPaths';
 import { sortName } from '../customer/customerText';
 import { CallbackRequestTable } from './CallbackRequestTable';
@@ -14,23 +18,51 @@ import pageHeader from '../../ui/PageHeader.module.css';
 import styles from './CallbackRequestsPage.module.css';
 import {
   isToHandle,
-  useCallbackRequests,
+  useCallbackRequestPage,
   useChangeCallbackRequest,
   type ReceivedCallbackRequest,
 } from './useCallbackRequests';
 
-/** The visitors who asked to be called back, those who have waited the longest first, then the handled requests. */
+const SEARCH_DELAY_MS = 300;
+
+/**
+ * The visitors who asked to be called back, those who have waited the longest first, then the handled requests:
+ * searchable, a page at a time, on which the first handled requests can follow the last ones to handle.
+ */
 export function CallbackRequestsPage() {
   const { t } = useTranslation();
-  const requests = useCallbackRequests();
+  const [search, setSearch] = useState('');
+  // Searched once the typing pauses, not at every key.
+  const searched = useDebouncedValue(search, SEARCH_DELAY_MS);
+  const [page, setPage] = usePage(searched);
+  const requests = useCallbackRequestPage(page, searched);
   const markHandled = useChangeCallbackRequest();
   const putBack = useChangeCallbackRequest();
   const navigate = useNavigate();
   const [toCreate, setToCreate] = useState<ReceivedCallbackRequest | null>(null);
   const [toMark, setToMark] = useState<ReceivedCallbackRequest | null>(null);
 
-  const waiting = requests.data?.filter(isToHandle) ?? [];
-  const handled = requests.data?.filter((request) => !isToHandle(request)) ?? [];
+  const shown = requests.data?.requests ?? [];
+  const waiting = shown.filter(isToHandle);
+  const handled = shown.filter((request) => !isToHandle(request));
+  const total = requests.data?.total ?? 0;
+  const toHandle = requests.data?.toHandle ?? 0;
+  const pages = Math.max(1, Math.ceil(total / (requests.data?.pageSize ?? 1)));
+
+  // Back to the last page when the one shown no longer exists, such as once a request is deleted: set while rendering,
+  // as React advises for a state that follows another.
+  if (requests.isSuccess && !requests.isPlaceholderData && page > pages) {
+    setPage(pages);
+  }
+
+  /** Says that there is no request to handle, or none at all. */
+  function noneToHandle() {
+    const wanted = searched.trim();
+    if (wanted === '') {
+      return t(total === 0 ? 'callbackRequests.empty' : 'callbackRequests.allHandled');
+    }
+    return t(total === 0 ? 'callbackRequests.noMatch' : 'callbackRequests.noMatchToHandle', { search: wanted });
+  }
 
   function closeDialog() {
     setToMark(null);
@@ -39,21 +71,34 @@ export function CallbackRequestsPage() {
 
   return (
     <>
-      <h1 className={pageHeader.title}>
-        {t('callbackRequests.title')}
-        {waiting.length > 0 && <span className={pageHeader.count}>{waiting.length}</span>}
-      </h1>
+      <div className={pageHeader.bar}>
+        <h1 className={pageHeader.title}>
+          {t('callbackRequests.title')}
+          {toHandle > 0 && <span className={pageHeader.count}>{toHandle}</span>}
+        </h1>
+        <div className={pageHeader.tools}>
+          {requests.isSuccess && total > 0 && (
+            <Pager label={t('callbackRequests.pages')} page={page} pages={pages} onChange={setPage} />
+          )}
+          <SearchField
+            wide
+            label={t('callbackRequests.search')}
+            placeholder={t('callbackRequests.searchPlaceholder')}
+            value={search}
+            onChange={setSearch}
+          />
+        </div>
+      </div>
       <LoadingNotice loading={requests.isPending} />
-      {!requests.isPending && (
+      {/* Nothing here on the pages after the last request to handle. */}
+      {!requests.isPending && (requests.isError || toHandle === 0 || waiting.length > 0) && (
         <div className={dataTable.card}>
           {requests.isError ? (
             <p role="alert" className={dataTable.loadError}>
               {t('callbackRequests.loadError')}
             </p>
-          ) : waiting.length === 0 ? (
-            <p className={styles.empty}>
-              {t(handled.length === 0 ? 'callbackRequests.empty' : 'callbackRequests.allHandled')}
-            </p>
+          ) : toHandle === 0 ? (
+            <p className={styles.empty}>{noneToHandle()}</p>
           ) : (
             <CallbackRequestTable
               requests={waiting}
@@ -82,7 +127,7 @@ export function CallbackRequestsPage() {
         <>
           <h2 className={styles.handledTitle}>
             {t('callbackRequests.handledTitle')}
-            <span className={pageHeader.count}>{handled.length}</span>
+            <span className={pageHeader.count}>{total - toHandle}</span>
           </h2>
           {putBack.isError && (
             <p role="alert" className={styles.putBackError}>

@@ -65,7 +65,7 @@ export function customerReads(
 }
 
 /** As the back end's simplified(): lower case, without accents nor spaces, "Élise  Martin" as "elise martin". */
-function simplify(text: string): string {
+export function simplify(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')

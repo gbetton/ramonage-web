@@ -534,6 +534,11 @@
   },
   "callbackRequests": {
     "title": "Demandes de rappel",
+    "search": "Rechercher une demande",
+    "searchPlaceholder": "Rechercher un nom, un téléphone, une commune",
+    "noMatch": "Aucune demande ne correspond à « {{search}} ».",
+    "noMatchToHandle": "Aucune demande à traiter ne correspond à « {{search}} ».",
+    "pages": "Pages des demandes",
     "loadError": "Les demandes de rappel n'ont pas pu être chargées. Rechargez la page.",
     "empty": "Aucune demande de rappel.",
     "inserts": "Insert : {{types}}",

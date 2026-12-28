@@ -1,9 +1,18 @@
-.search {
+.search,
+.wideSearch {
   composes: control from './Control.module.css';
+}
+
+.search {
   min-width: 330px;
 }
 
-.search:focus-visible {
+.wideSearch {
+  min-width: 380px;
+}
+
+.search:focus-visible,
+.wideSearch:focus-visible {
   outline: 3px solid var(--color-ember-light);
   outline-offset: 2px;
 }

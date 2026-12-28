@@ -284,6 +284,12 @@ The check at the end of a row marks the request as handled, after a confirmation
 time it was handled, the latest first. The arrow there puts it back among the requests to handle. Every administrator
 sees the same lists, and the count beside the title, like the badge of the sidebar, only gives the requests to handle.
 
+A page shows ten requests at most, the handled ones after the last ones to handle; "Page 1 sur 2" and the arrows ‹ and ›,
+left of the search box, move from page to page. The search box finds a request among all of them, handled or not, by
+name, phone number or town, whatever the accents, the capitals and the spaces, and starts again from the first page of
+what it finds. The counts beside the titles then give how many it found; the badge of the sidebar still counts every
+request to handle.
+
 The person with a plus sign opens the form of a new customer, already filled in with the name, the phone number, the
 insert types and the town, to be completed with the street. Once the customer is saved, the request is marked as handled
 and their page opens. From then on, the name in the list leads to the customer, and deleting the customer deletes the
@@ -291,7 +297,7 @@ request too. A request handled without a customer can still get one from **Trait
 
 A request is deleted 6 months after it was sent, handled or not; the customer created from it stays.
 
-![The callback requests to handle, each with a button to create the customer and a check at the end of its row, then the handled ones in grey, each with an arrow to put it back, one of them with a link to its customer](docs/images/callback-requests.png)
+![The callback requests to handle, with the page number, the arrows and the search box beside the title, each request with a button to create the customer and a check at the end of its row, then the first handled ones in grey, each with an arrow to put it back, some of them with a link to their customer](docs/images/callback-requests.png)
 
 ### History
 

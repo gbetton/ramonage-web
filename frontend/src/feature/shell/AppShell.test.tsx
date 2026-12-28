@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { notSignedIn, renderRoutes, signedInAdmin, stubApi } from '../../test/api';
 import { RequireAdmin } from '../auth/RequireAdmin';
 import { CallbackRequestsPage } from '../requests/CallbackRequestsPage';
+import { callbackRequestReads } from '../requests/testing';
 import type { ReceivedCallbackRequest } from '../requests/useCallbackRequests';
 import { AppShell } from './AppShell';
 
@@ -108,7 +109,7 @@ describe('AppShell', () => {
   it('counts the callback requests to handle in the menu, without the handled ones', async () => {
     stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      'GET /callback-requests': () => Response.json([perrin, faure, handled({ ...perrin, id: 'handled' })]),
+      ...callbackRequestReads(() => [perrin, faure, handled({ ...perrin, id: 'handled' })]),
     });
     renderShell();
 
@@ -116,11 +117,22 @@ describe('AppShell', () => {
     expect(within(link).getByText('2')).toBeInTheDocument();
   });
 
+  it('counts every request to handle, not only those of a page, and never loads the whole list', async () => {
+    const fetchMock = stubApi({
+      'GET /me': () => Response.json(signedInAdmin),
+      ...callbackRequestReads(() => Array.from({ length: 23 }, (_, index) => ({ ...perrin, id: String(index) }))),
+    });
+    renderShell();
+
+    expect(await screen.findByRole('link', { name: 'Demandes de rappel, 23 à traiter' })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([request]) => request.url.endsWith('/api/callback-requests'))).toBe(false);
+  });
+
   it('updates the number once a request is handled or put back', async () => {
     let requests = [perrin, faure];
     stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      'GET /callback-requests': () => Response.json(requests),
+      ...callbackRequestReads(() => requests),
       [`PATCH /callback-requests/${perrin.id}`]: async (request) => {
         const change = (await request.json()) as { handled: boolean };
         requests = change.handled ? [faure, handled(perrin)] : [perrin, faure];
@@ -144,7 +156,7 @@ describe('AppShell', () => {
     let requests = [perrin];
     stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      'GET /callback-requests': () => Response.json(requests),
+      ...callbackRequestReads(() => requests),
     });
     renderShell();
     await screen.findByRole('link', { name: 'Demandes de rappel, 1 à traiter' });
@@ -158,18 +170,21 @@ describe('AppShell', () => {
   });
 
   it.each([
-    ['without a request to handle', () => Response.json([handled(perrin)])],
-    ['when the requests cannot be loaded', () => new Response(null, { status: 500 })],
-  ])('shows no number %s', async (_, answer) => {
+    ['without a request to handle', callbackRequestReads(() => [handled(perrin)])],
+    [
+      'when the requests cannot be loaded',
+      { 'GET /callback-requests/page': () => new Response(null, { status: 500 }) },
+    ],
+  ])('shows no number %s', async (_, reads) => {
     const fetchMock = stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      'GET /callback-requests': answer,
+      ...reads,
     });
     renderShell();
 
     const link = await screen.findByRole('link', { name: 'Demandes de rappel' });
     await vi.waitFor(() => {
-      expect(fetchMock.mock.calls.some(([request]) => request.url.endsWith('/api/callback-requests'))).toBe(true);
+      expect(fetchMock.mock.calls.some(([request]) => request.url.includes('/api/callback-requests/page'))).toBe(true);
     });
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(link).toHaveAccessibleName('Demandes de rappel');

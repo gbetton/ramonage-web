@@ -5,6 +5,7 @@ import type { components } from '../../api/schema';
 import { noAnswer, renderRoutes, stubApi } from '../../test/api';
 import type { Customer } from '../customer/useCustomers';
 import { CallbackRequestsPage } from './CallbackRequestsPage';
+import { callbackRequestReads } from './testing';
 
 type ReceivedCallbackRequest = components['schemas']['ReceivedCallbackRequest'];
 
@@ -69,15 +70,42 @@ function stubRequests(initial: ReceivedCallbackRequest[], failing = false) {
     return new Response(null, { status: 204 });
   };
   stubApi({
-    'GET /callback-requests': () => Response.json(requests),
+    ...callbackRequestReads(() => requests),
     ...Object.fromEntries(initial.map(({ id }) => [`PATCH /callback-requests/${id}`, change(id)])),
   });
   renderRoutes(routes, '/demandes-de-rappel');
 }
 
-function renderPage(answer: () => Response | Promise<Response>) {
-  stubApi({ 'GET /callback-requests': answer });
+function renderPage(requests: ReceivedCallbackRequest[]) {
+  stubApi(callbackRequestReads(() => requests));
   renderRoutes(routes, '/demandes-de-rappel');
+}
+
+function renderPageAnswering(answer: () => Response | Promise<Response>) {
+  stubApi({ 'GET /callback-requests/page': answer });
+  renderRoutes(routes, '/demandes-de-rappel');
+}
+
+/** As many requests, named "Demande 01" and so on, in the order of the list. */
+function numbered(count: number, common: Partial<ReceivedCallbackRequest> = {}): ReceivedCallbackRequest[] {
+  return Array.from({ length: count }, (_, index) => {
+    const number = String(index + 1).padStart(2, '0');
+    return {
+      ...roof,
+      id: `${common.handledAt === undefined ? 'waiting' : 'handled'}-${number}`,
+      lastName: `Demande ${number}`,
+      ...common,
+    };
+  });
+}
+
+/** The names shown, from top to bottom, in each table. */
+function shownNames() {
+  // The rest of the page is hidden from the roles while a dialog is open.
+  return screen.getAllByRole('table', { hidden: true }).map((table) => {
+    const [, ...rows] = within(table).getAllByRole('row', { hidden: true });
+    return rows.map((row) => within(row).getAllByRole('cell', { hidden: true })[1]?.textContent);
+  });
 }
 
 describe('CallbackRequestsPage', () => {
@@ -86,7 +114,7 @@ describe('CallbackRequestsPage', () => {
   });
 
   it('lists the requests in the order given, with everything the visitor gave and the date', async () => {
-    renderPage(() => Response.json([both, roof]));
+    renderPage([both, roof]);
 
     expect(await screen.findByRole('heading', { name: /^Demandes de rappel\s*2$/ })).toBeInTheDocument();
     const [, ...rows] = screen.getAllByRole('row');
@@ -109,7 +137,7 @@ describe('CallbackRequestsPage', () => {
   });
 
   it('calls the visitor from their number', async () => {
-    renderPage(() => Response.json([both]));
+    renderPage([both]);
 
     expect(await screen.findByRole('link', { name: '06 39 98 72 46' })).toHaveAttribute('href', 'tel:0639987246');
   });
@@ -149,7 +177,7 @@ describe('CallbackRequestsPage', () => {
     let sent: unknown;
     const created = { ...customer, lastName: 'Perrin-Blanc' };
     stubApi({
-      'GET /callback-requests': () => Response.json([both]),
+      ...callbackRequestReads(() => [both]),
       [`POST /callback-requests/${both.id}/customer`]: async (request) => {
         sent = await request.json();
         return Response.json(created, { status: 201 });
@@ -179,7 +207,7 @@ describe('CallbackRequestsPage', () => {
   });
 
   it('creates nothing when the form is cancelled, and leaves the request in the list', async () => {
-    const fetchMock = stubApi({ 'GET /callback-requests': () => Response.json([both]) });
+    const fetchMock = stubApi({ ...callbackRequestReads(() => [both]) });
     renderRoutes(routes, '/demandes-de-rappel');
     const user = userEvent.setup();
 
@@ -193,7 +221,7 @@ describe('CallbackRequestsPage', () => {
 
   it('keeps the form open when the customer cannot be created', async () => {
     stubApi({
-      'GET /callback-requests': () => Response.json([both]),
+      ...callbackRequestReads(() => [both]),
       [`POST /callback-requests/${both.id}/customer`]: () =>
         Response.json({ code: 'customer_exists' }, { status: 409 }),
     });
@@ -208,7 +236,7 @@ describe('CallbackRequestsPage', () => {
 
   it('tells under the field that the e-mail is already the one of another customer', async () => {
     stubApi({
-      'GET /callback-requests': () => Response.json([both]),
+      ...callbackRequestReads(() => [both]),
       [`POST /callback-requests/${both.id}/customer`]: () => Response.json({ code: 'email_used' }, { status: 409 }),
     });
     renderRoutes(routes, '/demandes-de-rappel');
@@ -226,12 +254,10 @@ describe('CallbackRequestsPage', () => {
 
   it('links a request to its customer, and only offers to create the missing ones', async () => {
     const handledAt = '2026-12-25T10:20:00';
-    renderPage(() =>
-      Response.json([
-        { ...both, handledAt, customerId: customer.id },
-        { ...roof, handledAt },
-      ]),
-    );
+    renderPage([
+      { ...both, handledAt, customerId: customer.id },
+      { ...roof, handledAt },
+    ]);
 
     expect(await screen.findByRole('link', { name: 'Perrin Marc' })).toHaveAttribute('href', `/clients/${customer.id}`);
     expect(screen.queryByRole('button', { name: 'Créer le client Perrin Marc' })).not.toBeInTheDocument();
@@ -263,8 +289,95 @@ describe('CallbackRequestsPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows ten requests at a time, the handled ones after the last ones to handle', async () => {
+    renderPage([...numbered(12), ...numbered(11, { handledAt: '2026-12-25T10:20:00', firstName: 'Zoé' })]);
+    const user = userEvent.setup();
+
+    const pages = await screen.findByRole('navigation', { name: 'Pages des demandes' });
+    const next = within(pages).getByRole('button', { name: 'Page suivante' });
+    expect(pages).toHaveTextContent('Page 1 sur 3');
+    expect(within(pages).getByRole('button', { name: 'Page précédente' })).toBeDisabled();
+    expect(shownNames()).toEqual([numbered(10).map(({ lastName }) => `${lastName} Inès`)]);
+    expect(screen.queryByRole('heading', { name: /^Traitées/ })).not.toBeInTheDocument();
+
+    await user.click(next);
+    expect(await screen.findByRole('heading', { name: /^Traitées\s*11$/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Demandes de rappel\s*12$/ })).toBeInTheDocument();
+    expect(shownNames()).toEqual([
+      ['Demande 11 Inès', 'Demande 12 Inès'],
+      numbered(8).map(({ lastName }) => `${lastName} Zoé`),
+    ]);
+
+    await user.click(next);
+    await vi.waitFor(() => {
+      expect(shownNames()).toEqual([['Demande 09 Zoé', 'Demande 10 Zoé', 'Demande 11 Zoé']]);
+    });
+    expect(next).toBeDisabled();
+    expect(screen.getByRole('heading', { name: /^Demandes de rappel\s*12$/ })).toBeInTheDocument();
+    expect(screen.queryByText(/^Aucune demande/)).not.toBeInTheDocument();
+  });
+
+  it('searches every request from the first page, then shows them all again', async () => {
+    const handledAt = '2026-12-25T10:20:00';
+    renderPage([...numbered(11), both, { ...both, id: 'handled', firstName: 'Élise', handledAt }]);
+    const user = userEvent.setup();
+    const pages = await screen.findByRole('navigation', { name: 'Pages des demandes' });
+    await user.click(within(pages).getByRole('button', { name: 'Page suivante' }));
+    expect(pages).toHaveTextContent('Page 2 sur 2');
+
+    const field = screen.getByRole('searchbox', { name: 'Rechercher une demande' });
+    await user.type(field, 'perrin');
+    expect(await screen.findByRole('heading', { name: /^Demandes de rappel\s*1$/ })).toBeInTheDocument();
+    expect(pages).toHaveTextContent('Page 1 sur 1');
+    expect(shownNames()).toEqual([['Perrin Marc'], ['Perrin Élise']]);
+
+    await user.clear(field);
+    expect(await screen.findByRole('heading', { name: /^Demandes de rappel\s*12$/ })).toBeInTheDocument();
+    expect(pages).toHaveTextContent('Page 1 sur 2');
+  });
+
+  it('says when no request matches the search, or only handled ones', async () => {
+    renderPage([both, { ...roof, handledAt: '2026-12-25T10:20:00' }]);
+    const user = userEvent.setup();
+    const field = await screen.findByRole('searchbox', { name: 'Rechercher une demande' });
+
+    await user.type(field, 'faure');
+    expect(await screen.findByText('Aucune demande à traiter ne correspond à « faure ».')).toBeInTheDocument();
+    expect(shownNames()).toEqual([['Faure Inès']]);
+
+    await user.type(field, 'x');
+    expect(await screen.findByText('Aucune demande ne correspond à « faurex ».')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('goes back to the last page when the one shown is gone', async () => {
+    let requests = numbered(11);
+    stubApi({
+      ...callbackRequestReads(() => requests),
+      'PATCH /callback-requests/waiting-11': () => {
+        // Deleted meanwhile, with its customer or after 6 months.
+        requests = requests.slice(0, 10);
+        return new Response(null, { status: 404 });
+      },
+    });
+    renderRoutes(routes, '/demandes-de-rappel');
+    const user = userEvent.setup();
+    const pages = await screen.findByRole('navigation', { name: 'Pages des demandes' });
+    await user.click(within(pages).getByRole('button', { name: 'Page suivante' }));
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Marquer comme traitée la demande de Demande 11 Inès' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Traitée' }));
+
+    await vi.waitFor(() => {
+      expect(pages).toHaveTextContent('Page 1 sur 1');
+    });
+    expect(shownNames()).toEqual([numbered(10).map(({ lastName }) => `${lastName} Inès`)]);
+  });
+
   it('says that there is no request', async () => {
-    renderPage(() => Response.json([]));
+    renderPage([]);
 
     expect(await screen.findByText('Aucune demande de rappel.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Demandes de rappel' })).toBeInTheDocument();
@@ -272,14 +385,14 @@ describe('CallbackRequestsPage', () => {
   });
 
   it('says that the requests are loading', async () => {
-    renderPage(noAnswer);
+    renderPageAnswering(noAnswer);
 
     expect(await screen.findByText('Chargement…')).toBeInTheDocument();
     expect(screen.queryByText('Aucune demande de rappel.')).not.toBeInTheDocument();
   });
 
   it('says when the requests cannot be loaded', async () => {
-    renderPage(() => new Response(null, { status: 500 }));
+    renderPageAnswering(() => new Response(null, { status: 500 }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Les demandes de rappel n'ont pas pu être chargées. Rechargez la page.",
