@@ -6,9 +6,11 @@ import { CompanySettingsForm } from './CompanySettingsForm';
 
 function renderForm() {
   renderRoutes([{ path: '/', element: <CompanySettingsForm /> }], '/');
-  return within(screen.getByRole('region', { name: "Page d'accueil" }));
+  return within(screen.getByRole('region', { name: "Coordonnées de l'entreprise" }));
 }
 
+const findEmail = (card: ReturnType<typeof renderForm>) =>
+  card.findByRole('textbox', { name: 'Adresse e-mail de contact' });
 const findPhone = (card: ReturnType<typeof renderForm>) => card.findByRole('textbox', { name: 'Numéro de téléphone' });
 
 function sentSettings(fetchMock: ReturnType<typeof stubApi>) {
@@ -34,7 +36,7 @@ describe('CompanySettingsForm', () => {
     await userEvent.type(phone, '0639981234');
     await userEvent.click(submit);
 
-    expect(await card.findByRole('status')).toHaveTextContent('Numéro enregistré.');
+    expect(await card.findByRole('status')).toHaveTextContent('Coordonnées enregistrées.');
     expect(phone).toHaveValue('06 39 98 12 34');
     expect(submit).toBeDisabled();
     expect(await sentSettings(fetchMock)).toEqual({ phone: '06 39 98 12 34' });
@@ -63,12 +65,41 @@ describe('CompanySettingsForm', () => {
     const phone = await findPhone(card);
     await userEvent.type(phone, '06 39 98{Enter}');
 
-    expect(card.getByRole('alert')).toHaveTextContent('Saisissez le numéro au format 06 12 34 56 78');
+    expect(card.getByText(/^Saisissez le numéro au format 06 12 34 56 78/)).toBeInTheDocument();
     expect(phone).toHaveAttribute('aria-invalid', 'true');
     expect(sentSettings(fetchMock)).toBeUndefined();
 
     await userEvent.type(phone, '1');
-    expect(card.queryByRole('alert')).not.toBeInTheDocument();
+    expect(card.queryByText(/^Saisissez le numéro/)).not.toBeInTheDocument();
+  });
+
+  it('saves the address in its stored form, with the number kept', async () => {
+    const fetchMock = stubApi({
+      'GET /company-settings': () => Response.json({ phone: '06 39 98 12 34' }),
+      'PUT /company-settings': () => Response.json({ phone: '06 39 98 12 34', email: 'contact@example.com' }),
+    });
+    const card = renderForm();
+
+    const email = await findEmail(card);
+    expect(email).toHaveAccessibleDescription(/Affichée dans l'espace client/);
+    await userEvent.type(email, 'Contact@Example.com{Enter}');
+
+    expect(await card.findByRole('status')).toHaveTextContent('Coordonnées enregistrées.');
+    expect(email).toHaveValue('contact@example.com');
+    expect(card.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    expect(await sentSettings(fetchMock)).toEqual({ phone: '06 39 98 12 34', email: 'Contact@Example.com' });
+  });
+
+  it('does not send an address that is not valid', async () => {
+    const fetchMock = stubApi({ 'GET /company-settings': () => Response.json({}) });
+    const card = renderForm();
+
+    const email = await findEmail(card);
+    await userEvent.type(email, 'contact@example{Enter}');
+
+    expect(email).toHaveAccessibleDescription(/^Saisissez une adresse comme nom@exemple.fr/);
+    expect(email).toHaveFocus();
+    expect(sentSettings(fetchMock)).toBeUndefined();
   });
 
   it('tells when the number could not be saved', async () => {
@@ -87,6 +118,8 @@ describe('CompanySettingsForm', () => {
     stubApi({});
     const card = renderForm();
 
-    expect(await card.findByRole('alert')).toHaveTextContent("Le numéro n'a pas pu être chargé. Rechargez la page.");
+    expect(await card.findByRole('alert')).toHaveTextContent(
+      "Les coordonnées n'ont pas pu être chargées. Rechargez la page.",
+    );
   });
 });

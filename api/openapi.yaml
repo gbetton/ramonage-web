@@ -1789,6 +1789,10 @@ components:
           type: string
           description: The number to call the company; absent when none is set.
           example: 06 39 98 12 34
+        email:
+          type: string
+          description: The address to write to the company; absent when none is set.
+          example: contact@example.com
     FrenchPhone:
       type: string
       maxLength: 30
@@ -1910,10 +1914,17 @@ components:
             customer account is closed too, and this setting is kept for when the site opens again.
     CompanySettings:
       type: object
-      description: What the home page shows of the company; `phone` is absent when no number is shown.
+      description: >-
+        How to reach the company: `phone`, which the home page shows, and `email`, which the customer space and its
+        emails show. Each is absent when it is not shown.
       properties:
         phone:
           $ref: '#/components/schemas/FrenchPhone'
+        email:
+          type: string
+          maxLength: 254
+          description: A single e-mail address, stored in lower case.
+          example: contact@example.com
     CurrentAdmin:
       type: object
       required: [email]

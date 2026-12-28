@@ -6,13 +6,16 @@
   "company": {
     "name": "TBD",
     "settings": {
-      "title": "Page d'accueil",
-      "loadError": "Le numéro n'a pas pu être chargé. Rechargez la page.",
+      "title": "Coordonnées de l'entreprise",
+      "loadError": "Les coordonnées n'ont pas pu être chargées. Rechargez la page.",
       "phone": "Numéro de téléphone",
-      "phoneHint": "Affiché aux visiteurs, avec un bouton pour appeler. Laissez vide pour ne rien afficher.",
+      "phoneHint": "Affiché sur la page d'accueil, avec un bouton pour appeler. Laissez vide pour ne rien afficher.",
       "phoneInvalid": "Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.",
+      "email": "Adresse e-mail de contact",
+      "emailHint": "Affichée dans l'espace client et dans ses e-mails, pour nous écrire. Laissez vide pour ne rien afficher.",
+      "emailInvalid": "Saisissez une adresse comme nom@exemple.fr.",
       "submit": "Enregistrer",
-      "saved": "Numéro enregistré.",
+      "saved": "Coordonnées enregistrées.",
       "failed": "L'enregistrement n'a pas abouti. Réessayez."
     }
   },

@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 
-type CompanySettings = components['schemas']['CompanySettings'];
+export type CompanySettings = components['schemas']['CompanySettings'];
 
 const COMPANY_SETTINGS_QUERY_KEY = ['company-settings'];
 
-/** What the public pages say of the company, shared by all the administrators. */
+/** How to reach the company, shared by all the administrators. */
 export function useCompanySettings() {
   return useQuery({
     queryKey: COMPANY_SETTINGS_QUERY_KEY,
