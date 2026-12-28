@@ -19,6 +19,13 @@ data class SampleCustomer(
     val heatingSystems: Set<HeatingSystem>,
 )
 
+/** The name and phone of a fictitious person. */
+data class SampleIdentity(
+    val firstName: String,
+    val lastName: String,
+    val phone: String,
+)
+
 /**
  * The fictitious identities of the sample customers: made-up names, phones in a range kept for fiction, e-mails at
  * example.com, and varied appliances.
@@ -148,6 +155,16 @@ object SamplePeople {
     /** The identifier of the sample customer [index]: always the same, so that adding them again duplicates none. */
     fun customerId(index: Int): UUID = UUID.nameUUIDFromBytes("ramonage-sample-customer-$index".toByteArray())
 
+    /** The fictitious person [index]: their name and phone. */
+    fun identity(index: Int) =
+        SampleIdentity(
+            firstName = FIRST_NAMES[index % FIRST_NAMES.size],
+            // Another step through the last names, so that no two people have the same name.
+            lastName = LAST_NAMES[(index * 2 + index / LAST_NAMES.size) % LAST_NAMES.size],
+            // In the 06 39 98 range, kept by the French regulator for fiction: it never rings anyone.
+            phone = "06 39 98 %02d %02d".format(index / PHONE_DIGITS % PHONE_DIGITS, index % PHONE_DIGITS),
+        )
+
     /**
      * The fictitious customers living at the [addresses], one each, in their order; from [firstIndex] on, so that
      * customers added later have other names and phones.
@@ -158,16 +175,13 @@ object SamplePeople {
     ): List<SampleCustomer> =
         addresses.mapIndexed { position, address ->
             val index = firstIndex + position
-            val firstName = FIRST_NAMES[index % FIRST_NAMES.size]
-            // Another step through the last names, so that no two customers have the same name.
-            val lastName = LAST_NAMES[(index * 2 + index / LAST_NAMES.size) % LAST_NAMES.size]
+            val (firstName, lastName, phone) = identity(index)
             val hasEmail = index % EMAIL_EVERY == 0
             SampleCustomer(
                 id = customerId(index),
                 firstName = firstName,
                 lastName = lastName,
-                // In the 06 39 98 range, kept by the French regulator for fiction: it never rings anyone.
-                phone = "06 39 98 %02d %02d".format(index / PHONE_DIGITS % PHONE_DIGITS, index % PHONE_DIGITS),
+                phone = phone,
                 // With the index: the names come back after some 2,000 customers, but an address is never given twice.
                 email = if (hasEmail) "${ascii(firstName)}.${ascii(lastName)}.$index@example.com" else null,
                 address = address,

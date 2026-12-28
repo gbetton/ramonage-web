@@ -16,6 +16,9 @@ const doneRun: SampleDataRun = {
   state: 'DONE',
   customersAdded: 50,
   appointmentsAdded: 48,
+  callbackRequestsToHandle: 5,
+  callbackRequestsHandled: 10,
+  callbackRequestsAdded: 12,
 };
 
 const failedRun: SampleDataRun = {
@@ -27,6 +30,9 @@ const failedRun: SampleDataRun = {
   state: 'FAILED',
   customersAdded: 0,
   appointmentsAdded: 0,
+  callbackRequestsToHandle: 0,
+  callbackRequestsHandled: 0,
+  callbackRequestsAdded: 0,
   failure: 'NO_DEPARTURE',
 };
 
@@ -53,11 +59,20 @@ describe('SampleDataPage', () => {
     expect(runs[0]).toHaveTextContent('Rendez-vous des clients existants sur 14 jours');
     // In French, 0 takes the singular like 1.
     expect(runs[0]).toHaveTextContent('Ajoutés : 0 client, 0 rendez-vous');
+    expect(runs[0]).not.toHaveTextContent('demande');
     expect(runs[0]).toHaveTextContent("pas d'adresse de départ");
     expect(runs[0]).toHaveTextContent('Échec');
-    expect(runs[1]).toHaveTextContent('50 clients, 60 km, rendez-vous sur 60 jours');
-    expect(runs[1]).toHaveTextContent('Ajoutés : 50 clients, 48 rendez-vous');
+    expect(runs[1]).toHaveTextContent('50 clients, 60 km, rendez-vous sur 60 jours, 15 demandes de rappel');
+    expect(runs[1]).toHaveTextContent('Ajoutés : 50 clients, 48 rendez-vous, 12 demandes');
     expect(runs[1]).toHaveTextContent('Terminé');
+  });
+
+  it('lists a generation of callback requests alone', async () => {
+    renderPage({ runs: [{ ...doneRun, customerCount: 0, withAppointments: false, callbackRequestsHandled: 0 }] });
+
+    const run = await screen.findByRole('listitem');
+    expect(run).toHaveTextContent('5 demandes de rappel');
+    expect(run).not.toHaveTextContent('existants');
   });
 
   it('starts a generation with the values typed', async () => {
@@ -70,11 +85,20 @@ describe('SampleDataPage', () => {
     await userEvent.type(count, '12');
     await userEvent.clear(screen.getByRole('textbox', { name: "Distance maximale à vol d'oiseau (km)" }));
     await userEvent.type(screen.getByRole('textbox', { name: "Distance maximale à vol d'oiseau (km)" }), '15');
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Demandes à traiter' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Demandes à traiter' }), '7');
     await userEvent.click(screen.getByRole('button', { name: 'Générer' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Génération lancée');
     const post = fetchMock.mock.calls.map(([request]) => request).find((request) => request.method === 'POST');
-    expect(await post?.json()).toEqual({ customerCount: 12, maxKilometers: 15, withAppointments: true, days: 60 });
+    expect(await post?.json()).toEqual({
+      customerCount: 12,
+      maxKilometers: 15,
+      withAppointments: true,
+      days: 60,
+      callbackRequestsToHandle: 7,
+      callbackRequestsHandled: 10,
+    });
   });
 
   it('greys out the form and says why without a departure', async () => {
@@ -104,6 +128,19 @@ describe('SampleDataPage', () => {
     await userEvent.type(count, '0');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Ajouter des rendez-vous' }));
     expect(screen.getByRole('textbox', { name: "Rendez-vous jusqu'à (jours après aujourd'hui)" })).toBeDisabled();
+    // The callback requests can be generated alone.
+    expect(screen.getByRole('button', { name: 'Générer' })).toBeEnabled();
+
+    const handled = screen.getByRole('textbox', { name: 'Demandes déjà traitées' });
+    await userEvent.clear(handled);
+    await userEvent.type(handled, '51');
+    expect(handled).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: 'Générer' })).toBeDisabled();
+
+    for (const name of ['Demandes déjà traitées', 'Demandes à traiter']) {
+      await userEvent.clear(screen.getByRole('textbox', { name }));
+      await userEvent.type(screen.getByRole('textbox', { name }), '0');
+    }
     expect(screen.getByRole('alert')).toHaveTextContent('rien à générer');
     expect(screen.getByRole('button', { name: 'Générer' })).toBeDisabled();
   });

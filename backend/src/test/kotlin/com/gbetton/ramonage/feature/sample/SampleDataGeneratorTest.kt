@@ -1,10 +1,13 @@
 package com.gbetton.ramonage.feature.sample
 
+import com.gbetton.ramonage.common.FrenchPhone
 import com.gbetton.ramonage.feature.absence.InMemoryAbsenceStore
 import com.gbetton.ramonage.feature.address.AddressServiceException
 import com.gbetton.ramonage.feature.appointment.AppointmentBook
 import com.gbetton.ramonage.feature.appointment.AppointmentConflictException
 import com.gbetton.ramonage.feature.appointment.AppointmentInput
+import com.gbetton.ramonage.feature.callback.CallbackRequestStore
+import com.gbetton.ramonage.feature.callback.StoredCallbackRequest
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerInput
 import com.gbetton.ramonage.feature.customer.StoredCustomer
@@ -13,6 +16,7 @@ import com.gbetton.ramonage.feature.instance.InstanceProperties
 import com.gbetton.ramonage.feature.location.Coordinates
 import com.gbetton.ramonage.feature.route.Departure
 import com.gbetton.ramonage.feature.route.InMemoryRouteSettingsStore
+import com.gbetton.ramonage.feature.services.ServiceKind
 import com.gbetton.ramonage.feature.workinghours.InMemoryWorkingHoursStore
 import io.mockk.every
 import io.mockk.mockk
@@ -23,6 +27,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.IOException
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
@@ -35,8 +40,11 @@ class SampleDataGeneratorTest {
     private val targets = mockk<SampleTargets>()
     private val customers = mockk<CustomerBook>()
     private val appointments = mockk<AppointmentBook>()
+    private val callbackRequests = mockk<CallbackRequestStore>()
     private val createdCustomers = mutableListOf<CustomerInput>()
     private val createdAppointments = mutableListOf<AppointmentInput>()
+    private val stored = mutableListOf<StoredCustomer>()
+    private val sent = mutableListOf<StoredCallbackRequest>()
 
     // Wednesday 16 December 2026, in the morning.
     private val now = Instant.parse("2026-12-16T09:00:00Z")
@@ -47,7 +55,11 @@ class SampleDataGeneratorTest {
         every { customers.create(any(), any()) } answers {
             createdCustomers += firstArg<CustomerInput>()
             StoredCustomer(UUID.randomUUID(), CustomerBook(mockk(), mockk(), mockk()).validate(firstArg()), now, now)
+                .also { stored += it }
         }
+        every { customers.find(any()) } answers { stored.single { it.id == firstArg() } }
+        every { callbackRequests.insert(any<StoredCallbackRequest>()) } answers
+            { sent += firstArg<StoredCallbackRequest>() }
         every { appointments.create(any(), any()) } answers {
             createdAppointments += firstArg<AppointmentInput>()
             mockk()
@@ -59,9 +71,9 @@ class SampleDataGeneratorTest {
             InstanceProperties(instance, "Admin@Example.com"),
             runs,
             routeSettings,
-            targets,
             SampleNewCustomers(addresses, targets, customers, runs),
             SampleAppointments(appointments, InMemoryWorkingHoursStore(), InMemoryAbsenceStore(), targets, runs),
+            SampleCallbackRequests(callbackRequests, customers, targets, runs),
         ).apply {
             clock = Clock.fixed(now, ZoneOffset.UTC)
             random = Random(7)
@@ -91,8 +103,8 @@ class SampleDataGeneratorTest {
 
         val done = runs.find(run.id)
         assertEquals(SampleRunState.DONE, done.state)
-        assertEquals(20, done.customersAdded)
-        assertEquals(20, done.appointmentsAdded)
+        assertEquals(20, done.added.customers)
+        assertEquals(20, done.added.appointments)
         assertEquals(20, createdCustomers.map { it.lastName to it.firstName }.distinct().size)
         verify(exactly = 20) { customers.create(any(), "secretariat@example.com") }
         verify(exactly = 20) { appointments.create(any(), "secretariat@example.com") }
@@ -101,11 +113,70 @@ class SampleDataGeneratorTest {
     }
 
     @Test
+    fun `adds callback requests, to handle and handled, some of these leading to a new customer`() {
+        withDeparture()
+        every { addresses.find(any(), any(), any(), any()) } returns foundAddresses(8)
+        val request =
+            SampleRequest(8, 30, withAppointments = false, days = 14, SampleCallbackCount(toHandle = 5, handled = 10))
+        val run = runs.add(request, "admin@example.com")
+
+        generator().run()
+
+        assertEquals(SampleAdded(customers = 8, callbackRequests = 15), runs.find(run.id).added)
+        val (handled, toHandle) = sent.partition { it.handledAt != null }
+        assertEquals(5, toHandle.size)
+        assertEquals(10, handled.size)
+        assertTrue(sent.all { it.sentAt < now && it.sentAt > now.minus(Duration.ofDays(61)) })
+        assertTrue(handled.all { it.sentAt < it.handledAt && checkNotNull(it.handledAt) <= now })
+        assertEquals(15, sent.distinctBy { it.request.phone }.size)
+        assertEquals(setOf("Ville"), sent.map { it.request.town }.toSet())
+        val linked = sent.filter { it.customerId != null }
+        assertEquals(3, linked.size)
+        assertTrue(linked.all { it.handledAt == now })
+        linked.forEach { link ->
+            val visitor = link.request
+            val customer = stored.single { it.id == link.customerId }.fields
+            assertEquals(
+                listOf(customer.lastName, customer.firstName, customer.phone),
+                listOf(visitor.lastName, visitor.firstName, visitor.phone),
+            )
+        }
+    }
+
+    @Test
+    fun `adds callback requests alone, linked to no customer already there, from the town of the departure`() {
+        withDeparture()
+        every { targets.addresses() } returns setOf("Lieu-dit sans code postal")
+        val request =
+            SampleRequest(0, 30, withAppointments = false, days = 14, SampleCallbackCount(toHandle = 50, handled = 50))
+        val run = runs.add(request, "admin@example.com")
+
+        generator().run()
+
+        assertEquals(SampleAdded(callbackRequests = 100), runs.find(run.id).added)
+        assertTrue(sent.all { it.customerId == null && it.request.town == "Annecy" })
+        // As the form and the database want them.
+        assertTrue(sent.all { FrenchPhone.isValid(it.request.phone) && it.request.services.isNotEmpty() })
+        assertTrue(
+            sent.all { it.request.inserts.isEmpty() || ServiceKind.CHIMNEY_SWEEPING in it.request.services },
+        )
+        assertEquals(3, sent.distinctBy { it.request.services }.size)
+        verify(exactly = 0) { appointments.create(any(), any()) }
+    }
+
+    @Test
+    fun `reads the town of an address after its postal code`() {
+        assertEquals("Annecy", SampleCallbackRequests.townOf("20 Rue de la Paix 74000 Annecy"))
+        assertEquals("La Roche-sur-Foron", SampleCallbackRequests.townOf("1 Rue A, 74800 La Roche-sur-Foron, France"))
+        assertNull(SampleCallbackRequests.townOf("Lieu-dit Les Bois"))
+    }
+
+    @Test
     fun `names the new customers after those of the earlier generations, even deleted since`() {
         withDeparture()
         every { addresses.find(any(), any(), any(), any()) } returns foundAddresses(1)
         val earlier = runs.add(SampleRequest(3, 10, withAppointments = false, days = 30), "admin@example.com")
-        runs.added(earlier.id, customers = 3, appointments = 0)
+        runs.added(earlier.id, SampleAdded(customers = 3))
         runs.finish(earlier.id, null)
         runs.add(SampleRequest(1, 10, withAppointments = false, days = 30), "admin@example.com")
 
@@ -123,7 +194,7 @@ class SampleDataGeneratorTest {
 
         generator().run()
 
-        assertEquals(3, runs.find(run.id).customersAdded)
+        assertEquals(3, runs.find(run.id).added.customers)
         verify(exactly = 0) { appointments.create(any(), any()) }
     }
 
@@ -138,8 +209,8 @@ class SampleDataGeneratorTest {
 
         generator().run()
 
-        assertEquals(0, runs.find(run.id).customersAdded)
-        assertEquals(3, runs.find(run.id).appointmentsAdded)
+        assertEquals(0, runs.find(run.id).added.customers)
+        assertEquals(3, runs.find(run.id).added.appointments)
         assertEquals(listOf(near, far, unknown).map { it.customerId }, createdAppointments.map { it.customerId })
         verify(exactly = 0) { customers.create(any(), any()) }
     }
@@ -154,7 +225,7 @@ class SampleDataGeneratorTest {
         generator().run()
 
         assertEquals(SampleRunState.DONE, runs.find(run.id).state)
-        assertEquals(0, runs.find(run.id).appointmentsAdded)
+        assertEquals(0, runs.find(run.id).added.appointments)
     }
 
     @Test

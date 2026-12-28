@@ -26,7 +26,10 @@ import org.springframework.test.web.servlet.post
 
 private val admin = oidcLogin().idToken { it.claim("email", "Admin@Example.com") }
 
-private const val REQUEST = """{"customerCount":20,"maxKilometers":30,"withAppointments":true,"days":60}"""
+private const val REQUEST = """{"customerCount":20,"maxKilometers":30,"withAppointments":true,"days":60,
+    "callbackRequestsToHandle":5,"callbackRequestsHandled":10}"""
+
+private const val NO_CALLBACK = """"callbackRequestsToHandle":0,"callbackRequestsHandled":0"""
 
 @TestConfiguration
 class InMemorySampleDataConfig {
@@ -94,11 +97,17 @@ class SampleDataControllerTest(
             status { isAccepted() }
             jsonPath("$.state") { value("PENDING") }
             jsonPath("$.maxKilometers") { value(30) }
+            jsonPath("$.callbackRequestsToHandle") { value(5) }
+            jsonPath("$.callbackRequestsHandled") { value(10) }
+            jsonPath("$.callbackRequestsAdded") { value(0) }
             // In lower case, as the administrators are kept.
             jsonPath("$.requestedBy") { value("admin@example.com") }
         }
 
-        assertEquals(SampleRequest(20, 30, withAppointments = true, days = 60), runs.latest(1).single().request)
+        assertEquals(
+            SampleRequest(20, 30, true, 60, SampleCallbackCount(toHandle = 5, handled = 10)),
+            runs.latest(1).single().request,
+        )
         verify { dispatcher.dispatch(BackgroundWork.SAMPLE_DATA) }
     }
 
@@ -116,17 +125,29 @@ class SampleDataControllerTest(
     fun `refuses values out of their limits, and a generation with nothing to do`() {
         withDeparture()
         listOf(
-            """{"customerCount":201,"maxKilometers":30,"withAppointments":true,"days":60}""",
-            """{"customerCount":-1,"maxKilometers":30,"withAppointments":true,"days":60}""",
-            """{"customerCount":20,"maxKilometers":0,"withAppointments":true,"days":60}""",
-            """{"customerCount":20,"maxKilometers":101,"withAppointments":true,"days":60}""",
-            """{"customerCount":20,"maxKilometers":30,"withAppointments":true,"days":181}""",
-            """{"customerCount":0,"maxKilometers":30,"withAppointments":false,"days":60}""",
+            """{"customerCount":201,"maxKilometers":30,"withAppointments":true,"days":60,$NO_CALLBACK}""",
+            """{"customerCount":-1,"maxKilometers":30,"withAppointments":true,"days":60,$NO_CALLBACK}""",
+            """{"customerCount":20,"maxKilometers":0,"withAppointments":true,"days":60,$NO_CALLBACK}""",
+            """{"customerCount":20,"maxKilometers":101,"withAppointments":true,"days":60,$NO_CALLBACK}""",
+            """{"customerCount":20,"maxKilometers":30,"withAppointments":true,"days":181,$NO_CALLBACK}""",
+            """{"customerCount":0,"maxKilometers":30,"withAppointments":false,"days":60,$NO_CALLBACK}""",
+            REQUEST.replace("\"callbackRequestsToHandle\":5", "\"callbackRequestsToHandle\":51"),
+            REQUEST.replace("\"callbackRequestsHandled\":10", "\"callbackRequestsHandled\":-1"),
         ).forEach { body ->
             mockMvc.post("/api/sample-data/runs") { json(mockMvc, admin, body) }.andExpect { status { isBadRequest() } }
         }
 
         assertEquals(0, runs.latest(10).size)
+    }
+
+    @Test
+    fun `accepts callback requests alone`() {
+        withDeparture()
+        val body =
+            """{"customerCount":0,"maxKilometers":30,"withAppointments":false,"days":60,
+                "callbackRequestsToHandle":1,"callbackRequestsHandled":0}"""
+
+        mockMvc.post("/api/sample-data/runs") { json(mockMvc, admin, body) }.andExpect { status { isAccepted() } }
     }
 
     @Test

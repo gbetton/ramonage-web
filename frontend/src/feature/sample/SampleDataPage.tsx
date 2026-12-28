@@ -17,7 +17,13 @@ import {
 } from './useSampleData';
 
 // The limits of the API: small enough that a generation stays within the free quotas.
-const LIMITS = { customerCount: [0, 200], maxKilometers: [1, 100], days: [1, 180] } as const;
+const LIMITS = {
+  customerCount: [0, 200],
+  maxKilometers: [1, 100],
+  days: [1, 180],
+  callbackRequestsToHandle: [0, 50],
+  callbackRequestsHandled: [0, 50],
+} as const;
 
 const RUN_DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
@@ -36,7 +42,10 @@ function parsed(field: NumberField, text: string): number | null {
   return value >= min && value <= max ? value : null;
 }
 
-/** Fictitious customers and appointments for the test instance, and what became of the latest generations. */
+/**
+ * Fictitious customers, appointments and callback requests for the test instance, and what became of the latest
+ * generations.
+ */
 export function SampleDataPage() {
   const { t } = useTranslation();
   const sampleData = useSampleData();
@@ -68,6 +77,8 @@ function GenerateForm({ departure, loading }: { departure: string | undefined; l
     customerCount: '20',
     maxKilometers: '30',
     days: '60',
+    callbackRequestsToHandle: '5',
+    callbackRequestsHandled: '10',
   });
   const [withAppointments, setWithAppointments] = useState(true);
   const [started, setStarted] = useState(false);
@@ -78,10 +89,20 @@ function GenerateForm({ departure, loading }: { departure: string | undefined; l
     const customerCount = parsed('customerCount', values.customerCount);
     const maxKilometers = parsed('maxKilometers', values.maxKilometers);
     const days = withAppointments ? parsed('days', values.days) : (parsed('days', values.days) ?? LIMITS.days[0]);
+    const callbackRequestsToHandle = parsed('callbackRequestsToHandle', values.callbackRequestsToHandle);
+    const callbackRequestsHandled = parsed('callbackRequestsHandled', values.callbackRequestsHandled);
     if (customerCount === null || maxKilometers === null || days === null) return null;
-    return { customerCount, maxKilometers, withAppointments, days };
+    if (callbackRequestsToHandle === null || callbackRequestsHandled === null) return null;
+    return {
+      customerCount,
+      maxKilometers,
+      withAppointments,
+      days,
+      callbackRequestsToHandle,
+      callbackRequestsHandled,
+    };
   })();
-  const nothingToDo = request?.customerCount === 0 && !request.withAppointments;
+  const nothingToDo = request?.customerCount === 0 && !request.withAppointments && callbackRequestsAsked(request) === 0;
 
   function change(field: NumberField, text: string) {
     setValues((current) => ({ ...current, [field]: text }));
@@ -157,6 +178,10 @@ function GenerateForm({ departure, loading }: { departure: string | undefined; l
           {t('sampleData.form.withAppointments')}
         </label>
         {numberField('days', t('sampleData.form.days'))}
+        <div className={styles.pair}>
+          {numberField('callbackRequestsToHandle', t('sampleData.form.callbackRequestsToHandle'))}
+          {numberField('callbackRequestsHandled', t('sampleData.form.callbackRequestsHandled'))}
+        </div>
         {nothingToDo && (
           <p role="alert" className={formCard.error}>
             {t('sampleData.form.nothingToDo')}
@@ -203,10 +228,7 @@ function RunList({ runs }: { runs: SampleDataRun[] }) {
               <span className={styles.runText}>
                 <span>{runRequest(run, t)}</span>
                 <span className={styles.runAdded}>
-                  {t('sampleData.runs.added', {
-                    customers: t('sampleData.runs.addedCustomers', { count: run.customersAdded }),
-                    appointments: t('sampleData.runs.addedAppointments', { count: run.appointmentsAdded }),
-                  })}
+                  {t('sampleData.runs.added', { list: runAdded(run, t) })}
                   {run.failure !== undefined && ` · ${t(`sampleData.runs.failure.${run.failure}`)}`}
                 </span>
               </span>
@@ -219,7 +241,32 @@ function RunList({ runs }: { runs: SampleDataRun[] }) {
   );
 }
 
-function runRequest(run: SampleDataRun, t: ReturnType<typeof useTranslation>['t']) {
+type Translate = ReturnType<typeof useTranslation>['t'];
+
+const callbackRequestsAsked = (request: SampleDataRequest) =>
+  request.callbackRequestsToHandle + request.callbackRequestsHandled;
+
+/** What a generation was asked for, without the callback requests when there were none to add. */
+function runRequest(run: SampleDataRun, t: Translate) {
+  const callbackRequests = callbackRequestsAsked(run);
+  return [
+    ...(run.customerCount > 0 || run.withAppointments ? [customersAndAppointments(run, t)] : []),
+    ...(callbackRequests > 0 ? [t('sampleData.runs.callbackRequests', { count: callbackRequests })] : []),
+  ].join(', ');
+}
+
+/** What a generation added so far, without the callback requests when there were none to add. */
+function runAdded(run: SampleDataRun, t: Translate) {
+  return [
+    t('sampleData.runs.addedCustomers', { count: run.customersAdded }),
+    t('sampleData.runs.addedAppointments', { count: run.appointmentsAdded }),
+    ...(callbackRequestsAsked(run) > 0
+      ? [t('sampleData.runs.addedCallbackRequests', { count: run.callbackRequestsAdded })]
+      : []),
+  ].join(', ');
+}
+
+function customersAndAppointments(run: SampleDataRun, t: Translate) {
   if (run.customerCount === 0) {
     return t('sampleData.runs.existing', { days: run.days });
   }

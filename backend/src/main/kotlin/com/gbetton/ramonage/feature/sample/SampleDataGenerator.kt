@@ -6,7 +6,6 @@ import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.gbetton.ramonage.feature.background.BackgroundWorker
 import com.gbetton.ramonage.feature.instance.InstanceId
 import com.gbetton.ramonage.feature.instance.InstanceProperties
-import com.gbetton.ramonage.feature.location.Coordinates
 import com.gbetton.ramonage.feature.route.RouteSettingsStore
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
@@ -15,18 +14,18 @@ import java.time.LocalDate
 import kotlin.random.Random
 
 /**
- * Generates the sample customers and appointments asked for on the test instance, one generation after the other,
- * in the background. The customers are added as if typed, so that they reach Google Contacts and the history like
- * any other; so are the appointments.
+ * Generates the sample customers, appointments and callback requests asked for on the test instance, one generation
+ * after the other, in the background. The customers are added as if typed, so that they reach Google Contacts and the
+ * history like any other; so are the appointments.
  */
 @Component
 class SampleDataGenerator(
     private val instance: InstanceProperties,
     private val runs: SampleRunStore,
     private val routeSettings: RouteSettingsStore,
-    private val targets: SampleTargets,
     private val customers: SampleNewCustomers,
     private val appointments: SampleAppointments,
+    private val callbackRequests: SampleCallbackRequests,
 ) : BackgroundWorker {
     override val work = BackgroundWork.SAMPLE_DATA
 
@@ -63,12 +62,15 @@ class SampleDataGenerator(
         }
 
     private fun generate(run: SampleRun): SampleRunFailure? {
-        val departure = routeSettings.find(EmailAddress.normalize(instance.defaultAdminEmail))?.location
+        val settings = routeSettings.find(EmailAddress.normalize(instance.defaultAdminEmail))
+        val departure = settings?.location
+        val withNewCustomers = run.request.customerCount > 0
         val visited =
             when {
                 departure == null -> null
-                run.request.customerCount > 0 -> customers.add(run, departure, random)?.let { tourOrder(it) }
-                else -> nearestFirst(departure, targets.withoutUpcoming(clock.instant()))
+                withNewCustomers -> customers.add(run, departure, random)?.let { tourOrder(it) }
+                run.request.withAppointments -> appointments.missing(departure, clock.instant())
+                else -> emptyList()
             }
         return when {
             departure == null -> {
@@ -83,6 +85,9 @@ class SampleDataGenerator(
                 if (run.request.withAppointments) {
                     appointments.add(run, visited, LocalDate.now(clock.withZone(FRANCE)), random)
                 }
+                // Never linked to a customer already there, who may be a real one.
+                val added = if (withNewCustomers) visited else emptyList()
+                callbackRequests.add(run, added, settings.address, clock.instant(), random)
                 null
             }
         }
@@ -99,23 +104,6 @@ class SampleDataGenerator(
             return groups.flatMap { group ->
                 group + List(minOf(SCATTERED_PER_GROUP, scattered.size)) { scattered.removeFirst() }
             } + scattered
-        }
-
-        /** Each time the customer nearest the last one, from the [departure]; those not located last. */
-        fun nearestFirst(
-            departure: Coordinates,
-            customers: List<SampleTarget>,
-        ): List<SampleTarget> {
-            val left = customers.filter { it.coordinates != null }.toMutableList()
-            val order = mutableListOf<SampleTarget>()
-            var here = departure
-            while (left.isNotEmpty()) {
-                val next = left.minBy { SampleGeography.kilometersBetween(here, checkNotNull(it.coordinates)) }
-                left.remove(next)
-                order += next
-                here = checkNotNull(next.coordinates)
-            }
-            return order + customers.filter { it.coordinates == null }
         }
     }
 }

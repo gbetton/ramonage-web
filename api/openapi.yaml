@@ -1546,12 +1546,13 @@ paths:
     post:
       tags: [sample-data]
       operationId: generateSampleData
-      summary: Generate sample customers and appointments
+      summary: Generate sample customers, appointments and callback requests
       description: >-
         With a number of customers above 0, adds that many new customers within the maximum distance of the primary
         administrator's departure, with an appointment each when asked for. With 0 customers, adds an appointment to
         each customer that has none to come. The appointments fall within the working hours, from tomorrow to the
-        given number of days after today, without overlapping the others. Runs in the background.
+        given number of days after today, without overlapping the others. The callback requests were sent over the last
+        weeks; some of the handled ones led to a customer added by the same generation. Runs in the background.
       requestBody:
         required: true
         content:
@@ -1567,7 +1568,7 @@ paths:
                 $ref: '#/components/schemas/SampleDataRun'
         '400':
           description: >-
-            A value is out of its limits, or there is nothing to do: no customer and no appointment.
+            A value is out of its limits, or there is nothing to do: no customer, appointment nor callback request.
         '401':
           description: Nobody is signed in.
         '403':
@@ -2495,7 +2496,15 @@ components:
             $ref: '#/components/schemas/SampleDataRun'
     SampleDataRequest:
       type: object
-      required: [customerCount, maxKilometers, withAppointments, days]
+      required:
+        [
+          customerCount,
+          maxKilometers,
+          withAppointments,
+          days,
+          callbackRequestsToHandle,
+          callbackRequestsHandled,
+        ]
       properties:
         customerCount:
           type: integer
@@ -2518,11 +2527,32 @@ components:
           maximum: 180
           description: The number of days between today and the latest appointment.
           example: 60
+        callbackRequestsToHandle:
+          type: integer
+          minimum: 0
+          maximum: 50
+          description: How many callback requests to add among the ones to handle.
+          example: 5
+        callbackRequestsHandled:
+          type: integer
+          minimum: 0
+          maximum: 50
+          description: How many callback requests to add among the handled ones.
+          example: 10
     SampleDataRun:
       allOf:
         - $ref: '#/components/schemas/SampleDataRequest'
         - type: object
-          required: [id, requestedAt, requestedBy, state, customersAdded, appointmentsAdded]
+          required:
+            [
+              id,
+              requestedAt,
+              requestedBy,
+              state,
+              customersAdded,
+              appointmentsAdded,
+              callbackRequestsAdded,
+            ]
           properties:
             id:
               type: string
@@ -2543,6 +2573,9 @@ components:
             appointmentsAdded:
               type: integer
               description: The appointments added so far.
+            callbackRequestsAdded:
+              type: integer
+              description: The callback requests added so far, handled or not.
             failure:
               $ref: '#/components/schemas/SampleDataFailure'
     SampleDataRunState:

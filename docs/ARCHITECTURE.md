@@ -100,6 +100,7 @@ flowchart TD
   notice --> customer & appointment
   invoice --> customer
   callback --> customer & services
+  sample --> callback & services
   appointment --> services
   email --> background & contacts & admin
 ```

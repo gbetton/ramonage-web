@@ -30,7 +30,7 @@ class SampleNewCustomers(
         val firstIndex = SampleArea.LOCAL.customerCount + runs.customersAdded()
         return SamplePeople.customers(found, firstIndex).map { sample ->
             val stored = customers.create(sample.input(), run.requestedBy)
-            runs.added(run.id, customers = 1, appointments = 0)
+            runs.added(run.id, SampleAdded(customers = 1))
             SampleTarget(stored.id, sample.address.coordinates, sample.address.group)
         }
     }

@@ -398,21 +398,23 @@ bookable.
 ### Test data
 
 On the test instance only, locally too, **Données de test**, at the bottom of the sidebar, generates fictitious
-customers and appointments. **Générer des clients et rendez-vous** takes:
+customers, appointments and [callback requests](#callback-requests). **Générer des données** takes:
 
 - **Nombre de clients**, from 0 to 200: new customers at real addresses around the departure address of the primary
   administrator (set in [Tournée](#administrators)), some in groups of close neighbors and the others scattered;
 - **Distance maximale à vol d'oiseau (km)**, from 1 to 100: the farthest they live from it;
 - **Ajouter des rendez-vous**: an appointment for each of them, within the working hours, around the appointments and
-  absences already there, from tomorrow to **Rendez-vous jusqu'à (jours après aujourd'hui)**, from 1 to 180.
+  absences already there, from tomorrow to **Rendez-vous jusqu'à (jours après aujourd'hui)**, from 1 to 180;
+- **Demandes à traiter** and **Demandes déjà traitées**, from 0 to 50 each: callback requests sent over the last weeks.
+  When customers are added too, about a third of the handled requests link to one of them.
 
-With 0 customers, an appointment is added to each existing customer without one to come. **Générer** starts the
-generation in the background: the customers are added as if typed, so they reach Google Contacts and the history,
-under your account. **Dernières générations** lists the latest ones, what they added so far, and their state: "En
-attente", "En cours", "Terminé" or "Échec", with the reason. Without a departure address for the primary
+With 0 customers and **Ajouter des rendez-vous**, an appointment is added to each existing customer without one to come.
+**Générer** starts the generation in the background: the customers are added as if typed, so they reach Google Contacts
+and the history, under your account. **Dernières générations** lists the latest ones, what they added so far, and their
+state: "En attente", "En cours", "Terminé" or "Échec", with the reason. Without a departure address for the primary
 administrator, the page says so and the form stays grayed.
 
-![The test data page: the form, with 20 customers within 30 km and appointments up to 60 days ahead, beside the latest generations](docs/images/test-data.png)
+![The test data page: the form, with 20 customers within 30 km, appointments up to 60 days ahead, 5 callback requests to handle and 10 already handled, beside the latest generations](docs/images/test-data.png)
 
 ### Instance
 
