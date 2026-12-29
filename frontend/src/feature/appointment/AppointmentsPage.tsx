@@ -7,6 +7,7 @@ import { LoadingNotice } from '../../ui/LoadingNotice';
 import buttons from '../../ui/Button.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
 import { fullName } from '../customer/customerText';
+import { useServiceDurations } from '../services/useServiceDurations';
 import { useWorkingHours } from '../workinghours/useWorkingHours';
 import { AppointmentDetails } from './AppointmentDetails';
 import { AppointmentFormDialog } from './AppointmentFormDialog';
@@ -42,6 +43,8 @@ export function AppointmentsPage() {
     chosenDay !== null && chosenDay.getDay() !== SUNDAY && sameDay(mondayOf(chosenDay), monday) ? chosenDay : undefined;
   const appointments = useAppointments(monday);
   const { data: workingHours } = useWorkingHours();
+  // Known before the form opens, which proposes the end of the appointment from them.
+  useServiceDurations();
   const travelsToNext = useTravelsToNext(monday).data;
   const travel = usePlanningSettings().data?.travel;
   // Until the absences are known, or if they cannot be, the week is shown without them.

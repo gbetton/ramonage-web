@@ -1,4 +1,5 @@
 import { fromFrance, inFrance } from '../../common/franceTime';
+import type { ServiceKind } from '../../common/services';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { fromMinutes, halfHours, periodsOf, toMinutes } from '../workinghours/workingHours';
 import type { Appointment, AppointmentDetails } from './useAppointments';
@@ -10,6 +11,8 @@ export interface AppointmentFormValues {
   customerId: string | undefined;
   /** The text of the customer field. */
   customerSearch: string;
+  /** What the appointment is for, in the order of SERVICE_KINDS. */
+  services: readonly ServiceKind[];
   /** "2026-12-07" */
   date: string;
   /** "09:30" */
@@ -19,8 +22,6 @@ export interface AppointmentFormValues {
 }
 
 export const MAX_NOTES_LENGTH = 2000;
-
-const SLOT_MINUTES = 30;
 
 /** The latest end of an appointment that starts outside the working hours: it ends on the day it starts. */
 const LAST_END_OF_DAY = '23:30';
@@ -64,11 +65,13 @@ function withCurrent(times: string[], current: string): string[] {
 
 /** Why a field is not valid: the key of its message in `appointments.form.error`. */
 export type AppointmentFieldError =
-  'customerMissing' | 'dateMissing' | 'startMissing' | 'endMissing' | 'endNotAfterStart';
+  'customerMissing' | 'servicesMissing' | 'dateMissing' | 'startMissing' | 'endMissing' | 'endNotAfterStart';
 
-export type AppointmentFormErrors = Partial<Record<'customer' | 'date' | 'start' | 'end', AppointmentFieldError>>;
+export type AppointmentFormErrors = Partial<
+  Record<'customer' | 'services' | 'date' | 'start' | 'end', AppointmentFieldError>
+>;
 
-/** An empty form, on the given day, with the customer chosen if given. */
+/** An empty form, on the given day, for a chimney sweeping, with the customer chosen if given. */
 export function emptyForm(
   date: Date,
   customer?: { id: string; label: string },
@@ -78,6 +81,7 @@ export function emptyForm(
   return {
     customerId: customer?.id,
     customerSearch: customer?.label ?? '',
+    services: ['chimney-sweeping'],
     date: toIsoDate(date),
     start,
     end,
@@ -91,6 +95,7 @@ export function formValues(appointment: Appointment, customerLabel: string): App
   return {
     customerId: appointment.customer.id,
     customerSearch: customerLabel,
+    services: appointment.services,
     date: toIsoDate(startsAt),
     start: toIsoTime(startsAt),
     end: toIsoTime(addMinutes(startsAt, appointment.durationMinutes)),
@@ -110,25 +115,33 @@ export function durationMinutes(values: Pick<AppointmentFormValues, 'date' | 'st
 }
 
 /**
- * The end proposed once the start is chosen: an hour later, the usual length of a visit, or half an hour later at the
- * end of a period.
+ * The end proposed once the start is chosen: once the time that the services take has gone by, or at the end of the
+ * period when it comes first.
  */
-export function proposedEnd(hours: WorkingHours | undefined, start: string): string {
+export function proposedEnd(hours: WorkingHours | undefined, start: string, servicesMinutes: number): string {
   const ends = endsAfter(hours, start);
-  return (
-    [60, SLOT_MINUTES].map((minutes) => fromMinutes(toMinutes(start) + minutes)).find((end) => ends.includes(end)) ?? ''
-  );
+  return ends.findLast((end) => toMinutes(end) <= toMinutes(start) + servicesMinutes) ?? '';
 }
 
-/** The end once the start changes: the one chosen if it still can end the appointment, or the one proposed. */
-export function endAfter(hours: WorkingHours | undefined, start: string, end: string, endChosen: boolean): string {
-  return endChosen && endsAfter(hours, start).includes(end) ? end : proposedEnd(hours, start);
+/** The end once the start or the services change: the one chosen if it still can end the appointment, or the one proposed. */
+export function endAfter(
+  hours: WorkingHours | undefined,
+  start: string,
+  servicesMinutes: number,
+  chosenEnd: string | undefined,
+): string {
+  return chosenEnd !== undefined && endsAfter(hours, start).includes(chosenEnd)
+    ? chosenEnd
+    : proposedEnd(hours, start, servicesMinutes);
 }
 
 export function validateAppointment(values: AppointmentFormValues): AppointmentFormErrors {
   const errors: AppointmentFormErrors = {};
   if (values.customerId === undefined) {
     errors.customer = 'customerMissing';
+  }
+  if (values.services.length === 0) {
+    errors.services = 'servicesMissing';
   }
   if (atTime(values.date, '00:00') === null) {
     errors.date = 'dateMissing';
@@ -156,10 +169,13 @@ export function appointmentDetails(values: AppointmentFormValues): AppointmentDe
     customerId: values.customerId,
     startsAt: fromFrance(startsAt).toISOString(),
     durationMinutes: duration,
+    services: [...values.services],
     ...(notes === '' ? {} : { notes }),
   };
 }
 
 export function isChanged(values: AppointmentFormValues, initial: AppointmentFormValues): boolean {
-  return (Object.keys(values) as (keyof AppointmentFormValues)[]).some((key) => values[key] !== initial[key]);
+  return (Object.keys(values) as (keyof AppointmentFormValues)[]).some(
+    (key) => String(values[key]) !== String(initial[key]),
+  );
 }
