@@ -197,8 +197,8 @@ erDiagram
 | `site_opening` | A single row: whether the public site and the customer account are open, and who last changed them | Does not apply |
 | `service_duration` | Minutes for a sweeping and for a roof cleaning | Does not apply |
 
-- A list of services is a `TEXT[]` with a `CHECK`, like `customer.inserts`; a missing one means chimney sweeping, so
-  that the calls of the Android app still work.
+- A list of services is a `TEXT[]` with a `CHECK`, like `customer.inserts`; a missing one means chimney sweeping for
+  a new appointment, and changes nothing for an existing one, so that the calls of the Android app still work.
 - "One waiting request at most" is a unique index on the customer where the state is `waiting`, not only a check in the
   code.
 - A migration takes the next number free on `main`. When `main` takes it first, the migration is renumbered while its
@@ -280,19 +280,21 @@ single transaction.
 
 ## Free slots and requests
 
-- `availability` gives the free slots of 30 minutes between two dates, from the working hours, the absences and the
-  appointments, in the time of France. For the administrators, a slot says whether it falls in an absence, since they
-  can still book it, and which customers have an appointment beside it, for the apps to look for the near ones. For a
-  customer, it only gives the starts where the whole duration fits, outside the absences.
+- `availability` gives the starts, every half hour, where an appointment of a given duration fits, from the working
+  hours, the absences and the appointments, in the time of France. For the administrators (`/api/free-slots`), a slot
+  says whether it falls in an absence, since they can still book it, whether to suggest it, and which customers have an
+  appointment beside it, for the apps to look for the near ones. For a customer (`/api/customer-space/free-slots`), it
+  only gives the starts to suggest, from the next day to 3 months ahead (#180), and nothing else.
+- Sending a request checks that its slot is still offered, and answers 409 with the reason otherwise, as when another
+  request of the customer already waits.
 - A request takes nothing in the agenda. Accepting it, in a single transaction, locks the request, checks that it is
   still `waiting`, calls `AppointmentBook.create`, which locks the appointments and refuses a slot taken meanwhile,
   then closes the request and queues the email. Two administrators at once, or a customer who cancels meanwhile, get
   409.
 - A request holds one to three slots, in order of preference, as decided by the owner (#182). `appointment_request_slot`
   allows it from the start, so that #181, which sends a single one, changes no table later.
-- An appointment for both services lasts the sum of the two durations, as decided by the owner (#179).
-- **Proposed until #217 and #218 are decided:** slots offered from 2 days to 3 months ahead, and the values of the two
-  durations. Other values change settings, not the architecture.
+- An appointment for both services lasts the sum of the two durations, as decided by the owner (#179): 1 hour for a
+  sweeping and 2 hours for a roof cleaning, until the administrators change them.
 
 ## Background and daily work
 
