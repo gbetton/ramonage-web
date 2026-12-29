@@ -1,0 +1,38 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.service {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* As wide as the longest one, so that the buttons stay under the finger. */
+.duration {
+  width: 72px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.sign {
+  font-size: 18px;
+}
+
+.submit {
+  align-self: flex-start;
+}

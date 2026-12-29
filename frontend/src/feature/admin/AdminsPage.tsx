@@ -8,6 +8,7 @@ import { CompanySettingsForm } from '../company/CompanySettingsForm';
 import { SiteOpeningCard } from '../opening/SiteOpeningCard';
 import { PlanningSettingsForm } from '../planning/PlanningSettingsForm';
 import { RouteSettingsForm } from '../route/RouteSettingsForm';
+import { ServiceDurationsForm } from '../services/ServiceDurationsForm';
 import { WorkingHoursForm } from '../workinghours/WorkingHoursForm';
 import { AddAdminForm } from './AddAdminForm';
 import { AdminNameCell } from './AdminNameCell';
@@ -114,6 +115,7 @@ export function AdminsPage() {
           )}
           <CompanySettingsForm />
           <WorkingHoursForm />
+          <ServiceDurationsForm />
           <PlanningSettingsForm />
           <RouteSettingsForm />
           <AbsencesCard />

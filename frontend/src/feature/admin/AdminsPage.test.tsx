@@ -32,6 +32,7 @@ function stubAdmins(initial: Admin[], overrides: ApiResponses = {}) {
     'GET /company-settings': () => Response.json({}),
     'GET /site-opening': () => Response.json({ publicSite: false, customerAccount: false }),
     'GET /working-hours': () => Response.json(defaultWorkingHours),
+    'GET /service-durations': () => Response.json({ chimneySweeping: 60, roofCleaning: 120 }),
     'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     'GET /route-settings': () => Response.json({}),
     'GET /absences': () => Response.json([]),
