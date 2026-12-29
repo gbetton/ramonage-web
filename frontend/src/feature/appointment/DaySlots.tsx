@@ -6,14 +6,15 @@ import { sortName } from '../customer/customerText';
 import { useDistances } from '../location/useDistances';
 import { usePlanningSettings } from '../planning/usePlanningSettings';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
-import { dayTitle, hoursText, roadText, townOf } from './appointmentText';
+import { dayTitle, hoursText } from '../../common/dateText';
+import { roadText, townOf } from './appointmentText';
 import styles from './DaySlots.module.css';
 import { daySegments, type DaySegment } from './daySegments';
 import { customersBesideFreeSlots, isNearSlot } from './proximity';
 import { useAppointmentsOfMonth, useTravelsToNext } from './useAppointments';
 import { useFreeDaysOfMonth } from './useFreeDays';
 import { useNearness } from './useNearness';
-import { mondayOf, sameDay, toIsoDate } from './week';
+import { mondayOf, sameDay, toIsoDate } from '../../common/week';
 
 /** The height of 30 minutes, in pixels. */
 const SLOT_HEIGHT = 26;

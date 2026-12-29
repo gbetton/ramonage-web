@@ -9,6 +9,7 @@ import { PhoneInput } from '../../ui/PhoneInput';
 import { StepTitle } from '../../ui/StepTitle';
 import textField from '../../ui/TextField.module.css';
 import hidden from '../../ui/VisuallyHidden.module.css';
+import { ServiceChoice } from '../../ui/ServiceChoice';
 import { TownInput } from '../address/TownInput';
 import {
   EMPTY_REQUEST,
@@ -22,7 +23,6 @@ import {
 } from './callbackRequest';
 import styles from './CallbackForm.module.css';
 import { InsertChoice } from './InsertChoice';
-import { ServiceChoice } from './ServiceChoice';
 import { TooManyRequests } from './TooManyRequests';
 import { TooManyRequestsError, useRequestCallback } from './useRequestCallback';
 
@@ -100,6 +100,8 @@ export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
         <p className={styles.text}>{t('callback.text')}</p>
       </div>
       <ServiceChoice
+        legend={t('callback.servicesQuestion')}
+        hint={t('callback.servicesHint')}
         id={services.id}
         selected={values.services}
         invalid={services['aria-invalid']}

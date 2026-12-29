@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import i18n from '../../i18n/i18n';
-import {
-  dateAndTime,
-  dayTitle,
-  durationText,
-  hoursText,
-  shortDateText,
-  shortWeekday,
-  timeText,
-  townOf,
-  travelTimeText,
-  weekText,
-} from './appointmentText';
+import { dayTitle, hoursText, shortWeekday, timeText } from '../../common/dateText';
+import { dateAndTime, durationText, shortDateText, townOf, travelTimeText, weekText } from './appointmentText';
 
 const t = i18n.t.bind(i18n);
 

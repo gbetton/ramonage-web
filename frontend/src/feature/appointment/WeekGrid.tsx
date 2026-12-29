@@ -12,10 +12,11 @@ import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { toMinutes } from '../workinghours/workingHours';
 import { AppointmentBlock } from './AppointmentBlock';
 import { freeHalfHours, HALF_HOUR, layOut } from './agendaLayout';
-import { hoursText, longDateText, shortWeekday, timeText, townOf } from './appointmentText';
+import { hoursText, longDateText, shortWeekday, timeText } from '../../common/dateText';
+import { townOf } from './appointmentText';
 import styles from './AppointmentsPage.module.css';
 import type { Appointment } from './useAppointments';
-import { addMinutes, sameDay, toIsoDate } from './week';
+import { addMinutes, sameDay, toIsoDate } from '../../common/week';
 
 /** The height of an hour of the grid, in pixels: half of it holds the three lines of an appointment of 30 minutes. */
 const HOUR_HEIGHT = 104;

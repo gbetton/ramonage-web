@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { inFrance } from '../../common/franceTime';
-import { timeText } from '../appointment/appointmentText';
+import { timeText } from '../../common/dateText';
 import type { HistoryEntry } from './useHistory';
 
 const day = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });

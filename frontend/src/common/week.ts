@@ -1,4 +1,4 @@
-import { fromFrance } from '../../common/franceTime';
+import { fromFrance } from './franceTime';
 
 // Dates of the agenda, with the native Date only: a day is a Date at local midnight, and a time follows the clock in
 // France, as inFrance gives it (common/franceTime.ts).

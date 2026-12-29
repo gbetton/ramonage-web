@@ -1,29 +1,33 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import fieldStyles from '../../ui/FormFields.module.css';
-import { SERVICE_KINDS, type ServiceKind } from './callbackRequest';
+import { SERVICE_KINDS, type ServiceKind } from '../common/services';
+import fieldStyles from './FormFields.module.css';
 import styles from './ServiceChoice.module.css';
 
 interface ServiceChoiceProps {
+  legend: string;
+  hint: string;
   /** The id of the first checkbox, to put the focus on the group. */
   id: string;
   selected: readonly ServiceKind[];
-  invalid: boolean;
+  invalid?: boolean;
   /** The id of [error], when it shows. */
-  describedBy: string | undefined;
+  describedBy?: string | undefined;
   /** The message under the choices, when none is made. */
-  error: ReactNode;
+  error?: ReactNode;
   /** Called with the services chosen, always in the same order. */
   onChange: (services: ServiceKind[]) => void;
   /** What else is asked for chimney sweeping, in its row once it is chosen. */
-  sweepingDetails: ReactNode;
+  sweepingDetails?: ReactNode;
 }
 
-/** What a visitor needs, one service or several: a checkbox for each, with what it covers. */
+/** What a visitor or a customer needs, one service or several: a checkbox for each, with what it covers. */
 export function ServiceChoice({
+  legend,
+  hint,
   id,
   selected,
-  invalid,
+  invalid = false,
   describedBy,
   error,
   onChange,
@@ -36,9 +40,9 @@ export function ServiceChoice({
       className={styles.group}
       aria-describedby={[hintId, describedBy].filter((part) => part !== undefined).join(' ')}
     >
-      <legend className={styles.legend}>{t('callback.servicesQuestion')}</legend>
+      <legend className={styles.legend}>{legend}</legend>
       <span id={hintId} className={fieldStyles.hint}>
-        {t('callback.servicesHint')}
+        {hint}
       </span>
       {SERVICE_KINDS.map((kind, index) => (
         <div key={kind} className={styles.service}>
@@ -58,10 +62,10 @@ export function ServiceChoice({
             />
             <span>
               <span id={`${id}-${kind}`} className={styles.name}>
-                {t(`callback.service.${kind}.name`)}
+                {t(`services.${kind}.name`)}
               </span>
               <span id={`${id}-${kind}-text`} className={styles.text}>
-                {t(`callback.service.${kind}.text`)}
+                {t(`services.${kind}.text`)}
               </span>
             </span>
           </label>

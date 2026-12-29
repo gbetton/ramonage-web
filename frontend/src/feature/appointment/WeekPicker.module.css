@@ -42,7 +42,7 @@
 }
 
 .day {
-  composes: day from './MonthCalendar.module.css';
+  composes: day from '../../ui/MonthCalendar.module.css';
   height: 36px;
   border: 0;
 }

@@ -8,11 +8,6 @@ export type CallbackRequest = Omit<components['schemas']['CallbackRequest'], 'su
   inserts: InsertType[];
 };
 
-export type ServiceKind = components['schemas']['ServiceKind'];
-
-/** The services of the company, in the order they are offered. */
-export const SERVICE_KINDS: readonly ServiceKind[] = ['chimney-sweeping', 'roof-cleaning'];
-
 export type CallbackField = keyof CallbackRequest;
 
 /** The fields in the order of the form. */

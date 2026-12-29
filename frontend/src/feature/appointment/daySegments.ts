@@ -3,7 +3,7 @@ import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { periodsOf, toMinutes } from '../workinghours/workingHours';
 import type { Appointment } from './useAppointments';
 import type { FreeDay, FreePeriod, FreeSlot } from './useFreeDays';
-import { addMinutes, minutesOfDay, sameDay } from './week';
+import { addMinutes, minutesOfDay, sameDay } from '../../common/week';
 
 /** A part of the day, in minutes of the day: a free slot of 30 minutes, an appointment, or a time outside the hours. */
 export type DaySegment =

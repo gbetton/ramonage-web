@@ -2,7 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 import { CUSTOMERS_QUERY_KEY } from '../customer/useCustomers';
-import { addDays, toIsoDate, toOffsetDateTime } from './week';
+import { addDays, toIsoDate, toOffsetDateTime } from '../../common/week';
 
 export type Appointment = components['schemas']['Appointment'];
 export type AppointmentDetails = components['schemas']['AppointmentDetails'];

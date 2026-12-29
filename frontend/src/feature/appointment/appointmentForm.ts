@@ -2,7 +2,7 @@ import { fromFrance, inFrance } from '../../common/franceTime';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { fromMinutes, halfHours, periodsOf, toMinutes } from '../workinghours/workingHours';
 import type { Appointment, AppointmentDetails } from './useAppointments';
-import { addMinutes, atTime, toIsoDate, toIsoTime } from './week';
+import { addMinutes, atTime, toIsoDate, toIsoTime } from '../../common/week';
 
 /** The fields of the form, as typed or chosen. */
 export interface AppointmentFormValues {

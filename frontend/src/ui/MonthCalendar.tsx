@@ -1,8 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { monthText, shortWeekday } from './appointmentText';
+import { monthText, shortWeekday } from '../common/dateText';
 import styles from './MonthCalendar.module.css';
-import { addDays, mondayOf } from './week';
+import { addDays, mondayOf } from '../common/week';
 
 interface MonthCalendarProps {
   /** The first day of the month shown. */

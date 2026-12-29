@@ -5,10 +5,11 @@ import buttons from '../../ui/Button.module.css';
 import header from '../../ui/DetailsHeader.module.css';
 import { customerPath } from '../customer/customerPaths';
 import { fullName } from '../customer/customerText';
-import { dayTitle, durationText, timeText } from './appointmentText';
+import { dayTitle, timeText } from '../../common/dateText';
+import { durationText } from './appointmentText';
 import styles from './AppointmentsPage.module.css';
 import type { Appointment } from './useAppointments';
-import { addMinutes } from './week';
+import { addMinutes } from '../../common/week';
 
 interface AppointmentDetailsProps {
   appointment: Appointment;

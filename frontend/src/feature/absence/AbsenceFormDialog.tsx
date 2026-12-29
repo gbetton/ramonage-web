@@ -8,7 +8,7 @@ import buttons from '../../ui/Button.module.css';
 import textField from '../../ui/TextField.module.css';
 import dialogStyles from '../customer/CustomerFormDialog.module.css';
 import { slotText } from '../appointment/appointmentText';
-import { toIsoDate } from '../appointment/week';
+import { toIsoDate } from '../../common/week';
 import {
   absenceDetails,
   absenceFormValues,

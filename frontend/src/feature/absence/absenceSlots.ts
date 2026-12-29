@@ -1,4 +1,4 @@
-import { toIsoDate } from '../appointment/week';
+import { toIsoDate } from '../../common/week';
 import type { Absence } from './useAbsences';
 
 /** The absences of the day, among those of its month. */

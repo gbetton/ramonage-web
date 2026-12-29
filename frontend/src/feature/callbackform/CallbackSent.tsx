@@ -16,7 +16,7 @@ export function CallbackSent({ request, onClose }: { request: CallbackRequest; o
   const { t } = useTranslation();
   const answers = {
     ...request,
-    services: sentence(request.services.map((kind) => t(`callback.service.${kind}.name`))),
+    services: sentence(request.services.map((kind) => t(`services.${kind}.name`))),
     inserts: sentence(request.inserts.map((type) => t(`customers.appliance.insert.${type}`))),
   };
   return (
