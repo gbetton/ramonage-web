@@ -69,6 +69,16 @@
   justify-content: flex-end;
 }
 
+/*
+ * On a phone, upright or sideways: the administrators use the mobile app there. A touch screen as the main pointer, so
+ * that a narrow window on a computer keeps the link; small on one side, so that a tablet keeps it too.
+ */
+@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  .footer {
+    display: none;
+  }
+}
+
 .adminLink {
   min-height: var(--size-touch);
   display: inline-flex;
