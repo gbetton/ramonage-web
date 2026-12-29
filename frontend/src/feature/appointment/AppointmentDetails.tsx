@@ -18,7 +18,7 @@ interface AppointmentDetailsProps {
   onClose: () => void;
 }
 
-/** The appointment selected, next to the agenda: when, the customer and how to reach them, the notes, with a button that closes them. */
+/** The appointment selected, next to the agenda: when, the services, the customer and how to reach them, the notes, with a button that closes them. */
 export function AppointmentDetails({ appointment, onEdit, onDelete, onClose }: AppointmentDetailsProps) {
   const { t } = useTranslation();
   const startsAt = inFrance(appointment.startsAt);
@@ -65,6 +65,10 @@ export function AppointmentDetails({ appointment, onEdit, onDelete, onClose }: A
         <div>
           <dt>{t('appointments.field.duration')}</dt>
           <dd>{durationText(t, appointment.durationMinutes)}</dd>
+        </div>
+        <div>
+          <dt>{t('appointments.field.services')}</dt>
+          <dd>{appointment.services.map((kind) => t(`services.${kind}.name`)).join(', ')}</dd>
         </div>
         <div>
           <dt>{t('appointments.field.phone')}</dt>

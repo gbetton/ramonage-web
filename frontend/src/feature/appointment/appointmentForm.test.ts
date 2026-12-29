@@ -18,6 +18,7 @@ import type { Appointment } from './useAppointments';
 const filled: AppointmentFormValues = {
   customerId: 'c1',
   customerSearch: 'Durand Camille',
+  services: ['chimney-sweeping'],
   date: '2026-12-07',
   start: '14:00',
   end: '15:30',
@@ -29,6 +30,7 @@ describe('appointmentForm', () => {
     expect(emptyForm(new Date(2026, 11, 7))).toEqual({
       customerId: undefined,
       customerSearch: '',
+      services: ['chimney-sweeping'],
       date: '2026-12-07',
       start: '',
       end: '',
@@ -57,23 +59,25 @@ describe('appointmentForm', () => {
     expect(durationMinutes({ ...filled, start: '' })).toBeNull();
   });
 
-  it('proposes an end an hour after the start, within its period', () => {
-    expect(proposedEnd(hours, '09:30')).toBe('10:30');
-    expect(proposedEnd(hours, '11:30')).toBe('12:00');
-    expect(proposedEnd(hours, '17:30')).toBe('18:00');
-    expect(proposedEnd(hours, '')).toBe('');
+  it('proposes an end once the services are done, within the period of the start', () => {
+    expect(proposedEnd(hours, '09:30', 60)).toBe('10:30');
+    expect(proposedEnd(hours, '11:30', 60)).toBe('12:00');
+    expect(proposedEnd(hours, '17:30', 60)).toBe('18:00');
+    expect(proposedEnd(hours, '', 60)).toBe('');
+    expect(proposedEnd(hours, '08:30', 180)).toBe('11:30');
+    expect(proposedEnd(hours, '10:30', 180)).toBe('12:00');
     // Outside the working hours, until the end of the day.
-    expect(proposedEnd(hours, '22:30')).toBe('23:30');
-    expect(proposedEnd(hours, '23:30')).toBe('');
-    expect(proposedEnd(undefined, '09:00')).toBe('10:00');
+    expect(proposedEnd(hours, '22:30', 60)).toBe('23:30');
+    expect(proposedEnd(hours, '23:30', 60)).toBe('');
+    expect(proposedEnd(undefined, '09:00', 60)).toBe('10:00');
   });
 
   it('keeps the end chosen while it can still end the appointment', () => {
-    expect(endAfter(hours, '09:00', '11:00', true)).toBe('11:00');
-    expect(endAfter(hours, '11:00', '11:00', true)).toBe('12:00');
-    expect(endAfter(hours, '09:00', '11:00', false)).toBe('10:00');
+    expect(endAfter(hours, '09:00', 60, '11:00')).toBe('11:00');
+    expect(endAfter(hours, '11:00', 60, '11:00')).toBe('12:00');
+    expect(endAfter(hours, '09:00', 60, undefined)).toBe('10:00');
     // Never across the break.
-    expect(endAfter(hours, '10:00', '14:00', true)).toBe('11:00');
+    expect(endAfter(hours, '10:00', 60, '14:00')).toBe('11:00');
   });
 
   it('offers the starts of the morning and of the afternoon, every 30 minutes, and keeps an older time', () => {
@@ -100,8 +104,11 @@ describe('appointmentForm', () => {
 
   it('finds the missing or wrong fields', () => {
     expect(validateAppointment(filled)).toEqual({});
-    expect(validateAppointment({ ...filled, customerId: undefined, date: '', start: '', end: '' })).toEqual({
+    expect(
+      validateAppointment({ ...filled, customerId: undefined, services: [], date: '', start: '', end: '' }),
+    ).toEqual({
       customer: 'customerMissing',
+      services: 'servicesMissing',
       date: 'dateMissing',
       start: 'startMissing',
       end: 'endMissing',
@@ -114,6 +121,7 @@ describe('appointmentForm', () => {
       customerId: 'c1',
       startsAt: '2026-12-07T13:00:00.000Z',
       durationMinutes: 90,
+      services: ['chimney-sweeping'],
       notes: 'Prévoir le hérisson.',
     });
     expect(appointmentDetails({ ...filled, notes: ' ' })).not.toHaveProperty('notes');
@@ -123,5 +131,6 @@ describe('appointmentForm', () => {
   it('tells whether the form was changed', () => {
     expect(isChanged(filled, { ...filled })).toBe(false);
     expect(isChanged({ ...filled, notes: '' }, filled)).toBe(true);
+    expect(isChanged({ ...filled, services: ['roof-cleaning'] }, filled)).toBe(true);
   });
 });

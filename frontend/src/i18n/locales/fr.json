@@ -465,6 +465,7 @@
     },
     "field": {
       "duration": "Durée",
+      "services": "Prestations",
       "phone": "Téléphone",
       "address": "Adresse",
       "notes": "Notes"
@@ -481,6 +482,7 @@
       "newTitle": "Nouveau rendez-vous",
       "editTitle": "Modifier le rendez-vous",
       "customer": "Client *",
+      "services": "Prestations *",
       "customerPlaceholder": "Rechercher un nom, un téléphone, une ville",
       "customerSuggestions": "Clients correspondants",
       "customerCount_zero": "Aucun client",
@@ -495,6 +497,7 @@
       "saveError": "L'enregistrement n'a pas abouti. Réessayez.",
       "error": {
         "customerMissing": "Choisissez un client dans la liste.",
+        "servicesMissing": "Choisissez au moins une prestation.",
         "dateMissing": "Saisissez la date du rendez-vous.",
         "startMissing": "Choisissez l'heure de début.",
         "endMissing": "Choisissez l'heure de fin.",

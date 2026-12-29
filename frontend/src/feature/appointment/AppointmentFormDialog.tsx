@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { nowInFrance } from '../../common/franceTime';
+import { SERVICE_KINDS, type ServiceKind } from '../../common/services';
+import { toggled } from '../../common/toggled';
+import { ChoiceGroup } from '../../ui/ChoiceGroup';
 import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
 import { formFields } from '../../ui/formFields';
 import { useDiscardConfirmation } from '../../ui/useDiscardConfirmation';
@@ -8,6 +11,7 @@ import buttons from '../../ui/Button.module.css';
 import textField from '../../ui/TextField.module.css';
 import dialogStyles from '../customer/CustomerFormDialog.module.css';
 import { sortName } from '../customer/customerText';
+import { minutesOf, useServiceDurations } from '../services/useServiceDurations';
 import { useWorkingHours } from '../workinghours/useWorkingHours';
 import {
   appointmentDetails,
@@ -43,7 +47,7 @@ interface AppointmentFormDialogProps {
   /** For a new appointment: its day, its start ("09:30"), its end and its customer, if already known. */
   day?: Date | undefined;
   start?: string | undefined;
-  /** Proposed an hour after the start when not given. */
+  /** Proposed from the time that the services take when not given. */
   end?: string | undefined;
   customer?: CustomerOfForm | undefined;
   onSaved: (appointment: Appointment) => void;
@@ -61,10 +65,13 @@ interface CustomerOfForm {
 type Field = keyof AppointmentFormErrors;
 
 /** The order of the fields, to put the focus on the first one in error. */
-const FIELD_ORDER: Field[] = ['customer', 'date', 'start', 'end'];
+const FIELD_ORDER: Field[] = ['customer', 'services', 'date', 'start', 'end'];
+
+/** How long the services take while the settings are not known: as long as the shortest usual visit. */
+const USUAL_MINUTES = 60;
 
 /**
- * Adds or changes an appointment, in a modal dialog: the customer, searched as it is typed, the day, the start and the
+ * Adds or changes an appointment, in a modal dialog: the customer, searched as it is typed, the services, the day, the start and the
  * end, then notes. Saving asks no confirmation; closing after a change does.
  */
 export function AppointmentFormDialog({
@@ -83,19 +90,21 @@ export function AppointmentFormDialog({
   const label = (chosen: CustomerOfForm) =>
     t('appointments.form.customerChosen', { name: sortName(chosen), town: townOf(chosen.address) });
   const { data: workingHours } = useWorkingHours();
+  const { data: durations } = useServiceDurations();
+  const servicesMinutes = (services: readonly ServiceKind[]) =>
+    durations === undefined ? USUAL_MINUTES : minutesOf(durations, services);
   // Back to the default at each opening of the form.
   const [nearness, setNearness] = useState(DEFAULT_NEARNESS);
   // A start already chosen comes with its end, or else the end proposed, as when the start is chosen in the form.
-  const [initial] = useState(() =>
-    appointment === undefined
-      ? emptyForm(
-          day ?? nowInFrance(),
-          customer && { id: customer.id, label: label(customer) },
-          start,
-          end ?? (start && proposedEnd(workingHours, start)),
-        )
-      : formValues(appointment, label(appointment.customer)),
-  );
+  const [initial] = useState(() => {
+    if (appointment !== undefined) {
+      return formValues(appointment, label(appointment.customer));
+    }
+    const empty = emptyForm(day ?? nowInFrance(), customer && { id: customer.id, label: label(customer) }, start, end);
+    return start !== undefined && end === undefined
+      ? { ...empty, end: proposedEnd(workingHours, start, servicesMinutes(empty.services)) }
+      : empty;
+  });
   const [values, setValues] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
   const [edited, setEdited] = useState<ReadonlySet<Field>>(new Set());
@@ -129,20 +138,32 @@ export function AppointmentFormDialog({
     }
   }
 
+  /** The end of an appointment that starts at the given time: the one chosen, or else the one proposed. */
+  function endFor(time: string, services: readonly ServiceKind[]) {
+    return endAfter(workingHours, time, servicesMinutes(services), edited.has('end') ? values.end : undefined);
+  }
+
   /** Sets the day and the start of a suggested slot, and moves the end with it unless it was chosen. */
   function pickSlot(slot: SuggestedSlot) {
     setValues({
       ...values,
       date: slot.date,
       start: slot.time,
-      end: endAfter(workingHours, slot.time, values.end, edited.has('end')),
+      end: endFor(slot.time, values.services),
     });
     setEdited(new Set(edited).add('date').add('start'));
   }
 
   /** Sets the start, from the menu or the day's slots, and moves the end with it unless it was chosen. */
   function chooseStart(time: string) {
-    change({ start: time, end: endAfter(workingHours, time, values.end, edited.has('end')) }, 'start');
+    change({ start: time, end: endFor(time, values.services) }, 'start');
+  }
+
+  /** Adds or removes a service, and moves the end with the time they take unless it was chosen. */
+  function toggleService(kind: ServiceKind) {
+    const services = toggled(SERVICE_KINDS, values.services, kind);
+    const end = values.start === '' || services.length === 0 ? values.end : endFor(values.start, services);
+    change({ services, end }, 'services');
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -191,6 +212,17 @@ export function AppointmentFormDialog({
               }}
             />
             {errorMessage('customer')}
+          </div>
+          <div className={dialogStyles.wide}>
+            <ChoiceGroup
+              id={`${formId}-services`}
+              legend={t('appointments.form.services')}
+              choices={SERVICE_KINDS.map((kind) => ({ value: kind, label: t(`services.${kind}.name`) }))}
+              selected={values.services}
+              onToggle={toggleService}
+              describedBy={errors.services === undefined ? undefined : `${formId}-services-error`}
+            />
+            {errorMessage('services')}
           </div>
           <div className={dialogStyles.wide}>
             <NearnessSlider id={`${formId}-nearness`} value={nearness} onChange={setNearness} />

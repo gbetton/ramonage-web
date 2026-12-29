@@ -328,6 +328,37 @@ describe('AppointmentFormDialog', () => {
     expect(within(suggestions).queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('asks for the services, at least one, and moves the end with the time they take unless it was chosen', async () => {
+    stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /service-durations': () => Response.json({ chimneySweeping: 60, roofCleaning: 120 }),
+    });
+    const dialog = renderDialog(vi.fn(), camille);
+    const services = within(dialog).getByRole('group', { name: 'Prestations *' });
+    const sweeping = within(services).getByRole('button', { name: 'Ramonage' });
+    const roof = within(services).getByRole('button', { name: 'Nettoyage de toit' });
+    const end = within(dialog).getByRole('combobox', { name: 'Fin *' });
+    expect(sweeping).toHaveAttribute('aria-pressed', 'true');
+    expect(roof).toHaveAttribute('aria-pressed', 'false');
+
+    await within(dialog).findByRole('option', { name: '8 h 00' });
+    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Début *' }), '08:00');
+    expect(end).toHaveValue('09:00');
+    await userEvent.click(roof);
+    expect(end).toHaveValue('11:00');
+    await userEvent.click(sweeping);
+    expect(end).toHaveValue('10:00');
+    await userEvent.selectOptions(end, '09:30');
+    await userEvent.click(sweeping);
+    expect(end).toHaveValue('09:30');
+
+    await userEvent.click(sweeping);
+    await userEvent.click(roof);
+    expect(services).toHaveAccessibleDescription('Choisissez au moins une prestation.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    expect(sweeping).toHaveFocus();
+  });
+
   it('follows the clock in France, whatever the time zone of the browser', async () => {
     vi.stubEnv('TZ', 'America/New_York');
     // Monday 14 December, 23 h 30 in New York: already Tuesday 15 in France.
@@ -348,7 +379,11 @@ describe('AppointmentFormDialog', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
     await vi.waitFor(() => {
-      expect(saved).toMatchObject({ startsAt: '2026-12-15T07:00:00.000Z', durationMinutes: 60 });
+      expect(saved).toMatchObject({
+        startsAt: '2026-12-15T07:00:00.000Z',
+        durationMinutes: 60,
+        services: ['chimney-sweeping'],
+      });
     });
     const asked = fetchMock.mock.calls
       .map(([request]) => new URL(request.url))

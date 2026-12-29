@@ -228,6 +228,7 @@ describe('AppointmentsPage', () => {
     const details = screen.getByRole('region', { name: 'Paul Lefèvre' });
     expect(details).toHaveTextContent('Mardi 8 décembre · 14 h – 15 h 30');
     expect(details).toHaveTextContent('1 h 30');
+    expect(details).toHaveTextContent('PrestationsRamonage');
     expect(details).toHaveTextContent('04 50 11 22 33');
     expect(details).toHaveTextContent('3 Chemin du Lac 74600 Seynod');
     expect(details).toHaveTextContent('Chaudière à mazout, prévoir le hérisson de 150.');
@@ -354,6 +355,7 @@ describe('AppointmentsPage', () => {
       customerId: camille.id,
       startsAt: '2026-12-08T08:30:00.000Z',
       durationMinutes: 60,
+      services: ['chimney-sweeping'],
       notes: 'Chien.',
     });
     expect(router.state.location.search).toBe('?semaine=2026-12-07&rdv=cccccccc-cccc-4ccc-8ccc-cccccccccccc');
