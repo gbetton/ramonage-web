@@ -163,6 +163,31 @@ class CustomerSpaceControllerTest(
         }
     }
 
+    @Test
+    fun `changes the installation of the signed-in customer`() {
+        val changed = fields("Camille").copy(inserts = setOf(Insert.GAS), heatingSystems = setOf(HeatingSystem.CESA))
+        every {
+            customers.updateInstallation(camille, setOf(Insert.GAS), false, setOf(HeatingSystem.CESA), Author.Customer)
+        } returns stored(changed)
+        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, last = null)
+
+        change("installation", """{"inserts": ["gas"], "fluePipe": false, "heatingSystems": ["cesa"]}""").andExpect {
+            status { isOk() }
+            jsonPath("$.inserts[0]") { value("gas") }
+            jsonPath("$.heatingSystems[0]") { value("cesa") }
+        }
+    }
+
+    @Test
+    fun `refuses an installation that is not complete, or with an unknown appliance`() {
+        for (body in listOf(
+            """{"inserts": [], "heatingSystems": []}""",
+            """{"inserts": ["coal"], "fluePipe": false, "heatingSystems": []}""",
+        )) {
+            change("installation", body).andExpect { status { isBadRequest() } }
+        }
+    }
+
     private fun suggest(
         text: String,
         by: RequestPostProcessor? = signedIn,
@@ -209,6 +234,8 @@ class CustomerSpaceControllerTest(
 
         change("contact-details", body, by = null).andExpect { status { isUnauthorized() } }
         change("contact-details", body, by = admin).andExpect { status { isForbidden() } }
+        change("installation", "{}", by = null).andExpect { status { isUnauthorized() } }
+        change("installation", "{}", by = admin).andExpect { status { isForbidden() } }
         verify { customers wasNot Called }
     }
 

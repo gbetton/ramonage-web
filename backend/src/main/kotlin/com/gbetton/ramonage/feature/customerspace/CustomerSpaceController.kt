@@ -5,6 +5,7 @@ import com.gbetton.ramonage.api.model.SpaceAddressSuggestion
 import com.gbetton.ramonage.api.model.SpaceAppointment
 import com.gbetton.ramonage.api.model.SpaceContactDetails
 import com.gbetton.ramonage.api.model.SpaceCustomer
+import com.gbetton.ramonage.api.model.SpaceInstallation
 import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.feature.address.AddressSearch
 import com.gbetton.ramonage.feature.appointment.AppointmentBook
@@ -14,7 +15,9 @@ import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.InvalidCustomerException
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.toHeatingSystemTypes
+import com.gbetton.ramonage.feature.customer.toHeatingSystems
 import com.gbetton.ramonage.feature.customer.toInsertTypes
+import com.gbetton.ramonage.feature.customer.toInserts
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RequestMapping
@@ -38,6 +41,17 @@ class CustomerSpaceController(
                 currentId(),
                 phone = spaceContactDetails.phone,
                 address = spaceContactDetails.address,
+                by = Author.Customer,
+            ),
+        )
+
+    override fun updateSpaceInstallation(spaceInstallation: SpaceInstallation): ResponseEntity<SpaceCustomer> =
+        answer(
+            customers.updateInstallation(
+                currentId(),
+                inserts = spaceInstallation.inserts.toInserts(),
+                fluePipe = spaceInstallation.fluePipe,
+                heatingSystems = spaceInstallation.heatingSystems.toHeatingSystems(),
                 by = Author.Customer,
             ),
         )

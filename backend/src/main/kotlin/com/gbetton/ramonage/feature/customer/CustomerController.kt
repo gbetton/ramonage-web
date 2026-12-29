@@ -51,9 +51,9 @@ internal fun CustomerDetails.toInput() =
         email = email,
         address = address,
         notes = notes,
-        inserts = inserts.mapTo(mutableSetOf()) { Insert.of(it.value) },
+        inserts = inserts.toInserts(),
         fluePipe = fluePipe,
-        heatingSystems = heatingSystems.mapTo(mutableSetOf()) { HeatingSystem.of(it.value) },
+        heatingSystems = heatingSystems.toHeatingSystems(),
     )
 
 /** A customer as the API gives it. */
@@ -72,6 +72,12 @@ internal fun StoredCustomer.toApi() =
         createdAt = createdAt.atOffset(ZoneOffset.UTC),
         updatedAt = updatedAt.atOffset(ZoneOffset.UTC),
     )
+
+/** The insert types as the API receives them. */
+internal fun Set<InsertType>.toInserts() = mapTo(mutableSetOf()) { Insert.of(it.value) }
+
+/** The heating systems as the API receives them. */
+internal fun Set<HeatingSystemType>.toHeatingSystems() = mapTo(mutableSetOf()) { HeatingSystem.of(it.value) }
 
 /** The insert types as the API gives them, always in the same order: that of the choices in the form. */
 internal fun Set<Insert>.toInsertTypes() = sorted().mapTo(linkedSetOf()) { InsertType.forValue(it.value) }

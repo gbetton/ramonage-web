@@ -108,6 +108,17 @@ class CustomerBook(
         return change(id, by) { it.copy(phone = newPhone, address = newAddress) }
     }
 
+    /** Changes what a customer heats with, on behalf of [by], and nothing else. */
+    @Transactional
+    fun updateInstallation(
+        id: UUID,
+        inserts: Set<Insert>,
+        fluePipe: Boolean,
+        heatingSystems: Set<HeatingSystem>,
+        by: Author,
+    ): StoredCustomer =
+        change(id, by) { it.copy(inserts = inserts, fluePipe = fluePipe, heatingSystems = heatingSystems) }
+
     /** Stores what [changed] makes of the details of a customer, and tells it; nothing when they stay the same. */
     private fun change(
         id: UUID,
