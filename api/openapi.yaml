@@ -30,8 +30,8 @@ tags:
       them choose a password, with which they sign in. Open to everyone while the customer accounts are open.
   - name: customer-space
     description: >-
-      What a signed-in customer reads of their own record: the customer always comes from the session. Closed to
-      everyone else, the administrators included, and to everyone while the customer accounts are closed.
+      What a signed-in customer reads and changes of their own record: the customer always comes from the session. Closed
+      to everyone else, the administrators included, and to everyone while the customer accounts are closed.
   - name: sign-in
     description: >-
       Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
@@ -280,6 +280,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SpaceCustomer'
+        '401':
+          description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
+        '403':
+          description: An administrator is signed in, not a customer.
+  /customer-space/contact-details:
+    put:
+      tags: [customer-space]
+      operationId: updateSpaceContactDetails
+      summary: Change how to reach the signed-in customer
+      description: The rest of their record stays as it is.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceContactDetails'
+      responses:
+        '200':
+          description: The customer of the session, with the new contact details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceCustomer'
+        '400':
+          description: The phone number or the address is missing or not valid.
         '401':
           description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
         '403':
@@ -1900,8 +1925,7 @@ components:
           description: Whether an appointment that failed waits to be sent again; absent otherwise.
         doneBy:
           type: string
-          format: email
-          description: The administrator who made the change.
+          description: The address of the administrator who made the change, or `customer` when the customer did.
           example: admin@example.com
         doneAt:
           type: string
@@ -1919,7 +1943,9 @@ components:
           example: [Camille Durand, Élise Martin]
         admins:
           type: array
-          description: The addresses of the administrators who made the changes in the history.
+          description: >-
+            The addresses of the administrators who made the changes in the history, with `customer` when a customer made
+            one.
           items:
             type: string
           example: [admin@example.com]
@@ -2163,6 +2189,19 @@ components:
           allOf:
             - $ref: '#/components/schemas/SpaceAppointment'
           description: The most recent appointment that has ended. Absent without any.
+    SpaceContactDetails:
+      type: object
+      description: How to reach the signed-in customer, as they change it.
+      required: [phone, address]
+      properties:
+        phone:
+          $ref: '#/components/schemas/FrenchPhone'
+        address:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: The postal address on one line, usually picked from the address suggestions.
+          example: 12 Rue des Lilas 74000 Annecy
     SpaceAppointment:
       type: object
       description: An appointment as its customer sees it, without the notes, which are for the administrators.

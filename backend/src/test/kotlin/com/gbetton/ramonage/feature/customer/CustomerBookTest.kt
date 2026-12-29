@@ -181,6 +181,67 @@ class CustomerBookTest {
     }
 
     @Test
+    fun `changes how to reach a customer, on their own behalf, and nothing else`() {
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
+
+        val updated =
+            customers.updateContactDetails(
+                stored.id,
+                phone = " 04 50 11 22 33 ",
+                address = " 3 Avenue de Genève 74000 Annecy ",
+                by = Author.Customer,
+            )
+
+        val expected = camilleFields.copy(phone = "04 50 11 22 33", address = "3 Avenue de Genève 74000 Annecy")
+        assertEquals(expected, updated.fields)
+        assertEquals(CustomerChanged(updated, CustomerChanged.Change.UPDATED, "customer", changeId = 2), changes.last())
+        assertEquals(
+            Change(
+                ChangeSubject.CUSTOMER,
+                stored.id,
+                "Camille Durand",
+                ChangeAction.UPDATE,
+                setOf(ChangedField.PHONE, ChangedField.ADDRESS),
+                by = "customer",
+            ),
+            history.changes.last(),
+        )
+    }
+
+    @Test
+    fun `refuses contact details that are missing or not valid`() {
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
+
+        listOf("" to "Annecy", "0450112233" to "Annecy", "04 50 11 22 33" to " ", "04 50 11 22 33" to "a".repeat(301))
+            .forEach { (phone, address) ->
+                assertThrows<InvalidCustomerException>("$phone, $address") {
+                    customers.updateContactDetails(stored.id, phone, address, Author.Customer)
+                }
+            }
+        assertEquals(stored, customers.find(stored.id))
+    }
+
+    @Test
+    fun `tells no change when the contact details stay the same`() {
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
+        changes.clear()
+
+        customers.updateContactDetails(stored.id, camille.phone, camille.address, Author.Customer)
+
+        assertTrue(changes.isEmpty())
+        assertEquals(1, history.changes.size)
+    }
+
+    @Test
+    fun `changes how to reach a customer whose e-mail was stored before its rules`() {
+        val stored = store.insert(camilleFields.copy(email = "Camille@Example"), by = "admin@example.com")
+
+        val updated = customers.updateContactDetails(stored.id, "04 50 11 22 33", "Annecy", Author.Customer)
+
+        assertEquals("Camille@Example", updated.fields.email)
+    }
+
+    @Test
     fun `deletes a customer`() {
         val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
 
@@ -268,6 +329,9 @@ class CustomerBookTest {
 
     @Test
     fun `tells when there is no such customer`() {
+        assertThrows<UnknownCustomerException> {
+            customers.updateContactDetails(UUID.randomUUID(), "04 50 11 22 33", "Annecy", Author.Customer)
+        }
         assertThrows<UnknownCustomerException> {
             customers.update(UUID.randomUUID(), camille, Author.Admin("admin@example.com"))
         }

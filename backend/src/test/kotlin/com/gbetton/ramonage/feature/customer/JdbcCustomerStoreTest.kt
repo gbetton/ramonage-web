@@ -2,6 +2,8 @@ package com.gbetton.ramonage.feature.customer
 
 import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.Insert
+import com.gbetton.ramonage.feature.history.ChangeLog
+import com.gbetton.ramonage.feature.history.ChangedField
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -16,6 +18,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -31,6 +34,8 @@ import java.util.concurrent.TimeUnit
 class JdbcCustomerStoreTest(
     @Autowired private val store: JdbcCustomerStore,
     @Autowired private val customers: CustomerBook,
+    @Autowired private val changes: ChangeLog,
+    @Autowired private val transactions: TransactionTemplate,
     @Autowired private val jdbcClient: JdbcClient,
 ) {
     private fun customer(
@@ -248,6 +253,38 @@ class JdbcCustomerStoreTest(
                 }.get(10, TimeUnit.SECONDS)
 
         assertEquals("paul@example.com", saved.fields.email)
+    }
+
+    @Test
+    fun `tells what an administrator changed since the change that a customer was saving`() {
+        val camille = store.insert(customer("Camille", "Durand").copy(phone = input.phone), by = "admin@example.com").id
+        val admin = Author.Admin("admin@example.com")
+
+        val saved =
+            transactions.execute {
+                customers.updateContactDetails(camille, "04 50 11 22 33", "Annecy", Author.Customer)
+                CompletableFuture
+                    .supplyAsync { customers.update(camille, input, admin) }
+                    .also { awaitWaitingWriter() }
+            }
+
+        assertEquals(input.phone, saved.get(10, TimeUnit.SECONDS).fields.phone)
+        val latest = changes.latest(limit = 1).single().change
+        assertEquals(admin.recorded, latest.by)
+        assertTrue(ChangedField.PHONE in latest.changedFields, "${latest.changedFields}")
+    }
+
+    /** Waits until another transaction waits for this one. */
+    private fun awaitWaitingWriter() {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (!jdbcClient
+                .sql("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted)")
+                .query(Boolean::class.java)
+                .single()
+        ) {
+            check(System.nanoTime() < deadline) { "No other transaction waits" }
+            Thread.sleep(10)
+        }
     }
 
     @Test

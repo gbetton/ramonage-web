@@ -93,12 +93,14 @@ class CustomerSessionTest(
     private fun call(
         path: String,
         body: String? = null,
-    ) = send("/api$path", body)
+        method: String = "POST",
+    ) = send("/api$path", body, method)
 
     /** Sends a request with the cookies kept, a change if it has a [body], and keeps the cookies of the answer. */
     private fun send(
         path: String,
         body: String? = null,
+        method: String = "POST",
     ): HttpResponse<String> {
         val request =
             HttpRequest
@@ -110,7 +112,7 @@ class CustomerSessionTest(
             request
                 .header("X-XSRF-TOKEN", checkNotNull(cookies["XSRF-TOKEN"]))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .method(method, HttpRequest.BodyPublishers.ofString(body))
         }
         val response = http.send(request.build(), HttpResponse.BodyHandlers.ofString())
         response.headers().allValues("Set-Cookie").forEach {
@@ -207,6 +209,26 @@ class CustomerSessionTest(
 
         assertEquals(204, call("/logout", "").statusCode())
         assertEquals(401, call("/customer-space/me").statusCode())
+    }
+
+    @Test
+    fun `lets the customer change how to reach them, and keeps that they did`() {
+        assertEquals(204, signIn())
+
+        val body = """{"phone": "04 50 11 22 33", "address": "Thônes"}"""
+        assertEquals(200, call("/customer-space/contact-details", body, method = "PUT").statusCode())
+
+        val shown = call("/customer-space/me").body()
+        assertTrue(shown.contains("04 50 11 22 33") && shown.contains("Thônes"), shown)
+        val authors =
+            jdbcClient
+                .sql(
+                    "SELECT updated_by FROM customer WHERE id = :id UNION ALL " +
+                        "SELECT done_by FROM change_log WHERE record_id = :id AND action = 'update'",
+                ).param("id", camille)
+                .query(String::class.java)
+                .list()
+        assertEquals(listOf("customer", "customer"), authors)
     }
 
     @Test

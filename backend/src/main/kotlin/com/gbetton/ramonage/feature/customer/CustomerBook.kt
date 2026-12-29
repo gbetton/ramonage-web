@@ -1,7 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
 import com.gbetton.ramonage.common.Author
-import com.gbetton.ramonage.common.EmailAddress
 import com.gbetton.ramonage.common.FrenchPhone
 import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.history.Change
@@ -64,7 +63,7 @@ class CustomerBook(
         input: CustomerInput,
         by: Author,
     ): StoredCustomer {
-        val fields = validate(input)
+        val fields = input.validated()
         store.lockFor(fields.email)
         store.refuseUsed(fields.email, except = null)
         return store.insert(fields, by.recorded).also { published(it, CustomerChanged.Change.CREATED, emptySet(), by) }
@@ -80,14 +79,45 @@ class CustomerBook(
         input: CustomerInput,
         by: Author,
     ): StoredCustomer {
-        val fields = validate(input)
+        val fields = input.validated()
         // Before reading the e-mail that the customer has: it could change meanwhile.
         store.lockFor(fields.email)
-        val previous = store.find(id) ?: throw UnknownCustomerException(id)
+        val previous = store.findToChange(id) ?: throw UnknownCustomerException(id)
         val emailChanged = fields.email != previous.fields.email
         if (emailChanged) store.refuseUsed(fields.email, except = id)
         val updated = store.update(id, fields, by.recorded) ?: throw UnknownCustomerException(id)
         if (emailChanged) events.publishEvent(CustomerEmailChanged(id))
+        published(updated, CustomerChanged.Change.UPDATED, fields.changedFrom(previous.fields), by)
+        return updated
+    }
+
+    /**
+     * Changes how to reach a customer, on behalf of [by], and nothing else: only the [phone] and the [address] are
+     * checked, since the rest may have been stored before its rules.
+     */
+    @Transactional
+    fun updateContactDetails(
+        id: UUID,
+        phone: String,
+        address: String,
+        by: Author,
+    ): StoredCustomer {
+        val newPhone = phone.trim()
+        val newAddress = address.trim()
+        refuse("phone".takeIf { !FrenchPhone.isValid(newPhone) }, "address".takeIf { !isValidAddress(newAddress) })
+        return change(id, by) { it.copy(phone = newPhone, address = newAddress) }
+    }
+
+    /** Stores what [changed] makes of the details of a customer, and tells it; nothing when they stay the same. */
+    private fun change(
+        id: UUID,
+        by: Author,
+        changed: (CustomerFields) -> CustomerFields,
+    ): StoredCustomer {
+        val previous = store.findToChange(id) ?: throw UnknownCustomerException(id)
+        val fields = changed(previous.fields)
+        if (fields == previous.fields) return previous
+        val updated = store.update(id, fields, by.recorded) ?: throw UnknownCustomerException(id)
         published(updated, CustomerChanged.Change.UPDATED, fields.changedFrom(previous.fields), by)
         return updated
     }
@@ -128,63 +158,25 @@ class CustomerBook(
         events.publishEvent(CustomerChanged(customer, change, by.recorded, changeId))
     }
 
-    /** The fields that differ from [previous]. */
-    private fun CustomerFields.changedFrom(previous: CustomerFields): Set<ChangedField> =
-        listOfNotNull(
-            ChangedField.FIRST_NAME.takeIf { firstName != previous.firstName },
-            ChangedField.LAST_NAME.takeIf { lastName != previous.lastName },
-            ChangedField.PHONE.takeIf { phone != previous.phone },
-            ChangedField.EMAIL.takeIf { email != previous.email },
-            ChangedField.ADDRESS.takeIf { address != previous.address },
-            ChangedField.NOTES.takeIf { notes != previous.notes },
-            ChangedField.INSERTS.takeIf { inserts != previous.inserts },
-            ChangedField.FLUE_PIPE.takeIf { fluePipe != previous.fluePipe },
-            ChangedField.HEATING_SYSTEMS.takeIf { heatingSystems != previous.heatingSystems },
-        ).toSet()
-
-    /**
-     * Trims every field and drops the empty optional ones. The phone and the e-mail must already be written in their
-     * usual form (`06 12 34 56 78`, an address in lower case): they are not rewritten.
-     */
-    fun validate(input: CustomerInput): CustomerFields {
-        val email = input.email.optional()
-        val fields =
-            CustomerFields(
-                firstName = input.firstName.optional(),
-                lastName = input.lastName.trim(),
-                phone = input.phone.trim(),
-                email = email,
-                address = input.address.trim(),
-                notes = input.notes.optional(),
-                inserts = input.inserts,
-                fluePipe = input.fluePipe,
-                heatingSystems = input.heatingSystems,
-            )
-        val invalid =
-            listOfNotNull(
-                "firstName".takeIf { (fields.firstName?.length ?: 0) > MAX_NAME_LENGTH },
-                "lastName".takeIf { fields.lastName.isEmpty() || fields.lastName.length > MAX_NAME_LENGTH },
-                "phone".takeIf { !FrenchPhone.isValid(fields.phone) },
-                "email".takeIf { email != null && (email != email.lowercase() || !EmailAddress.isValid(email)) },
-                "address".takeIf { fields.address.isEmpty() || fields.address.length > MAX_ADDRESS_LENGTH },
-                "notes".takeIf { (fields.notes?.length ?: 0) > MAX_NOTES_LENGTH },
-            )
-        if (invalid.isNotEmpty()) {
-            throw InvalidCustomerException(invalid.joinToString())
-        }
-        return fields
-    }
-
-    private fun String?.optional(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
-
     companion object {
         const val PAGE_SIZE = 10
-        private const val MAX_NAME_LENGTH = 100
-        private const val MAX_ADDRESS_LENGTH = 300
-        private const val MAX_NOTES_LENGTH = 2000
         private const val MAX_SEARCH_LENGTH = 200
     }
 }
+
+/** The fields that differ from [previous]. */
+private fun CustomerFields.changedFrom(previous: CustomerFields): Set<ChangedField> =
+    listOfNotNull(
+        ChangedField.FIRST_NAME.takeIf { firstName != previous.firstName },
+        ChangedField.LAST_NAME.takeIf { lastName != previous.lastName },
+        ChangedField.PHONE.takeIf { phone != previous.phone },
+        ChangedField.EMAIL.takeIf { email != previous.email },
+        ChangedField.ADDRESS.takeIf { address != previous.address },
+        ChangedField.NOTES.takeIf { notes != previous.notes },
+        ChangedField.INSERTS.takeIf { inserts != previous.inserts },
+        ChangedField.FLUE_PIPE.takeIf { fluePipe != previous.fluePipe },
+        ChangedField.HEATING_SYSTEMS.takeIf { heatingSystems != previous.heatingSystems },
+    ).toSet()
 
 /** Without an [email], there is nothing to keep unique, and nobody has to wait. */
 private fun CustomerStore.lockFor(email: String?) {
@@ -198,10 +190,6 @@ private fun CustomerStore.refuseUsed(
 ) {
     if (email != null && emailUsed(email, except)) throw CustomerEmailUsedException()
 }
-
-class InvalidCustomerException(
-    fields: String,
-) : RuntimeException("Not valid: $fields")
 
 /** Without the address: the message may be logged. */
 class CustomerEmailUsedException : RuntimeException("The e-mail address is already the one of another customer")

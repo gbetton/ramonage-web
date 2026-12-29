@@ -12,6 +12,7 @@ import com.gbetton.ramonage.feature.callback.StoredCallbackRequest
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerInput
 import com.gbetton.ramonage.feature.customer.StoredCustomer
+import com.gbetton.ramonage.feature.customer.validated
 import com.gbetton.ramonage.feature.instance.InstanceId
 import com.gbetton.ramonage.feature.instance.InstanceProperties
 import com.gbetton.ramonage.feature.location.Coordinates
@@ -55,7 +56,7 @@ class SampleDataGeneratorTest {
         every { targets.takenBetween(any(), any()) } returns emptyList()
         every { customers.create(any(), any()) } answers {
             createdCustomers += firstArg<CustomerInput>()
-            StoredCustomer(UUID.randomUUID(), CustomerBook(mockk(), mockk(), mockk()).validate(firstArg()), now, now)
+            StoredCustomer(UUID.randomUUID(), firstArg<CustomerInput>().validated(), now, now)
                 .also { stored += it }
         }
         every { customers.find(any()) } answers { stored.single { it.id == firstArg() } }

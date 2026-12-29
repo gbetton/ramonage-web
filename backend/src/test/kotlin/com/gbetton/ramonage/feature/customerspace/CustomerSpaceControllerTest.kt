@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customerspace
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.appointment.AppointmentBook
 import com.gbetton.ramonage.feature.appointment.AppointmentCustomer
@@ -11,13 +12,17 @@ import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerFields
 import com.gbetton.ramonage.feature.customer.HeatingSystem
+import com.gbetton.ramonage.feature.customer.InvalidCustomerException
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.ninjasquad.springmockk.MockkBean
+import io.mockk.Called
 import io.mockk.every
+import io.mockk.verify
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
@@ -25,7 +30,9 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.put
 import org.springframework.test.web.servlet.request
+import org.springframework.test.web.servlet.request.RequestPostProcessor
 import java.time.Instant
 import java.util.UUID
 
@@ -46,26 +53,22 @@ class CustomerSpaceControllerTest(
             UsernamePasswordAuthenticationToken.authenticated(SignedInCustomer(camille), null, emptyList()),
         )
 
-    private fun recordOf(
-        firstName: String?,
-        inserts: Set<Insert> = emptySet(),
-        fluePipe: Boolean = false,
-        heatingSystems: Set<HeatingSystem> = emptySet(),
-    ) {
-        val fields =
-            CustomerFields(
-                firstName = firstName,
-                lastName = "Durand",
-                phone = "06 39 98 45 67",
-                email = "camille@example.com",
-                address = "Annecy",
-                notes = "Chien dans le jardin",
-                inserts = inserts,
-                fluePipe = fluePipe,
-                heatingSystems = heatingSystems,
-            )
-        every { customers.find(camille) } returns StoredCustomer(camille, fields, Instant.EPOCH, Instant.EPOCH)
-    }
+    private val admin = oidcLogin().idToken { it.claim("email", "admin@example.com") }
+
+    private fun fields(firstName: String?) =
+        CustomerFields(
+            firstName = firstName,
+            lastName = "Durand",
+            phone = "06 39 98 45 67",
+            email = "camille@example.com",
+            address = "Annecy",
+            notes = "Chien dans le jardin",
+            inserts = emptySet(),
+            fluePipe = false,
+            heatingSystems = emptySet(),
+        )
+
+    private fun stored(fields: CustomerFields) = StoredCustomer(camille, fields, Instant.EPOCH, Instant.EPOCH)
 
     private fun appointmentAt(startsAt: String) =
         StoredAppointment(
@@ -83,12 +86,13 @@ class CustomerSpaceControllerTest(
 
     @Test
     fun `gives the signed-in customer what their space shows, and nothing else of the record`() {
-        recordOf(
-            "Camille",
-            inserts = linkedSetOf(Insert.OIL, Insert.WOOD),
-            fluePipe = true,
-            heatingSystems = linkedSetOf(HeatingSystem.OPEN_FIREPLACE, HeatingSystem.WOOD_STOVE),
-        )
+        val equipped =
+            fields("Camille").copy(
+                inserts = linkedSetOf(Insert.OIL, Insert.WOOD),
+                fluePipe = true,
+                heatingSystems = linkedSetOf(HeatingSystem.OPEN_FIREPLACE, HeatingSystem.WOOD_STOVE),
+            )
+        every { customers.find(camille) } returns stored(equipped)
         every { appointments.visitsOf(camille) } returns
             CustomerVisits(
                 next = appointmentAt("2027-01-14T08:00:00Z"),
@@ -108,7 +112,7 @@ class CustomerSpaceControllerTest(
 
     @Test
     fun `gives a record with nothing optional`() {
-        recordOf(null)
+        every { customers.find(camille) } returns stored(fields(null))
         every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, last = null)
         assertAnswers(
             """
@@ -121,7 +125,60 @@ class CustomerSpaceControllerTest(
     }
 
     @Test
-    fun `has no route to change the record`() {
+    fun `changes how to reach the signed-in customer, and gives what their space then shows`() {
+        val changed = stored(fields("Camille").copy(phone = "04 50 11 22 33", address = "Thônes"))
+        every {
+            customers.updateContactDetails(camille, "04 50 11 22 33", "Thônes", Author.Customer)
+        } returns changed
+        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, last = null)
+
+        change("contact-details", """{"phone": "04 50 11 22 33", "address": "Thônes"}""").andExpect {
+            status { isOk() }
+            content {
+                json(
+                    """
+                    {
+                      "firstName": "Camille", "lastName": "Durand", "phone": "04 50 11 22 33", "address": "Thônes",
+                      "inserts": [], "fluePipe": false, "heatingSystems": []
+                    }
+                    """,
+                    JsonCompareMode.STRICT,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `refuses contact details that are not valid`() {
+        every { customers.updateContactDetails(any(), any(), any(), any()) } throws InvalidCustomerException("phone")
+
+        for (body in listOf("""{"phone": "04 50", "address": "Thônes"}""", """{"phone": "04 50 11 22 33"}""")) {
+            change("contact-details", body).andExpect { status { isBadRequest() } }
+        }
+    }
+
+    @Test
+    fun `lets nobody else change a record`() {
+        val body = """{"phone": "04 50 11 22 33", "address": "Thônes"}"""
+
+        change("contact-details", body, by = null).andExpect { status { isUnauthorized() } }
+        change("contact-details", body, by = admin).andExpect { status { isForbidden() } }
+        verify { customers wasNot Called }
+    }
+
+    private fun change(
+        path: String,
+        body: String,
+        by: RequestPostProcessor? = signedIn,
+    ) = mockMvc.put("/api/customer-space/$path") {
+        by?.let { with(it) }
+        with(csrf())
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    @Test
+    fun `has no route to change the whole record`() {
         for (method in listOf(HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE)) {
             mockMvc
                 .request(method, "/api/customer-space/me") {
@@ -136,7 +193,7 @@ class CustomerSpaceControllerTest(
         mockMvc.get("/api/customer-space/me").andExpect { status { isUnauthorized() } }
         mockMvc
             .get("/api/customer-space/me") {
-                with(oidcLogin().idToken { it.claim("email", "admin@example.com") })
+                with(admin)
             }.andExpect { status { isForbidden() } }
     }
 }
