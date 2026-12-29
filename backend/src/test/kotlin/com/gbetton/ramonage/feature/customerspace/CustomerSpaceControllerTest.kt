@@ -10,6 +10,10 @@ import com.gbetton.ramonage.feature.appointment.AppointmentCustomer
 import com.gbetton.ramonage.feature.appointment.AppointmentFields
 import com.gbetton.ramonage.feature.appointment.CustomerVisits
 import com.gbetton.ramonage.feature.appointment.StoredAppointment
+import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequest
+import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequests
+import com.gbetton.ramonage.feature.appointmentrequest.RequestState
+import com.gbetton.ramonage.feature.appointmentrequest.StoredAppointmentRequest
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.customer.CustomerBook
@@ -17,13 +21,16 @@ import com.gbetton.ramonage.feature.customer.CustomerFields
 import com.gbetton.ramonage.feature.customer.HeatingSystem
 import com.gbetton.ramonage.feature.customer.InvalidCustomerException
 import com.gbetton.ramonage.feature.customer.StoredCustomer
+import com.gbetton.ramonage.feature.services.ServiceKind
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.Called
 import io.mockk.every
 import io.mockk.verify
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
+import org.springframework.context.annotation.Import
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
@@ -41,6 +48,7 @@ import java.util.UUID
 
 @WebMvcTest(CustomerSpaceController::class)
 @WithAppSecurity
+@Import(SpaceCustomers::class)
 class CustomerSpaceControllerTest(
     @Autowired private val mockMvc: MockMvc,
 ) {
@@ -53,6 +61,9 @@ class CustomerSpaceControllerTest(
     @MockkBean
     private lateinit var addresses: AddressSearch
 
+    @MockkBean
+    private lateinit var requests: AppointmentRequests
+
     private val camille = UUID.randomUUID()
     private val signedIn =
         authentication(
@@ -60,6 +71,11 @@ class CustomerSpaceControllerTest(
         )
 
     private val admin = oidcLogin().idToken { it.claim("email", "admin@example.com") }
+
+    @BeforeEach
+    fun noRequest() {
+        every { requests.shownTo(camille) } returns null
+    }
 
     private fun fields(firstName: String?) =
         CustomerFields(
@@ -128,6 +144,28 @@ class CustomerSpaceControllerTest(
             }
             """,
         )
+    }
+
+    @Test
+    fun `gives the last request of the customer, waiting or refused`() {
+        val request = AppointmentRequest(ServiceKind.entries.toSet(), listOf(Instant.parse("2027-01-14T08:00:00Z")))
+        every { customers.find(camille) } returns stored(fields(null))
+        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, last = null)
+        for (state in listOf(RequestState.WAITING, RequestState.REFUSED)) {
+            every { requests.shownTo(camille) } returns StoredAppointmentRequest(request, state)
+            assertAnswers(
+                """
+                {
+                  "lastName": "Durand", "phone": "06 39 98 45 67", "address": "Annecy",
+                  "inserts": [], "fluePipe": false, "heatingSystems": [],
+                  "appointmentRequest": {
+                    "state": "${state.value}", "services": ["chimney-sweeping", "roof-cleaning"],
+                    "slots": ["2027-01-14T08:00:00Z"]
+                  }
+                }
+                """,
+            )
+        }
     }
 
     @Test

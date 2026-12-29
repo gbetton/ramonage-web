@@ -1,0 +1,38 @@
+package com.gbetton.ramonage.feature.appointmentrequest
+
+import com.gbetton.ramonage.feature.services.ServiceKind
+import java.time.Instant
+import java.util.UUID
+
+/** What became of a request, as stored. */
+enum class RequestState(
+    val value: String,
+) {
+    WAITING("waiting"),
+    ACCEPTED("accepted"),
+    REFUSED("refused"),
+    CANCELLED("cancelled"),
+}
+
+/** An appointment that a customer asks for: what for, and when it could start, in order of preference. */
+data class AppointmentRequest(
+    val services: Set<ServiceKind>,
+    val slots: List<Instant>,
+)
+
+data class StoredAppointmentRequest(
+    val request: AppointmentRequest,
+    val state: RequestState,
+)
+
+/** Where the appointment requests are kept. */
+interface AppointmentRequestStore {
+    /** Adds a waiting request of the customer, and tells whether it did: not when another one already waits. */
+    fun insert(
+        customerId: UUID,
+        request: AppointmentRequest,
+    ): Boolean
+
+    /** The last request that the customer sent, whatever became of it. */
+    fun findLatest(customerId: UUID): StoredAppointmentRequest?
+}

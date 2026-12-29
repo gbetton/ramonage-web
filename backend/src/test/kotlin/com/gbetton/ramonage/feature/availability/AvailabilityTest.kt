@@ -88,6 +88,29 @@ class AvailabilityTest {
     }
 
     @Test
+    fun `offers the customers the days from tomorrow to 3 months ahead, with only what can be suggested`() {
+        // Thursday 26 November, 23 h 30 in Paris: summer time comes back on 28 March, after the last day.
+        now("2026-11-26T22:30:00Z")
+        val friday = LocalDate.of(2026, 11, 27)
+        book("2026-11-27T10:00:00Z")
+        absences.insert(AbsenceFields(friday.plusDays(1), slot = null, text = "Formation"), by = "admin@example.com")
+
+        val days = availability.offered(durationMinutes = 180)
+
+        assertEquals(friday, days.first().date)
+        assertEquals(LocalDate.of(2027, 2, 26), days.last().date)
+        // From 8 h to 11 h, before the appointment of 11 h; then from 13 h, the last one at 15 h.
+        assertEquals(
+            listOf("07:00", "12:00", "12:30", "13:00", "13:30", "14:00").map { Instant.parse("2026-11-27T$it:00Z") },
+            days.first().starts,
+        )
+        // The absence, then the Sunday.
+        assertTrue(days[1].starts.isEmpty())
+        assertTrue(days[2].starts.isEmpty())
+        assertEquals(8, days[3].starts.size)
+    }
+
+    @Test
     fun `refuses a period that is empty or longer than 31 days, and a duration out of the half hours`() {
         val first = LocalDate.of(2026, 12, 1)
 

@@ -10,7 +10,10 @@ enum class ServiceKind(
 
     companion object {
         /** The kind of service stored or sent as [value]. */
-        fun of(value: String): ServiceKind =
-            entries.find { it.value == value } ?: throw IllegalArgumentException("Unknown kind of service: $value")
+        fun of(value: String): ServiceKind = entries.find { it.value == value } ?: throw UnknownServiceException(value)
     }
 }
+
+class UnknownServiceException(
+    value: String,
+) : IllegalArgumentException("Unknown kind of service: $value")

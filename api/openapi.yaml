@@ -32,6 +32,10 @@ tags:
     description: >-
       What a signed-in customer reads and changes of their own record: the customer always comes from the session. Closed
       to everyone else, the administrators included, and to everyone while the customer accounts are closed.
+  - name: customer-requests
+    description: >-
+      The appointments that a signed-in customer asks for. A request takes nothing in the agenda: an administrator
+      answers it. Closed like the rest of the customer space.
   - name: sign-in
     description: >-
       Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
@@ -376,6 +380,73 @@ paths:
           description: Too many searches from the same client.
         '502':
           description: The address service did not answer.
+  /customer-space/free-slots:
+    get:
+      tags: [customer-requests]
+      operationId: listSpaceFreeSlots
+      summary: List the slots free for the services that the signed-in customer needs
+      description: >-
+        Every day from tomorrow to 3 months ahead, in the time of France, with the starts that leave room for all the
+        services chosen. Only times: nothing about the other customers or the absences.
+      parameters:
+        - name: services
+          in: query
+          required: true
+          description: What the customer needs, one service or several.
+          schema:
+            type: array
+            minItems: 1
+            items:
+              type: string
+              enum: [chimney-sweeping, roof-cleaning]
+          example: [chimney-sweeping]
+      responses:
+        '200':
+          description: The days, in order, those without a free slot included.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpaceFreeDay'
+        '400':
+          description: No service, or an unknown one.
+        '401':
+          description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
+        '403':
+          description: An administrator is signed in, not a customer.
+  /customer-space/appointment-request:
+    post:
+      tags: [customer-requests]
+      operationId: sendSpaceAppointmentRequest
+      summary: Ask for an appointment
+      description: >-
+        The slot stays offered to the other customers until an administrator answers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceNewAppointmentRequest'
+      responses:
+        '201':
+          description: The customer of the session, with the waiting request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceCustomer'
+        '400':
+          description: A field is missing or not valid.
+        '401':
+          description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
+        '403':
+          description: An administrator is signed in, not a customer.
+        '409':
+          description: The slot is not offered any more, or another request of the customer waits for an answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceRequestConflict'
   /callback-requests:
     get:
       tags: [callback]
@@ -2364,6 +2435,12 @@ components:
           allOf:
             - $ref: '#/components/schemas/SpaceAppointment'
           description: The most recent appointment that has ended. Absent without any.
+        appointmentRequest:
+          allOf:
+            - $ref: '#/components/schemas/SpaceAppointmentRequest'
+          description: >-
+            The last request of the customer, while it waits for an answer or once refused. Absent without any, and once
+            accepted: it is then an appointment.
     SpaceContactDetails:
       type: object
       description: How to reach the signed-in customer, as they change it.
@@ -2427,6 +2504,74 @@ components:
           type: string
           format: date-time
           example: '2026-12-10T09:00:00+01:00'
+    SpaceFreeDay:
+      type: object
+      required: [date, starts]
+      properties:
+        date:
+          type: string
+          format: date
+          description: The day, in France.
+          example: '2026-12-10'
+        starts:
+          type: array
+          description: When an appointment can start on that day, in order; empty when it has no free slot.
+          items:
+            type: string
+            format: date-time
+          example: ['2026-12-10T09:00:00+01:00']
+    SpaceNewAppointmentRequest:
+      type: object
+      required: [services, slots]
+      properties:
+        services:
+          type: array
+          uniqueItems: true
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ServiceKind'
+          description: What the customer needs, one service or several.
+          example: [chimney-sweeping]
+        slots:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            type: string
+            format: date-time
+          description: The start chosen, among the free slots given for these services.
+          example: ['2026-12-10T09:00:00+01:00']
+    SpaceAppointmentRequest:
+      type: object
+      required: [state, services, slots]
+      properties:
+        state:
+          type: string
+          enum: [waiting, refused]
+        services:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ServiceKind'
+          description: In the order of the enumeration.
+          example: [chimney-sweeping]
+        slots:
+          type: array
+          items:
+            type: string
+            format: date-time
+          description: The starts asked for, in order of preference.
+          example: ['2026-12-10T09:00:00+01:00']
+    SpaceRequestConflict:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [slot_taken, request_waiting]
+          description: >-
+            Why the request was not sent. slot_taken: the slot is not offered any more. request_waiting: another request
+            of the customer waits for an answer.
     CustomerPasswordChoice:
       type: object
       required: [token, password]
