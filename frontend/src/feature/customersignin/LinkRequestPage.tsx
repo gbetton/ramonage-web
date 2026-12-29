@@ -14,10 +14,11 @@ import { EmailField } from './EmailField';
 import { TooManyLinksError, useRequestLink } from './useCustomerSignIn';
 
 /**
- * Has a customer receive by email the link to choose their password. What it says never tells whether the address is a
- * customer's: without an email, everybody is asked to write to the company.
+ * Has a customer receive by email the link to choose their password, the first one or in place of a [forgotten] one:
+ * only the email tells a customer that they took the wrong one of the two. What it says never tells whether the address
+ * is a customer's: without an email, everybody is asked to write to the company.
  */
-export function LinkRequestPage() {
+export function LinkRequestPage({ forgotten = false }: { forgotten?: boolean }) {
   const { t } = useTranslation();
   const formId = useId();
   const { data: company } = useCompany();
@@ -25,6 +26,7 @@ export function LinkRequestPage() {
   const [submitted, setSubmitted] = useState(false);
   const requestLink = useRequestLink();
   const contact = company?.email;
+  const title = t(forgotten ? 'customerSignIn.link.forgottenTitle' : 'customerSignIn.link.title');
 
   const found = isValidEmail(email) ? {} : { email: true };
   const { described, errorMessage, focusFirstInvalid } = formFields({
@@ -40,7 +42,7 @@ export function LinkRequestPage() {
     event.preventDefault();
     setSubmitted(true);
     if (!focusFirstInvalid()) {
-      requestLink.mutate(normalizeEmail(email));
+      requestLink.mutate({ email: normalizeEmail(email), forgotten });
     }
   }
 
@@ -48,7 +50,7 @@ export function LinkRequestPage() {
     return (
       <CustomerSignInLayout>
         <div className={styles.panel}>
-          <StepTitle large>{t('customerSignIn.link.title')}</StepTitle>
+          <StepTitle large>{title}</StepTitle>
           <div role="alert" className={styles.notice}>
             <p className={styles.noticeText}>
               {t(contact === undefined ? 'customerSignIn.link.tooMany' : 'customerSignIn.link.tooManyWithContact')}
@@ -62,8 +64,8 @@ export function LinkRequestPage() {
   return (
     <CustomerSignInLayout>
       <div className={styles.panel}>
-        <h2 className={styles.title}>{t('customerSignIn.link.title')}</h2>
-        <p className={styles.text}>{t('customerSignIn.link.text')}</p>
+        <h2 className={styles.title}>{title}</h2>
+        <p className={styles.text}>{t(forgotten ? 'customerSignIn.link.forgottenText' : 'customerSignIn.link.text')}</p>
         <form className={fieldStyles.form} noValidate onSubmit={submit}>
           <EmailField
             described={described('email')}

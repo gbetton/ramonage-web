@@ -6,7 +6,11 @@ import { APPOINTMENTS_PATH } from './feature/appointment/appointmentPaths';
 import { SIGN_IN_PATH } from './feature/auth/signInPath';
 import { HISTORY_PATH } from './feature/contacts/contactSyncPaths';
 import { CUSTOMERS_PATH } from './feature/customer/customerPaths';
-import { CUSTOMER_PASSWORD_PATH, CUSTOMER_SIGN_IN_PATH } from './feature/customersignin/customerSignInPaths';
+import {
+  CUSTOMER_FORGOTTEN_PASSWORD_PATH,
+  CUSTOMER_PASSWORD_PATH,
+  CUSTOMER_SIGN_IN_PATH,
+} from './feature/customersignin/customerSignInPaths';
 import { CUSTOMER_SPACE_PATH } from './feature/customerspace/customerSpacePaths';
 import { HOME_PATH } from './feature/home/homePath';
 import { CALLBACK_REQUESTS_PATH } from './feature/requests/callbackRequestPaths';
@@ -74,7 +78,14 @@ const router = createBrowserRouter([
                 path: CUSTOMER_SIGN_IN_PATH,
                 lazy: customerSpace((space) => ({ Component: space.CustomerSignInPage })),
               },
-              { path: CUSTOMER_PASSWORD_PATH, lazy: customerSpace((space) => ({ Component: space.PasswordPage })) },
+              {
+                path: CUSTOMER_PASSWORD_PATH,
+                lazy: customerSpace(({ PasswordPage }) => ({ element: <PasswordPage key="first" /> })),
+              },
+              {
+                path: CUSTOMER_FORGOTTEN_PASSWORD_PATH,
+                lazy: customerSpace(({ PasswordPage }) => ({ element: <PasswordPage key="forgotten" forgotten /> })),
+              },
             ],
           },
         ],

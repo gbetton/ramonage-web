@@ -23,6 +23,17 @@
   font-size: 15px;
 }
 
+/* Under the button of the form, as tall as a finger. */
+.forgotten {
+  composes: link from '../../ui/TextLink.module.css';
+  align-self: center;
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
 /* The title of what comes under the form. */
 .subtitle {
   margin: 0;

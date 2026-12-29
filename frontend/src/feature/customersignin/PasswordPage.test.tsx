@@ -7,7 +7,7 @@ import { PasswordPage } from './PasswordPage';
 const saved = () => new Response(null, { status: 204 });
 const notValid = () => new Response(null, { status: 410 });
 
-function renderPage(hash: string, choosePassword: ApiResponses[string] = saved) {
+function renderPage(hash: string, choosePassword: ApiResponses[string] = saved, path = '/espace-client/mot-de-passe') {
   const fetchMock = stubApi({
     'GET /instance': () => Response.json({ id: 'test' }),
     'POST /customer-sign-in/password': choosePassword,
@@ -16,8 +16,9 @@ function renderPage(hash: string, choosePassword: ApiResponses[string] = saved) 
     [
       { path: '/espace-client/connexion', element: <p>Connexion</p> },
       { path: '/espace-client/mot-de-passe', element: <PasswordPage /> },
+      { path: '/espace-client/mot-de-passe-oublie', element: <PasswordPage forgotten /> },
     ],
-    `/espace-client/mot-de-passe${hash}`,
+    `${path}${hash}`,
   );
   return { fetchMock, router };
 }
@@ -73,6 +74,15 @@ describe('PasswordPage', () => {
     expect(screen.queryByLabelText('Mot de passe')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Demander un nouveau lien' }));
     expect(screen.getByRole('button', { name: 'Recevoir le lien' })).toBeInTheDocument();
+  });
+
+  it('leads from the link of a forgotten password to a new one of the same kind', async () => {
+    renderPage('#the-token', notValid, '/espace-client/mot-de-passe-oublie');
+
+    await choose('Ramonage7');
+    await userEvent.click(await screen.findByRole('link', { name: 'Demander un nouveau lien' }));
+
+    expect(screen.getByRole('heading', { name: 'Mot de passe oublié' })).toBeInTheDocument();
   });
 
   it('starts again with another link opened in the same tab', async () => {

@@ -6,13 +6,13 @@ import { LinkRequestPage } from './LinkRequestPage';
 
 const accepted = () => new Response(null, { status: 204 });
 
-function renderPage(responses: ApiResponses) {
+function renderPage(responses: ApiResponses, page = <LinkRequestPage />) {
   const fetchMock = stubApi({
     'GET /company': () => Response.json({ phone: '06 39 98 12 34', email: 'contact@example.com' }),
     'GET /instance': () => Response.json({ id: 'test' }),
     ...responses,
   });
-  renderRoutes([{ path: '/', element: <LinkRequestPage /> }], '/');
+  renderRoutes([{ path: '/', element: page }], '/');
   return fetchMock;
 }
 
@@ -49,7 +49,7 @@ describe('LinkRequestPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('puis écrivez-nous.');
     expect(screen.getByRole('link', { name: 'Écrire à contact@example.com' })).toBeInTheDocument();
     expect(calls(fetchMock).slice(1)).toEqual(['GET /api/instance', 'POST /api/customer-sign-in/link']);
-    expect(await fetchMock.mock.lastCall?.[0].json()).toEqual({ email: 'camille@example.com' });
+    expect(await fetchMock.mock.lastCall?.[0].json()).toEqual({ email: 'camille@example.com', forgotten: false });
 
     await userEvent.click(screen.getByRole('button', { name: 'Renvoyer le lien' }));
     expect(calls(fetchMock).filter((call) => call.startsWith('POST'))).toHaveLength(2);
@@ -57,6 +57,19 @@ describe('LinkRequestPage', () => {
     await userEvent.type(screen.getByLabelText('Adresse e-mail'), 'x');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Recevoir le lien' })).toBeInTheDocument();
+  });
+
+  it('asks for the link to replace a forgotten password, with the same answer', async () => {
+    const fetchMock = renderPage({ 'POST /customer-sign-in/link': accepted }, <LinkRequestPage forgotten />);
+
+    expect(screen.getByRole('heading', { name: 'Mot de passe oublié' })).toBeInTheDocument();
+    expect(screen.getByText(/un lien pour choisir un nouveau mot de passe\./)).toBeInTheDocument();
+    await askFor('camille@example.com');
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      "Si cette adresse est sur votre fiche client, un lien vient d'y être envoyé. Il est valable 1 heure.",
+    );
+    expect(await fetchMock.mock.lastCall?.[0].json()).toEqual({ email: 'camille@example.com', forgotten: true });
   });
 
   it('does not send what is not an address', async () => {

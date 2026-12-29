@@ -52,12 +52,15 @@ export function useSignInCustomer() {
   });
 }
 
-/** Asks for the link to choose a password; the answer is the same whether the address is a customer's or not. */
+/**
+ * Asks for the link to choose a password, the first one or in place of a forgotten one; the answer is the same whether
+ * the address is a customer's or not.
+ */
 export function useRequestLink() {
   return useMutation({
-    mutationFn: async (email: string) => {
+    mutationFn: async (request: { email: string; forgotten: boolean }) => {
       await openSession();
-      const { response } = await apiClient.POST('/customer-sign-in/link', { body: { email } });
+      const { response } = await apiClient.POST('/customer-sign-in/link', { body: request });
       if (response.status === 429) {
         throw new TooManyLinksError('Too many links asked for');
       }
@@ -70,8 +73,9 @@ export function useRequestLink() {
   });
 }
 
-/** Saves the password chosen with the token of the link. */
+/** Saves the password chosen with the token of the link. The back end then signs the customer out everywhere. */
 export function useChoosePassword(token: string) {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (password: string) => {
       await openSession();
@@ -82,6 +86,12 @@ export function useChoosePassword(token: string) {
       if (!response.ok) {
         throw new Error(`Choosing a password failed with HTTP ${String(response.status)}`);
       }
+    },
+    // Else the sign-in would lead a customer who was signed in here to their space, now closed to them.
+    onSuccess: () => {
+      queryClient.setQueryData<Session>(SESSION_QUERY_KEY, (session) =>
+        session?.signedInAs === 'customer' ? { ...session, signedInAs: 'nobody' } : session,
+      );
     },
     networkMode: 'always',
   });
