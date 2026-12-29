@@ -130,7 +130,9 @@ flowchart TD
   answers 404.
 - **One route for the page:** `GET /api/customer-space/me` gives everything the customer space shows when it opens (name,
   contact details, installation, next and last appointments), as decided by the owner (#172), rather than a route for
-  each part. `contact-details` only changes them.
+  each part. `contact-details` only changes them, and answers the same thing.
+- **Suggestions of addresses:** a customer who changes their address gets those of `GET /api/customer-space/addresses`,
+  the same search as `GET /api/addresses`, which stays for the administrators.
 - **One set of rules:** a customer changes their record through `CustomerBook`, and an accepted request becomes an
   appointment through `AppointmentBook`. The checks, the history, Google Contacts and Google Calendar then follow
   without new code.
@@ -154,7 +156,7 @@ at once on the instance of the back end that receives it, and within 10 seconds 
 | Everyone, while the public site is open | `GET /api/company`, `POST /api/callback`, `GET /api/towns` |
 | Everyone | `GET /api/session` |
 | Everyone, while the customer account is open | `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
-| Customers, while the customer account is open | `/api/customer-space/...`: `me`, `contact-details`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
+| Customers, while the customer account is open | `/api/customer-space/...`: `me`, `contact-details`, `addresses`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
 | Administrators | `/api/company-settings`, `/api/site-opening` (changed by the primary one only), `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
 
 ## Data
@@ -313,7 +315,7 @@ limits already accepted in CONVENTIONS.md ("Limits by client"). What is counted 
 | What | Counted by | Limit |
 | --- | --- | --- |
 | Callback requests | Client address | 5 in an hour, in place |
-| Searches for towns | Client address | 100 in 10 minutes, in place |
+| Searches for towns, and for addresses by the customers | Client address, together | 100 in 10 minutes, in place |
 | Passwords, and returns from Google | Client address, and email address for the passwords | 20 and 10 in an hour, in place |
 | Links by email | Client address, and email address | 5 and 3 in an hour, in place |
 

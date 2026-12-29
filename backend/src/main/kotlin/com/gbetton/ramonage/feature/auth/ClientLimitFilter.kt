@@ -39,7 +39,7 @@ class ClientLimitFilter : OncePerRequestFilter() {
             // So that a robot does not fill the list of the visitors to call back.
             Limit("callback request", ClientAttempts(MAX_CALLBACK_REQUESTS, CALLBACK_PERIOD), CALLBACK),
             // So that nobody can have the public geocoding service refuse the back end.
-            Limit("search for towns", ClientAttempts(MAX_TOWN_SEARCHES, TOWN_PERIOD), TOWNS),
+            Limit("search for places", ClientAttempts(MAX_PLACE_SEARCHES, PLACE_PERIOD), TOWNS, CUSTOMER_ADDRESSES),
             // So that a robot does not have the company write to all its customers, nor try many addresses.
             Limit("link for a customer", ClientAttempts(MAX_CUSTOMER_LINKS, CUSTOMER_LINK_PERIOD), CUSTOMER_LINK),
         )
@@ -77,9 +77,9 @@ class ClientLimitFilter : OncePerRequestFilter() {
         /** The callback form tells to wait this long. */
         private val CALLBACK_PERIOD = Duration.ofHours(1)
 
-        /** A visitor sends about ten while typing a town, one at each pause. */
-        internal const val MAX_TOWN_SEARCHES = 100
-        private val TOWN_PERIOD = Duration.ofMinutes(10)
+        /** A visitor sends about ten while typing a town, one at each pause, and a customer as many for an address. */
+        internal const val MAX_PLACE_SEARCHES = 100
+        private val PLACE_PERIOD = Duration.ofMinutes(10)
 
         /** A customer asks for one, or a few when the email is late; each address has a lower limit of its own. */
         internal const val MAX_CUSTOMER_LINKS = 5
@@ -104,6 +104,7 @@ class ClientLimitFilter : OncePerRequestFilter() {
         // Whatever the method, so that no other one, such as HEAD, gets around the count.
         private val CALLBACK = paths.matcher("/api/callback")
         private val TOWNS = paths.matcher("/api/towns")
+        private val CUSTOMER_ADDRESSES = paths.matcher("/api/customer-space/addresses")
         private val CUSTOMER_LINK = paths.matcher("/api/customer-sign-in/link")
         private val CUSTOMER_SIGN_IN = paths.matcher("/api/customer-sign-in")
     }

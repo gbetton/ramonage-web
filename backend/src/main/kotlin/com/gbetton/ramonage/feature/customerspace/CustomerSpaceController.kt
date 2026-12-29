@@ -1,10 +1,12 @@
 package com.gbetton.ramonage.feature.customerspace
 
 import com.gbetton.ramonage.api.CustomerSpaceApi
+import com.gbetton.ramonage.api.model.SpaceAddressSuggestion
 import com.gbetton.ramonage.api.model.SpaceAppointment
 import com.gbetton.ramonage.api.model.SpaceContactDetails
 import com.gbetton.ramonage.api.model.SpaceCustomer
 import com.gbetton.ramonage.common.Author
+import com.gbetton.ramonage.feature.address.AddressSearch
 import com.gbetton.ramonage.feature.appointment.AppointmentBook
 import com.gbetton.ramonage.feature.appointment.StoredAppointment
 import com.gbetton.ramonage.feature.auth.signedInCustomer
@@ -26,6 +28,7 @@ import java.util.UUID
 class CustomerSpaceController(
     private val customers: CustomerBook,
     private val appointments: AppointmentBook,
+    private val addresses: AddressSearch,
 ) : CustomerSpaceApi {
     override fun getSpaceCustomer(): ResponseEntity<SpaceCustomer> = answer(customers.find(currentId()))
 
@@ -37,6 +40,13 @@ class CustomerSpaceController(
                 address = spaceContactDetails.address,
                 by = Author.Customer,
             ),
+        )
+
+    override fun suggestSpaceAddresses(q: String): ResponseEntity<List<SpaceAddressSuggestion>> =
+        ResponseEntity.ok(
+            addresses.suggest(q).map {
+                SpaceAddressSuggestion(label = it.label, street = it.street, postcode = it.postcode, city = it.city)
+            },
         )
 
     @ExceptionHandler(InvalidCustomerException::class)
