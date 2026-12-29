@@ -147,17 +147,19 @@ class SessionStoreTest(
     }
 
     @Test
-    fun `opens no session for a request that does not need one`() {
+    fun `opens no session for a request that does not need one, nor for a refused one`() {
         val before = sessionCount()
 
-        val response =
-            http.send(
-                HttpRequest.newBuilder(URI("http://localhost:$port/api/status")).build(),
-                HttpResponse.BodyHandlers.discarding(),
-            )
+        for ((path, status) in listOf("status" to 200, "me" to 401)) {
+            val response =
+                http.send(
+                    HttpRequest.newBuilder(URI("http://localhost:$port/api/$path")).build(),
+                    HttpResponse.BodyHandlers.discarding(),
+                )
 
-        assertEquals(200, response.statusCode())
-        assertTrue(response.headers().allValues("Set-Cookie").none { it.startsWith("__session=") })
+            assertEquals(status, response.statusCode())
+            assertTrue(response.headers().allValues("Set-Cookie").none { it.startsWith("__session=") }, path)
+        }
         assertEquals(before, sessionCount())
     }
 

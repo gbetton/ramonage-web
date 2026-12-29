@@ -47,6 +47,9 @@ class SecurityConfig(
                     .successHandler(contactsConsentAtSignIn)
                     .failureHandler(signInFailureHandler)
             }.exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
+            // Nothing comes back to a refused request after the sign-in. Kept, it would open a session without a CSRF
+            // token, for which the next requests, sent together, would each make their own.
+            .requestCache { it.disable() }
             .logout {
                 it
                     .logoutUrl("/api/logout")
