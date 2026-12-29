@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
+import { inFrance, nowInFrance } from '../../common/franceTime';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { LoadingNotice } from '../../ui/LoadingNotice';
 import buttons from '../../ui/Button.module.css';
@@ -31,7 +32,7 @@ export function AppointmentsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const today = new Date();
+  const today = nowInFrance();
   const monday = mondayOf(parseIsoDate(params.get('semaine')) ?? today);
   const selectedId = params.get('rdv') ?? undefined;
   // The day chosen in the calendar, only while its week is shown, and never a Sunday, which the calendar does not offer.
@@ -51,7 +52,7 @@ export function AppointmentsPage() {
 
   const all = appointments.data ?? [];
   const selected = all.find((appointment) => appointment.id === selectedId);
-  const hasSunday = all.some((appointment) => sameDay(new Date(appointment.startsAt), addDays(monday, 6)));
+  const hasSunday = all.some((appointment) => sameDay(inFrance(appointment.startsAt), addDays(monday, 6)));
   const week = toIsoDate(monday);
   // Shown once both the roads and how the administrator wants them are known: never a distance for a time.
   const travels = new Map(
@@ -203,7 +204,7 @@ export function AppointmentsPage() {
         {selected !== undefined &&
           t('appointments.deleteDialog.text', {
             name: fullName(selected.customer),
-            day: dayTitle(new Date(selected.startsAt)).toLowerCase(),
+            day: dayTitle(inFrance(selected.startsAt)).toLowerCase(),
           })}
       </ConfirmDialog>
     </>

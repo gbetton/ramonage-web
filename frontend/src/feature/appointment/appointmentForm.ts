@@ -1,3 +1,4 @@
+import { fromFrance, inFrance } from '../../common/franceTime';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { fromMinutes, halfHours, periodsOf, toMinutes } from '../workinghours/workingHours';
 import type { Appointment, AppointmentDetails } from './useAppointments';
@@ -86,7 +87,7 @@ export function emptyForm(
 
 /** The form of an appointment to change. */
 export function formValues(appointment: Appointment, customerLabel: string): AppointmentFormValues {
-  const startsAt = new Date(appointment.startsAt);
+  const startsAt = inFrance(appointment.startsAt);
   return {
     customerId: appointment.customer.id,
     customerSearch: customerLabel,
@@ -104,7 +105,7 @@ export function durationMinutes(values: Pick<AppointmentFormValues, 'date' | 'st
   if (startsAt === null || endsAt === null) {
     return null;
   }
-  const minutes = Math.round((endsAt.getTime() - startsAt.getTime()) / 60_000);
+  const minutes = Math.round((fromFrance(endsAt).getTime() - fromFrance(startsAt).getTime()) / 60_000);
   return minutes > 0 ? minutes : null;
 }
 
@@ -153,7 +154,7 @@ export function appointmentDetails(values: AppointmentFormValues): AppointmentDe
   const notes = values.notes.trim();
   return {
     customerId: values.customerId,
-    startsAt: startsAt.toISOString(),
+    startsAt: fromFrance(startsAt).toISOString(),
     durationMinutes: duration,
     ...(notes === '' ? {} : { notes }),
   };

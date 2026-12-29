@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
+import { inFrance } from '../../common/franceTime';
 import { CalendarIcon } from '../../ui/CalendarIcon';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { LoadingNotice } from '../../ui/LoadingNotice';
@@ -289,7 +290,7 @@ function NextAppointment({ next, customerId }: { next: Map<string, AppointmentDa
         event.stopPropagation();
       }}
     >
-      {dateAndTime(t, new Date(appointment.startsAt))}
+      {dateAndTime(t, inFrance(appointment.startsAt))}
     </Link>
   );
 }

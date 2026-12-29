@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { inFrance } from '../../common/franceTime';
 import { savedAppointmentPath } from './appointmentPaths';
 import { dateAndTime } from './appointmentText';
 import { useAppointmentDates, type AppointmentDate } from './useAppointments';
@@ -28,7 +29,7 @@ export function CustomerAppointmentDates({ customerId, linkClassName }: Customer
     }
     return (
       <Link to={savedAppointmentPath(appointment)} className={linkClassName}>
-        {dateAndTime(t, new Date(appointment.startsAt))}
+        {dateAndTime(t, inFrance(appointment.startsAt))}
       </Link>
     );
   }

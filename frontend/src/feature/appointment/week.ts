@@ -1,4 +1,7 @@
-// Dates of the agenda, in the browser's time zone, with the native Date only: a day is a Date at local midnight.
+import { fromFrance } from '../../common/franceTime';
+
+// Dates of the agenda, with the native Date only: a day is a Date at local midnight, and a time follows the clock in
+// France, as inFrance gives it (common/franceTime.ts).
 
 function pad(value: number): string {
   return String(value).padStart(2, '0');
@@ -44,6 +47,16 @@ export function addMinutes(date: Date, minutes: number): Date {
   return new Date(date.getTime() + minutes * 60_000);
 }
 
+/** The first days of the months from the one of [from] to the one of the day before [to]. */
+export function monthsBetween(from: Date, to: Date): Date[] {
+  const months: Date[] = [];
+  for (let month = new Date(from.getFullYear(), from.getMonth(), 1); month < to;) {
+    months.push(month);
+    month = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+  }
+  return months;
+}
+
 /** The Monday of the week of the date, at midnight. */
 export function mondayOf(date: Date): Date {
   // getDay(): 0 for Sunday, which ends the week.
@@ -59,9 +72,10 @@ export function minutesOfDay(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
 }
 
-/** "2026-12-07T09:30:00+01:00": a moment for the API, with the offset of the browser's time zone at that moment. */
+/** "2026-12-07T09:30:00+01:00": a day and time of the clock in France for the API, with their offset. */
 export function toOffsetDateTime(date: Date): string {
-  const offset = -date.getTimezoneOffset();
+  const shown = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes());
+  const offset = Math.round((shown - fromFrance(date).getTime()) / 60_000);
   const sign = offset < 0 ? '-' : '+';
   const absolute = Math.abs(offset);
   return (

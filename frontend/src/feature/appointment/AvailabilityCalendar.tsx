@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { WorkingHours } from '../workinghours/useWorkingHours';
+import { nowInFrance } from '../../common/franceTime';
 import { longDateText } from './appointmentText';
 import styles from './AvailabilityCalendar.module.css';
-import { dayAvailability, type PeriodAvailability } from './availability';
-import { daySegments } from './daySegments';
-import { customersBesideFreeSlots, periodsProximity, type PeriodProximity } from './proximity';
-import { useAppointmentsOfMonth } from './useAppointments';
 import { MonthCalendar } from './MonthCalendar';
+import { customersBesideFreeSlots, periodProximity, type PeriodProximity } from './proximity';
+import { useFreeDaysOfMonth, type FreePeriod } from './useFreeDays';
 import { useNearness } from './useNearness';
 import { addDays, parseIsoDate, sameDay, toIsoDate } from './week';
 
@@ -20,7 +18,6 @@ interface AvailabilityCalendarProps {
   /** The day chosen, "2026-12-10", or "" for none. */
   value: string;
   onChange: (date: string) => void;
-  workingHours: WorkingHours | undefined;
   /** The appointment being changed, which does not take its own slot. */
   exceptId: string | undefined;
   /** The customer chosen, if any: the availability then shows the free slots near other appointments. */
@@ -31,8 +28,8 @@ interface AvailabilityCalendarProps {
 
 /** The availability of a day, without proximity until a customer is chosen. */
 interface DayState {
-  morning: PeriodAvailability | PeriodProximity;
-  afternoon: PeriodAvailability | PeriodProximity;
+  morning: FreePeriod['availability'] | PeriodProximity;
+  afternoon: FreePeriod['availability'] | PeriodProximity;
   full: boolean;
 }
 
@@ -52,7 +49,6 @@ export function AvailabilityCalendar({
   invalid,
   value,
   onChange,
-  workingHours,
   exceptId,
   customerId,
   nearness,
@@ -60,7 +56,7 @@ export function AvailabilityCalendar({
   const { t } = useTranslation();
   const chosen = parseIsoDate(value);
   const [month, setMonth] = useState(() => {
-    const shown = chosen ?? new Date();
+    const shown = chosen ?? nowInFrance();
     return new Date(shown.getFullYear(), shown.getMonth(), 1);
   });
   // A day chosen outside the calendar, such as a suggested slot in another month, shows its month.
@@ -71,22 +67,17 @@ export function AvailabilityCalendar({
       setMonth(new Date(chosen.getFullYear(), chosen.getMonth(), 1));
     }
   }
-  const appointments = useAppointmentsOfMonth(month);
-  const today = new Date();
+  const freeDays = useFreeDaysOfMonth(month, exceptId).data;
+  const today = nowInFrance();
   const dayCount = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const days = Array.from({ length: dayCount }, (_, index) => addDays(month, index));
   // A day gone by shows no availability: no visit is planned in the past.
   const isPast = (day: Date) => day < new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const isShown = (day: Date) => day.getDay() !== SUNDAY && !isPast(day);
   // Only the roads that can change the colors: none for a day gone by, nor for a full half-day.
-  const others =
-    workingHours === undefined || !appointments.isSuccess
-      ? []
-      : days
-          .filter(isShown)
-          .flatMap((day) =>
-            customersBesideFreeSlots(daySegments(day, workingHours, appointments.data, exceptId), workingHours),
-          );
+  const shownDates = new Set(days.filter(isShown).map(toIsoDate));
+  const shownDays = (freeDays ?? []).filter(({ date }) => shownDates.has(date));
+  const others = customersBesideFreeSlots(shownDays);
   const isNear = useNearness(customerId, others, nearness);
   // Monday first: the days of the previous month are left blank.
   const blanks = (month.getDay() + 6) % 7;
@@ -97,18 +88,14 @@ export function AvailabilityCalendar({
   const focusable = days.find(isChosen) ?? days.find((day) => !isDisabled(day));
 
   function stateOf(day: Date): DayState | undefined {
-    if (!isShown(day) || workingHours === undefined || !appointments.isSuccess) {
+    const freeDay = shownDays.find(({ date }) => date === toIsoDate(day));
+    if (freeDay === undefined) {
       return undefined;
     }
-    if (isNear === undefined) {
-      return dayAvailability(day, workingHours, appointments.data, exceptId);
-    }
-    const proximity = periodsProximity(
-      daySegments(day, workingHours, appointments.data, exceptId),
-      workingHours,
-      isNear,
-    );
-    return { ...proximity, full: proximity.morning === 'full' && proximity.afternoon === 'full' };
+    const [morning, afternoon] = [freeDay.morning, freeDay.afternoon].map((period) =>
+      isNear === undefined ? period.availability : periodProximity(period, isNear),
+    ) as [DayState['morning'], DayState['afternoon']];
+    return { morning, afternoon, full: morning === 'full' && afternoon === 'full' };
   }
 
   function availabilityText(availability: DayState | undefined) {

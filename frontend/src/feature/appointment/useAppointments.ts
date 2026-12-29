@@ -1,4 +1,4 @@
-import { type QueryClient, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 import { CUSTOMERS_QUERY_KEY } from '../customer/useCustomers';
@@ -10,7 +10,8 @@ export type AppointmentDate = components['schemas']['AppointmentDate'];
 export type NextAppointment = components['schemas']['NextAppointment'];
 export type TravelToNext = components['schemas']['TravelToNext'];
 
-const APPOINTMENTS_QUERY_KEY = ['appointments'];
+/** Everything that a change of an appointment changes. */
+export const APPOINTMENTS_QUERY_KEY = ['appointments'];
 
 /** The agenda, and the pages of the customers, which give the next appointment of each: asked again after a change. */
 function refreshAppointments(queryClient: QueryClient) {
@@ -63,35 +64,11 @@ export function useTravelsToNext(monday: Date) {
   });
 }
 
-/** The query of the appointments of the month that starts on the given first day. */
-function monthQuery(firstDay: Date) {
-  return {
-    queryKey: [...APPOINTMENTS_QUERY_KEY, 'month', toIsoDate(firstDay)],
-    queryFn: () => listAppointments(firstDay, new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 1)),
-  };
-}
-
 /** The appointments of the month that starts on the given first day, sorted by start. */
 export function useAppointmentsOfMonth(firstDay: Date) {
-  return useQuery(monthQuery(firstDay));
-}
-
-/**
- * The appointments of the months from the one of [from] to the one of the day before [to], sorted by start: asked a
- * month at a time, as the back end answers at most 31 days, and shared with the calendar of those months.
- */
-export function useAppointmentsOfMonths(from: Date, to: Date) {
-  const months: Date[] = [];
-  for (let month = new Date(from.getFullYear(), from.getMonth(), 1); month < to;) {
-    months.push(month);
-    month = new Date(month.getFullYear(), month.getMonth() + 1, 1);
-  }
-  return useQueries({
-    queries: months.map(monthQuery),
-    combine: (results) => {
-      const isSuccess = results.every((result) => result.isSuccess);
-      return { data: isSuccess ? results.flatMap((result) => result.data) : undefined };
-    },
+  return useQuery({
+    queryKey: [...APPOINTMENTS_QUERY_KEY, 'month', toIsoDate(firstDay)],
+    queryFn: () => listAppointments(firstDay, new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 1)),
   });
 }
 

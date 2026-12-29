@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { inFrance } from '../../common/franceTime';
 import dataTable from '../../ui/DataTable.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
 import { customerPath } from '../customer/customerPaths';
@@ -56,7 +57,7 @@ export function CustomerAppointmentsPage() {
             </thead>
             <tbody>
               {appointments.data.map((appointment) => {
-                const startsAt = new Date(appointment.startsAt);
+                const startsAt = inFrance(appointment.startsAt);
                 return (
                   <tr key={appointment.id}>
                     <td className={styles.date}>

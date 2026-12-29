@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { nowInFrance } from '../../common/franceTime';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 import { addDays, toIsoDate, toOffsetDateTime } from '../appointment/week';
@@ -15,7 +16,7 @@ export function useDayRoute(day: Date | null) {
     queryKey: [...DAY_ROUTE_QUERY_KEY, day === null ? '' : toIsoDate(day)],
     enabled: day !== null,
     queryFn: async () => {
-      const start = day ?? new Date();
+      const start = day ?? nowInFrance();
       const { data, response } = await apiClient.GET('/day-route', {
         params: { query: { from: toOffsetDateTime(start), to: toOffsetDateTime(addDays(start, 1)) } },
       });

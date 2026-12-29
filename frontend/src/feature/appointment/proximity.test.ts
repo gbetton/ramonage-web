@@ -1,111 +1,128 @@
 import { describe, expect, it } from 'vitest';
-import { defaultWorkingHours as hours } from '../workinghours/workingHoursFixtures';
-import { daySegments } from './daySegments';
-import { customersBesideFreeSlots, nearSlots, periodsProximity } from './proximity';
-import type { Appointment } from './useAppointments';
-
-const thursday = new Date(2026, 11, 10);
-
-/** An appointment of Thursday 10 December 2026 at the given hour in Paris, for the given customer. */
-function at(hoursOfDay: number, minutes: number, durationMinutes: number, customerId: string): Appointment {
-  return {
-    id: `${customerId}-${String(hoursOfDay)}`,
-    customer: {
-      id: customerId,
-      lastName: customerId,
-      phone: '06 12 34 56 78',
-      address: '1 Rue des Lilas 74000 Annecy',
-    },
-    startsAt: new Date(2026, 11, 10, hoursOfDay, minutes).toISOString(),
-    durationMinutes,
-    services: ['chimney-sweeping'],
-  };
-}
+import { busyWith, freeDay, fullPeriod, notSuggested, slotsBetween } from './freeDayFixtures';
+import {
+  customersBesideFreeSlots,
+  customersBesideSuggestedSlots,
+  isNearSlot,
+  nextFreeSlot,
+  nextNearSlot,
+  periodProximity,
+} from './proximity';
 
 /** Only the appointments of the customer "near" are near. */
 const isNear = (customerId: string) => customerId === 'near';
 
-function segmentsOf(appointments: Appointment[]) {
-  return daySegments(thursday, hours, appointments);
-}
+/** A near slot found. */
+const slot = (date: string, time: string) => ({ kind: 'slot', slot: { date, time } });
 
-/** The near free slots, as "09:30". */
-function nearTimes(appointments: Appointment[]) {
-  const segments = segmentsOf(appointments);
-  const near = nearSlots(segments, hours, isNear);
-  return segments.flatMap((segment) => (segment.kind === 'free' && near.has(segment.start) ? [segment.time] : []));
-}
+const full = { morning: fullPeriod, afternoon: fullPeriod };
 
-describe('nearSlots', () => {
+describe('isNearSlot', () => {
   it('finds the free slots whose previous or next appointment of the half-day is near', () => {
-    expect(nearTimes([at(9, 0, 60, 'near'), at(11, 0, 30, 'far'), at(17, 30, 30, 'far')])).toEqual([
+    const period = busyWith(
+      slotsBetween('08:00', '09:00', { beside: ['near'] }),
+      slotsBetween('10:00', '11:00', { beside: ['far', 'near'] }),
+      slotsBetween('11:30', '12:00', { beside: ['far'] }),
+    );
+
+    expect(period.slots.filter((free) => isNearSlot(period, free, isNear)).map(({ time }) => time)).toEqual([
       '08:00',
       '08:30',
       '10:00',
       '10:30',
     ]);
   });
+});
 
-  it('looks only at the nearest appointment on each side', () => {
-    const afternoon = at(17, 30, 30, 'far');
-    expect(nearTimes([at(8, 30, 30, 'far'), at(10, 0, 60, 'near'), afternoon])).toEqual([
-      '09:00',
-      '09:30',
-      '11:00',
-      '11:30',
-    ]);
-    expect(nearTimes([at(9, 0, 30, 'near'), at(10, 0, 30, 'far'), afternoon])).toEqual(['08:00', '08:30', '09:30']);
-  });
+describe('periodProximity', () => {
+  it('tells whether a free slot is near, none is, or none is free', () => {
+    const day = freeDay('2026-12-10');
 
-  it('does not look past the break, and finds every free slot near in a half-day without any appointment', () => {
-    expect(nearTimes([at(11, 0, 60, 'far')])).toEqual([
-      '13:00',
-      '13:30',
-      '14:00',
-      '14:30',
-      '15:00',
-      '15:30',
-      '16:00',
-      '16:30',
-      '17:00',
-      '17:30',
-    ]);
-  });
-
-  it('finds every free slot near on a day without any appointment', () => {
-    expect(nearTimes([])).toHaveLength(8 + 10);
-    expect(periodsProximity(segmentsOf([]), hours, isNear)).toEqual({ morning: 'near', afternoon: 'near' });
+    expect(periodProximity(day.morning, isNear)).toBe('near');
+    expect(periodProximity(busyWith(slotsBetween('08:00', '09:00', { beside: ['near'] })), isNear)).toBe('near');
+    expect(periodProximity(busyWith(slotsBetween('08:00', '09:00', { beside: ['far'] })), isNear)).toBe('far');
+    expect(periodProximity(fullPeriod, isNear)).toBe('full');
   });
 });
 
-describe('customersBesideFreeSlots', () => {
-  it('gives the customers of the half-days with a free slot, and none of a full half-day', () => {
-    const segments = segmentsOf([at(9, 0, 60, 'morning'), at(13, 0, 300, 'full')]);
+describe('nextFreeSlot', () => {
+  it('finds the earliest slot suggested, whatever the full days and the slots that are not', () => {
+    const days = [
+      notSuggested(freeDay('2026-12-13')),
+      freeDay('2026-12-14', full),
+      freeDay('2026-12-15', {
+        morning: busyWith(slotsBetween('09:30', '10:30', { suggested: false }), slotsBetween('10:30', '12:00')),
+      }),
+    ];
 
-    expect(customersBesideFreeSlots(segments, hours)).toEqual(['morning']);
-  });
-
-  it('gives only the customers of the appointments just before or after a free slot', () => {
-    // From 10 h to 12 h, the morning's end: the appointment of 10 h 30 has another before and after it.
-    const segments = segmentsOf([at(10, 0, 30, 'before'), at(10, 30, 60, 'between'), at(11, 30, 30, 'after')]);
-
-    expect(customersBesideFreeSlots(segments, hours)).toEqual(['before']);
+    expect(nextFreeSlot(days)).toEqual({ date: '2026-12-15', time: '10:30' });
+    expect(nextFreeSlot(days.slice(0, 2))).toBeUndefined();
   });
 });
 
-describe('periodsProximity', () => {
-  it('tells for each half-day whether a free slot is near, none is, or none is free', () => {
-    expect(periodsProximity(segmentsOf([at(9, 0, 60, 'near'), at(14, 0, 60, 'far')]), hours, isNear)).toEqual({
-      morning: 'near',
-      afternoon: 'far',
-    });
-    expect(periodsProximity(segmentsOf([at(13, 0, 300, 'near')]), hours, isNear)).toEqual({
-      morning: 'near',
-      afternoon: 'full',
-    });
-    expect(periodsProximity(segmentsOf([at(14, 0, 60, 'far')]), hours, isNear)).toEqual({
-      morning: 'near',
-      afternoon: 'far',
-    });
+describe('nextNearSlot', () => {
+  it('finds the earliest free slot beside an appointment near', () => {
+    const days = [
+      freeDay('2026-12-14', {
+        morning: busyWith(slotsBetween('10:30', '11:00', { beside: ['far'] })),
+        afternoon: fullPeriod,
+      }),
+      freeDay('2026-12-15', { morning: busyWith(slotsBetween('10:00', '12:00', { beside: ['near'] })) }),
+    ];
+
+    expect(nextNearSlot(days, isNear)).toEqual(slot('2026-12-15', '10:00'));
+  });
+
+  it('finds a half-day without any appointment near as a whole', () => {
+    const morning = busyWith(slotsBetween('08:00', '11:00', { beside: ['far'] }));
+
+    expect(nextNearSlot([freeDay('2026-12-14', { morning })], isNear)).toEqual(slot('2026-12-14', '13:00'));
+  });
+
+  it('skips the near slots that are not suggested, and finds nothing when no free slot is near', () => {
+    const morning = busyWith(slotsBetween('09:00', '12:00', { beside: ['near'], suggested: false }));
+    const afternoon = busyWith(slotsBetween('13:30', '18:00', { beside: ['far'] }));
+
+    expect(nextNearSlot([freeDay('2026-12-15', { morning, afternoon })], isNear)).toEqual({ kind: 'none' });
+  });
+
+  it('finds a near slot before the later roads are known, but not while an earlier slot may be near', () => {
+    const known = (roads: Record<string, boolean>) => (customerId: string) => roads[customerId];
+    // Monday: 10:30 is free before "near" at 11:00; Tuesday: "later", whose road is not known yet.
+    const nearFirst = [
+      freeDay('2026-12-14', {
+        morning: busyWith(slotsBetween('10:30', '11:00', { beside: ['near'] })),
+        afternoon: fullPeriod,
+      }),
+      freeDay('2026-12-15', { morning: busyWith(slotsBetween('08:00', '09:00', { beside: ['later'] })) }),
+    ];
+    // Monday: 10:30 is free before "unsure" at 11:00, and 13:30 after "near" at 13:00.
+    const unsureFirst = [
+      freeDay('2026-12-14', {
+        morning: busyWith(slotsBetween('10:30', '11:00', { beside: ['unsure'] })),
+        afternoon: busyWith(slotsBetween('13:30', '14:00', { beside: ['near'] })),
+      }),
+    ];
+
+    expect(nextNearSlot(nearFirst, known({ near: true }))).toEqual(slot('2026-12-14', '10:30'));
+    expect(nextNearSlot(unsureFirst, known({ near: true }))).toEqual({ kind: 'unknown' });
+    expect(nextNearSlot(unsureFirst, known({ near: true, unsure: false }))).toEqual(slot('2026-12-14', '13:30'));
+  });
+});
+
+describe('the customers whose road is asked', () => {
+  it('lists those beside a free slot once each, in the order of the slots, or only beside those suggested', () => {
+    const days = [
+      freeDay('2026-12-15', {
+        morning: busyWith(
+          slotsBetween('08:00', '09:00', { beside: ['zoe'], suggested: false }),
+          slotsBetween('10:00', '11:00', { beside: ['paul', 'ines'] }),
+        ),
+      }),
+      freeDay('2026-12-16', { morning: busyWith(slotsBetween('08:00', '09:00', { beside: ['ines'] })) }),
+    ];
+
+    expect(customersBesideFreeSlots(days)).toEqual(['zoe', 'paul', 'ines']);
+    expect(customersBesideSuggestedSlots(days)).toEqual(['paul', 'ines']);
   });
 });

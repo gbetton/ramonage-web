@@ -4,10 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi } from '../../test/api';
 import type { Customer } from '../customer/useCustomers';
 import { AppointmentFormDialog } from './AppointmentFormDialog';
+import type { AppointmentDetails } from './useAppointments';
 import { camille } from '../customer/customerFixtures';
 import { defaultPlanningSettings } from '../planning/planningFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
 import { customerReads } from '../customer/testing';
+import { busyWith, freeDay, freeDaysOf, fullPeriod, notSuggested, slotsBetween } from './freeDayFixtures';
 
 const elise: Customer = {
   ...camille,
@@ -16,19 +18,6 @@ const elise: Customer = {
   lastName: 'Martin',
   address: "8 Place de l'Église 74150 Rumilly",
 };
-
-/** Answers the appointments of the period asked as the back end does: at most 31 days, or else 400. */
-function appointmentsOf(appointments: { startsAt: string }[]) {
-  return (request: Request) => {
-    const query = new URL(request.url).searchParams;
-    const from = Date.parse(query.get('from') ?? '');
-    const to = Date.parse(query.get('to') ?? '');
-    const days = (to - from) / 86_400_000;
-    return days > 0 && days <= 31
-      ? Response.json(appointments.filter(({ startsAt }) => Date.parse(startsAt) >= from && Date.parse(startsAt) < to))
-      : new Response(null, { status: 400 });
-  };
-}
 
 function renderDialog(onClose = vi.fn(), customer?: Customer) {
   renderRoutes(
@@ -54,6 +43,7 @@ function renderDialog(onClose = vi.fn(), customer?: Customer) {
 describe('AppointmentFormDialog', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     vi.useRealTimers();
   });
 
@@ -193,10 +183,15 @@ describe('AppointmentFormDialog', () => {
   it('colors the slots near another appointment, up to 10 km at each opening, or as far as chosen', async () => {
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      'GET /appointments': () =>
-        Response.json([
-          { id: 'a1', customer: elise, startsAt: new Date(2026, 11, 7, 9).toISOString(), durationMinutes: 60 },
-        ]),
+      'GET /free-slots': freeDaysOf([
+        freeDay('2026-12-07', {
+          morning: busyWith(
+            slotsBetween('08:00', '09:00', { beside: [elise.id] }),
+            slotsBetween('10:00', '12:00', { beside: [elise.id] }),
+          ),
+        }),
+      ]),
+      'GET /appointments': () => Response.json([]),
       [`GET /customers/${camille.id}/distances`]: () =>
         Response.json([{ customerId: elise.id, meters: 25_000, seconds: 1300 }]),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
@@ -216,17 +211,14 @@ describe('AppointmentFormDialog', () => {
 
   it('suggests the earliest free slot and the earliest near one, and fills in the day and the start', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 10, 10) });
-    const busy = (day: number, hours: number, durationMinutes: number) => ({
-      id: `a-${String(day)}-${String(hours)}`,
-      customer: elise,
-      startsAt: new Date(2026, 11, day, hours, 30 * (day === 14 && hours === 10 ? 1 : 0)).toISOString(),
-      durationMinutes,
-    });
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      // Monday 14 is full from 10:30, and Élise, 25 km away, comes on Tuesday 15 from 8:00 to 9:00.
-      'GET /appointments': appointmentsOf([busy(14, 10, 90), busy(14, 13, 300), busy(15, 8, 60)]),
-      'GET /absences': () => Response.json([]),
+      // Monday 14 is full, and Élise, 25 km away, comes on Tuesday 15 from 8:00 to 9:00.
+      'GET /free-slots': freeDaysOf([
+        freeDay('2026-12-14', { morning: fullPeriod, afternoon: fullPeriod }),
+        freeDay('2026-12-15', { morning: busyWith(slotsBetween('09:00', '12:00', { beside: [elise.id] })) }),
+      ]),
+      'GET /appointments': () => Response.json([]),
       [`GET /customers/${camille.id}/distances`]: () =>
         Response.json([{ customerId: elise.id, meters: 25_000, seconds: 1300 }]),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
@@ -259,28 +251,19 @@ describe('AppointmentFormDialog', () => {
     const days = [15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26];
     // Their identifiers sort the other way round, so that the order of the days shows.
     const others = days.map((_, index) => ({ ...elise, id: `c${String(days.length - index).padStart(2, '0')}` }));
-    const appointments = [
-      { id: 'mon-am', customer: elise, startsAt: new Date(2026, 11, 14, 8).toISOString(), durationMinutes: 240 },
-      { id: 'mon-pm', customer: elise, startsAt: new Date(2026, 11, 14, 13).toISOString(), durationMinutes: 300 },
-      ...days.flatMap((day, index) => [
-        {
-          id: `am-${String(day)}`,
-          customer: others[index],
-          startsAt: new Date(2026, 11, day, 9).toISOString(),
-          durationMinutes: 60,
-        },
-        {
-          id: `pm-${String(day)}`,
-          customer: elise,
-          startsAt: new Date(2026, 11, day, 13).toISOString(),
-          durationMinutes: 300,
-        },
-      ]),
+    const freeDays = [
+      freeDay('2026-12-14', { morning: fullPeriod, afternoon: fullPeriod }),
+      ...days.map((day, index) =>
+        freeDay(`2026-12-${String(day)}`, {
+          morning: busyWith(slotsBetween('08:00', '09:00', { beside: [others[index]?.id ?? ''] })),
+          afternoon: fullPeriod,
+        }),
+      ),
     ];
     const fetchMock = stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      'GET /appointments': appointmentsOf(appointments),
-      'GET /absences': () => Response.json([]),
+      'GET /free-slots': freeDaysOf(freeDays),
+      'GET /appointments': () => Response.json([]),
       // Only the customer of Wednesday 16 is near.
       [`GET /customers/${camille.id}/distances`]: (request) =>
         Response.json(
@@ -314,14 +297,13 @@ describe('AppointmentFormDialog', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 10, 10) });
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      'GET /appointments': appointmentsOf([]),
-      'GET /absences': () => Response.json([{ id: 'ab1', date: '2026-12-14', text: 'Congés' }]),
+      'GET /free-slots': freeDaysOf([notSuggested(freeDay('2026-12-14'))]),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     });
     const dialog = renderDialog();
     const suggestions = within(dialog).getByRole('group', { name: 'Prochains créneaux' });
 
-    // Monday 14 is an absence: the earliest slot is on Tuesday.
+    // Monday 14 is an absence, not suggested: the earliest slot is on Tuesday.
     expect(
       await within(suggestions).findByRole('button', { name: 'Le plus tôt Mar. 15 déc. · 8 h' }),
     ).toBeInTheDocument();
@@ -332,21 +314,7 @@ describe('AppointmentFormDialog', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 10, 10) });
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
-      // Every working half hour of the next 3 months taken.
-      'GET /appointments': appointmentsOf(
-        Array.from({ length: 92 }, (_, index) => [
-          { day: 14 + index, hours: 8, durationMinutes: 240 },
-          { day: 14 + index, hours: 13, durationMinutes: 300 },
-        ]).flatMap((slots) =>
-          slots.map(({ day, hours, durationMinutes }) => ({
-            id: `a-${String(day)}-${String(hours)}`,
-            customer: elise,
-            startsAt: new Date(2026, 11, day, hours).toISOString(),
-            durationMinutes,
-          })),
-        ),
-      ),
-      'GET /absences': () => Response.json([]),
+      'GET /free-slots': freeDaysOf([], (date) => freeDay(date, { morning: fullPeriod, afternoon: fullPeriod })),
       [`GET /customers/${camille.id}/distances`]: () => Response.json([]),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     });
@@ -358,6 +326,34 @@ describe('AppointmentFormDialog', () => {
     });
     expect(suggestions).toHaveTextContent("Aucun créneau proche d'ici le 13 mars");
     expect(within(suggestions).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('follows the clock in France, whatever the time zone of the browser', async () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    // Monday 14 December, 23 h 30 in New York: already Tuesday 15 in France.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T04:30:00Z') });
+    let saved: AppointmentDetails | undefined;
+    const fetchMock = stubApi({
+      'GET /working-hours': () => Response.json(defaultWorkingHours),
+      'GET /free-slots': freeDaysOf([freeDay('2026-12-14', { morning: fullPeriod, afternoon: fullPeriod })]),
+      'GET /appointments': () => Response.json([]),
+      'POST /appointments': async (request) => {
+        saved = (await request.json()) as AppointmentDetails;
+        return Response.json({}, { status: 201 });
+      },
+    });
+    const dialog = renderDialog(vi.fn(), camille);
+
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Le plus tôt Mar. 15 déc. · 8 h' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    await vi.waitFor(() => {
+      expect(saved).toMatchObject({ startsAt: '2026-12-15T07:00:00.000Z', durationMinutes: 60 });
+    });
+    const asked = fetchMock.mock.calls
+      .map(([request]) => new URL(request.url))
+      .find((url) => url.pathname === '/api/appointments');
+    expect(asked?.searchParams.get('from')).toBe('2026-12-01T00:00:00+01:00');
   });
 
   it('starts with the customer given', () => {

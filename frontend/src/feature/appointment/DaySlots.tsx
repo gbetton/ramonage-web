@@ -1,8 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { inFrance } from '../../common/franceTime';
 import hidden from '../../ui/VisuallyHidden.module.css';
-import { absenceAt, absencesOf } from '../absence/absenceSlots';
-import { useAbsencesOfMonth } from '../absence/useAbsences';
 import { sortName } from '../customer/customerText';
 import { useDistances } from '../location/useDistances';
 import { usePlanningSettings } from '../planning/usePlanningSettings';
@@ -10,10 +9,11 @@ import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { dayTitle, hoursText, roadText, townOf } from './appointmentText';
 import styles from './DaySlots.module.css';
 import { daySegments, type DaySegment } from './daySegments';
-import { customersBesideFreeSlots, nearSlots } from './proximity';
+import { customersBesideFreeSlots, isNearSlot } from './proximity';
 import { useAppointmentsOfMonth, useTravelsToNext } from './useAppointments';
+import { useFreeDaysOfMonth } from './useFreeDays';
 import { useNearness } from './useNearness';
-import { mondayOf, sameDay } from './week';
+import { mondayOf, sameDay, toIsoDate } from './week';
 
 /** The height of 30 minutes, in pixels. */
 const SLOT_HEIGHT = 26;
@@ -43,11 +43,13 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
   const { t } = useTranslation();
   const firstOfMonth = new Date(day.getFullYear(), day.getMonth(), 1);
   const appointments = useAppointmentsOfMonth(firstOfMonth);
-  // Until the absences are known, or if they cannot be, the slots are shown without them: they stay bookable.
-  const dayAbsences = absencesOf(day, useAbsencesOfMonth(firstOfMonth).data ?? []);
-  const segments = appointments.isSuccess ? daySegments(day, workingHours, appointments.data, exceptId) : [];
+  const freeDay = useFreeDaysOfMonth(firstOfMonth, exceptId).data?.find(({ date }) => date === toIsoDate(day));
+  const segments =
+    appointments.isSuccess && freeDay !== undefined
+      ? daySegments(day, workingHours, freeDay, appointments.data, exceptId)
+      : [];
   // Only the roads a free slot or an appointment next to one shows or needs.
-  const others = [...new Set(customersBesideFreeSlots(segments, workingHours))];
+  const others = customersBesideFreeSlots(freeDay === undefined ? [] : [freeDay]);
   const distances = useDistances(customerId, others);
   // The same exact roads as shown: one request for both.
   const isNear = useNearness(customerId, others, nearness, true);
@@ -55,10 +57,8 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
   // The appointments of the day in their order, the one being changed included, as the roads to the next one were
   // measured with it.
   const ofDay = (appointments.data ?? [])
-    .filter((appointment) => sameDay(new Date(appointment.startsAt), day))
+    .filter((appointment) => sameDay(inFrance(appointment.startsAt), day))
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id.localeCompare(b.id));
-  // Without proximity, every free slot is shown as near: green, as before a customer is chosen.
-  const near = isNear === undefined ? undefined : nearSlots(segments, workingHours, isNear);
   // The distance until the settings are known, as on a new instance.
   const travel = usePlanningSettings().data?.travel ?? 'distance';
   const time = (minutes: number) => hoursText(t, Math.floor(minutes / 60), minutes % 60);
@@ -66,7 +66,7 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
   function cell(segment: DaySegment) {
     switch (segment.kind) {
       case 'free': {
-        const absence = absenceAt(dayAbsences, segment.start);
+        const { absence, time: slotStart } = segment.slot;
         if (absence !== undefined) {
           const text =
             absence.text === undefined
@@ -75,31 +75,32 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
           return (
             <button
               type="button"
-              className={`${styles.absent} ${segment.time === start ? styles.chosen : ''}`}
-              aria-pressed={segment.time === start}
+              className={`${styles.absent} ${slotStart === start ? styles.chosen : ''}`}
+              aria-pressed={slotStart === start}
               aria-label={t('appointments.daySlots.pickAbsent', { time: time(segment.start), absence: text })}
               onClick={() => {
-                onPick(segment.time);
+                onPick(slotStart);
               }}
             >
               {text}
             </button>
           );
         }
-        const isFar = near !== undefined && !near.has(segment.start);
+        // Without proximity, every free slot is green, as before a customer is chosen.
+        const isFar = isNear !== undefined && !isNearSlot(segment.period, segment.slot, isNear);
         return (
           <button
             type="button"
-            className={`${isFar ? styles.far : styles.free} ${segment.time === start ? styles.chosen : ''}`}
-            aria-pressed={segment.time === start}
+            className={`${isFar ? styles.far : styles.free} ${slotStart === start ? styles.chosen : ''}`}
+            aria-pressed={slotStart === start}
             aria-label={t(
-              isFar || near === undefined ? 'appointments.daySlots.pick' : 'appointments.daySlots.pickNear',
+              isFar || isNear === undefined ? 'appointments.daySlots.pick' : 'appointments.daySlots.pickNear',
               {
                 time: time(segment.start),
               },
             )}
             onClick={() => {
-              onPick(segment.time);
+              onPick(slotStart);
             }}
           >
             {t('appointments.daySlots.free')}
@@ -181,7 +182,7 @@ export function DaySlots({ day, workingHours, start, onPick, exceptId, customerI
   return (
     <div className={styles.day}>
       <h3 className={styles.title}>{dayTitle(day)}</h3>
-      {appointments.isSuccess && (
+      {segments.length > 0 && (
         <ul className={styles.segments}>
           {segments.map((segment) => (
             <li

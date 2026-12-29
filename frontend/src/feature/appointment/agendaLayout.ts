@@ -1,3 +1,4 @@
+import { inFrance } from '../../common/franceTime';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { periodsOf, type MinutesPeriod } from '../workinghours/workingHours';
 import { addDays, addMinutes, minutesOfDay, sameDay } from './week';
@@ -36,7 +37,7 @@ export const HALF_HOUR = 30;
  */
 export function layOut<T extends Placeable>(monday: Date, appointments: readonly T[], hours?: WorkingHours) {
   const sunday = addDays(monday, 6);
-  const dayCount = appointments.some((appointment) => sameDay(new Date(appointment.startsAt), sunday)) ? 7 : 6;
+  const dayCount = appointments.some((appointment) => sameDay(inFrance(appointment.startsAt), sunday)) ? 7 : 6;
   const days = Array.from({ length: dayCount }, (_, index) => addDays(monday, index));
   const periods = hours === undefined ? undefined : periodsOf(hours);
   let firstHour = periods === undefined ? FIRST_HOUR : Math.floor(periods[0].start / 60);
@@ -48,7 +49,7 @@ export function layOut<T extends Placeable>(monday: Date, appointments: readonly
   const columns = days.map((day) => {
     const items = appointments
       .map((appointment) => {
-        const startsAt = new Date(appointment.startsAt);
+        const startsAt = inFrance(appointment.startsAt);
         const start = minutesOfDay(startsAt);
         const endsAt = addMinutes(startsAt, appointment.durationMinutes);
         const end = sameDay(endsAt, startsAt) ? minutesOfDay(endsAt) : DAY_MINUTES;

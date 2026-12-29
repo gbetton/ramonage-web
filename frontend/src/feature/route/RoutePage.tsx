@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
+import { inFrance } from '../../common/franceTime';
 import pageHeader from '../../ui/PageHeader.module.css';
 import { ADMINS_PATH } from '../admin/adminPaths';
 import { appointmentsPath } from '../appointment/appointmentPaths';
@@ -138,7 +139,7 @@ function RouteContent({ route }: { route: DayRoute }) {
               {departure !== undefined && <Place label={t('route.departure')} address={departure.address} />}
               {stops.map(({ appointment, location }, index) => {
                 const number = index + 1;
-                const startsAt = new Date(appointment.startsAt);
+                const startsAt = inFrance(appointment.startsAt);
                 return (
                   <li key={appointment.id}>
                     <button

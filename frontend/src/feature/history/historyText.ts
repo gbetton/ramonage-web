@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import { inFrance } from '../../common/franceTime';
 import { timeText } from '../appointment/appointmentText';
 import type { HistoryEntry } from './useHistory';
 
@@ -12,13 +13,13 @@ function unbroken(text: string): string {
 
 /** "jeu. 10 déc. 9 h": when an appointment starts. */
 function startText(t: TFunction, startsAt: string): string {
-  const date = new Date(startsAt);
+  const date = inFrance(startsAt);
   return unbroken(`${day.format(date)} ${timeText(t, date)}`);
 }
 
 /** "mar. 15 déc. 10 h – 11 h": when an appointment takes place. */
 function slotText(t: TFunction, startsAt: string, durationMinutes: number): string {
-  const start = new Date(startsAt);
+  const start = inFrance(startsAt);
   const end = new Date(start.getTime() + durationMinutes * 60_000);
   return unbroken(
     `${day.format(start)} ${t('appointments.timeRange', { start: timeText(t, start), end: timeText(t, end) })}`,

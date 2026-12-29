@@ -5,6 +5,7 @@ import {
   atTime,
   minutesOfDay,
   mondayOf,
+  monthsBetween,
   parseIsoDate,
   sameDay,
   toIsoDate,
@@ -35,6 +36,13 @@ describe('week', () => {
     expect(mondayOf(new Date(2026, 11, 10, 15))).toEqual(new Date(2026, 11, 7));
     expect(mondayOf(new Date(2026, 11, 13, 23))).toEqual(new Date(2026, 11, 7));
     expect(mondayOf(new Date(2027, 0, 1))).toEqual(new Date(2026, 11, 28));
+  });
+
+  it('lists the months of a period, its end excluded', () => {
+    expect(monthsBetween(new Date(2026, 11, 14), new Date(2027, 1, 1))).toEqual([
+      new Date(2026, 11, 1),
+      new Date(2027, 0, 1),
+    ]);
   });
 
   it('counts days and minutes', () => {
