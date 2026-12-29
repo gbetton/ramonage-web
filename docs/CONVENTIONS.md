@@ -82,10 +82,11 @@ Details:
   own sign-in screen. Every request that changes data sends back the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN`
   header (done by the API client); the back end checks it against the token kept in the session, as Firebase Hosting
   forwards no cookie but `__session`. Only a session already open keeps a token, and only `GET /api/instance` opens
-  one before signing in, for the Android app: a request from a robot writes nothing to the database. The expired
-  sessions are deleted once a day, so that the database can sleep. The back end trusts the `X-Forwarded-*` headers of
-  Firebase Hosting and Cloud Run (`server.forward-headers-strategy: framework`): its cookies are then `Secure`, and
-  the return from Google goes to the `web.app` address. Each instance has its own Google OAuth client.
+  one before signing in, for the Android app: a request from a robot, even a refused one, writes nothing to the
+  database. The expired sessions are deleted once a day, so that the database can sleep. The back end trusts the
+  `X-Forwarded-*` headers of Firebase Hosting and Cloud Run (`server.forward-headers-strategy: framework`): its cookies
+  are then `Secure`, and the return from Google goes to the `web.app` address. Each instance has its own Google OAuth
+  client.
 - **Sign-in from the Android app:** the app asks Credential Manager ("Sign in with Google") for an ID token, with the
   instance's Google OAuth client ID, the web one, as `serverClientId`, and sends it to `POST /api/sign-in/google`.
   The back end checks it with `GoogleIdTokenVerifier`: signature against Google's keys (fetched from Google and cached
