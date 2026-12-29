@@ -13,10 +13,17 @@ import styles from './CustomerSignIn.module.css';
 import { CustomerSignInLayout } from './CustomerSignInLayout';
 import { CUSTOMER_PASSWORD_PATH } from './customerSignInPaths';
 import { EmailField } from './EmailField';
-import { useSignInCustomer, WrongCredentialsError } from './useCustomerSignIn';
+import { TooManyAttemptsError, useSignInCustomer, WrongCredentialsError } from './useCustomerSignIn';
 
 const FIELD_ORDER = ['email', 'password'] as const;
 type Field = (typeof FIELD_ORDER)[number];
+
+function failureKey(error: Error) {
+  if (error instanceof WrongCredentialsError) {
+    return 'customerSignIn.signIn.wrong';
+  }
+  return error instanceof TooManyAttemptsError ? 'customerSignIn.signIn.tooMany' : 'customerSignIn.failed';
+}
 
 /**
  * The sign-in of the customers. One already signed in goes on to their space; one without a password yet is led to where
@@ -93,9 +100,7 @@ export function CustomerSignInPage() {
           </div>
           {signIn.isError && (
             <p role="alert" className={formCard.error}>
-              {t(
-                signIn.error instanceof WrongCredentialsError ? 'customerSignIn.signIn.wrong' : 'customerSignIn.failed',
-              )}
+              {t(failureKey(signIn.error))}
             </p>
           )}
           <button type="submit" className={buttons.primary} disabled={signIn.isPending}>
