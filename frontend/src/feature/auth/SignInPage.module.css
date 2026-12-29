@@ -11,7 +11,7 @@
   color: var(--color-stone-300);
 }
 
-.gmail {
+.google {
   height: 48px;
   display: flex;
   align-items: center;
@@ -26,8 +26,8 @@
 }
 
 /* The same button while the server does not answer: not available yet. */
-.gmailWaiting {
-  composes: gmail;
+.googleWaiting {
+  composes: google;
   border: 0;
   background: var(--color-soot-border);
   font-family: inherit;
@@ -41,11 +41,11 @@
   color: var(--color-ember-light);
 }
 
-.gmail:not(:disabled):hover {
+.google:not(:disabled):hover {
   background: var(--color-stone-200);
 }
 
-.gmail:focus-visible {
+.google:focus-visible {
   outline: 3px solid var(--color-ember-light);
   outline-offset: 2px;
 }

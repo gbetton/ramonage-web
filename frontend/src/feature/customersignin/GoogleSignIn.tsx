@@ -2,10 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { useCompany } from '../../common/useCompany';
 import buttons from '../../ui/Button.module.css';
 import formCard from '../../ui/FormCard.module.css';
+import { GoogleIcon } from '../../ui/GoogleIcon';
 import { ContactLink } from './ContactLink';
 import styles from './CustomerSignIn.module.css';
 import { CUSTOMER_GOOGLE_SIGN_IN_URL } from './customerSignInPaths';
-import { GoogleIcon } from './GoogleIcon';
 
 /** Why the last sign-in with Google failed, as the back end tells it in the `erreur` parameter. */
 function GoogleSignInError({ error }: { error: string }) {
