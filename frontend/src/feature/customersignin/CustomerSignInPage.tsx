@@ -11,7 +11,7 @@ import { useSession } from '../auth/useSession';
 import { CUSTOMER_SPACE_PATH } from '../customerspace/customerSpacePaths';
 import styles from './CustomerSignIn.module.css';
 import { CustomerSignInLayout } from './CustomerSignInLayout';
-import { CUSTOMER_PASSWORD_PATH } from './customerSignInPaths';
+import { CUSTOMER_FORGOTTEN_PASSWORD_PATH, CUSTOMER_PASSWORD_PATH } from './customerSignInPaths';
 import { EmailField } from './EmailField';
 import { TooManyAttemptsError, useSignInCustomer, WrongCredentialsError } from './useCustomerSignIn';
 
@@ -26,8 +26,8 @@ function failureKey(error: Error) {
 }
 
 /**
- * The sign-in of the customers. One already signed in goes on to their space; one without a password yet is led to where
- * they choose it.
+ * The sign-in of the customers. One already signed in goes on to their space; one without a password yet, or who
+ * forgot it, is led to where they choose one.
  */
 export function CustomerSignInPage() {
   const { t } = useTranslation();
@@ -106,6 +106,9 @@ export function CustomerSignInPage() {
           <button type="submit" className={buttons.primary} disabled={signIn.isPending}>
             {t('customerSignIn.signIn.submit')}
           </button>
+          <Link className={styles.forgotten} to={CUSTOMER_FORGOTTEN_PASSWORD_PATH}>
+            {t('customerSignIn.signIn.forgotten')}
+          </Link>
         </form>
         <div className={styles.help}>
           <h3 className={styles.subtitle}>{t('customerSignIn.signIn.first.title')}</h3>

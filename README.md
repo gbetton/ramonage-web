@@ -112,17 +112,17 @@ While the [customer account](#administrators) is open, the home page shows **Dé
 **Ouvrir mon espace client** leads to the sign-in of the customers, with the email address of their record and their
 password. The message is the same for a wrong address and a wrong password.
 
-![The sign-in of the customers: the email address, the password, and under them the button to choose a password for the first sign-in](docs/images/customer-sign-in.png)
+![The sign-in of the customers: the email address, the password, the link for a forgotten password, and the button to choose a password for the first sign-in](docs/images/customer-sign-in.png)
 
 The customer space greets the customer. They stay signed in when they reload the page; **Se déconnecter** ends the
 session, as do 30 minutes without use.
 
 ![The customer space: the bar with the company and the sign-out button, then the greeting](docs/images/customer-space.png)
 
-For the first sign-in, **Choisir mon mot de passe** opens the page that sends a link by email: the customer gives the
-address of their record, chooses **Recevoir le lien**, and receives a link that works once, for 1 hour. The screen says
-the same whether the address is known or not; without an email, or without an address on their record, it asks to write
-to the company, at the address set in [Coordonnées de l'entreprise](#administrators).
+**Mot de passe oublié ?** and, for the first sign-in, **Choisir mon mot de passe** each open a page that sends a link by
+email: the customer gives the address of their record, chooses **Recevoir le lien**, and receives a link that works
+once, for 1 hour. The screen says the same whether the address is known or not; without an email, or without an address
+on their record, it asks to write to the company, at the address set in [Coordonnées de l'entreprise](#administrators).
 
 ![The page that sends the link: the email address, the button to receive the link, and the one to write to the company](docs/images/customer-link.png)
 
@@ -132,6 +132,9 @@ address, the email asks to write to the company instead: an administrator correc
 [list of customers](#customers).
 
 ![The page to choose a password, typed twice, with the rule it follows](docs/images/customer-password.png)
+
+Changing a forgotten password signs the customer out on all their devices. A customer who already has a password but
+chooses **Choisir mon mot de passe** receives an email that says so, and leads to **Mot de passe oublié**.
 
 A customer whose record gets another address is signed out, and chooses a password again with the new address.
 

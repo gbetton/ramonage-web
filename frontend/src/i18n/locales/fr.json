@@ -114,6 +114,7 @@
       "submit": "Se connecter",
       "wrong": "Adresse e-mail ou mot de passe incorrect.",
       "tooMany": "Trop de tentatives. Réessayez dans une heure.",
+      "forgotten": "Mot de passe oublié ?",
       "missing": {
         "email": "Saisissez une adresse comme nom@exemple.fr.",
         "password": "Saisissez votre mot de passe."
@@ -127,6 +128,8 @@
     "link": {
       "title": "Choisir votre mot de passe",
       "text": "Saisissez votre adresse e-mail. Nous vous envoyons un lien pour choisir votre mot de passe.",
+      "forgottenTitle": "Mot de passe oublié",
+      "forgottenText": "Saisissez votre adresse e-mail. Nous vous envoyons un lien pour choisir un nouveau mot de passe.",
       "email": "Adresse e-mail",
       "emailInvalid": "Saisissez une adresse comme nom@exemple.fr.",
       "submit": "Recevoir le lien",
@@ -152,7 +155,7 @@
         "different": "Les deux mots de passe sont différents."
       },
       "savedTitle": "Mot de passe enregistré",
-      "savedText": "Votre compte est prêt. Connectez-vous avec votre nouveau mot de passe."
+      "savedText": "Connectez-vous avec votre nouveau mot de passe."
     },
     "notValid": {
       "title": "Ce lien n'est plus valable",

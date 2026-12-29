@@ -115,6 +115,8 @@ describe('App', () => {
     ['/espace-client/connexion', 'Se connecter'],
     ['/espace-client/mot-de-passe', 'Choisir votre mot de passe'],
     ['/espace-client/mot-de-passe#token', 'Choisir votre mot de passe'],
+    ['/espace-client/mot-de-passe-oublie', 'Mot de passe oublié'],
+    ['/espace-client/mot-de-passe-oublie#token', 'Choisir votre mot de passe'],
   ])('opens %s without downloading the other areas, while the customer accounts are open', async (path, title) => {
     const download = vi.fn(() => ({}));
     vi.doMock('./adminApp', download);
@@ -151,6 +153,21 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Se connecter' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/espace-client/connexion');
     expect(fetchMock.mock.calls.filter(([request]) => request.url.endsWith('/customer-space/me'))).toHaveLength(1);
+  });
+
+  it('leads a signed-in customer who changed their password to the sign-in, not to their closed space', async () => {
+    await openSite('/espace-client/mot-de-passe-oublie#token', {
+      'GET /session': () => Response.json({ signedInAs: 'customer', publicSiteOpen: true, customerAccountOpen: true }),
+      'GET /instance': () => Response.json({ id: 'test' }),
+      'POST /customer-sign-in/password': () => new Response(null, { status: 204 }),
+    });
+
+    await userEvent.type(await screen.findByLabelText('Mot de passe'), 'Ramonage7');
+    await userEvent.type(screen.getByLabelText('Le même, une seconde fois'), 'Ramonage7{Enter}');
+    await userEvent.click(await screen.findByRole('link', { name: 'Se connecter' }));
+
+    expect(await screen.findByRole('heading', { name: 'Se connecter' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/espace-client/connexion');
   });
 
   it('shows the home page instead of the customer space while the customer accounts are closed', async () => {

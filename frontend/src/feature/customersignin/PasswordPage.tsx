@@ -11,23 +11,27 @@ import { StepTitle } from '../../ui/StepTitle';
 import { SuccessIcon } from '../../ui/SuccessIcon';
 import styles from './CustomerSignIn.module.css';
 import { CustomerSignInLayout } from './CustomerSignInLayout';
-import { CUSTOMER_PASSWORD_PATH, CUSTOMER_SIGN_IN_PATH } from './customerSignInPaths';
+import { CUSTOMER_FORGOTTEN_PASSWORD_PATH, CUSTOMER_PASSWORD_PATH, CUSTOMER_SIGN_IN_PATH } from './customerSignInPaths';
 import { LinkRequestPage } from './LinkRequestPage';
 import { LinkNotValidError, useChoosePassword } from './useCustomerSignIn';
 
 /**
- * Has a customer choose their password, with the token of the link received by email, after the # of the address. Without
- * a token, the customer asks for that link.
+ * Has a customer choose their password, the first one or in place of a [forgotten] one, with the token of the link
+ * received by email, after the # of the address. Without a token, the customer asks for that link.
  */
-export function PasswordPage() {
+export function PasswordPage({ forgotten = false }: { forgotten?: boolean }) {
   const token = useLocation().hash.slice(1);
   if (token === '') {
-    return <LinkRequestPage />;
+    return <LinkRequestPage forgotten={forgotten} />;
   }
   return (
     <CustomerSignInLayout>
       {/* Another link opened in the same tab starts again. */}
-      <PasswordForm key={token} token={token} />
+      <PasswordForm
+        key={token}
+        token={token}
+        linkPath={forgotten ? CUSTOMER_FORGOTTEN_PASSWORD_PATH : CUSTOMER_PASSWORD_PATH}
+      />
     </CustomerSignInLayout>
   );
 }
@@ -43,7 +47,8 @@ function validate(values: Record<Field, string>): Partial<Record<Field, Password
   };
 }
 
-function PasswordForm({ token }: { token: string }) {
+/** [linkPath]: where another link is asked for, when this one is not valid any more. */
+function PasswordForm({ token, linkPath }: { token: string; linkPath: string }) {
   const { t } = useTranslation();
   const formId = useId();
   const [values, setValues] = useState({ password: '', repeated: '' });
@@ -103,7 +108,7 @@ function PasswordForm({ token }: { token: string }) {
     );
   }
   if (choosePassword.error instanceof LinkNotValidError) {
-    return <LinkNotValid />;
+    return <LinkNotValid linkPath={linkPath} />;
   }
   return (
     <form className={styles.panel} noValidate onSubmit={submit}>
@@ -128,13 +133,13 @@ function PasswordForm({ token }: { token: string }) {
 }
 
 /** The link was used, or is too old: leads back to where another one is asked for. */
-function LinkNotValid() {
+function LinkNotValid({ linkPath }: { linkPath: string }) {
   const { t } = useTranslation();
   return (
     <div className={styles.panel}>
       <StepTitle large>{t('customerSignIn.notValid.title')}</StepTitle>
       <p className={styles.text}>{t('customerSignIn.notValid.text')}</p>
-      <Link className={`${buttons.primary} ${styles.action}`} to={CUSTOMER_PASSWORD_PATH}>
+      <Link className={`${buttons.primary} ${styles.action}`} to={linkPath}>
         {t('customerSignIn.notValid.again')}
       </Link>
     </div>
