@@ -1,0 +1,87 @@
+package com.gbetton.ramonage.feature.appointmentrequest
+
+import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
+import com.gbetton.ramonage.feature.customer.camilleFields
+import com.gbetton.ramonage.feature.services.ServiceKind
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.testcontainers.junit.jupiter.Container
+import org.testcontainers.junit.jupiter.Testcontainers
+import org.testcontainers.postgresql.PostgreSQLContainer
+import java.time.Instant
+import java.util.UUID
+
+// Skipped on machines without Docker; CI always runs it.
+@Testcontainers(disabledWithoutDocker = true)
+@SpringBootTest
+class JdbcAppointmentRequestStoreTest(
+    @Autowired private val store: JdbcAppointmentRequestStore,
+    @Autowired private val customers: JdbcCustomerStore,
+    @Autowired private val jdbcClient: JdbcClient,
+) {
+    private val first = Instant.parse("2027-01-14T08:00:00Z")
+    private val request = AppointmentRequest(ServiceKind.entries.toSet(), listOf(first, first.minusSeconds(3600)))
+    private lateinit var customerId: UUID
+
+    private fun count(table: String) = jdbcClient.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
+
+    private fun answer(state: RequestState) {
+        jdbcClient.sql("UPDATE appointment_request SET state = :state").param("state", state.value).update()
+    }
+
+    @BeforeEach
+    fun oneCustomer() {
+        jdbcClient.sql("DELETE FROM customer").update()
+        customerId = customers.insert(camilleFields, by = "admin@example.com").id
+    }
+
+    @Test
+    fun `keeps a request, its slots in order of preference, without any appointment`() {
+        assertNull(store.findLatest(customerId))
+
+        assertTrue(store.insert(customerId, request))
+
+        assertEquals(StoredAppointmentRequest(request, RequestState.WAITING), store.findLatest(customerId))
+        assertEquals(0, count("appointment"))
+    }
+
+    @Test
+    fun `adds no second waiting request, but a new one once answered`() {
+        store.insert(customerId, request)
+        val other = AppointmentRequest(setOf(ServiceKind.ROOF_CLEANING), listOf(first.plusSeconds(3600)))
+
+        assertFalse(store.insert(customerId, other))
+        assertEquals(request, store.findLatest(customerId)?.request)
+
+        answer(RequestState.REFUSED)
+        assertEquals(RequestState.REFUSED, store.findLatest(customerId)?.state)
+        assertTrue(store.insert(customerId, other))
+        assertEquals(StoredAppointmentRequest(other, RequestState.WAITING), store.findLatest(customerId))
+    }
+
+    @Test
+    fun `lets several customers ask for the same slot, and deletes a request with its customer`() {
+        val martin = customers.insert(camilleFields.copy(lastName = "Martin", email = null), by = "a@b.fr").id
+        assertTrue(store.insert(customerId, request))
+        assertTrue(store.insert(martin, request))
+
+        customers.delete(customerId)
+
+        assertEquals(listOf(1, 2), listOf(count("appointment_request"), count("appointment_request_slot")))
+    }
+
+    companion object {
+        @Container
+        @ServiceConnection
+        @JvmStatic
+        val postgres = PostgreSQLContainer("postgres:18")
+    }
+}

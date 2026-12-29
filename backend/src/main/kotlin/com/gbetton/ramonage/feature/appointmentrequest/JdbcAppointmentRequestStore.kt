@@ -1,0 +1,80 @@
+package com.gbetton.ramonage.feature.appointmentrequest
+
+import com.gbetton.ramonage.feature.services.getServices
+import com.gbetton.ramonage.feature.services.stored
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.util.UUID
+
+@Repository
+class JdbcAppointmentRequestStore(
+    private val jdbcClient: JdbcClient,
+) : AppointmentRequestStore {
+    @Transactional
+    override fun insert(
+        customerId: UUID,
+        request: AppointmentRequest,
+    ): Boolean {
+        val id = UUID.randomUUID()
+        val added =
+            jdbcClient
+                .sql(
+                    """
+                    INSERT INTO appointment_request (id, customer_id, services) VALUES (:id, :customerId, :services)
+                    ON CONFLICT (customer_id) WHERE state = 'waiting' DO NOTHING
+                    """.trimIndent(),
+                ).param("id", id)
+                .param("customerId", customerId)
+                .param("services", request.services.stored())
+                .update() > 0
+        if (added) {
+            request.slots.forEachIndexed { index, startsAt -> insertSlot(id, position = index + 1, startsAt) }
+        }
+        return added
+    }
+
+    private fun insertSlot(
+        requestId: UUID,
+        position: Int,
+        startsAt: Instant,
+    ) {
+        jdbcClient
+            .sql(
+                """
+                INSERT INTO appointment_request_slot (request_id, position, starts_at)
+                VALUES (:requestId, :position, :startsAt)
+                """.trimIndent(),
+            ).param("requestId", requestId)
+            .param("position", position)
+            .param("startsAt", startsAt.atOffset(ZoneOffset.UTC))
+            .update()
+    }
+
+    override fun findLatest(customerId: UUID): StoredAppointmentRequest? =
+        jdbcClient
+            .sql(
+                """
+                SELECT id, services, state FROM appointment_request
+                WHERE customer_id = :customerId ORDER BY sent_at DESC, id LIMIT 1
+                """.trimIndent(),
+            ).param("customerId", customerId)
+            .query { rs, _ ->
+                val state = rs.getString("state")
+                StoredAppointmentRequest(
+                    AppointmentRequest(rs.getServices("services"), slotsOf(rs.getObject("id", UUID::class.java))),
+                    RequestState.entries.single { it.value == state },
+                )
+            }.optional()
+            .orElse(null)
+
+    private fun slotsOf(requestId: UUID): List<Instant> =
+        jdbcClient
+            .sql("SELECT starts_at FROM appointment_request_slot WHERE request_id = :requestId ORDER BY position")
+            .param("requestId", requestId)
+            .query { rs, _ -> rs.getObject("starts_at", OffsetDateTime::class.java).toInstant() }
+            .list()
+}

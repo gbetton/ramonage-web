@@ -6,10 +6,17 @@ import com.gbetton.ramonage.feature.appointment.StoredAppointment
 import com.gbetton.ramonage.feature.workinghours.WorkingHoursStore
 import org.springframework.stereotype.Component
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+
+/** A day that a customer can ask for, with the starts offered on it, if any. */
+data class OfferedDay(
+    val date: LocalDate,
+    val starts: List<Instant>,
+)
 
 /** Works out the free slots of the agenda, for everyone who offers them. */
 @Component
@@ -38,6 +45,26 @@ class Availability(
         return freeDays(from, to, durationMinutes, except)
     }
 
+    /**
+     * Every day that a customer can ask for, from tomorrow to [OFFERED_MONTHS] months ahead, with the starts of an
+     * appointment of [durationMinutes] on it, if any. Only times: nothing of what takes the others.
+     */
+    fun offered(durationMinutes: Int): List<OfferedDay> {
+        val today = clock.instant().atZone(FRANCE).toLocalDate()
+        return freeDays(today.plusDays(1), today.plusMonths(OFFERED_MONTHS).plusDays(1), durationMinutes, except = null)
+            .map { day ->
+                val starts =
+                    day.slots.filter { it.suggested }.map {
+                        day.date
+                            .atTime(
+                                it.time,
+                            ).atZone(FRANCE)
+                            .toInstant()
+                    }
+                OfferedDay(day.date, starts)
+            }
+    }
+
     private fun freeDays(
         from: LocalDate,
         to: LocalDate,
@@ -63,6 +90,7 @@ class Availability(
     private companion object {
         const val MAX_DAYS = 31
         const val SLOT_MINUTES = 30
+        const val OFFERED_MONTHS = 3L
 
         /** The time zone of the visits, which decides what a day is. */
         val FRANCE: ZoneId = ZoneId.of("Europe/Paris")
