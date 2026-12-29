@@ -128,6 +128,9 @@ flowchart TD
 - **Customer routes (tested):** `customerspace` never imports an answer of the administrators, only the `Space...`
   models of the contract. The customer comes from the session (`signedInCustomer()`), and anything that is not theirs
   answers 404.
+- **One route for the page:** `GET /api/customer-space/me` gives everything the customer space shows when it opens (name,
+  contact details, installation, next and last appointments), as decided by the owner (#172), rather than a route for
+  each part. `contact-details` only changes them.
 - **One set of rules:** a customer changes their record through `CustomerBook`, and an accepted request becomes an
   appointment through `AppointmentBook`. The checks, the history, Google Contacts and Google Calendar then follow
   without new code.
@@ -151,7 +154,7 @@ at once on the instance of the back end that receives it, and within 10 seconds 
 | Everyone, while the public site is open | `GET /api/company`, `POST /api/callback`, `GET /api/towns` |
 | Everyone | `GET /api/session` |
 | Everyone, while the customer account is open | `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
-| Customers, while the customer account is open | `/api/customer-space/...`: `me`, `appointments`, `contact-details`, `installation`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
+| Customers, while the customer account is open | `/api/customer-space/...`: `me`, `contact-details`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
 | Administrators | `/api/company-settings`, `/api/site-opening` (changed by the primary one only), `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
 
 ## Data
