@@ -62,7 +62,7 @@ New: the public site, the customer space, the daily work, the email provider and
 | Area | Addresses | Features | Who |
 | --- | --- | --- | --- |
 | Public site | `/`, `/mentions-legales`, `/confidentialite` | `home`, `callbackform`, `legal` | Everyone |
-| Customer space | `/espace-client`, `/espace-client/connexion`, `/espace-client/mot-de-passe`, `/espace-client/mot-de-passe-oublie` | `customersignin`, `customerspace` | Customers |
+| Customer space | `/espace-client`, `/espace-client/rendez-vous`, `/espace-client/connexion`, `/espace-client/mot-de-passe`, `/espace-client/mot-de-passe-oublie` | `customersignin`, `customerspace` | Customers |
 | Administrators' app | The current ones, unchanged | The current ones, `requests`, `invoice`, `notice`, `company` | Administrators |
 
 - Each area has its own layout and is loaded on its first visit. The public site and the customer space only import
