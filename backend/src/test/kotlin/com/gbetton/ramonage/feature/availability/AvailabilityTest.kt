@@ -36,14 +36,14 @@ class AvailabilityTest {
 
     @Test
     fun `follows the time in France on each side of a clock change`() {
-        now("2027-03-01T08:00:00Z")
+        now("2028-03-01T08:00:00Z")
         // From 9 h to 10 h in Paris, on Saturday in winter time, then on Monday in summer time.
-        book("2027-03-27T08:00:00Z")
-        book("2027-03-29T07:00:00Z")
+        book("2028-03-25T08:00:00Z")
+        book("2028-03-27T07:00:00Z")
 
-        val days = availability.between(LocalDate.of(2027, 3, 27), LocalDate.of(2027, 3, 30), 30, except = null)
+        val days = availability.between(LocalDate.of(2028, 3, 25), LocalDate.of(2028, 3, 28), 30, except = null)
 
-        assertEquals(listOf(27, 28, 29), days.map { it.date.dayOfMonth })
+        assertEquals(listOf(25, 26, 27), days.map { it.date.dayOfMonth })
         assertEquals(listOf("08:00", "08:30", "10:00"), days.first().times().take(3))
         assertTrue(days[1].times().isEmpty())
         assertEquals(listOf("08:00", "08:30", "10:00"), days.last().times().take(3))

@@ -284,7 +284,8 @@ single transaction.
   hours, the absences and the appointments, in the time of France. For the administrators (`/api/free-slots`), a slot
   says whether it falls in an absence, since they can still book it, whether to suggest it, and which customers have an
   appointment beside it, for the apps to look for the near ones. For a customer (`/api/customer-space/free-slots`), it
-  only gives the starts to suggest, from the next day to 3 months ahead (#180), and nothing else.
+  only gives the starts to suggest, from the next day to 3 months ahead (#180), and nothing else. Nothing is suggested
+  on a Sunday nor on a public holiday of metropolitan France, which `PublicHolidays` works out for each year.
 - Sending a request checks that its slot is still offered, and answers 409 with the reason otherwise, as when another
   request of the customer already waits.
 - A request takes nothing in the agenda. Accepting it, in a single transaction, locks the request, checks that it is

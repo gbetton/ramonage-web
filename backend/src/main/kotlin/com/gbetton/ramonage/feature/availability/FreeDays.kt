@@ -19,7 +19,7 @@ data class FreeSlot(
     val beside: List<UUID>,
     /** The absence it falls in, if any: it can still be booked by an administrator. */
     val absence: AbsenceFields?,
-    /** Whether to suggest it: not gone by, not on a Sunday, nor in an absence, nor where the changed one already is. */
+    /** Whether to suggest it: not gone by, nor on a closed day, in an absence, or where the changed one already is. */
     val suggested: Boolean,
 )
 
@@ -115,8 +115,7 @@ class FreeDays(
                 ).map { it.customerId }.distinct(),
             absence = absence,
             suggested =
-                date.dayOfWeek != DayOfWeek.SUNDAY && !date.atTime(time).isBefore(agenda.now) &&
-                    absence == null && !overChanged,
+                !date.isClosed() && !date.atTime(time).isBefore(agenda.now) && absence == null && !overChanged,
         )
     }
 
@@ -127,6 +126,9 @@ class FreeDays(
 }
 
 private const val MINUTES_PER_HOUR = 60
+
+/** Whether nothing is suggested on the day: a Sunday or a public holiday. */
+private fun LocalDate.isClosed(): Boolean = dayOfWeek == DayOfWeek.SUNDAY || isPublicHoliday()
 
 /** The minutes since midnight. */
 internal fun LocalTime.minutes(): Int = hour * MINUTES_PER_HOUR + minute
