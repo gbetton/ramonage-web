@@ -8,6 +8,7 @@ import { useSignOut } from '../auth/useSignOut';
 import { CUSTOMER_SIGN_IN_PATH } from '../customersignin/customerSignInPaths';
 import styles from './CustomerSpacePage.module.css';
 import { InstallationCard } from './InstallationCard';
+import { NextAppointment } from './NextAppointment';
 import { SpaceCard, SpaceField } from './SpaceCard';
 import { useSpaceCustomer } from './useSpaceCustomer';
 
@@ -54,6 +55,7 @@ function CustomerSpace() {
         <div className={styles.band}>
           <div className={styles.bandContent}>
             <h1 className={styles.title}>{t('customerSpace.greeting', { name })}</h1>
+            <NextAppointment appointment={customer.nextAppointment} address={customer.address} />
           </div>
         </div>
         <div className={styles.content}>

@@ -57,6 +57,22 @@ describe('CustomerSpacePage', () => {
     expect(await screen.findByRole('heading', { name: 'Bonjour Durand' })).toBeInTheDocument();
   });
 
+  it('shows when and where the next appointment takes place', async () => {
+    renderPage(['customer']);
+
+    const next = await screen.findByRole('region', { name: 'Prochain rendez-vous' });
+    expect(within(next).getByText('Jeudi 14 janvier 2027 à 9 h')).toBeInTheDocument();
+    expect(within(next).getByText('12 Rue des Lilas 74000 Annecy')).toBeInTheDocument();
+  });
+
+  it('says that no appointment is planned', async () => {
+    const withoutNext = { ...spaceCustomer, nextAppointment: undefined };
+    renderPage(['customer'], { 'GET /customer-space/me': () => Response.json(withoutNext) });
+
+    const next = await screen.findByRole('region', { name: 'Prochain rendez-vous' });
+    expect(next).toHaveTextContent('Prochain rendez-vousAucun rendez-vous prévu.');
+  });
+
   it('shows the phone number and the address of the customer', async () => {
     renderPage(['customer']);
 
