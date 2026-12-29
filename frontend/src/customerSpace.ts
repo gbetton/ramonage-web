@@ -2,4 +2,5 @@
 export { RequireCustomerAccount } from './feature/auth/RequireCustomerAccount';
 export { CustomerSignInPage } from './feature/customersignin/CustomerSignInPage';
 export { PasswordPage } from './feature/customersignin/PasswordPage';
+export { AppointmentRequestPage } from './feature/customerspace/AppointmentRequestPage';
 export { CustomerSpacePage } from './feature/customerspace/CustomerSpacePage';

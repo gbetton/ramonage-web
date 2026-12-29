@@ -20,7 +20,12 @@
   cursor: pointer;
 }
 
-.monthButton:hover {
+.monthButton:disabled {
+  color: var(--color-stone-300);
+  cursor: default;
+}
+
+.monthButton:hover:not(:disabled) {
   background: var(--color-stone-100);
 }
 

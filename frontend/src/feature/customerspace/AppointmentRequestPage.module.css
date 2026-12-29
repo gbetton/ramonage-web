@@ -1,0 +1,86 @@
+.title {
+  margin: 0;
+  font-size: clamp(26px, 3.2vw, 36px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The month and the times of the day chosen: side by side, or one under the other on a phone. */
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.day {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dayTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.times {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+
+.time {
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 1px solid var(--color-stone-300);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-soot);
+  cursor: pointer;
+}
+
+.time:hover {
+  border-color: var(--color-stone-400);
+}
+
+/* Highlighted in ember, with a thicker border and the same size. */
+.time[aria-pressed='true'] {
+  border: 2px solid var(--color-ember);
+  background: var(--color-ember-wash);
+  color: var(--color-ember-dark);
+}
+
+.time:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
+.text,
+.errorText {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.text {
+  color: var(--color-stone-700);
+}
+
+.error {
+  composes: error from '../../ui/FormCard.module.css';
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.taken {
+  composes: error from '../../ui/FormCard.module.css';
+}

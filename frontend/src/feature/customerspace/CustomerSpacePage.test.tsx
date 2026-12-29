@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import fr from '../../i18n/locales/fr.json';
 import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import { RequireCustomerAccount } from '../auth/RequireCustomerAccount';
-import { spaceCustomer } from './customerSpaceFixtures';
+import { spaceCustomer, waitingRequest } from './customerSpaceFixtures';
 import { CustomerSpacePage } from './CustomerSpacePage';
 
 const camille = () => Response.json(spaceCustomer);
@@ -73,6 +73,41 @@ describe('CustomerSpacePage', () => {
 
     const next = await screen.findByRole('region', { name: 'Prochain rendez-vous' });
     expect(next).toHaveTextContent('Prochain rendez-vousAucun rendez-vous prévu.');
+  });
+
+  it('leads to the page to ask for an appointment', async () => {
+    renderPage(['customer']);
+
+    const ask = await screen.findByRole('link', { name: 'Demander un rendez-vous' });
+    expect(ask).toHaveAttribute('href', '/espace-client/rendez-vous');
+    expect(screen.queryByRole('region', { name: 'Demande de rendez-vous' })).not.toBeInTheDocument();
+  });
+
+  it('shows the request that waits for an answer', async () => {
+    renderPage(['customer'], {
+      'GET /customer-space/me': () => Response.json({ ...spaceCustomer, appointmentRequest: waitingRequest }),
+    });
+
+    const request = await screen.findByRole('region', { name: 'Demande de rendez-vous' });
+    expect(request).toHaveTextContent('En attente de réponse');
+    expect(valueIn('Demande de rendez-vous', 'Prestations')).toHaveTextContent('Ramonage, Nettoyage de toit');
+    expect(valueIn('Demande de rendez-vous', 'Créneau')).toHaveTextContent('Mercredi 20 janvier 2027 à 14 h 30');
+    expect(screen.queryByRole('link', { name: /Demander|Choisir/ })).not.toBeInTheDocument();
+  });
+
+  it('says that the request was refused, and offers to choose another slot', async () => {
+    renderPage(['customer'], {
+      'GET /customer-space/me': () =>
+        Response.json({ ...spaceCustomer, appointmentRequest: { ...waitingRequest, state: 'refused' } }),
+    });
+
+    const request = await screen.findByRole('region', { name: 'Demande de rendez-vous' });
+    expect(request).toHaveTextContent('Refusée');
+    expect(request).not.toHaveTextContent('En attente');
+    expect(within(request).getByRole('link', { name: 'Choisir un autre créneau' })).toHaveAttribute(
+      'href',
+      '/espace-client/rendez-vous',
+    );
   });
 
   it('shows when the last appointment took place', async () => {

@@ -1,78 +1,66 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate } from 'react-router';
-import { HOME_PATH } from '../../common/homePath';
-import { CompanyBrand } from '../../ui/CompanyBrand';
-import { SignOutIcon } from '../../ui/SignOutIcon';
-import { OpeningScreen } from '../auth/OpeningScreen';
-import { useSession } from '../auth/useSession';
-import { useSignOut } from '../auth/useSignOut';
-import { CUSTOMER_SIGN_IN_PATH } from '../customersignin/customerSignInPaths';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { ContactDetailsCard } from './ContactDetailsCard';
 import styles from './CustomerSpacePage.module.css';
+import { APPOINTMENT_REQUEST_PATH, CUSTOMER_SPACE_PATH } from './customerSpacePaths';
 import { InstallationCard } from './InstallationCard';
 import { LastAppointment } from './LastAppointment';
 import { NextAppointment } from './NextAppointment';
-import { useSpaceCustomer } from './useSpaceCustomer';
+import { RequestCard } from './RequestCard';
+import { RequestSentNotice } from './RequestSentNotice';
+import { SpaceScreen } from './SpaceScreen';
 
-/** The space of the signed-in customer; anybody else goes to the customers' sign-in. */
-export function CustomerSpacePage() {
-  const { data: session } = useSession();
-  return session?.signedInAs === 'customer' ? <CustomerSpace /> : <Navigate to={CUSTOMER_SIGN_IN_PATH} replace />;
+/** What the page to ask for an appointment tells this one, once the request is sent. */
+export interface SpaceState {
+  requestSent: true;
 }
 
-function CustomerSpace() {
+/** The home of the space of the signed-in customer. */
+export function CustomerSpacePage() {
   const { t } = useTranslation();
-  const { data: customer, isError, refetch } = useSpaceCustomer();
-  const signOut = useSignOut();
+  const navigate = useNavigate();
+  const justSent = (useLocation().state as SpaceState | null)?.requestSent === true;
+  const [sent] = useState(justSent);
 
-  if (customer === undefined) {
-    return (
-      <OpeningScreen
-        brand="company.name"
-        failed={isError}
-        onRetry={() => {
-          void refetch();
-        }}
-      />
-    );
-  }
-  const name = [customer.firstName, customer.lastName].filter((part) => part !== undefined).join(' ');
+  // Said once: the browser keeps the state in its history, and would give it again each time the page is loaded.
+  useEffect(() => {
+    if (justSent) {
+      void navigate(CUSTOMER_SPACE_PATH, { replace: true, state: null });
+    }
+  }, [justSent, navigate]);
+
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <CompanyBrand homePath={HOME_PATH} />
-        <button
-          type="button"
-          className={styles.signOut}
-          disabled={signOut.isPending}
-          onClick={() => {
-            signOut.mutate();
-          }}
-        >
-          <SignOutIcon />
-          {t('customerSpace.signOut')}
-        </button>
-      </header>
-      <main>
-        <div className={styles.band}>
-          <div className={styles.bandContent}>
-            <h1 className={styles.title}>{t('customerSpace.greeting', { name })}</h1>
-            <NextAppointment appointment={customer.nextAppointment} address={customer.address} />
-          </div>
-        </div>
-        <div className={styles.content}>
-          {signOut.isError && (
-            <p role="alert" className={styles.error}>
-              {t('customerSpace.signOutFailed')}
-            </p>
+    <SpaceScreen
+      band={(customer) => (
+        <>
+          <h1 className={styles.title}>
+            {t('customerSpace.greeting', {
+              name: [customer.firstName, customer.lastName].filter((part) => part !== undefined).join(' '),
+            })}
+          </h1>
+          <NextAppointment appointment={customer.nextAppointment} address={customer.address} />
+          {/* A refused request has its own button, on its card. */}
+          {customer.appointmentRequest === undefined && (
+            <Link to={APPOINTMENT_REQUEST_PATH} className={styles.request}>
+              {t('customerSpace.request.ask')}
+            </Link>
           )}
+        </>
+      )}
+    >
+      {(customer) => (
+        <>
+          {/* Nothing to tell any more once the request is answered. */}
+          {sent && customer.appointmentRequest?.state === 'waiting' && <RequestSentNotice />}
+          {customer.appointmentRequest !== undefined && <RequestCard request={customer.appointmentRequest} />}
           <LastAppointment appointment={customer.lastAppointment} />
           <div className={styles.cards}>
             <ContactDetailsCard contactDetails={customer} />
             <InstallationCard installation={customer} />
           </div>
-        </div>
-      </main>
-    </div>
+        </>
+      )}
+    </SpaceScreen>
   );
 }

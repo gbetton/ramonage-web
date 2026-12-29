@@ -1,0 +1,38 @@
+.calendar {
+  flex: 1 1 320px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.day {
+  composes: day from '../../ui/MonthCalendar.module.css';
+  width: 100%;
+  height: var(--size-touch);
+  border: 0;
+}
+
+.day.free {
+  background: var(--color-ember-wash);
+  font-weight: 600;
+  color: var(--color-ember-dark);
+}
+
+.day.free:hover {
+  background: var(--color-ember-100);
+}
+
+.day.full {
+  text-decoration: line-through;
+  color: var(--color-stone-500);
+}
+
+.day.chosen,
+.day.chosen:hover {
+  background: var(--color-ember);
+  font-weight: 700;
+  color: #ffffff;
+}
