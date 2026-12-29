@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { INSERT_TYPES } from '../../common/insertTypes';
 import {
   customerDetails,
   EMPTY_FORM,
   formValues,
-  HEATING_SYSTEMS,
   isChanged,
-  toggled,
   validateCustomer,
   type CustomerFormValues,
 } from './customerForm';
@@ -95,12 +92,6 @@ describe('customerForm', () => {
       fluePipe: false,
       heatingSystems: [],
     });
-  });
-
-  it('selects a choice, or no longer, keeping the order of the choices', () => {
-    expect(toggled(INSERT_TYPES, ['oil'], 'wood')).toEqual(['wood', 'oil']);
-    expect(toggled(INSERT_TYPES, ['wood', 'oil'], 'wood')).toEqual(['oil']);
-    expect(toggled(HEATING_SYSTEMS, [], 'cesa')).toEqual(['cesa']);
   });
 
   it('tells whether the form changed', () => {

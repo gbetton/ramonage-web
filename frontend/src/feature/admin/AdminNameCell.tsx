@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAX_NAME_LENGTH } from './adminEmail';
 import styles from './AdminsPage.module.css';
-import { PencilIcon } from './PencilIcon';
+import { PencilIcon } from '../../ui/PencilIcon';
 import { useRenameAdmin } from './useAdmins';
 
 interface AdminNameCellProps {

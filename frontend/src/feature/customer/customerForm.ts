@@ -1,21 +1,8 @@
 import { isValidEmail } from '../../common/email';
 import { isValidFrenchPhone } from '../../common/frenchPhone';
+import { HEATING_SYSTEMS, type HeatingSystemType } from '../../common/heatingSystems';
 import { INSERT_TYPES, type InsertType } from '../../common/insertTypes';
-import type { components } from '../../api/schema';
 import type { Customer, CustomerDetails } from './useCustomers';
-
-export type HeatingSystemType = components['schemas']['HeatingSystemType'];
-
-/** The heating systems, in the order of the form. */
-export const HEATING_SYSTEMS: readonly HeatingSystemType[] = [
-  'wood-stove',
-  'insert',
-  'open-fireplace',
-  'oil-stove',
-  'oil-boiler',
-  'range-cooker',
-  'cesa',
-];
 
 /** The fields of the form, as typed or chosen. */
 export interface CustomerFormValues {
@@ -76,11 +63,6 @@ export function formValues(customer: Customer): CustomerFormValues {
     fluePipe: customer.fluePipe,
     heatingSystems: HEATING_SYSTEMS.filter((system) => customer.heatingSystems.includes(system)),
   };
-}
-
-/** The choices with [value] selected, or no longer selected if it was, in the order of [all]. */
-export function toggled<T>(all: readonly T[], selected: readonly T[], value: T): T[] {
-  return all.filter((choice) => (choice === value ? !selected.includes(choice) : selected.includes(choice)));
 }
 
 /** Whether the form differs from the values it started with. */

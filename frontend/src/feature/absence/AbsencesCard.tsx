@@ -4,7 +4,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import buttons from '../../ui/Button.module.css';
 import dataTable from '../../ui/DataTable.module.css';
 import formCard from '../../ui/FormCard.module.css';
-import { PencilIcon } from '../admin/PencilIcon';
+import { PencilIcon } from '../../ui/PencilIcon';
 import { absenceDateText, absenceTimesText } from './absenceForm';
 import { AbsenceFormDialog } from './AbsenceFormDialog';
 import styles from './AbsencesCard.module.css';
