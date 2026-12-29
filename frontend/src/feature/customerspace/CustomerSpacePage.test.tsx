@@ -73,6 +73,21 @@ describe('CustomerSpacePage', () => {
     expect(next).toHaveTextContent('Prochain rendez-vousAucun rendez-vous prévu.');
   });
 
+  it('shows when the last appointment took place', async () => {
+    renderPage(['customer']);
+
+    const label = await screen.findByText('Dernier rendez-vous :');
+    expect(label.parentElement).toHaveTextContent('Dernier rendez-vous : Mardi 13 janvier 2026 à 14 h');
+  });
+
+  it('says that there was no appointment yet', async () => {
+    const withoutLast = { ...spaceCustomer, lastAppointment: undefined };
+    renderPage(['customer'], { 'GET /customer-space/me': () => Response.json(withoutLast) });
+
+    const label = await screen.findByText('Dernier rendez-vous :');
+    expect(label.parentElement).toHaveTextContent('Dernier rendez-vous : Aucun');
+  });
+
   it('shows the phone number and the address of the customer', async () => {
     renderPage(['customer']);
 
