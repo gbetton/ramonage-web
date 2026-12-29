@@ -5,6 +5,7 @@ import { SESSION_QUERY_KEY } from '../auth/useSession';
 import { SPACE_CUSTOMER_QUERY_KEY, type SpaceCustomer } from './useSpaceCustomer';
 
 export type ContactDetails = components['schemas']['SpaceContactDetails'];
+export type Installation = components['schemas']['SpaceInstallation'];
 
 /** Changes a part of the signed-in customer's record: their space then shows what the API answers. */
 function useSaveSpaceCustomer<T>(send: (part: T) => Promise<{ data?: SpaceCustomer; response: Response }>) {
@@ -29,4 +30,8 @@ function useSaveSpaceCustomer<T>(send: (part: T) => Promise<{ data?: SpaceCustom
 
 export function useSaveContactDetails() {
   return useSaveSpaceCustomer((body: ContactDetails) => apiClient.PUT('/customer-space/contact-details', { body }));
+}
+
+export function useSaveInstallation() {
+  return useSaveSpaceCustomer((body: Installation) => apiClient.PUT('/customer-space/installation', { body }));
 }

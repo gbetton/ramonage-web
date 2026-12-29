@@ -124,8 +124,10 @@ the last one took place, then what their record holds: the phone number and the 
 stay signed in when they reload the page; **Se déconnecter** ends the session, as do 30 minutes without use.
 
 **Modifier** turns **Vos coordonnées** into a form in place, to change the phone number and the address, suggested while
-typing. The administrators then see the new values in the record, and the change in the [history](#history), made by
-"Le client".
+typing, and **Vos appareils**, to choose the insert types, the heating systems and whether there is a connecting flue
+pipe, with the buttons of the customer record. The administrators then see the new values in the record, and the change
+in the [history](#history), made by "Le client".
+
 The name of the company, at the top of the customer space and of its sign-in, leads back to the home page.
 
 ![The customer space: the bar with the company and the sign-out button, the greeting and the next appointment on a dark band, the last appointment, then the contact details and the installation of the customer](docs/images/customer-space.png)

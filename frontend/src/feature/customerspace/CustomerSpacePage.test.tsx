@@ -208,6 +208,45 @@ describe('CustomerSpacePage', () => {
     expect(screen.queryByText('Systèmes de chauffage')).not.toBeInTheDocument();
   });
 
+  it('changes the installation, then shows it', async () => {
+    const sent: unknown[] = [];
+    renderPage(['customer'], {
+      'PUT /customer-space/installation': async (request) => {
+        const body = (await request.json()) as object;
+        sent.push(body);
+        return Response.json({ ...spaceCustomer, ...body });
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier vos appareils' }));
+    expect(screen.getByRole('button', { name: 'Bois', pressed: true })).toHaveFocus();
+
+    for (const choice of ['Bois', 'Mazout', 'Gaz', 'Cheminée ouverte', 'Non']) {
+      await userEvent.click(screen.getByRole('button', { name: choice }));
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByRole('button', { name: 'Modifier vos appareils' })).toHaveFocus();
+    expect(sent).toEqual([{ inserts: ['gas', 'oil'], fluePipe: false, heatingSystems: ['wood-stove'] }]);
+    expect(valueIn('Vos appareils', 'Inserts')).toHaveTextContent('GazMazout');
+    expect(valueIn('Vos appareils', 'Systèmes de chauffage')).toHaveTextContent('Poêle à bois');
+    expect(valueIn('Vos appareils', 'Tuyau de raccordement')).toHaveTextContent('Non');
+  });
+
+  it('changes a card while the other one is a form too', async () => {
+    renderPage(['customer'], {
+      'PUT /customer-space/installation': () => Response.json({ ...spaceCustomer, inserts: [] }),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier vos coordonnées' }));
+    await userEvent.type(screen.getByRole('combobox', { name: 'Adresse' }), ' Cedex');
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier vos appareils' }));
+
+    const installation = within(screen.getByRole('region', { name: 'Vos appareils' }));
+    await userEvent.click(installation.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByRole('button', { name: 'Modifier vos appareils' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Adresse' })).toHaveValue('12 Rue des Lilas 74000 Annecy Cedex');
+  });
+
   it.each(['nobody', 'administrator'])('leads to the sign-in when %s is signed in', async (kind) => {
     renderPage([kind]);
 
