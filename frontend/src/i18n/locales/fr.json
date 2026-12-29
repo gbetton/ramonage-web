@@ -167,6 +167,8 @@
     "signOut": "Se déconnecter",
     "signOutFailed": "La déconnexion n'a pas abouti. Réessayez.",
     "greeting": "Bonjour {{name}}",
+    "visit": "{{date}} à {{time}}",
+    "noNextAppointment": "Aucun rendez-vous prévu.",
     "contactDetails": "Vos coordonnées",
     "installation": "Vos appareils",
     "fluePipe": "Tuyau de raccordement"

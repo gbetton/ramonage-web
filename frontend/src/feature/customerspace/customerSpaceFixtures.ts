@@ -9,4 +9,5 @@ export const spaceCustomer: SpaceCustomer = {
   inserts: ['wood'],
   fluePipe: true,
   heatingSystems: ['wood-stove', 'open-fireplace'],
+  nextAppointment: { startsAt: '2027-01-14T08:00:00Z' },
 };
