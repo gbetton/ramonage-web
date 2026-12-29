@@ -67,6 +67,14 @@ describe('CustomerSignInPage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('tells to wait after too many attempts', async () => {
+    await renderPage(() => new Response(null, { status: 429 }));
+
+    await signInWith('camille@example.com', 'Ramonage7');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trop de tentatives. Réessayez dans une heure.');
+  });
+
   it('tells any other failure apart from a wrong password', async () => {
     await renderPage(() => new Response(null, { status: 500 }));
 

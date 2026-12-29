@@ -113,6 +113,7 @@
       "title": "Se connecter",
       "submit": "Se connecter",
       "wrong": "Adresse e-mail ou mot de passe incorrect.",
+      "tooMany": "Trop de tentatives. Réessayez dans une heure.",
       "missing": {
         "email": "Saisissez une adresse comme nom@exemple.fr.",
         "password": "Saisissez votre mot de passe."

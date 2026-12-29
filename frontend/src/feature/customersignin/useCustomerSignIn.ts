@@ -5,6 +5,9 @@ import { SESSION_QUERY_KEY, type Session } from '../auth/useSession';
 /** The address or the password is wrong: the back end does not tell which. */
 export class WrongCredentialsError extends Error {}
 
+/** Too many attempts were made from here or for this address: it works again within an hour. */
+export class TooManyAttemptsError extends Error {}
+
 /** Too many links were asked for from here or for this address: it works again within an hour. */
 export class TooManyLinksError extends Error {}
 
@@ -31,6 +34,9 @@ export function useSignInCustomer() {
       const { response } = await apiClient.POST('/customer-sign-in', { body: credentials });
       if (response.status === 401) {
         throw new WrongCredentialsError('Wrong address or password');
+      }
+      if (response.status === 429) {
+        throw new TooManyAttemptsError('Too many attempts to sign in');
       }
       if (!response.ok) {
         throw new Error(`Signing in failed with HTTP ${String(response.status)}`);
