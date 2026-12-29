@@ -33,6 +33,18 @@ class ClientAttemptsTest {
     }
 
     @Test
+    fun `starts the count of a forgotten client again`() {
+        useUp("a")
+        useUp("b")
+
+        attempts.forget("a")
+
+        useUp("a")
+        assertFalse(attempts.allow("a"))
+        assertFalse(attempts.allow("b"))
+    }
+
+    @Test
     fun `forgets the oldest client beyond the number kept`() {
         useUp("oldest")
         useUp("next")

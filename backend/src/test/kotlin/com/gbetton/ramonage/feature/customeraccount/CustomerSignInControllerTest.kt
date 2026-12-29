@@ -44,12 +44,16 @@ class CustomerSignInControllerTest(
     @MockkBean
     private lateinit var signIn: CustomerSignIn
 
-    private fun signInWith(password: String) =
-        mockMvc.post("/api/customer-sign-in") {
-            withXsrfToken(mockMvc)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"email": "camille@example.com", "password": "$password"}"""
-        }
+    private fun signInWith(
+        password: String,
+        email: String = "camille@example.com",
+        address: String = "203.0.113.${nextAddress++}",
+    ) = mockMvc.post("/api/customer-sign-in") {
+        withXsrfToken(mockMvc)
+        header("X-Forwarded-For", address)
+        contentType = MediaType.APPLICATION_JSON
+        content = """{"email": "$email", "password": "$password"}"""
+    }
 
     private fun askForLink(
         email: String,
@@ -111,6 +115,51 @@ class CustomerSignInControllerTest(
     }
 
     @Test
+    fun `answers 429 beyond the attempts for the same address, from anywhere, without checking the password`() {
+        every { signIn.check(any(), any()) } returns null
+        repeat(CustomerSignInController.MAX_SIGN_INS) {
+            signInWith("made-up", "louis@example.com").andExpect { status { isUnauthorized() } }
+        }
+
+        signInWith("Ramonage7", " Louis@Example.com").andExpect {
+            status { isTooManyRequests() }
+            content { string("") }
+        }
+
+        verify(exactly = CustomerSignInController.MAX_SIGN_INS) { signIn.check(any(), any()) }
+        signInWith("made-up", "alice@example.com").andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    fun `lets the customer sign in again once they chose a new password, and nobody else`() {
+        every { signIn.check(any(), any()) } returns null
+        every { passwords.choose(any(), "secret") } returns CustomerPasswords.Outcome.InvalidPassword
+        every { passwords.choose(any(), "Ramonage7") } returns CustomerPasswords.Outcome.Saved("jeanne@example.com")
+        for (email in listOf("jeanne@example.com", "marc@example.com")) {
+            repeat(CustomerSignInController.MAX_SIGN_INS) { signInWith("made-up", email) }
+        }
+
+        choose("secret").andExpect { status { isBadRequest() } }
+        signInWith("Ramonage7", "jeanne@example.com").andExpect { status { isTooManyRequests() } }
+        choose("Ramonage7").andExpect { status { isNoContent() } }
+
+        signInWith("made-up", "jeanne@example.com").andExpect { status { isUnauthorized() } }
+        signInWith("made-up", "marc@example.com").andExpect { status { isTooManyRequests() } }
+    }
+
+    @Test
+    fun `answers 429 beyond the attempts of the same client, for any address, without checking the password`() {
+        every { signIn.check(any(), any()) } returns null
+        repeat(ClientLimitFilter.MAX_CUSTOMER_SIGN_INS) {
+            signInWith("made-up", "robot$it@example.com", "198.51.100.2").andExpect { status { isUnauthorized() } }
+        }
+
+        signInWith("made-up", "robot@example.com", "198.51.100.2").andExpect { status { isTooManyRequests() } }
+
+        verify(exactly = 0) { signIn.check("robot@example.com", any()) }
+    }
+
+    @Test
     fun `asks for a link, for the address in its stored form`() {
         askForLink(" Camille@Example.com ").andExpect {
             status { isNoContent() }
@@ -156,9 +205,10 @@ class CustomerSignInControllerTest(
     fun `tells whether the password is saved, refused, or the link not valid, and never logs it`(
         output: CapturedOutput,
     ) {
-        every { passwords.choose(match { it.value == "made-up" }, "Ramonage7") } returns CustomerPasswords.Outcome.SAVED
-        every { passwords.choose(any(), "secret") } returns CustomerPasswords.Outcome.INVALID_PASSWORD
-        every { passwords.choose(any(), "Expired-secret") } returns CustomerPasswords.Outcome.INVALID_LINK
+        every { passwords.choose(match { it.value == "made-up" }, "Ramonage7") } returns
+            CustomerPasswords.Outcome.Saved("camille@example.com")
+        every { passwords.choose(any(), "secret") } returns CustomerPasswords.Outcome.InvalidPassword
+        every { passwords.choose(any(), "Expired-secret") } returns CustomerPasswords.Outcome.InvalidLink
 
         choose("Ramonage7").andExpect { status { isNoContent() } }
         choose("secret").andExpect { status { isBadRequest() } }

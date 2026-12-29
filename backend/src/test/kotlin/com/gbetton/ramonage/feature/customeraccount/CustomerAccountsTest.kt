@@ -115,7 +115,7 @@ class CustomerAccountsTest(
         assertEquals("Choisissez votre mot de passe", email.subject)
         assertTrue(email.text.contains("Il ne sert qu'une fois, pendant 1 heure."), email.text)
         assertTrue(email.text.contains("Écrivez-nous à contact@example.com."), email.text)
-        assertEquals(CustomerPasswords.Outcome.SAVED, passwords.choose(token, PASSWORD))
+        assertEquals(CustomerPasswords.Outcome.Saved(CAMILLE), passwords.choose(token, PASSWORD))
 
         val hash = checkNotNull(passwordHash(camille))
         assertTrue(hash.startsWith("{bcrypt}") && encoder.matches(PASSWORD, hash), hash)
@@ -173,8 +173,11 @@ class CustomerAccountsTest(
                 pool.invokeAll(List(2) { Callable { passwords.choose(second, PASSWORD) } }).map { it.get() }
             }
 
-        assertEquals(setOf(CustomerPasswords.Outcome.SAVED, CustomerPasswords.Outcome.INVALID_LINK), outcomes.toSet())
-        assertEquals(CustomerPasswords.Outcome.INVALID_LINK, passwords.choose(first, PASSWORD))
+        assertEquals(
+            setOf(CustomerPasswords.Outcome.Saved(CAMILLE), CustomerPasswords.Outcome.InvalidLink),
+            outcomes.toSet(),
+        )
+        assertEquals(CustomerPasswords.Outcome.InvalidLink, passwords.choose(first, PASSWORD))
     }
 
     @Test
@@ -182,8 +185,8 @@ class CustomerAccountsTest(
         customer()
         val token = receiveToken()
 
-        assertEquals(CustomerPasswords.Outcome.INVALID_PASSWORD, passwords.choose(token, "ramonage"))
-        assertEquals(CustomerPasswords.Outcome.SAVED, passwords.choose(token, PASSWORD))
+        assertEquals(CustomerPasswords.Outcome.InvalidPassword, passwords.choose(token, "ramonage"))
+        assertEquals(CustomerPasswords.Outcome.Saved(CAMILLE), passwords.choose(token, PASSWORD))
     }
 
     @Test
@@ -193,7 +196,7 @@ class CustomerAccountsTest(
         jdbcClient.sql("UPDATE customer_link SET expires_at = now() - INTERVAL '1 second'").update()
         receiveToken()
 
-        assertEquals(CustomerPasswords.Outcome.INVALID_LINK, passwords.choose(expired, PASSWORD))
+        assertEquals(CustomerPasswords.Outcome.InvalidLink, passwords.choose(expired, PASSWORD))
         assertEquals(null, passwordHash(camille))
         assertEquals(2, count("customer_link"))
         cleaning.run()
@@ -218,7 +221,7 @@ class CustomerAccountsTest(
         val camille = customer()
         passwords.choose(receiveToken(), PASSWORD)
 
-        assertEquals(CustomerPasswords.Outcome.SAVED, passwords.choose(receiveToken(), "Un-autre-7"))
+        assertEquals(CustomerPasswords.Outcome.Saved(CAMILLE), passwords.choose(receiveToken(), "Un-autre-7"))
 
         assertTrue(encoder.matches("Un-autre-7", passwordHash(camille)))
     }
@@ -234,7 +237,7 @@ class CustomerAccountsTest(
 
         customers.update(camille, input("autre@example.com"), ADMIN)
         assertEquals(listOf(0, 0), listOf(count("customer_account"), count("customer_link")))
-        assertEquals(CustomerPasswords.Outcome.INVALID_LINK, passwords.choose(token, PASSWORD))
+        assertEquals(CustomerPasswords.Outcome.InvalidLink, passwords.choose(token, PASSWORD))
     }
 
     @Test
@@ -244,7 +247,7 @@ class CustomerAccountsTest(
         // As when the address changes just before the link is kept: it is not there yet to be deleted.
         jdbcClient.sql("UPDATE customer SET email = 'autre@example.com'").update()
 
-        assertEquals(CustomerPasswords.Outcome.INVALID_LINK, passwords.choose(token, PASSWORD))
+        assertEquals(CustomerPasswords.Outcome.InvalidLink, passwords.choose(token, PASSWORD))
         assertEquals(null, passwordHash(camille))
     }
 

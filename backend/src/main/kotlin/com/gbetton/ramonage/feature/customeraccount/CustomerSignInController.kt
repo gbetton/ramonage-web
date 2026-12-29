@@ -24,19 +24,33 @@ class CustomerSignInController(
     private val passwords: CustomerPasswords,
     private val signIn: CustomerSignIn,
 ) : CustomerSignInApi {
-    /** Counted whether the address is a customer's or not, so that the limit does not tell either. */
-    private val attempts = ClientAttempts(MAX_LINKS, PERIOD)
+    // Counted whether the address is a customer's or not, so that the limits do not tell either.
+    private val linkRequests = ClientAttempts(MAX_LINKS, PERIOD)
+    private val signIns = ClientAttempts(MAX_SIGN_INS, PERIOD)
 
     override fun signInCustomer(customerCredentials: CustomerCredentials): ResponseEntity<Unit> {
-        val customerId = signIn.check(customerCredentials.email, customerCredentials.password)
+        val email = EmailAddress.normalize(customerCredentials.email)
+        // What is not an address has no account to protect, and could be a long text to keep in memory.
+        if (EmailAddress.isValid(email) && !signIns.allow(email)) {
+            log.warn("Refused the sign-in of a customer: too many attempts for the same address")
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build()
+        }
+        return ResponseEntity.status(signIn(email, customerCredentials.password)).build()
+    }
+
+    private fun signIn(
+        email: String,
+        password: String,
+    ): HttpStatus {
+        val customerId = signIn.check(email, password)
         if (customerId == null) {
             log.warn("Refused the sign-in of a customer: wrong address or password")
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
+            return HttpStatus.UNAUTHORIZED
         }
         openSession(
             UsernamePasswordAuthenticationToken.authenticated(SignedInCustomer(customerId), null, emptyList()),
         )
-        return ResponseEntity.noContent().build()
+        return HttpStatus.NO_CONTENT
     }
 
     override fun requestCustomerLink(customerLinkRequest: CustomerLinkRequest): ResponseEntity<Unit> {
@@ -47,7 +61,7 @@ class CustomerSignInController(
                     HttpStatus.BAD_REQUEST
                 }
 
-                !attempts.allow(email) -> {
+                !linkRequests.allow(email) -> {
                     log.warn("Refused a link for a customer: too many asked for the same address")
                     HttpStatus.TOO_MANY_REQUESTS
                 }
@@ -64,9 +78,19 @@ class CustomerSignInController(
         val outcome = passwords.choose(LinkToken(customerPasswordChoice.token), customerPasswordChoice.password)
         val status =
             when (outcome) {
-                CustomerPasswords.Outcome.SAVED -> HttpStatus.NO_CONTENT
-                CustomerPasswords.Outcome.INVALID_PASSWORD -> HttpStatus.BAD_REQUEST
-                CustomerPasswords.Outcome.INVALID_LINK -> HttpStatus.GONE
+                is CustomerPasswords.Outcome.Saved -> {
+                    // Whoever has the link is the customer: the attempts made before do not keep them out.
+                    signIns.forget(outcome.email)
+                    HttpStatus.NO_CONTENT
+                }
+
+                CustomerPasswords.Outcome.InvalidPassword -> {
+                    HttpStatus.BAD_REQUEST
+                }
+
+                CustomerPasswords.Outcome.InvalidLink -> {
+                    HttpStatus.GONE
+                }
             }
         return ResponseEntity.status(status).build()
     }
@@ -74,6 +98,9 @@ class CustomerSignInController(
     internal companion object {
         /** Enough to ask again when an email is late; keeps somebody else from filling a mailbox. */
         const val MAX_LINKS = 3
+
+        /** Enough to look for a forgotten password; the number that the CNIL gives as an example. */
+        const val MAX_SIGN_INS = 10
 
         /** The front end tells to wait this long. */
         private val PERIOD = Duration.ofHours(1)

@@ -31,6 +31,12 @@ class ClientAttempts(
         return true
     }
 
+    /** Starts the count of [client] again, as if it had not tried yet. */
+    @Synchronized
+    fun forget(client: String) {
+        periods.remove(client)
+    }
+
     private fun forgetEndedPeriods(now: Instant) {
         val oldestFirst = periods.values.iterator()
         while (oldestFirst.hasNext() && !now.isBefore(oldestFirst.next().end)) {
