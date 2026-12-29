@@ -186,12 +186,14 @@ Details:
   kept in the history (`calendar_sync`), for 90 days. If Google creates the calendar but its answer is lost, an empty
   calendar stays in the account, to delete by hand: the scope does not let the app list the calendars.
 - **Emails:** a feature asks for one with `EmailQueue.add`, in the transaction of what causes it, and has an
-  `EmailWriter` that writes it when it is sent. The deployment sets `RAMONAGE_EMAIL_SEND=true`; without it, locally, the
-  emails are only logged, which the production instance refuses. The deployment also sets `RAMONAGE_EMAIL_SITE_URL`, the
-  address of the site, for the links in the emails; without it, they lead to the local front end. The test instance only writes to
-  its administrators. The failures are tried again by Cloud Tasks, up to 10 times in all, and logged without the address
-  or the text. Gmail keeps a copy of each email in the "Sent" folder of the account, and replaces a sender address that
-  the account does not declare by its own.
+  `EmailWriter` that writes it when it is sent. The deployment sets `RAMONAGE_EMAIL_SEND=true` and
+  `RAMONAGE_EMAIL_SITE_URL`, the address of the site for the links in the emails, without which the back end does not
+  start; the production instance refuses one that is not in HTTPS. Locally, the emails are only logged, unless the
+  developer sets the same in `config/application-local.yaml` (see the example beside it); the production instance
+  refuses to only log them. The other instances, local or test, only write to their administrators. The failures are
+  tried again by Cloud Tasks, up to 10 times in all, and logged without the address or the text. Gmail keeps a copy of
+  each email in the "Sent" folder of the account, and replaces a sender address that the account does not declare by its
+  own.
 - **Appointments:** the agenda shows a week, Monday to Saturday from 8 h to 19 h, widened to Sunday and to the hours
   of any appointment outside them. An appointment fills slots of 30 minutes, on the hour or the half hour, ends on the
   day it starts (in the time of France, as the agenda shows it), and never overlaps another: the back end checks it after locking the `appointment` table for writing (`LOCK TABLE ... IN SHARE

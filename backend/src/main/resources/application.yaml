@@ -53,8 +53,8 @@ ramonage:
     # The address the emails come from. By default the connected account's; another one must first be declared in the
     # Gmail settings of that account ("Send mail as").
     sender: ${EMAIL_SENDER:${DEFAULT_ADMIN_EMAIL}}
-    # Only logged unless the deployment sets RAMONAGE_EMAIL_SEND=true. Outside production, only the administrators
-    # are ever written to.
+    # Only logged unless the deployment sets RAMONAGE_EMAIL_SEND=true, or config/application-local.yaml its equivalent.
+    # Outside production, only the administrators are ever written to.
     send: false
   address:
     # Address suggestions: the IGN Géoplateforme geocoding service, which replaced api-adresse.data.gouv.fr in 2026.

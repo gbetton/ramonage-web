@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import java.util.Base64
 
-/** The emails go through Gmail where the deployment says so; else they are only logged. */
+/** The emails go through Gmail where the configuration says so; else they are only logged. */
 @Configuration
 class EmailConfig {
     @Bean
@@ -24,8 +24,12 @@ class EmailConfig {
         admins: AdminDirectory,
     ): EmailSender {
         if (properties.send) {
-            // Else the links in the emails would lead nowhere.
-            check(properties.siteUrl.scheme == "https") { "ramonage.email.site-url is required to send emails" }
+            // Else the links in the emails of a deployed instance would lead to the front end of a developer.
+            val site = checkNotNull(properties.siteUrl) { "ramonage.email.site-url is required to send emails" }
+            // The links hold a token, and go to real customers.
+            check(instance.id != InstanceId.PRODUCTION || site.scheme == "https") {
+                "ramonage.email.site-url must be in HTTPS on the production instance"
+            }
             return GmailSender(properties, instance, tokens, admins)
         }
         // The log would then hold the addresses of real customers, and what is written to them.
@@ -75,7 +79,7 @@ class GmailSender(
     }
 }
 
-/** Writes the emails to the log instead of sending them: locally, where the customers are made up. */
+/** Writes the emails to the log instead of sending them: locally by default, where the customers are made up. */
 class LoggingSender : EmailSender {
     override fun send(email: EmailMessage) {
         log.info("Email not sent, only logged here. To: {}. Subject: {}\n{}", email.to, email.subject, email.text)

@@ -7,7 +7,13 @@ DEFAULT_ADMIN_EMAIL: your-account@gmail.com
 GOOGLE_CLIENT_ID: your-client-id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET: your-client-secret
 GOOGLE_CONTACTS_TOKEN_KEY: the-64-hexadecimal-characters-of-openssl-rand-hex-32
-# Optional: the address the emails would come from, when it is not DEFAULT_ADMIN_EMAIL. Locally, they are only logged.
+# Optional: really sends the emails, from the account above, instead of only logging them; only the administrators are
+# ever written to, so give the address of one to a made-up customer. The account must be connected (see README.md).
+# ramonage:
+#   email:
+#     send: true
+#     site-url: http://localhost:5173
+# Optional: the address the emails come from, when it is not DEFAULT_ADMIN_EMAIL.
 # EMAIL_SENDER: contact@example.com
 # Optional: fills the local database with 100 fictitious customers and their appointments, within 60 km of this
 # address (see Sample data in README.md). Leave it out for an empty database.

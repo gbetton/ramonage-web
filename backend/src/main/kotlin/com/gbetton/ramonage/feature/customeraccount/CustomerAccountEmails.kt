@@ -34,7 +34,7 @@ class CustomerAccountEmails(
         page: String,
         token: LinkToken? = null,
     ): String {
-        val url = properties.siteUrl.resolve(page).toString()
+        val url = properties.linkTo(page).toString()
         // After the #, which a browser keeps to itself: the token is in no log.
         return if (token == null) url else "$url#${token.value}"
     }
