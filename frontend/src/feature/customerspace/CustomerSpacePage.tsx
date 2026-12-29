@@ -7,11 +7,11 @@ import { OpeningScreen } from '../auth/OpeningScreen';
 import { useSession } from '../auth/useSession';
 import { useSignOut } from '../auth/useSignOut';
 import { CUSTOMER_SIGN_IN_PATH } from '../customersignin/customerSignInPaths';
+import { ContactDetailsCard } from './ContactDetailsCard';
 import styles from './CustomerSpacePage.module.css';
 import { InstallationCard } from './InstallationCard';
 import { LastAppointment } from './LastAppointment';
 import { NextAppointment } from './NextAppointment';
-import { SpaceCard, SpaceField } from './SpaceCard';
 import { useSpaceCustomer } from './useSpaceCustomer';
 
 /** The space of the signed-in customer; anybody else goes to the customers' sign-in. */
@@ -68,10 +68,7 @@ function CustomerSpace() {
           )}
           <LastAppointment appointment={customer.lastAppointment} />
           <div className={styles.cards}>
-            <SpaceCard title={t('customerSpace.contactDetails')}>
-              <SpaceField label={t('customers.field.phone')}>{customer.phone}</SpaceField>
-              <SpaceField label={t('customers.field.address')}>{customer.address}</SpaceField>
-            </SpaceCard>
+            <ContactDetailsCard contactDetails={customer} />
             <InstallationCard installation={customer} />
           </div>
         </div>

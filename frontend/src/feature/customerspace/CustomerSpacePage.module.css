@@ -64,10 +64,11 @@
   overflow-wrap: anywhere;
 }
 
-/* Side by side, or one under the other on a phone. */
+/* Side by side, or one under the other on a phone; one that turns into a form does not stretch the other. */
 .cards {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 16px;
 }
 

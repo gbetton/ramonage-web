@@ -5,18 +5,36 @@ import combobox from '../../ui/Combobox.module.css';
 import { SuggestionInput, type SuggestionFieldProps } from './SuggestionInput';
 import type { SuggestionSource } from './useSuggestions';
 
-const ADDRESSES: SuggestionSource<components['schemas']['AddressSuggestion']> = {
+type AddressSource = SuggestionSource<components['schemas']['AddressSuggestion']>;
+
+const ADDRESSES: AddressSource = {
   name: 'addresses',
   ask: (q, signal) => apiClient.GET('/addresses', { params: { query: { q } }, signal }),
 };
 
-/** A postal address field that suggests French addresses while typing. Any address can still be typed in full. */
+const SPACE_ADDRESSES: AddressSource = {
+  name: 'space-addresses',
+  ask: (q, signal) => apiClient.GET('/customer-space/addresses', { params: { query: { q } }, signal }),
+};
+
+/**
+ * A postal address field of the administrators, that suggests French addresses while typing. Any address can still be
+ * typed in full.
+ */
 export function AddressInput(field: SuggestionFieldProps) {
+  return <SuggestedAddressInput {...field} source={ADDRESSES} />;
+}
+
+/** {@link AddressInput} for a signed-in customer, who cannot call the routes of the administrators. */
+export function SpaceAddressInput(field: SuggestionFieldProps) {
+  return <SuggestedAddressInput {...field} source={SPACE_ADDRESSES} />;
+}
+
+function SuggestedAddressInput(field: SuggestionFieldProps & { source: AddressSource }) {
   const { t } = useTranslation();
   return (
     <SuggestionInput
       {...field}
-      source={ADDRESSES}
       listLabel={t('address.suggestions')}
       renderOption={(suggestion) =>
         suggestion.street !== undefined && suggestion.city !== undefined ? (

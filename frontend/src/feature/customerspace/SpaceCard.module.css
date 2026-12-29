@@ -4,6 +4,30 @@
   min-width: 0;
 }
 
+/* As high with the button as without it. */
+.header {
+  min-height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.edit {
+  composes: secondary from '../../ui/Button.module.css';
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .title {
   margin: 0;
   font-size: 18px;

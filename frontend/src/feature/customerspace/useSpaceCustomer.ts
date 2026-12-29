@@ -5,11 +5,13 @@ import { SESSION_QUERY_KEY } from '../auth/useSession';
 
 export type SpaceCustomer = components['schemas']['SpaceCustomer'];
 
+export const SPACE_CUSTOMER_QUERY_KEY = ['space-customer'];
+
 /** The signed-in customer, as their space shows them. */
 export function useSpaceCustomer() {
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: ['space-customer'],
+    queryKey: SPACE_CUSTOMER_QUERY_KEY,
     queryFn: async () => {
       const { data, response } = await apiClient.GET('/customer-space/me');
       if (response.status === 401) {
