@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router';
 import { lazyArea } from './common/area';
+import { HOME_PATH } from './common/homePath';
 import { ADMINS_PATH } from './feature/admin/adminPaths';
 import { APPOINTMENTS_PATH } from './feature/appointment/appointmentPaths';
 import { SIGN_IN_PATH } from './feature/auth/signInPath';
@@ -12,7 +13,6 @@ import {
   CUSTOMER_SIGN_IN_PATH,
 } from './feature/customersignin/customerSignInPaths';
 import { CUSTOMER_SPACE_PATH } from './feature/customerspace/customerSpacePaths';
-import { HOME_PATH } from './feature/home/homePath';
 import { CALLBACK_REQUESTS_PATH } from './feature/requests/callbackRequestPaths';
 import { ROUTE_PATH } from './feature/route/routePaths';
 import { SAMPLE_DATA_PATH } from './feature/sample/samplePaths';

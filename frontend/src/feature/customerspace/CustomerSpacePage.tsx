@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router';
+import { HOME_PATH } from '../../common/homePath';
 import { CompanyBrand } from '../../ui/CompanyBrand';
 import { SignOutIcon } from '../../ui/SignOutIcon';
 import { OpeningScreen } from '../auth/OpeningScreen';
@@ -39,7 +40,7 @@ function CustomerSpace() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <CompanyBrand />
+        <CompanyBrand homePath={HOME_PATH} />
         <button
           type="button"
           className={styles.signOut}

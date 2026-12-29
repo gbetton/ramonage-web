@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HOME_PATH } from '../../common/homePath';
 import { CompanyBrand } from '../../ui/CompanyBrand';
 import styles from './CustomerSignInLayout.module.css';
 
@@ -9,7 +10,7 @@ export function CustomerSignInLayout({ children }: { children: ReactNode }) {
   return (
     <main className={styles.page}>
       <div className={styles.presentation}>
-        <CompanyBrand />
+        <CompanyBrand homePath={HOME_PATH} />
         <div className={styles.content}>
           <h1 className={styles.title}>{t('customerSignIn.title')}</h1>
           <p className={styles.intro}>{t('customerSignIn.intro')}</p>

@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import fr from '../../i18n/locales/fr.json';
 import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import { CustomerSignInPage } from './CustomerSignInPage';
 
@@ -19,6 +20,7 @@ async function renderPage(signIn: ApiResponses[string] = signedIn, signedInAs = 
       { path: '/espace-client/mot-de-passe', element: <p>Demande de lien</p> },
       { path: '/espace-client/mot-de-passe-oublie', element: <p>Demande de nouveau mot de passe</p> },
       { path: '/espace-client', element: <p>Espace du client</p> },
+      { path: '/', element: <p>Accueil</p> },
     ],
     '/espace-client/connexion',
   );
@@ -110,6 +112,14 @@ describe('CustomerSignInPage', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Mot de passe oublié ?' }));
 
     expect(screen.getByText('Demande de nouveau mot de passe')).toBeInTheDocument();
+  });
+
+  it('leads back to the home page from the name of the company', async () => {
+    await renderPage();
+
+    await userEvent.click(screen.getByRole('link', { name: fr.company.name }));
+
+    expect(screen.getByText('Accueil')).toBeInTheDocument();
   });
 
   it('opens the space at once for a customer already signed in', async () => {
