@@ -28,7 +28,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Emails | Gmail API, called with Spring's `RestClient` like Google Contacts, with the same consent and the same background work; scope `gmail.send`; from the address of the connected account, a Google Workspace one in production, or from another one set per instance (`EMAIL_SENDER`) | No price beyond the Workspace subscription, no new secret, and no reading of the mailbox, unlike SMTP with an app password; works with the free account of the test instance, unlike the SMTP relay of Workspace; no library, the message being plain text |
 | Agenda | A weekly grid written for the app (CSS grid), no calendar library | One view, the week; no dependency; same style as the other pages |
 | Dates (front end) | Native `Date` and `Intl.DateTimeFormat`, no date library | Enough for weeks and times; nothing to install |
-| Appointment times | Start stored as `TIMESTAMPTZ` with a duration in minutes; ISO 8601 date-times with an offset in the API; shown in the browser's time zone | One unambiguous instant, even at the clock changes; the end always follows the start |
+| Appointment times | Start stored as `TIMESTAMPTZ` with a duration in minutes; ISO 8601 date-times with an offset in the API; shown in the time of France, whatever the time zone of the browser (`common/franceTime.ts`) | One unambiguous instant, even at the clock changes; the end always follows the start; the visits take place in France |
 | Empty fields (API) | An empty optional field is left out of the JSON, never `null` (`spring.jackson.default-property-inclusion: non_null`) | As `api/openapi.yaml` and the generated TypeScript types describe it |
 | Instances | One deployment per instance (test, production) of the same app, each with its own PostgreSQL database; selected by the Spring profile | Test data can never reach production |
 | Hosting | One Google Cloud and Firebase project per instance (`ramonage-betton-test`, `ramonage-betton`); the front end on Firebase Hosting (`<project>.web.app`), which forwards the back end's paths to the back end on Cloud Run in Belgium (`europe-west1`); the database on Neon in Frankfurt (`aws-eu-central-1`), through a direct connection; the background work through Cloud Tasks, in the same region; the secrets in Secret Manager; the back end's container image built from a multi-stage `Dockerfile` (Gradle build, a training run that writes the JVM's AOT cache, then a JRE-only image, see "Back end start"); deployed by GitHub Actions through Workload Identity Federation, the test instance on every merge on `main`, the production instance on a version tag `vX.Y.Z` of a commit of `main`, after a manual approval, the tag giving the version of the back end (`dev` elsewhere) | No cost within the free quotas; no server to maintain; data in the European Union; no stored key; `europe-west1` rather than Paris, which has no Cloud Tasks and which Firebase Hosting does not recommend for its forwarding; the advisory locks and the migrations need a session that a pooled connection does not keep; an image built the same way locally (`docker build`) and in CI |
@@ -205,13 +205,12 @@ Details:
   ROW EXCLUSIVE MODE`), so two administrators cannot take the same slot at once, and answers 409 otherwise. The text of
   each block gets smaller until it fits its slot, measured in the browser. The front end asks for the
   appointments that start in the week (`GET /api/appointments?from=...&to=...`, at most 31 days), with the offset of
-  the browser's time zone, the one of the users (Paris); the front-end tests run with `TZ=Europe/Paris`, so they give
-  the same results on every machine. An appointment is deleted with its customer.
+  France; the front-end tests run with `TZ=Europe/Paris`, so they give the same results on every machine. An appointment is deleted with its customer.
 - **Absences:** an absence belongs to the instance, like the working hours: a whole day, or a slot of a day on the
   half hours of the working hours (06:00 to 22:00), stored as a date and times without a zone, in the time of France,
   with an optional text of 200 characters at most. Appointments are never checked against the absences: a slot during
-  an absence stays bookable, only grayed in the appointment form, which asks for the absences of the month
-  (`GET /api/absences?from=...&to=...`). The administrators page lists the absences from today on.
+  an absence stays bookable, only grayed in the appointment form, which gets it with the free slots of the month
+  (`GET /api/free-slots?from=...&to=...`). The administrators page lists the absences from today on.
 - **Instances:** the `test` profile is the default; production must be chosen explicitly with
   `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id in `application-<profile>.yaml`; the account of
   the instance (`DEFAULT_ADMIN_EMAIL`: its primary administrator, whose contacts receive the customers and calendar the
