@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import fr from '../../i18n/locales/fr.json';
 import { noAnswer, renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import { HomePage } from './HomePage';
 
@@ -32,6 +33,13 @@ describe('HomePage', () => {
 
     const link = await screen.findByRole('link', { name: `Appeler le ${phone}` });
     expect(link).toHaveAttribute('href', address);
+  });
+
+  it('shows the name of the company without a link to the page itself', () => {
+    renderPage(noAnswer);
+
+    expect(screen.getByText(fr.company.name)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: fr.company.name })).not.toBeInTheDocument();
   });
 
   it('leads the customers to their sign-in while the customer accounts are open', async () => {

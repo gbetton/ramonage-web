@@ -116,6 +116,6 @@ describe('LinkRequestPage', () => {
     await askFor('camille@example.com');
 
     expect(await screen.findByRole('status')).toHaveTextContent('puis contactez-nous.');
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Écrire à/ })).not.toBeInTheDocument();
   });
 });

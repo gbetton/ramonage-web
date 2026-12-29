@@ -119,6 +119,7 @@ The customer space greets the customer and shows the date, the time and the addr
 the last one took place, then what their record holds: the phone number and the address under
 **Vos coordonnées**, the insert types, the heating systems and the connecting flue pipe under **Vos appareils**. They
 stay signed in when they reload the page; **Se déconnecter** ends the session, as do 30 minutes without use.
+The name of the company, at the top of the customer space and of its sign-in, leads back to the home page.
 
 ![The customer space: the bar with the company and the sign-out button, the greeting and the next appointment on a dark band, the last appointment, then the contact details and the installation of the customer](docs/images/customer-space.png)
 

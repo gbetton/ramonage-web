@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import fr from '../../i18n/locales/fr.json';
 import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import { RequireCustomerAccount } from '../auth/RequireCustomerAccount';
 import { spaceCustomer } from './customerSpaceFixtures';
@@ -33,6 +34,7 @@ function renderPage(sessions: string[], responses: ApiResponses = {}) {
         ),
       },
       { path: '/espace-client/connexion', element: <p>Connexion</p> },
+      { path: '/', element: <p>Accueil</p> },
     ],
     '/espace-client',
   );
@@ -134,6 +136,14 @@ describe('CustomerSpacePage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
 
     expect(await screen.findByRole('heading', { name: 'Bonjour Camille Durand' })).toBeInTheDocument();
+  });
+
+  it('leads back to the home page from the name of the company', async () => {
+    renderPage(['customer']);
+
+    await userEvent.click(await screen.findByRole('link', { name: fr.company.name }));
+
+    expect(screen.getByText('Accueil')).toBeInTheDocument();
   });
 
   it('signs out, then leads to the sign-in', async () => {
