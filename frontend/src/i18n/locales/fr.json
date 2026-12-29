@@ -169,6 +169,7 @@
     "greeting": "Bonjour {{name}}",
     "visit": "{{date}} à {{time}}",
     "noNextAppointment": "Aucun rendez-vous prévu.",
+    "lastAppointment": "Dernier rendez-vous :",
     "contactDetails": "Vos coordonnées",
     "installation": "Vos appareils",
     "fluePipe": "Tuyau de raccordement"

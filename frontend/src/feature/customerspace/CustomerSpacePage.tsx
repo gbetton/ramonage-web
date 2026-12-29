@@ -8,6 +8,7 @@ import { useSignOut } from '../auth/useSignOut';
 import { CUSTOMER_SIGN_IN_PATH } from '../customersignin/customerSignInPaths';
 import styles from './CustomerSpacePage.module.css';
 import { InstallationCard } from './InstallationCard';
+import { LastAppointment } from './LastAppointment';
 import { NextAppointment } from './NextAppointment';
 import { SpaceCard, SpaceField } from './SpaceCard';
 import { useSpaceCustomer } from './useSpaceCustomer';
@@ -64,6 +65,7 @@ function CustomerSpace() {
               {t('customerSpace.signOutFailed')}
             </p>
           )}
+          <LastAppointment appointment={customer.lastAppointment} />
           <div className={styles.cards}>
             <SpaceCard title={t('customerSpace.contactDetails')}>
               <SpaceField label={t('customers.field.phone')}>{customer.phone}</SpaceField>
