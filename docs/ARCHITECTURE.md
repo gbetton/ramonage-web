@@ -288,7 +288,8 @@ single transaction.
   `BackgroundWorker` does it all. Three kinds are added to `BackgroundWork`: `EMAILS`, `CUSTOMER_LINKS` and `DAILY`.
 - **Emails:** `email_queue` keeps the kind and the customer, and the text is written when it is sent, by the feature
   that asked for it: its `EmailWriter`. A failure is tried again, up to 10 times in all, then logged without the address
-  or the text. Except in production, an email only goes to the address of an administrator; locally, it is only logged.
+  or the text. Except in production, an email only goes to the address of an administrator; locally, it is only
+  logged, unless the developer has it sent.
 - **Every day,** each feature removes what is too old, in a worker of its own for `DAILY`: the history (#206), the
   callback requests (#203), the expired links, the inactive customers
   (#204). One that fails does not stop the others. Locally, it runs when the back end starts.

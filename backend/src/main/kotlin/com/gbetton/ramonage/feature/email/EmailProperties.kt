@@ -16,16 +16,20 @@ data class EmailProperties(
      * Gmail ("Send mail as"). Gmail puts the account's own address in place of one that it does not know.
      */
     @field:NotBlank @field:Email val sender: String,
-    /** Whether the emails are really sent: set by the deployment. Without it, locally, they are only logged. */
+    /** Whether the emails are really sent: set by the deployment, or by a developer. Else they are only logged. */
     val send: Boolean = false,
     /** The Gmail API. */
     val gmailUrl: URI = URI.create("https://gmail.googleapis.com"),
     /** How long to wait for Gmail: the sending happens in the background, nobody waits for it. */
     val timeout: Duration = DEFAULT_TIMEOUT,
-    /** The address of the site, for the links in the emails: set by the deployment, else the local front end. */
-    val siteUrl: URI = URI.create("http://localhost:5173"),
+    /** The address of the site, for the links in the emails: required to send them. */
+    val siteUrl: URI? = null,
 ) {
+    /** Where [page] is on the site, or on the local front end when the emails are only logged. */
+    fun linkTo(page: String): URI = (siteUrl ?: LOCAL_FRONT_END).resolve(page)
+
     private companion object {
+        val LOCAL_FRONT_END: URI = URI.create("http://localhost:5173")
         val DEFAULT_TIMEOUT: Duration = Duration.ofSeconds(10)
     }
 }

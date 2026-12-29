@@ -36,7 +36,7 @@ class GmailSenderTest {
 
     private fun properties(
         send: Boolean = true,
-        siteUrl: URI = URI.create("https://ramonage.example.com"),
+        siteUrl: URI? = URI.create("https://ramonage.example.com"),
     ) = EmailProperties("contact@example.com", send, URI.create(google.url), Duration.ofSeconds(2), siteUrl)
 
     private fun instance(id: InstanceId) = InstanceProperties(id, "admin@example.com")
@@ -68,12 +68,33 @@ class GmailSenderTest {
     }
 
     @Test
-    fun `refuses to send emails whose links would lead to the front end of a developer`() {
+    fun `refuses to send emails without the address of the site, for their links`() {
+        val forgotten = properties(siteUrl = null)
+
+        assertThrows<IllegalStateException> {
+            EmailConfig().emailSender(forgotten, instance(InstanceId.TEST), tokens, admins)
+        }
+        assertEquals(URI.create("http://localhost:5173/page"), forgotten.linkTo("/page"))
+    }
+
+    @Test
+    fun `refuses to send emails whose links are not in HTTPS on the production instance`() {
         val local = properties(siteUrl = URI.create("http://localhost:5173"))
 
         assertThrows<IllegalStateException> {
-            EmailConfig().emailSender(local, instance(InstanceId.TEST), tokens, admins)
+            EmailConfig().emailSender(local, instance(InstanceId.PRODUCTION), tokens, admins)
         }
+    }
+
+    @Test
+    fun `sends the emails of a developer who asks for it, with links to their front end`() {
+        val local = properties(siteUrl = URI.create("http://localhost:5174"))
+
+        assertInstanceOf(
+            GmailSender::class.java,
+            EmailConfig().emailSender(local, instance(InstanceId.TEST), tokens, admins),
+        )
+        assertEquals(URI.create("http://localhost:5174/page"), local.linkTo("/page"))
     }
 
     @Test
