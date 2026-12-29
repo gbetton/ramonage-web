@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.sample
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.FrenchPhone
 import com.gbetton.ramonage.feature.absence.InMemoryAbsenceStore
 import com.gbetton.ramonage.feature.address.AddressServiceException
@@ -106,7 +107,7 @@ class SampleDataGeneratorTest {
         assertEquals(20, done.added.customers)
         assertEquals(20, done.added.appointments)
         assertEquals(20, createdCustomers.map { it.lastName to it.firstName }.distinct().size)
-        verify(exactly = 20) { customers.create(any(), "secretariat@example.com") }
+        verify(exactly = 20) { customers.create(any(), Author.Admin("secretariat@example.com")) }
         verify(exactly = 20) { appointments.create(any(), "secretariat@example.com") }
         assertTrue(createdAppointments.all { it.startsAt > Instant.parse("2026-12-16T23:00:00Z") })
         assertTrue(createdAppointments.all { it.startsAt < Instant.parse("2026-12-30T23:00:00Z") })

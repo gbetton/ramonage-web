@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.sample
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerInput
 import com.gbetton.ramonage.feature.location.Coordinates
@@ -29,7 +30,7 @@ class SampleNewCustomers(
         // since: the count of customers would go down with them, and give their names and phones again.
         val firstIndex = SampleArea.LOCAL.customerCount + runs.customersAdded()
         return SamplePeople.customers(found, firstIndex).map { sample ->
-            val stored = customers.create(sample.input(), run.requestedBy)
+            val stored = customers.create(sample.input(), Author.Admin(run.requestedBy))
             runs.added(run.id, SampleAdded(customers = 1))
             SampleTarget(stored.id, sample.address.coordinates, sample.address.group)
         }

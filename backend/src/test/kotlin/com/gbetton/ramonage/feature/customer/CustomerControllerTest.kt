@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.history.InMemoryChangeLogConfig
@@ -62,8 +63,15 @@ class CustomerControllerTest(
     @Test
     fun `reads every detail of a customer, leaving out the empty ones`() {
         val durand =
-            customers.create(camille.copy(email = "camille.durand@example.com", notes = "Chien."), "admin@example.com")
-        val martin = customers.create(camille.copy(firstName = null, lastName = "Martin"), "admin@example.com")
+            customers.create(
+                camille.copy(email = "camille.durand@example.com", notes = "Chien."),
+                Author.Admin("admin@example.com"),
+            )
+        val martin =
+            customers.create(
+                camille.copy(firstName = null, lastName = "Martin"),
+                Author.Admin("admin@example.com"),
+            )
 
         mockMvc.get("/api/customers/{id}", durand.id) { with(admin) }.andExpect {
             status { isOk() }
@@ -88,7 +96,7 @@ class CustomerControllerTest(
 
     @Test
     fun `never gives every customer at once`() {
-        customers.create(camille, "admin@example.com")
+        customers.create(camille, Author.Admin("admin@example.com"))
 
         mockMvc.get("/api/customers") { with(admin) }.andExpect { status { isMethodNotAllowed() } }
     }
@@ -165,7 +173,7 @@ class CustomerControllerTest(
 
     @Test
     fun `changes the details of a customer`() {
-        val stored = customers.create(camille, "admin@example.com")
+        val stored = customers.create(camille, Author.Admin("admin@example.com"))
 
         mockMvc
             .put("/api/customers/{id}", stored.id) {
@@ -191,8 +199,8 @@ class CustomerControllerTest(
 
     @Test
     fun `refuses the e-mail of another customer, whatever its case, and says why`() {
-        customers.create(camille.copy(email = "camille.durand@example.com"), "admin@example.com")
-        val martin = customers.create(camille.copy(lastName = "Martin"), "admin@example.com")
+        customers.create(camille.copy(email = "camille.durand@example.com"), Author.Admin("admin@example.com"))
+        val martin = customers.create(camille.copy(lastName = "Martin"), Author.Admin("admin@example.com"))
 
         fun body(email: String) =
             """{"lastName": "Martin", "phone": "06 12 34 56 78", "address": "Annecy", "email": "$email", $appliances}"""
@@ -214,7 +222,7 @@ class CustomerControllerTest(
 
     @Test
     fun `deletes a customer`() {
-        val stored = customers.create(camille, "admin@example.com")
+        val stored = customers.create(camille, Author.Admin("admin@example.com"))
 
         mockMvc
             .delete("/api/customers/{id}", stored.id) {
@@ -226,7 +234,7 @@ class CustomerControllerTest(
 
     @Test
     fun `reads a customer`() {
-        val stored = customers.create(camille, "admin@example.com")
+        val stored = customers.create(camille, Author.Admin("admin@example.com"))
 
         mockMvc.get("/api/customers/{id}", stored.id) { with(admin) }.andExpect {
             status { isOk() }

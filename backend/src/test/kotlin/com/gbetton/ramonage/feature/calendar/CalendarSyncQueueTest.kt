@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.calendar
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.feature.appointment.AppointmentBook
 import com.gbetton.ramonage.feature.appointment.AppointmentInput
 import com.gbetton.ramonage.feature.background.BackgroundDispatcher
@@ -98,7 +99,7 @@ class CalendarSyncQueueTest(
         every { google.delete("ya29.access", any(), any()) } answers {
             calendars[secondArg<String>()]?.remove(thirdArg<UUID>())
         }
-        camille = customers.create(details(camilleFields.phone), by).id
+        camille = customers.create(details(camilleFields.phone), Author.Admin(by)).id
     }
 
     private fun visit(
@@ -154,7 +155,7 @@ class CalendarSyncQueueTest(
         appointments.create(visit(nextWeek.minus(Duration.ofDays(14))), by)
         queue.run()
 
-        customers.update(camille, details(phone = "06 98 76 54 32"), by)
+        customers.update(camille, details(phone = "06 98 76 54 32"), Author.Admin(by))
         queue.run()
 
         // Only the upcoming one: the past is left as it was.
@@ -163,7 +164,7 @@ class CalendarSyncQueueTest(
             sent().sortedBy { it.start }.map { it.description },
         )
 
-        customers.delete(camille, by)
+        customers.delete(camille, Author.Admin(by))
         queue.run()
 
         assertTrue(sent().isEmpty())
@@ -173,10 +174,10 @@ class CalendarSyncQueueTest(
     fun `keeps one sending of an appointment for several changes of its customer, even one on its way`() {
         appointments.create(visit(), by)
         queue.run()
-        customers.update(camille, details(phone = "06 11 11 11 11"), by)
+        customers.update(camille, details(phone = "06 11 11 11 11"), Author.Admin(by))
         val onItsWay = checkNotNull(waiting.next())
 
-        customers.update(camille, details(phone = "06 22 22 22 22"), by)
+        customers.update(camille, details(phone = "06 22 22 22 22"), Author.Admin(by))
 
         // The one on its way ends, successful or not, and the new one still goes.
         assertEquals(0, waiting.failed(onItsWay.id))

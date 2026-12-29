@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.callback
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.auth.ClientLimitFilter
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
@@ -433,7 +434,7 @@ class CallbackControllerTest(
         send(body())
         val id = store.stored.single().id
         val customer = StoredCustomer(UUID.randomUUID(), camilleFields, Instant.now(), Instant.now())
-        every { customers.create(any(), "admin@example.com") } returns customer
+        every { customers.create(any(), Author.Admin("admin@example.com")) } returns customer
 
         createCustomer(id).andExpect {
             status { isCreated() }

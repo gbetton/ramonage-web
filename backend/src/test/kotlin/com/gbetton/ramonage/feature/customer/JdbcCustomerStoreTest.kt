@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.Insert
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -215,7 +216,7 @@ class JdbcCustomerStoreTest(
                     List(WRITERS) {
                         writers.submit<Result<StoredCustomer>> {
                             start.await()
-                            runCatching { customers.create(input, by = "admin@example.com") }
+                            runCatching { customers.create(input, by = Author.Admin("admin@example.com")) }
                         }
                     }
                 start.countDown()
@@ -239,8 +240,12 @@ class JdbcCustomerStoreTest(
 
         val saved =
             CompletableFuture
-                .supplyAsync { customers.create(input.copy(email = "paul@example.com"), by = "admin@example.com") }
-                .get(10, TimeUnit.SECONDS)
+                .supplyAsync {
+                    customers.create(
+                        input.copy(email = "paul@example.com"),
+                        by = Author.Admin("admin@example.com"),
+                    )
+                }.get(10, TimeUnit.SECONDS)
 
         assertEquals("paul@example.com", saved.fields.email)
     }

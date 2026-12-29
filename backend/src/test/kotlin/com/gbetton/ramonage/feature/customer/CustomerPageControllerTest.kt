@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.appointment.AppointmentDate
 import com.gbetton.ramonage.feature.appointment.NextAppointments
@@ -65,7 +66,7 @@ class CustomerPageControllerTest(
                         fluePipe = true,
                         heatingSystems = setOf(HeatingSystem.WOOD_STOVE),
                     ),
-                    "admin@example.com",
+                    Author.Admin("admin@example.com"),
                 ).id
         }
 

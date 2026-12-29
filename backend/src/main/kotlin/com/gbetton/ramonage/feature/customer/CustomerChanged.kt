@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.Author
 import java.util.UUID
 
 /** Published once a customer is stored, changed or deleted, for the features that follow the customers. */
@@ -7,7 +8,7 @@ data class CustomerChanged(
     /** The customer as stored, or as it was before its deletion. */
     val customer: StoredCustomer,
     val change: Change,
-    /** The administrator who made the change. */
+    /** Who made the change, as [Author.recorded]. */
     val by: String,
     /** The change in the history, or null for a customer sent to Google Contacts without a change. */
     val changeId: Long? = null,
@@ -29,6 +30,6 @@ data class CustomerEmailChanged(
  */
 data class CustomerDeleting(
     val customerId: UUID,
-    /** The administrator who deletes the customer. */
+    /** Who deletes the customer, as [Author.recorded]. */
     val by: String,
 )
