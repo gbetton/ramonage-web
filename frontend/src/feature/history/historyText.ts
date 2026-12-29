@@ -25,6 +25,25 @@ function slotText(t: TFunction, startsAt: string, durationMinutes: number): stri
   );
 }
 
+/** How the API names the customer who changed their own record, where it gives the address of an administrator. */
+const CUSTOMER_AUTHOR = 'customer';
+
+/** Who made a change: the address of an administrator, or "Le client". */
+export function authorText(t: TFunction, author: string): string {
+  return author === CUSTOMER_AUTHOR ? t('history.operations.byCustomer') : author;
+}
+
+/**
+ * The author to ask the API for, from the text of the filter: {@link authorText} the other way round. As the API does
+ * for an address, a part of "Le client" is enough, unless the address of one of the known authors holds it too.
+ */
+export function authorQuery(t: TFunction, text: string, authors: readonly string[]): string {
+  const typed = text.trim().toLowerCase();
+  const inCustomer = typed !== '' && t('history.operations.byCustomer').toLowerCase().includes(typed);
+  const inAddress = authors.some((author) => author !== CUSTOMER_AUTHOR && author.toLowerCase().includes(typed));
+  return inCustomer && !inAddress ? CUSTOMER_AUTHOR : text;
+}
+
 /** Whether the entry moved an appointment to another start. */
 function isMove(entry: HistoryEntry): boolean {
   return entry.subject === 'appointment' && entry.action === 'update' && entry.changedFields.includes('startsAt');

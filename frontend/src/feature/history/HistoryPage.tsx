@@ -9,7 +9,7 @@ import pageHeader from '../../ui/PageHeader.module.css';
 import styles from './HistoryPage.module.css';
 import { shortDateTime } from '../contacts/syncDates';
 import { useContactSync } from '../contacts/useContactSync';
-import { actionText, detailText } from './historyText';
+import { actionText, authorQuery, authorText, detailText } from './historyText';
 import { ACTIONS, historyQuery, NO_FILTERS, SUBJECTS, SYNCS, type HistoryFilters } from './historyFilters';
 import { useHistory, useHistorySuggestions, useRetryCalendarSync, type HistoryEntry } from './useHistory';
 
@@ -89,7 +89,7 @@ function EntryRow({ entry }: { entry: HistoryEntry }) {
         {entry.sync === 'succeeded' && <span className={styles.succeeded}>{t('history.operations.success')}</span>}
         {entry.sync === undefined && <span className={styles.none}>{none}</span>}
       </td>
-      <td>{entry.doneBy}</td>
+      <td>{authorText(t, entry.doneBy)}</td>
     </tr>
   );
 }
@@ -191,9 +191,10 @@ export function HistoryPage() {
   const sync = useContactSync();
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState(NO_FILTERS);
-  const query = historyQuery(useDebouncedValue(filters, FILTER_DELAY_MS));
-  const history = useHistory(query);
+  const settled = useDebouncedValue(filters, FILTER_DELAY_MS);
   const suggestions = useHistorySuggestions(showFilters);
+  const query = historyQuery({ ...settled, by: authorQuery(t, settled.by, suggestions.data?.admins ?? []) });
+  const history = useHistory(query);
   const filtered = Object.keys(query).length > 0;
 
   function change<K extends keyof HistoryFilters>(key: K) {
@@ -328,7 +329,7 @@ export function HistoryPage() {
                           id="history-admins"
                           label={t('history.filters.by')}
                           value={filters.by}
-                          suggestions={suggestions.data?.admins}
+                          suggestions={suggestions.data?.admins.map((author) => authorText(t, author))}
                           onChange={change('by')}
                         />,
                       )}
