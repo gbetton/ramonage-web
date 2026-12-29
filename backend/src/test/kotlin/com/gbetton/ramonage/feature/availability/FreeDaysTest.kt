@@ -126,6 +126,14 @@ class FreeDaysTest {
     }
 
     @Test
+    fun `suggests nothing on a public holiday, which can still be booked`() {
+        val christmas = day(date = LocalDate.of(2026, 12, 25))
+
+        assertEquals(18, christmas.slots.size)
+        assertTrue(christmas.suggested().isEmpty())
+    }
+
+    @Test
     fun `tells which slots fall in an absence, and does not suggest them`() {
         val morning = AbsenceSlot(LocalTime.of(8, 0), LocalTime.of(11, 0))
         val partly = day(absences = listOf(absence(tuesday, morning), absence(monday)))

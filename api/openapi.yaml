@@ -387,7 +387,8 @@ paths:
       summary: List the slots free for the services that the signed-in customer needs
       description: >-
         Every day from tomorrow to 3 months ahead, in the time of France, with the starts that leave room for all the
-        services chosen. Only times: nothing about the other customers or the absences.
+        services chosen: none on a Sunday nor on a public holiday. Only times: nothing about the other customers or the
+        absences.
       parameters:
         - name: services
           in: query
@@ -2994,8 +2995,8 @@ components:
         suggested:
           type: boolean
           description: >-
-            Whether to suggest it: not gone by, not on a Sunday, not during an absence, and not over the slot of the
-            appointment being changed.
+            Whether to suggest it: not gone by, not on a Sunday nor a public holiday, not during an absence, and not over
+            the slot of the appointment being changed.
     FreeSlotAbsence:
       type: object
       description: The absence that the slot falls in, when there is one.

@@ -132,11 +132,12 @@ The name of the company, at the top of the customer space and of its sign-in, le
 
 ![The customer space: the bar with the company and the sign-out button, the greeting and the button to ask for an appointment on a dark band, the last appointment, then the contact details and the installation of the customer](docs/images/customer-space.png)
 
-**Demander un rendez-vous** opens the page to ask for one. The customer says what is needed, **Ramonage**, **Nettoyage de
-toit** or both: the calendar then shows the days with a free slot long enough for it, from the next day to 3 months
+**Demander un rendez-vous** opens the page to ask for one. The customer says what is needed, **Ramonage**, **Nettoyage
+de toit** or both: the calendar then shows the days with a free slot long enough for it, from the next day to 3 months
 ahead, the others being struck through, and beside it the times of the day chosen. **Votre demande** sums up the
-services, the slot and the address, and **Envoyer la demande** sends it. The slots follow the working hours, the
-absences and the appointments of the agenda, and the [duration of the services](#administrators), at the time in France.
+services, the slot and the address, and **Envoyer la demande** sends it. The slots leave out the Sundays and the public
+holidays, and follow the working hours, the absences and the appointments of the agenda, and the [duration of the
+services](#administrators), at the time in France.
 
 ![The page to ask for an appointment: the services, the calendar with the days that have a free slot, and the times of the day chosen](docs/images/customer-request.png)
 
@@ -274,40 +275,40 @@ address, the page links to where to enter it; a day without any appointment says
 **Client**: the first ten customers that match are suggested, and the pill at the right end of the field tells how many
 match, such as "37 clients". Pick the customer in the suggestions, with a click or with the arrows and **Entrée**: the
 field then shows the customer's name and town, such as "Durand Camille - Annecy". **Prestations** tells what the
-appointment is for, **Ramonage**, chosen first for a new one, **Nettoyage de toit** or both. Above the calendar, **Proche jusqu'à**
-sets with a slider, from 10 to 60 by tens, up to how many kilometers or minutes, as the road shown, another appointment
-is near: 10 at each opening of the form. Under it, **Créneaux proposés** gives one or two free slots of 30 minutes, from
-the next half hour on and within the next 3 months, without those during an absence: the earliest, and once the customer
-is chosen and the roads are measured, the earliest near another appointment when it comes later, by the same rule as the
-colors below. A click on one chooses its day and its start, and the calendar shows its month. When an appointment is
-changed, its own slot is not proposed. Then choose the day in the calendar, which opens on the month of the day proposed: **‹** and **›**
-change month. Under each day, a bar for its morning and one for its afternoon tell how busy it is: green when free,
-orange when it already has appointments, gray when it has no free time left; a day with no free time left at all is
-circled in gray. Once the customer is chosen, the colors also tell where a visit would be near another one: a bar is
-green when the half-day has a free slot next to an appointment of that customer or of a customer near it, and orange
-when it has free slots but none near; a morning or an afternoon without any appointment is green, free for the visit,
-and a day with a green bar is circled in green. For the slots proposed and these colors, a customer farther as the crow
-flies than the nearness is far without its road being measured; as a time, one whose straight line takes longer than
-the nearness at 70 km/h, an estimate that may leave out a customer reached by a fast road. The days gone by show no
-bars. Sundays cannot be chosen. Under the
-calendar, the chosen day is shown as a column, like a day of the agenda: each free slot of 30 minutes is green, or once
-the customer is chosen, green only when the appointment before or after it in its half-day is near, and pale orange with
-a dashed border otherwise; each appointment is an orange block with its customer and town, and the break and the times
-outside the working hours are gray. A free slot during an [absence](#administrators) is gray too, with "absent" and the
-text of the absence, such as "absent · Formation", but can still be chosen. A click on a free slot chooses it as the
-start. Once the customer is chosen, each appointment of another customer next to a free slot, just before or after it,
-also shows on its right the road by car to the customer, followed by **→**: its length such as "12 km →" or its driving
-time such as "25 min →" as chosen in [Planification](#administrators), to group nearby visits; a slot during an absence
-counts as free, the break does not. After the town, each appointment but the last of the day shows the road to the next
-one, as in the agenda, such as "· 4,2 km ↓". An appointment of an hour or more has the town and this road on a line of
-their own, and from an hour and a half its times too. The customers' addresses are located a few seconds after they are
-saved, and a road is missing while an address is not located or cannot be found. The start and the end can also be
-chosen in **Début** and **Fin**, in slots of 30 minutes within the morning or the afternoon of the working hours, so
-that an appointment never spans the break: the end is proposed from the [duration of the
-services](#administrators), and the duration is shown under it. **Enregistrer** saves at once and shows the appointment in its week. Two appointments can never overlap: one over an
-appointment already there is refused, with a message, and another time must be chosen. **Supprimer** deletes the
-appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens the same form with that
-customer already chosen. An appointment is deleted with its customer.
+appointment is for, **Ramonage**, chosen first for a new one, **Nettoyage de toit** or both. Above the calendar,
+**Proche jusqu'à** sets with a slider, from 10 to 60 by tens, up to how many kilometers or minutes, as the road shown,
+another appointment is near: 10 at each opening of the form. Under it, **Créneaux proposés** gives one or two free slots
+of 30 minutes, from the next half hour on and within the next 3 months, without those during an absence or on a public
+holiday: the earliest, and once the customer is chosen and the roads are measured, the earliest near another appointment
+when it comes later, by the same rule as the colors below. A click on one chooses its day and its start, and the
+calendar shows its month. When an appointment is changed, its own slot is not proposed. Then choose the day in the
+calendar, which opens on the month of the day proposed: **‹** and **›** change month. Under each day, a bar for its
+morning and one for its afternoon tell how busy it is: green when free, orange when it already has appointments, gray
+when it has no free time left; a day with no free time left at all is circled in gray. Once the customer is chosen, the
+colors also tell where a visit would be near another one: a bar is green when the half-day has a free slot next to an
+appointment of that customer or of a customer near it, and orange when it has free slots but none near; a morning or an
+afternoon without any appointment is green, free for the visit, and a day with a green bar is circled in green. For the
+slots proposed and these colors, a customer farther as the crow flies than the nearness is far without its road being
+measured; as a time, one whose straight line takes longer than the nearness at 70 km/h, an estimate that may leave out a
+customer reached by a fast road. The days gone by show no bars. Sundays cannot be chosen. Under the calendar, the chosen
+day is shown as a column, like a day of the agenda: each free slot of 30 minutes is green, or once the customer is
+chosen, green only when the appointment before or after it in its half-day is near, and pale orange with a dashed border
+otherwise; each appointment is an orange block with its customer and town, and the break and the times outside the
+working hours are gray. A free slot during an [absence](#administrators) is gray too, with "absent" and the text of the
+absence, such as "absent · Formation", but can still be chosen. A click on a free slot chooses it as the start. Once the
+customer is chosen, each appointment of another customer next to a free slot, just before or after it, also shows on its
+right the road by car to the customer, followed by **→**: its length such as "12 km →" or its driving time such as "25
+min →" as chosen in [Planification](#administrators), to group nearby visits; a slot during an absence counts as free,
+the break does not. After the town, each appointment but the last of the day shows the road to the next one, as in the
+agenda, such as "· 4,2 km ↓". An appointment of an hour or more has the town and this road on a line of their own, and
+from an hour and a half its times too. The customers' addresses are located a few seconds after they are saved, and a
+road is missing while an address is not located or cannot be found. The start and the end can also be chosen in
+**Début** and **Fin**, in slots of 30 minutes within the morning or the afternoon of the working hours, so that an
+appointment never spans the break: the end is proposed from the [duration of the services](#administrators), and the
+duration is shown under it. **Enregistrer** saves at once and shows the appointment in its week. Two appointments can
+never overlap: one over an appointment already there is refused, with a message, and another time must be chosen.
+**Supprimer** deletes the appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens
+the same form with that customer already chosen. An appointment is deleted with its customer.
 
 ![The appointment form: the services, two free slots proposed, the availability calendar colored by
 proximity, and the chosen day with its free slots, near or not, a training absence grayed, its appointments with the
