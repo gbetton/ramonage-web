@@ -24,12 +24,21 @@ class CustomerPasswords(
         password: String,
     ): Outcome {
         val normalized = normalize(password)
-        val owner = if (isValid(normalized)) accounts.useLink(token.hash) else return Outcome.INVALID_PASSWORD
-        owner?.let { accounts.savePassword(it, checkNotNull(encoder.encode(normalized))) }
-        return if (owner == null) Outcome.INVALID_LINK else Outcome.SAVED
+        val owner = if (isValid(normalized)) accounts.useLink(token.hash) else return Outcome.InvalidPassword
+        owner?.let { accounts.savePassword(it.customerId, checkNotNull(encoder.encode(normalized))) }
+        return if (owner == null) Outcome.InvalidLink else Outcome.Saved(owner.email)
     }
 
-    enum class Outcome { SAVED, INVALID_PASSWORD, INVALID_LINK }
+    sealed interface Outcome {
+        /** The customer signs in with this [email], in its stored form. */
+        data class Saved(
+            val email: String,
+        ) : Outcome
+
+        data object InvalidPassword : Outcome
+
+        data object InvalidLink : Outcome
+    }
 
     companion object {
         const val MIN_LENGTH = 8

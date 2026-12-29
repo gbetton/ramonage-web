@@ -95,5 +95,5 @@ map, and does not send it: only the parts of the map around it are asked for.
 - **Back end, in Google Cloud:** the identifiers of the customers and appointments that could not be sent to Google,
   without their name or contact details, and the Google address of an account that is refused or signed out.
 - **Firebase Hosting:** the IP addresses, [for a few months](https://firebase.google.com/support/privacy).
-- **Limits against abuse:** the IP address of a client, and the email address typed to get a link, are counted in memory
-  only, for an hour at most, and never written.
+- **Limits against abuse:** the IP address of a client, and the email address typed to sign in or to get a link, are
+  counted in memory only, for an hour at most, and never written.

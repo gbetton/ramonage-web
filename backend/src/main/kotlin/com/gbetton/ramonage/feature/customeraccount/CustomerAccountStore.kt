@@ -37,10 +37,10 @@ interface CustomerAccountStore : CustomerAccountHolders {
     )
 
     /**
-     * Uses the link up, and returns the customer it was sent to, or null when it is unknown, used or expired, or when
+     * Uses the link up, and returns whom it was sent to, or null when it is unknown, used or expired, or when
      * their record has another address since. Until the end of the transaction, the record cannot change.
      */
-    fun useLink(hash: ByteArray): UUID?
+    fun useLink(hash: ByteArray): LinkOwner?
 
     /** Opens the account of the customer with this password, or changes the one it has; their links work no more. */
     fun savePassword(
@@ -104,7 +104,7 @@ class JdbcCustomerAccountStore(
             .update()
     }
 
-    override fun useLink(hash: ByteArray): UUID? {
+    override fun useLink(hash: ByteArray): LinkOwner? {
         // The customer first, like a change of their record, which then deletes their links.
         jdbcClient
             .sql(
@@ -121,10 +121,10 @@ class JdbcCustomerAccountStore(
                 DELETE FROM customer_link link USING customer
                 WHERE link.token_hash = :hash AND link.expires_at > now()
                     AND customer.id = link.customer_id AND customer.email = link.email
-                RETURNING link.customer_id
+                RETURNING link.customer_id, link.email
                 """.trimIndent(),
             ).param("hash", hash)
-            .query(UUID::class.java)
+            .query { rs, _ -> LinkOwner(rs.getObject("customer_id", UUID::class.java), rs.getString("email")) }
             .optional()
             .orElse(null)
     }

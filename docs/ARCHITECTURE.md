@@ -302,11 +302,15 @@ limits already accepted in CONVENTIONS.md ("Limits by client"). What is counted 
 | --- | --- | --- |
 | Callback requests | Client address | 5 in an hour, in place |
 | Searches for towns | Client address | 100 in 10 minutes, in place |
-| Passwords | Client address, and account | Proposed: 20 and 10 in 10 minutes |
+| Passwords | Client address, and email address | 20 and 10 in an hour, in place |
 | Links by email | Client address, and email address | 5 and 3 in an hour, in place |
 
-The count by account stops an attack that comes from many addresses. It also lets someone lock a customer out for ten
-minutes: the link by email still works meanwhile.
+The count of the passwords by email address, a customer's or not, stops an attack on an account that comes from many
+network addresses. It also lets someone keep a customer from signing in for up to an hour. The customer has a way out:
+choosing a new password with a link by email starts the count of their address again, but not the one of the network
+address. Using up the links of the customer does not close it, as each one reaches their mailbox and works for an hour.
+Someone who insists can still use up both counts again once a password is chosen, and so keep the customer out until the
+links are accepted again, an hour after the first: a risk accepted, as the sessions already open go on.
 
 ## Invoices
 
