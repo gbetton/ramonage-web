@@ -98,6 +98,97 @@ describe('CustomerSpacePage', () => {
     expect(valueIn('Vos coordonnées', 'Adresse')).toHaveTextContent('12 Rue des Lilas 74000 Annecy');
   });
 
+  describe('changing the contact details', () => {
+    async function edit(responses: ApiResponses = {}, sessions = ['customer']) {
+      renderPage(sessions, responses);
+      await userEvent.click(await screen.findByRole('button', { name: 'Modifier vos coordonnées' }));
+      return {
+        phone: screen.getByRole('textbox', { name: 'Téléphone' }),
+        address: screen.getByRole('combobox', { name: 'Adresse' }),
+      };
+    }
+
+    const save = () => userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    it('saves the phone number and the address, then shows them', async () => {
+      const sent: unknown[] = [];
+      const { phone, address } = await edit({
+        'PUT /customer-space/contact-details': async (request) => {
+          const body = (await request.json()) as object;
+          sent.push(body);
+          return Response.json({ ...spaceCustomer, ...body });
+        },
+        'GET /customer-space/addresses': () =>
+          Response.json([{ label: '3 Avenue de Genève 74000 Annecy', street: '3 Avenue de Genève', city: 'Annecy' }]),
+      });
+      expect(phone).toHaveValue('06 39 98 45 67');
+      expect(phone).toHaveFocus();
+
+      await userEvent.clear(phone);
+      await userEvent.type(phone, '0450112233');
+      await userEvent.clear(address);
+      await userEvent.type(address, '3 avenue de gen');
+      await userEvent.click(await screen.findByRole('option', { name: /3 Avenue de Genève/ }));
+      await save();
+
+      expect(await screen.findByRole('button', { name: 'Modifier vos coordonnées' })).toHaveFocus();
+      expect(sent).toEqual([{ phone: '04 50 11 22 33', address: '3 Avenue de Genève 74000 Annecy' }]);
+      expect(valueIn('Vos coordonnées', 'Téléphone')).toHaveTextContent('04 50 11 22 33');
+      expect(valueIn('Vos coordonnées', 'Adresse')).toHaveTextContent('3 Avenue de Genève 74000 Annecy');
+      // Where the next appointment takes place, too.
+      const next = screen.getByRole('region', { name: 'Prochain rendez-vous' });
+      expect(within(next).getByText('3 Avenue de Genève 74000 Annecy')).toBeInTheDocument();
+    });
+
+    it('refuses a number that is not valid and an empty address, under their fields', async () => {
+      const { phone, address } = await edit();
+
+      await userEvent.type(phone, '{Backspace}');
+      await userEvent.clear(address);
+      await save();
+
+      expect(phone).toHaveAccessibleDescription('Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.');
+      expect(phone).toHaveFocus();
+      expect(address).toHaveAccessibleDescription('Saisissez votre adresse.');
+
+      await userEvent.clear(phone);
+      expect(phone).toHaveAccessibleDescription('Saisissez votre numéro de téléphone.');
+    });
+
+    it('gives up the changes', async () => {
+      const { phone } = await edit();
+
+      await userEvent.clear(phone);
+      await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+      expect(valueIn('Vos coordonnées', 'Téléphone')).toHaveTextContent('06 39 98 45 67');
+      expect(screen.getByRole('button', { name: 'Modifier vos coordonnées' })).toHaveFocus();
+    });
+
+    it('keeps what is typed when saving fails', async () => {
+      const { address } = await edit({
+        'PUT /customer-space/contact-details': () => new Response(null, { status: 500 }),
+      });
+
+      await userEvent.type(address, ' Cedex');
+      await save();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent("L'enregistrement n'a pas abouti. Réessayez.");
+      expect(address).toHaveValue('12 Rue des Lilas 74000 Annecy Cedex');
+    });
+
+    it('leads to the sign-in when the session had ended', async () => {
+      await edit({ 'PUT /customer-space/contact-details': () => new Response(null, { status: 403 }) }, [
+        'customer',
+        'nobody',
+      ]);
+
+      await save();
+
+      expect(await screen.findByText('Connexion')).toBeInTheDocument();
+    });
+  });
+
   it('shows the installation of the customer', async () => {
     renderPage(['customer']);
 
