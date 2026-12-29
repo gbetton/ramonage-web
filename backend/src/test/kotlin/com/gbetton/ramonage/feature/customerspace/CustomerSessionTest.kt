@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.customerspace
 
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerInput
+import com.gbetton.ramonage.feature.customeraccount.LinkToken
 import com.gbetton.ramonage.feature.opening.SiteOpening
 import com.gbetton.ramonage.feature.opening.SiteOpeningMemory
 import com.gbetton.ramonage.feature.opening.SiteOpeningStore
@@ -64,9 +65,13 @@ class CustomerSessionTest(
         jdbcClient.sql("DELETE FROM customer").update()
         jdbcClient.sql("DELETE FROM spring_session").update()
         camille = customers.create(input(EMAIL), ADMIN).id
+        saveAccount(camille)
+    }
+
+    private fun saveAccount(customerId: UUID) {
         jdbcClient
             .sql("INSERT INTO customer_account (customer_id, password_hash) VALUES (:id, :hash)")
-            .param("id", camille)
+            .param("id", customerId)
             .param("hash", encoder.encode(PASSWORD))
             .update()
     }
@@ -128,11 +133,7 @@ class CustomerSessionTest(
     @Test
     fun `signs nobody in with an address that two accounts would have`() {
         val paul = customers.create(input("paul@example.com"), ADMIN).id
-        jdbcClient
-            .sql("INSERT INTO customer_account (customer_id, password_hash) VALUES (:id, :hash)")
-            .param("id", paul)
-            .param("hash", encoder.encode(PASSWORD))
-            .update()
+        saveAccount(paul)
         // CustomerBook refuses it.
         jdbcClient.sql("UPDATE customer SET email = :email").param("email", EMAIL).update()
 
@@ -160,6 +161,36 @@ class CustomerSessionTest(
         customers.update(camille, input("autre@example.com"), ADMIN)
 
         assertEquals(401, call("/customer-space/me").statusCode())
+    }
+
+    @Test
+    fun `signs the customer out of every device once they change their password, and nobody else`() {
+        saveAccount(customers.create(input("paul@example.com"), ADMIN).id)
+        val devices =
+            listOf(EMAIL, EMAIL, "paul@example.com").map {
+                cookies.clear()
+                assertEquals(204, signIn(it))
+                cookies.toMap()
+            }
+
+        // From the browser of the first device, still signed in.
+        cookies.putAll(devices.first())
+        val token = LinkToken.create()
+        jdbcClient
+            .sql("INSERT INTO customer_link VALUES (:hash, :id, :email, now() + INTERVAL '1 hour')")
+            .params(mapOf("hash" to token.hash, "id" to camille, "email" to EMAIL))
+            .update()
+        val body = """{"token": "${token.value}", "password": "Un-autre-7"}"""
+        assertEquals(204, call("/customer-sign-in/password", body).statusCode())
+
+        val statuses =
+            devices.map {
+                cookies.putAll(it)
+                call("/customer-space/me").statusCode()
+            }
+        assertEquals(listOf(401, 401, 200), statuses)
+        cookies.clear()
+        assertEquals(listOf(401, 204), listOf(signIn(), signIn(password = "Un-autre-7")))
     }
 
     companion object {

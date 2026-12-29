@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.customeraccount
 
 import com.gbetton.ramonage.feature.auth.ClientLimitFilter
+import com.gbetton.ramonage.feature.auth.CustomerSessions
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.SwitchedCustomerAccounts
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
@@ -44,6 +45,9 @@ class CustomerSignInControllerTest(
     @MockkBean
     private lateinit var signIn: CustomerSignIn
 
+    @MockkBean(relaxed = true)
+    private lateinit var sessions: CustomerSessions
+
     private fun signInWith(
         password: String,
         email: String = "camille@example.com",
@@ -71,6 +75,8 @@ class CustomerSignInControllerTest(
             contentType = MediaType.APPLICATION_JSON
             content = """{"token": "made-up", "password": "$password"}"""
         }
+
+    private fun saved(email: String) = CustomerPasswords.Outcome.Saved(LinkOwner(UUID.randomUUID(), email))
 
     @Test
     fun `opens the session of the customer who signs in, under a new id, until they sign out`() {
@@ -134,7 +140,7 @@ class CustomerSignInControllerTest(
     fun `lets the customer sign in again once they chose a new password, and nobody else`() {
         every { signIn.check(any(), any()) } returns null
         every { passwords.choose(any(), "secret") } returns CustomerPasswords.Outcome.InvalidPassword
-        every { passwords.choose(any(), "Ramonage7") } returns CustomerPasswords.Outcome.Saved("jeanne@example.com")
+        every { passwords.choose(any(), "Ramonage7") } returns saved("jeanne@example.com")
         for (email in listOf("jeanne@example.com", "marc@example.com")) {
             repeat(CustomerSignInController.MAX_SIGN_INS) { signInWith("made-up", email) }
         }
@@ -166,7 +172,19 @@ class CustomerSignInControllerTest(
             content { string("") }
         }
 
-        verify(exactly = 1) { requests.add("camille@example.com") }
+        verify(exactly = 1) { requests.add("camille@example.com", forgotten = false) }
+    }
+
+    @Test
+    fun `asks for a link to replace a forgotten password`() {
+        mockMvc
+            .post("/api/customer-sign-in/link") {
+                withXsrfToken(mockMvc)
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"email": "nina@example.com", "forgotten": true}"""
+            }.andExpect { status { isNoContent() } }
+
+        verify(exactly = 1) { requests.add("nina@example.com", forgotten = true) }
     }
 
     @Test
@@ -175,7 +193,7 @@ class CustomerSignInControllerTest(
             askForLink(email).andExpect { status { isBadRequest() } }
         }
 
-        verify(exactly = 0) { requests.add(any()) }
+        verify(exactly = 0) { requests.add(any(), any()) }
         assertFalse(output.all.contains("secret-name"))
     }
 
@@ -187,7 +205,7 @@ class CustomerSignInControllerTest(
 
         askForLink("Paul@example.com").andExpect { status { isTooManyRequests() } }
 
-        verify(exactly = CustomerSignInController.MAX_LINKS) { requests.add("paul@example.com") }
+        verify(exactly = CustomerSignInController.MAX_LINKS) { requests.add("paul@example.com", any()) }
         askForLink("anna@example.com").andExpect { status { isNoContent() } }
     }
 
@@ -198,15 +216,16 @@ class CustomerSignInControllerTest(
         }
 
         askForLink("client@example.com", "198.51.100.1").andExpect { status { isTooManyRequests() } }
-        verify(exactly = 0) { requests.add("client@example.com") }
+        verify(exactly = 0) { requests.add("client@example.com", any()) }
     }
 
     @Test
     fun `tells whether the password is saved, refused, or the link not valid, and never logs it`(
         output: CapturedOutput,
     ) {
+        val customerId = UUID.randomUUID()
         every { passwords.choose(match { it.value == "made-up" }, "Ramonage7") } returns
-            CustomerPasswords.Outcome.Saved("camille@example.com")
+            CustomerPasswords.Outcome.Saved(LinkOwner(customerId, "camille@example.com"))
         every { passwords.choose(any(), "secret") } returns CustomerPasswords.Outcome.InvalidPassword
         every { passwords.choose(any(), "Expired-secret") } returns CustomerPasswords.Outcome.InvalidLink
 
@@ -214,6 +233,8 @@ class CustomerSignInControllerTest(
         choose("secret").andExpect { status { isBadRequest() } }
         choose("Expired-secret").andExpect { status { isGone() } }
 
+        verify(exactly = 1) { sessions.close(any()) }
+        verify(exactly = 1) { sessions.close(customerId) }
         assertFalse(output.all.contains("secret"))
     }
 
@@ -230,7 +251,7 @@ class CustomerSignInControllerTest(
             signInWith("Ramonage7").andExpect { status { isUnauthorized() } }
         }
 
-        verify(exactly = 0) { requests.add("lea@example.com") }
+        verify(exactly = 0) { requests.add("lea@example.com", any()) }
         verify(exactly = 0) { passwords.choose(any(), any()) }
         verify(exactly = 0) { signIn.check(any(), any()) }
     }

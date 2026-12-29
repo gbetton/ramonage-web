@@ -218,7 +218,8 @@ paths:
       description: >-
         Public. The link goes to the customer whose record has this address, works once and expires after 1 hour. The
         answer is the same, and takes as long, whether the address is a customer's or not. When several records share
-        the address, the email asks to write to the company instead.
+        the address, the email asks to write to the company instead. When the customer already has a password and does
+        not say that they forgot it, the email tells them so, without a link to change it.
       requestBody:
         required: true
         content:
@@ -247,7 +248,7 @@ paths:
       summary: Choose a password with the link received by email
       description: >-
         Public. Opens the account of the customer whom the link was sent to, or changes its password. It signs nobody
-        in.
+        in, and ends all the open sessions of the customer.
       requestBody:
         required: true
         content:
@@ -2101,6 +2102,11 @@ components:
           type: string
           description: The address of the customer's record, whatever its case.
           example: camille.durand@example.com
+        forgotten:
+          type: boolean
+          description: >-
+            Whether it is to replace a forgotten password; else, or without it, to choose the first one. A customer who
+            has no password yet gets the link to choose the first one either way.
     CustomerCredentials:
       type: object
       required: [email, password]

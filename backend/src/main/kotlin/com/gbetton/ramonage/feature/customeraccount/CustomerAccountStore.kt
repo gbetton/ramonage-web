@@ -6,7 +6,7 @@ import org.springframework.stereotype.Repository
 import java.time.Duration
 import java.util.UUID
 
-/** Whom a link was sent to. */
+/** Whom a link was sent to, at the address of their record, in its stored form. */
 data class LinkOwner(
     val customerId: UUID,
     val email: String,

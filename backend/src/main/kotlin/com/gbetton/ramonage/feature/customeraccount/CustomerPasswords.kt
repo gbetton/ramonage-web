@@ -26,13 +26,13 @@ class CustomerPasswords(
         val normalized = normalize(password)
         val owner = if (isValid(normalized)) accounts.useLink(token.hash) else return Outcome.InvalidPassword
         owner?.let { accounts.savePassword(it.customerId, checkNotNull(encoder.encode(normalized))) }
-        return if (owner == null) Outcome.InvalidLink else Outcome.Saved(owner.email)
+        return if (owner == null) Outcome.InvalidLink else Outcome.Saved(owner)
     }
 
     sealed interface Outcome {
-        /** The customer signs in with this [email], in its stored form. */
+        /** The [owner] of the link signs in with it from now on. */
         data class Saved(
-            val email: String,
+            val owner: LinkOwner,
         ) : Outcome
 
         data object InvalidPassword : Outcome
