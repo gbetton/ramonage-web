@@ -1,19 +1,15 @@
 import { useState } from 'react';
-import { useUpcomingAbsences } from '../absence/useAbsences';
+import { nowInFrance } from '../../common/franceTime';
 import { useDistancesInOrder } from '../location/useDistances';
 import { usePlanningSettings } from '../planning/usePlanningSettings';
-import type { WorkingHours } from '../workinghours/useWorkingHours';
 import {
-  customersBesideSlots,
+  customersBesideSuggestedSlots,
   nextFreeSlot,
   nextNearSlot,
-  searchDays,
-  searchEnd,
   type Nearness,
-  type SlotSearch,
   type SuggestedSlot,
-} from './slotSearch';
-import { useAppointmentsOfMonths, type Appointment } from './useAppointments';
+} from './proximity';
+import { useFreeDays } from './useFreeDays';
 import { isWithin } from './useNearness';
 
 /**
@@ -31,13 +27,15 @@ export interface NextSlots {
 }
 
 interface NextSlotsOptions {
-  workingHours: WorkingHours | undefined;
   customerId: string | undefined;
   /** Up to how many kilometers or minutes another appointment is near. */
   nearness: number;
-  /** The appointment being changed, if any. */
-  changed: Appointment | undefined;
+  /** The appointment being changed, if any: its own slot is not suggested. */
+  exceptId: string | undefined;
 }
+
+/** How many months ahead the next free slots are looked for. */
+const SEARCH_MONTHS = 3;
 
 /**
  * How many roads are asked at a time: about 2 seconds for the routing service when none is known yet, so that a near
@@ -51,25 +49,19 @@ const ROADS_AT_A_TIME = 10;
  * at a time, those far as the crow flies answered at once, and the near slot shows as soon as every free slot
  * before it is known to be far: the next roads are then not asked.
  */
-export function useNextSlots({ workingHours, customerId, nearness, changed }: NextSlotsOptions): NextSlots {
+export function useNextSlots({ customerId, nearness, exceptId }: NextSlotsOptions): NextSlots {
   // The search starts when the form opens: it does not move while the form stays open.
-  const [now] = useState(() => new Date());
+  const [now] = useState(nowInFrance);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const end = searchEnd(now);
-  const days = searchDays(now, end);
+  const end = new Date(now.getFullYear(), now.getMonth() + SEARCH_MONTHS, now.getDate());
   const lastDay = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
-  const appointments = useAppointmentsOfMonths(today, end);
-  const absences = useUpcomingAbsences();
+  const days = useFreeDays(today, end, exceptId);
   const travel = usePlanningSettings().data?.travel;
   // How many batches of roads are asked, for the customer chosen: back to one for another customer.
   const [asked, setAsked] = useState({ customerId, batches: 1 });
   const batches = asked.customerId === customerId ? asked.batches : 1;
 
-  const search: SlotSearch | undefined =
-    workingHours === undefined || appointments.data === undefined || !absences.isSuccess
-      ? undefined
-      : { now, hours: workingHours, appointments: appointments.data, absences: absences.data, changed };
-  const others = search === undefined ? [] : customersBesideSlots(days, search).filter((other) => other !== customerId);
+  const others = customersBesideSuggestedSlots(days ?? []).filter((other) => other !== customerId);
   // Asked once the settings say whether the maximum is in kilometers or minutes: the others beyond it as the
   // crow flies are answered at once as far.
   const roads = useDistancesInOrder(travel === undefined ? undefined : customerId, others, ROADS_AT_A_TIME, batches, {
@@ -77,10 +69,10 @@ export function useNextSlots({ workingHours, customerId, nearness, changed }: Ne
     maximum: nearness,
   });
 
-  if (search === undefined) {
+  if (days === undefined) {
     return { earliest: { kind: 'searching' }, near: { kind: 'searching' }, lastDay };
   }
-  const freeSlot = nextFreeSlot(days, search);
+  const freeSlot = nextFreeSlot(days);
   const earliest: Suggestion = freeSlot === undefined ? { kind: 'none' } : { kind: 'slot', slot: freeSlot };
   if (customerId === undefined) {
     return { earliest, near: { kind: 'noCustomer' }, lastDay };
@@ -99,7 +91,7 @@ export function useNextSlots({ workingHours, customerId, nearness, changed }: Ne
     }
     return roads.settled.has(other) ? false : undefined;
   };
-  const near = nextNearSlot(days, search, isNear);
+  const near = nextNearSlot(days, isNear);
   if (near.kind !== 'unknown') {
     return { earliest, near, lastDay };
   }

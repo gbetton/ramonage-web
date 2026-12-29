@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { inFrance } from '../../common/franceTime';
 import buttons from '../../ui/Button.module.css';
 import header from '../../ui/DetailsHeader.module.css';
 import { customerPath } from '../customer/customerPaths';
@@ -19,7 +20,7 @@ interface AppointmentDetailsProps {
 /** The appointment selected, next to the agenda: when, the customer and how to reach them, the notes, with a button that closes them. */
 export function AppointmentDetails({ appointment, onEdit, onDelete, onClose }: AppointmentDetailsProps) {
   const { t } = useTranslation();
-  const startsAt = new Date(appointment.startsAt);
+  const startsAt = inFrance(appointment.startsAt);
   const { customer } = appointment;
   return (
     <section className={styles.details} aria-labelledby="appointment-details-title">

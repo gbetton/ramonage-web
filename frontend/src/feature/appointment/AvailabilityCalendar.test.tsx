@@ -4,27 +4,20 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi } from '../../test/api';
 import { defaultPlanningSettings } from '../planning/planningFixtures';
-import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
 import { AvailabilityCalendar } from './AvailabilityCalendar';
-import type { Appointment } from './useAppointments';
+import { busyWith, freeDay, freeDaysOf, fullPeriod, slotsBetween } from './freeDayFixtures';
 
-const customer = { id: 'c1', lastName: 'Durand', phone: '06 12 34 56 78', address: '12 Rue des Lilas 74000 Annecy' };
-
-/** An appointment in December 2026, at the given day and time in Paris. */
-function visit(
-  day: number,
-  hours: number,
-  durationMinutes: number,
-  id = `${String(day)}-${String(hours)}`,
-): Appointment {
-  return {
-    id,
-    customer,
-    startsAt: new Date(2026, 11, day, hours).toISOString(),
-    durationMinutes,
-    services: ['chimney-sweeping'],
-  };
-}
+/** A morning with an appointment from 9 h to 10 h, and an afternoon with one from 14 h to 15 h, of the given customer. */
+const morningOf = (customerId: string) =>
+  busyWith(
+    slotsBetween('08:00', '09:00', { beside: [customerId] }),
+    slotsBetween('10:00', '12:00', { beside: [customerId] }),
+  );
+const afternoonOf = (customerId: string) =>
+  busyWith(
+    slotsBetween('13:00', '14:00', { beside: [customerId] }),
+    slotsBetween('15:00', '18:00', { beside: [customerId] }),
+  );
 
 function renderCalendar(value: string, onChange = vi.fn(), exceptId?: string, customerId?: string) {
   renderRoutes(
@@ -41,7 +34,6 @@ function renderCalendar(value: string, onChange = vi.fn(), exceptId?: string, cu
               invalid={false}
               value={value}
               onChange={onChange}
-              workingHours={defaultWorkingHours}
               exceptId={exceptId}
               customerId={customerId}
               nearness={10}
@@ -76,7 +68,6 @@ function ChosenElsewhere() {
         invalid={false}
         value={value}
         onChange={setValue}
-        workingHours={defaultWorkingHours}
         exceptId={undefined}
         customerId={undefined}
         nearness={10}
@@ -99,8 +90,11 @@ describe('AvailabilityCalendar', () => {
 
   it('shows the month of the day chosen, Monday first, with the availability of each day', async () => {
     const fetchMock = stubApi({
-      'GET /appointments': () =>
-        Response.json([visit(8, 9, 60), visit(9, 14, 60), visit(10, 8, 240), visit(10, 13, 300)]),
+      'GET /free-slots': freeDaysOf([
+        freeDay('2026-12-08', { morning: morningOf('c1') }),
+        freeDay('2026-12-09', { afternoon: afternoonOf('c1') }),
+        freeDay('2026-12-10', { morning: fullPeriod, afternoon: fullPeriod }),
+      ]),
     });
     const calendar = renderCalendar('2026-12-08');
 
@@ -128,12 +122,14 @@ describe('AvailabilityCalendar', () => {
       'mardi 1 décembre 2026 : matin libre, après-midi libre',
     );
     const url = new URL(fetchMock.mock.calls[0]?.[0].url ?? '');
-    expect(url.searchParams.get('from')).toBe('2026-12-01T00:00:00+01:00');
-    expect(url.searchParams.get('to')).toBe('2027-01-01T00:00:00+01:00');
+    expect(url.searchParams.get('from')).toBe('2026-12-01');
+    expect(url.searchParams.get('to')).toBe('2027-01-01');
   });
 
   it('shows a bar per period: green when free, orange with appointments, gray when full', async () => {
-    stubApi({ 'GET /appointments': () => Response.json([visit(8, 9, 60), visit(8, 13, 300)]) });
+    stubApi({
+      'GET /free-slots': freeDaysOf([freeDay('2026-12-08', { morning: morningOf('c1'), afternoon: fullPeriod })]),
+    });
     const calendar = renderCalendar('2026-12-08');
 
     const day = await within(calendar).findByRole('button', {
@@ -152,16 +148,12 @@ describe('AvailabilityCalendar', () => {
   });
 
   it('once a customer is chosen, shows in green the half-days with a free slot near another appointment', async () => {
-    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     const fetchMock = stubApi({
-      'GET /appointments': () =>
-        Response.json([
-          { ...visit(8, 9, 60), customer: paul },
-          visit(8, 14, 60),
-          visit(9, 9, 60),
-          visit(9, 14, 60),
-          visit(10, 13, 300),
-        ]),
+      'GET /free-slots': freeDaysOf([
+        freeDay('2026-12-08', { morning: morningOf('c2'), afternoon: afternoonOf('c1') }),
+        freeDay('2026-12-09', { morning: morningOf('c1'), afternoon: afternoonOf('c1') }),
+        freeDay('2026-12-10', { afternoon: fullPeriod }),
+      ]),
       'GET /customers/c2/distances': () => Response.json([{ customerId: 'c1', meters: 35_000, seconds: 2000 }]),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     });
@@ -197,9 +189,10 @@ describe('AvailabilityCalendar', () => {
   });
 
   it('in minutes, shows as far another appointment answered far as the crow flies', async () => {
-    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     const fetchMock = stubApi({
-      'GET /appointments': () => Response.json([{ ...visit(8, 9, 60), customer: paul }, visit(8, 14, 60)]),
+      'GET /free-slots': freeDaysOf([
+        freeDay('2026-12-08', { morning: morningOf('c2'), afternoon: afternoonOf('c1') }),
+      ]),
       'GET /customers/c2/distances': () => Response.json([{ customerId: 'c1', far: true }]),
       'GET /planning-settings': () => Response.json({ ...defaultPlanningSettings, travel: 'time' }),
     });
@@ -216,18 +209,11 @@ describe('AvailabilityCalendar', () => {
 
   it('shows no availability for the days gone by, and asks only the roads that can change the colors', async () => {
     vi.setSystemTime(new Date(2026, 11, 9, 12));
-    const [paul, ines, marc] = [
-      { id: 'c3', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' },
-      { id: 'c4', lastName: 'Roux', phone: '04 50 44 55 66', address: '8 Place Avet 74230 Thônes' },
-      { id: 'c5', lastName: 'Girard', phone: '04 50 77 88 99', address: '2 Rue Royale 74000 Annecy' },
-    ];
     const fetchMock = stubApi({
-      'GET /appointments': () =>
-        Response.json([
-          { ...visit(8, 9, 60), customer: paul },
-          { ...visit(10, 13, 300), customer: ines },
-          { ...visit(10, 9, 60), customer: marc },
-        ]),
+      'GET /free-slots': freeDaysOf([
+        freeDay('2026-12-08', { morning: morningOf('c3') }),
+        freeDay('2026-12-10', { morning: morningOf('c5'), afternoon: fullPeriod }),
+      ]),
       'GET /customers/c2/distances': () => Response.json([{ customerId: 'c5', meters: 5000, seconds: 400 }]),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     });
@@ -241,13 +227,13 @@ describe('AvailabilityCalendar', () => {
     const past = within(calendar).getByRole('button', { name: 'mardi 8 décembre 2026' });
     expect(past.className).not.toMatch(/near/);
     expect(past.querySelector('[aria-hidden="true"] > span')).toBeNull();
-    // Neither Lefèvre, on a day gone by, nor Roux, in a full afternoon.
+    // Not the customer of a day gone by.
     const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/distances'))?.[0];
     expect(new URL(request?.url ?? '').searchParams.getAll('to')).toEqual(['c5']);
   });
 
   it('chooses a day, but never a Sunday', async () => {
-    stubApi({ 'GET /appointments': () => Response.json([]) });
+    stubApi({ 'GET /free-slots': freeDaysOf() });
     const onChange = vi.fn();
     const calendar = renderCalendar('2026-12-08', onChange);
 
@@ -258,7 +244,7 @@ describe('AvailabilityCalendar', () => {
   });
 
   it('keeps the Sunday of an appointment being changed, and never gives the focus to a Sunday that cannot be chosen', async () => {
-    stubApi({ 'GET /appointments': () => Response.json([]) });
+    stubApi({ 'GET /free-slots': freeDaysOf() });
     const onChange = vi.fn();
     const calendar = renderCalendar('2026-12-13', onChange);
 
@@ -276,7 +262,7 @@ describe('AvailabilityCalendar', () => {
   });
 
   it('changes month', async () => {
-    const fetchMock = stubApi({ 'GET /appointments': () => Response.json([]) });
+    const fetchMock = stubApi({ 'GET /free-slots': freeDaysOf() });
     const calendar = renderCalendar('2026-12-08');
 
     await userEvent.click(within(calendar).getByRole('button', { name: 'Mois suivant' }));
@@ -288,28 +274,32 @@ describe('AvailabilityCalendar', () => {
     expect(within(calendar).getByText('Novembre 2026')).toBeInTheDocument();
     await vi.waitFor(() => {
       expect(fetchMock.mock.calls.map(([request]) => new URL(request.url).searchParams.get('from'))).toContain(
-        '2026-11-01T00:00:00+01:00',
+        '2026-11-01',
       );
     });
   });
 
   it('does not count the appointment being changed', async () => {
-    stubApi({ 'GET /appointments': () => Response.json([visit(10, 8, 240, 'changed'), visit(10, 13, 300)]) });
+    const fetchMock = stubApi({
+      'GET /free-slots': freeDaysOf([freeDay('2026-12-10', { afternoon: fullPeriod })]),
+    });
     const calendar = renderCalendar('2026-12-10', vi.fn(), 'changed');
 
     expect(
       await within(calendar).findByRole('button', { name: 'jeudi 10 décembre 2026 : matin libre, après-midi complet' }),
     ).toBeInTheDocument();
+    const url = new URL(fetchMock.mock.calls[0]?.[0].url ?? '');
+    expect(url.searchParams.get('except')).toBe('changed');
   });
 
   it('shows the days without their availability while it is not known', () => {
-    stubApi({ 'GET /appointments': () => new Response(null, { status: 500 }) });
+    stubApi({ 'GET /free-slots': () => new Response(null, { status: 500 }) });
     const calendar = renderCalendar('2026-12-08');
 
     expect(within(calendar).getByRole('button', { name: 'jeudi 10 décembre 2026' })).toBeEnabled();
   });
   it('shows the month of a day chosen outside it', async () => {
-    stubApi({ 'GET /appointments': () => Response.json([]) });
+    stubApi({ 'GET /free-slots': freeDaysOf() });
     renderRoutes([{ path: '/', element: <ChosenElsewhere /> }], '/');
     const calendar = screen.getByRole('group', { name: 'Date *' });
     expect(within(calendar).getByText('Décembre 2026')).toBeInTheDocument();

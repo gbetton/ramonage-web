@@ -5,7 +5,9 @@ import { renderRoutes, stubApi } from '../../test/api';
 import { defaultPlanningSettings } from '../planning/planningFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
 import { DaySlots } from './DaySlots';
+import { busyWith, freeDay, freeDaysOf, slotsBetween } from './freeDayFixtures';
 import type { Appointment } from './useAppointments';
+import type { FreeDay } from './useFreeDays';
 
 const customer = { id: 'c1', lastName: 'Durand', phone: '06 12 34 56 78', address: '12 Rue des Lilas 74000 Annecy' };
 
@@ -18,6 +20,11 @@ function visit(hours: number, minutes: number, durationMinutes: number, id = 'a1
     durationMinutes,
     services: ['chimney-sweeping'],
   };
+}
+
+/** The free slots of the Thursday, for its appointments. */
+function freeThursday(periods: Partial<Pick<FreeDay, 'morning' | 'afternoon'>> = {}) {
+  return freeDaysOf([freeDay('2026-12-10', periods)]);
 }
 
 function renderDay(start: string, onPick = vi.fn(), exceptId?: string, customerId?: string) {
@@ -50,6 +57,10 @@ describe('DaySlots', () => {
 
   it('shows the day with its free slots, its appointments and its break', async () => {
     const fetchMock = stubApi({
+      'GET /free-slots': freeThursday({
+        morning: busyWith(slotsBetween('08:00', '09:00'), slotsBetween('10:30', '12:00')),
+        afternoon: busyWith(slotsBetween('13:00', '14:00'), slotsBetween('14:30', '18:00')),
+      }),
       'GET /appointments': () => Response.json([visit(9, 0, 90), visit(14, 0, 30, 'a2')]),
     });
     renderDay('08:30');
@@ -68,18 +79,23 @@ describe('DaySlots', () => {
     expect(screen.getByText('pause')).toBeInTheDocument();
     // A single slot shows no times.
     expect(screen.queryByText('14 h – 14 h 30')).not.toBeInTheDocument();
-    const url = new URL(fetchMock.mock.calls[0]?.[0].url ?? '');
-    expect(url.searchParams.get('from')).toBe('2026-12-01T00:00:00+01:00');
+    const asked = fetchMock.mock.calls.map(([request]) => new URL(request.url).searchParams.get('from'));
+    expect(asked).toEqual(expect.arrayContaining(['2026-12-01T00:00:00+01:00', '2026-12-01']));
   });
 
   it('grays the slots of an absence, with its text, and keeps them bookable', async () => {
+    const absence = { text: 'Formation' };
+    const morning: FreeDay['morning'] = {
+      availability: 'free',
+      slots: [
+        ...slotsBetween('08:00', '10:30'),
+        ...slotsBetween('10:30', '11:30', { absence, suggested: false }),
+        ...slotsBetween('11:30', '12:00'),
+      ],
+    };
     stubApi({
+      'GET /free-slots': freeThursday({ morning }),
       'GET /appointments': () => Response.json([]),
-      'GET /absences': () =>
-        Response.json([
-          { id: 'ab1', date: '2026-12-10', start: '10:30', end: '11:30', text: 'Formation' },
-          { id: 'ab2', date: '2026-12-11', text: 'Congés' },
-        ]),
     });
     const onPick = renderDay('10:30');
 
@@ -89,17 +105,19 @@ describe('DaySlots', () => {
     expect(screen.getAllByText('absent · Formation')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Commencer à 10 h' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Commencer à 11 h 30' })).toBeInTheDocument();
-    // The absence of another day is not shown.
-    expect(screen.queryByText('absent · Congés')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Commencer à 11 h, absent · Formation' }));
     expect(onPick).toHaveBeenCalledWith('11:00');
   });
 
   it('grays every slot of a day of absence without a text', async () => {
+    const absent = { absence: {}, suggested: false };
     stubApi({
+      'GET /free-slots': freeThursday({
+        morning: { availability: 'free', slots: slotsBetween('08:00', '12:00', absent) },
+        afternoon: { availability: 'free', slots: slotsBetween('13:00', '18:00', absent) },
+      }),
       'GET /appointments': () => Response.json([]),
-      'GET /absences': () => Response.json([{ id: 'ab1', date: '2026-12-10' }]),
     });
     renderDay('');
 
@@ -110,7 +128,10 @@ describe('DaySlots', () => {
   });
 
   it('chooses the start of a free slot', async () => {
-    stubApi({ 'GET /appointments': () => Response.json([]) });
+    stubApi({
+      'GET /free-slots': freeThursday(),
+      'GET /appointments': () => Response.json([]),
+    });
     const onPick = renderDay('');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Commencer à 14 h 30' }));
@@ -120,6 +141,7 @@ describe('DaySlots', () => {
 
   it('frees the slot of the appointment being changed, and shows the times outside the working hours', async () => {
     stubApi({
+      'GET /free-slots': freeThursday(),
       'GET /appointments': () => Response.json([visit(8, 0, 60, 'changed'), visit(19, 0, 60, 'late')]),
     });
     renderDay('08:00', vi.fn(), 'changed');
@@ -131,6 +153,10 @@ describe('DaySlots', () => {
   it('shows the road to the next appointment of the day, but after the last one', async () => {
     const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     const fetchMock = stubApi({
+      'GET /free-slots': freeThursday({
+        morning: busyWith(slotsBetween('08:00', '09:00'), slotsBetween('09:30', '12:00')),
+        afternoon: busyWith(slotsBetween('13:00', '14:00'), slotsBetween('15:00', '18:00')),
+      }),
       'GET /appointments': () => Response.json([visit(9, 0, 30), { ...visit(14, 0, 60, 'a2'), customer: paul }]),
       'GET /appointments/travels': () => Response.json([{ appointmentId: 'a1', meters: 12_400, seconds: 1080 }]),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
@@ -146,6 +172,14 @@ describe('DaySlots', () => {
 
   it('shows no road to the appointment being changed, which leaves its slot free', async () => {
     stubApi({
+      'GET /free-slots': freeThursday({
+        morning: busyWith(
+          slotsBetween('08:00', '09:00'),
+          slotsBetween('09:30', '11:00'),
+          slotsBetween('11:30', '12:00'),
+        ),
+        afternoon: busyWith(slotsBetween('13:00', '14:00'), slotsBetween('14:30', '18:00')),
+      }),
       'GET /appointments': () =>
         Response.json([visit(9, 0, 30), visit(10, 0, 30, 'changed'), visit(11, 0, 30, 'a3'), visit(14, 0, 30, 'a4')]),
       'GET /appointments/travels': () =>
@@ -168,6 +202,7 @@ describe('DaySlots', () => {
     const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     const ines = { id: 'c3', lastName: 'Roux', phone: '04 50 44 55 66', address: '8 Place Avet 74230 Thônes' };
     const fetchMock = stubApi({
+      'GET /free-slots': freeThursday({ morning: busyWith(slotsBetween('08:00', '11:00', { beside: ['c2'] })) }),
       'GET /appointments': () =>
         Response.json([
           { ...visit(11, 0, 30, 'a2'), customer: paul },
@@ -194,6 +229,16 @@ describe('DaySlots', () => {
     const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     const ines = { id: 'c3', lastName: 'Roux', phone: '04 50 44 55 66', address: '8 Place Avet 74230 Thônes' };
     const fetchMock = stubApi({
+      'GET /free-slots': freeThursday({
+        morning: busyWith(
+          slotsBetween('08:30', '09:00', { beside: ['c1', 'c2'] }),
+          slotsBetween('10:00', '12:00', { beside: ['c2'] }),
+        ),
+        afternoon: busyWith(
+          slotsBetween('13:00', '14:00', { beside: ['c3'] }),
+          slotsBetween('15:00', '18:00', { beside: ['c3'] }),
+        ),
+      }),
       'GET /appointments': () =>
         Response.json([
           visit(8, 0, 30, 'own'),
@@ -216,7 +261,10 @@ describe('DaySlots', () => {
   });
 
   it('asks no road without a customer chosen', async () => {
-    const fetchMock = stubApi({ 'GET /appointments': () => Response.json([visit(9, 0, 60)]) });
+    const fetchMock = stubApi({
+      'GET /free-slots': freeThursday({ morning: busyWith(slotsBetween('08:00', '09:00', { beside: ['c1'] })) }),
+      'GET /appointments': () => Response.json([visit(9, 0, 60)]),
+    });
     renderDay('');
 
     await screen.findByText('Durand');
@@ -227,6 +275,16 @@ describe('DaySlots', () => {
     const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     const marie = { id: 'c3', lastName: 'Morel', phone: '04 50 44 55 66', address: '8 Route de Lyon 73000 Chambéry' };
     stubApi({
+      'GET /free-slots': freeThursday({
+        morning: busyWith(
+          slotsBetween('08:00', '09:00', { beside: ['c2'] }),
+          slotsBetween('10:00', '12:00', { beside: ['c2'] }),
+        ),
+        afternoon: busyWith(
+          slotsBetween('13:00', '14:00', { beside: ['c3'] }),
+          slotsBetween('15:00', '18:00', { beside: ['c3'] }),
+        ),
+      }),
       'GET /appointments': () =>
         Response.json([
           { ...visit(9, 0, 60, 'a2'), customer: paul },
@@ -252,6 +310,12 @@ describe('DaySlots', () => {
   it('measures the proximity in driving time when the planning settings ask for it', async () => {
     const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     stubApi({
+      'GET /free-slots': freeThursday({
+        morning: busyWith(
+          slotsBetween('08:00', '09:00', { beside: ['c2'] }),
+          slotsBetween('10:00', '12:00', { beside: ['c2'] }),
+        ),
+      }),
       'GET /appointments': () => Response.json([{ ...visit(9, 0, 60, 'a2'), customer: paul }]),
       'GET /customers/c1/distances': () => Response.json([{ customerId: 'c2', meters: 9000, seconds: 1500 }]),
       'GET /planning-settings': () => Response.json({ ...defaultPlanningSettings, travel: 'time' }),
@@ -267,6 +331,12 @@ describe('DaySlots', () => {
   it('shows the driving time instead when the planning settings ask for it', async () => {
     const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     stubApi({
+      'GET /free-slots': freeThursday({
+        morning: busyWith(
+          slotsBetween('08:00', '09:00', { beside: ['c2'] }),
+          slotsBetween('10:00', '12:00', { beside: ['c2'] }),
+        ),
+      }),
       'GET /appointments': () => Response.json([{ ...visit(9, 0, 60, 'a2'), customer: paul }]),
       'GET /customers/c1/distances': () => Response.json([{ customerId: 'c2', meters: 9363, seconds: 1724 }]),
       'GET /planning-settings': () => Response.json({ ...defaultPlanningSettings, travel: 'time' }),

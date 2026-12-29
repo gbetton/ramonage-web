@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { nowInFrance } from '../../common/franceTime';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 import { addDays, toIsoDate } from '../appointment/week';
@@ -19,18 +20,10 @@ async function listAbsences(from: Date, to?: Date): Promise<Absence[]> {
 
 /** The absences from today on, sorted by day, the whole days first. */
 export function useUpcomingAbsences() {
-  const today = new Date();
+  const today = nowInFrance();
   return useQuery({
     queryKey: [...ABSENCES_QUERY_KEY, 'from', toIsoDate(today)],
     queryFn: () => listAbsences(today),
-  });
-}
-
-/** The absences of the month that starts on the given first day. */
-export function useAbsencesOfMonth(firstDay: Date) {
-  return useQuery({
-    queryKey: [...ABSENCES_QUERY_KEY, 'month', toIsoDate(firstDay)],
-    queryFn: () => listAbsences(firstDay, new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 1)),
   });
 }
 

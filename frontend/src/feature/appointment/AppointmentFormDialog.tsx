@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { nowInFrance } from '../../common/franceTime';
 import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
 import { formFields } from '../../ui/formFields';
 import { useDiscardConfirmation } from '../../ui/useDiscardConfirmation';
@@ -29,8 +30,8 @@ import { AvailabilityCalendar } from './AvailabilityCalendar';
 import { CustomerPicker } from './CustomerPicker';
 import { DaySlots } from './DaySlots';
 import { DEFAULT_NEARNESS, NearnessSlider } from './NearnessSlider';
-import type { SuggestedSlot } from './slotSearch';
 import { NextSlots } from './NextSlots';
+import type { SuggestedSlot } from './proximity';
 import styles from './AppointmentFormDialog.module.css';
 import { AppointmentConflictError, useSaveAppointment, type Appointment } from './useAppointments';
 import { useNextSlots } from './useNextSlots';
@@ -88,7 +89,7 @@ export function AppointmentFormDialog({
   const [initial] = useState(() =>
     appointment === undefined
       ? emptyForm(
-          day ?? new Date(),
+          day ?? nowInFrance(),
           customer && { id: customer.id, label: label(customer) },
           start,
           end ?? (start && proposedEnd(workingHours, start)),
@@ -99,7 +100,7 @@ export function AppointmentFormDialog({
   const [submitted, setSubmitted] = useState(false);
   const [edited, setEdited] = useState<ReadonlySet<Field>>(new Set());
   const saveAppointment = useSaveAppointment();
-  const nextSlots = useNextSlots({ workingHours, customerId: values.customerId, nearness, changed: appointment });
+  const nextSlots = useNextSlots({ customerId: values.customerId, nearness, exceptId: appointment?.id });
 
   const found = validateAppointment(values);
   const errors: AppointmentFormErrors = Object.fromEntries(
@@ -208,7 +209,6 @@ export function AppointmentFormDialog({
               onChange={(date) => {
                 change({ date }, 'date');
               }}
-              workingHours={workingHours}
               exceptId={appointment?.id}
               customerId={values.customerId}
               nearness={nearness}

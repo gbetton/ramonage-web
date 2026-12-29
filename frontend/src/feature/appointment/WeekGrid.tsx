@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { inFrance } from '../../common/franceTime';
 import { MapIcon } from '../../ui/MapIcon';
 import skeleton from '../../ui/Skeleton.module.css';
 import { absencesOf } from '../absence/absenceSlots';
@@ -236,7 +237,7 @@ export function WeekGrid({
                 />
               ))}
             {placed.map(({ appointment, start, end, lane, lanes }) => {
-              const startsAt = new Date(appointment.startsAt);
+              const startsAt = inFrance(appointment.startsAt);
               const isSelected = appointment.id === selectedId;
               const time = t('appointments.timeRange', {
                 start: timeText(t, startsAt),

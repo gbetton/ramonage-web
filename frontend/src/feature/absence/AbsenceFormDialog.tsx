@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { nowInFrance } from '../../common/franceTime';
 import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
 import { formFields } from '../../ui/formFields';
 import { useDiscardConfirmation } from '../../ui/useDiscardConfirmation';
@@ -44,7 +45,7 @@ export function AbsenceFormDialog({ absence, onClose }: AbsenceFormDialogProps) 
   const dialog = useRef<HTMLDialogElement>(null);
   const formId = useId();
   const [initial] = useState(() =>
-    absence === undefined ? emptyAbsenceForm(toIsoDate(new Date())) : absenceFormValues(absence),
+    absence === undefined ? emptyAbsenceForm(toIsoDate(nowInFrance())) : absenceFormValues(absence),
   );
   const [values, setValues] = useState(initial);
   const [submitted, setSubmitted] = useState(false);

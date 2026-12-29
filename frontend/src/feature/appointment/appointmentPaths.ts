@@ -1,3 +1,4 @@
+import { inFrance } from '../../common/franceTime';
 import { CUSTOMERS_PATH } from '../customer/customerPaths';
 import type { Appointment } from './useAppointments';
 import { mondayOf, toIsoDate } from './week';
@@ -34,5 +35,5 @@ export function customerAppointmentsPath(customerId: string): string {
 
 /** The agenda that shows a saved appointment: its week, with it selected. */
 export function savedAppointmentPath(appointment: Pick<Appointment, 'id' | 'startsAt'>): string {
-  return appointmentsPath({ week: toIsoDate(mondayOf(new Date(appointment.startsAt))), id: appointment.id });
+  return appointmentsPath({ week: toIsoDate(mondayOf(inFrance(appointment.startsAt))), id: appointment.id });
 }
