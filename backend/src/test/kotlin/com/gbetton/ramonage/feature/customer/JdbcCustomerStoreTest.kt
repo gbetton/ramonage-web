@@ -256,6 +256,33 @@ class JdbcCustomerStoreTest(
     }
 
     @Test
+    fun `keeps both changes of a customer whose contact details and installation are saved at once`() {
+        val camille = store.insert(customer("Camille", "Durand"), by = "admin@example.com").id
+        Executors.newFixedThreadPool(2).use { writers ->
+            repeat(ROUNDS) { round ->
+                val address = "$round Rue des Lilas 74000 Annecy"
+                val fluePipe = round % 2 == 0
+                val start = CountDownLatch(1)
+                val saved =
+                    listOf<() -> Unit>(
+                        { customers.updateContactDetails(camille, "04 50 11 22 33", address, Author.Customer) },
+                        { customers.updateInstallation(camille, emptySet(), fluePipe, emptySet(), Author.Customer) },
+                    ).map { save ->
+                        writers.submit {
+                            start.await()
+                            save()
+                        }
+                    }
+                start.countDown()
+                saved.forEach { it.get(10, TimeUnit.SECONDS) }
+
+                val stored = customers.find(camille).fields
+                assertEquals(address to fluePipe, stored.address to stored.fluePipe)
+            }
+        }
+    }
+
+    @Test
     fun `tells what an administrator changed since the change that a customer was saving`() {
         val camille = store.insert(customer("Camille", "Durand").copy(phone = input.phone), by = "admin@example.com").id
         val admin = Author.Admin("admin@example.com")
@@ -341,6 +368,7 @@ class JdbcCustomerStoreTest(
 
     companion object {
         private const val WRITERS = 8
+        private const val ROUNDS = 20
 
         @Container
         @ServiceConnection

@@ -309,6 +309,31 @@ paths:
           description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
         '403':
           description: An administrator is signed in, not a customer.
+  /customer-space/installation:
+    put:
+      tags: [customer-space]
+      operationId: updateSpaceInstallation
+      summary: Change what the signed-in customer heats with
+      description: The rest of their record stays as it is.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceInstallation'
+      responses:
+        '200':
+          description: The customer of the session, with the new installation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceCustomer'
+        '400':
+          description: A field is missing, or a value is unknown.
+        '401':
+          description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
+        '403':
+          description: An administrator is signed in, not a customer.
   /customer-space/addresses:
     get:
       tags: [customer-space]
@@ -2236,6 +2261,29 @@ components:
           maxLength: 300
           description: The postal address on one line, usually picked from the address suggestions.
           example: 12 Rue des Lilas 74000 Annecy
+    SpaceInstallation:
+      type: object
+      description: What the signed-in customer heats with, as they change it.
+      required: [inserts, fluePipe, heatingSystems]
+      properties:
+        inserts:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/InsertType'
+          description: Several, or none.
+          example: [wood]
+        fluePipe:
+          type: boolean
+          description: Whether a connecting flue pipe is present.
+          example: true
+        heatingSystems:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/HeatingSystemType'
+          description: Several, or none.
+          example: [wood-stove, insert]
     SpaceAddressSuggestion:
       type: object
       required: [label]

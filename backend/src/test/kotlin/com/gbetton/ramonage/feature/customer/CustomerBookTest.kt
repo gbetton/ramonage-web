@@ -209,6 +209,30 @@ class CustomerBookTest {
     }
 
     @Test
+    fun `changes what a customer heats with, on their own behalf, and nothing else`() {
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
+
+        val updated =
+            customers.updateInstallation(
+                stored.id,
+                inserts = setOf(Insert.GAS, Insert.OIL),
+                fluePipe = true,
+                heatingSystems = emptySet(),
+                by = Author.Customer,
+            )
+
+        assertEquals(
+            camilleFields.copy(inserts = setOf(Insert.GAS, Insert.OIL), heatingSystems = emptySet()),
+            updated.fields,
+        )
+        assertEquals("customer", changes.last().by)
+        assertEquals(
+            setOf(ChangedField.INSERTS, ChangedField.HEATING_SYSTEMS),
+            history.changes.last().changedFields,
+        )
+    }
+
+    @Test
     fun `refuses contact details that are missing or not valid`() {
         val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
 
@@ -331,6 +355,9 @@ class CustomerBookTest {
     fun `tells when there is no such customer`() {
         assertThrows<UnknownCustomerException> {
             customers.updateContactDetails(UUID.randomUUID(), "04 50 11 22 33", "Annecy", Author.Customer)
+        }
+        assertThrows<UnknownCustomerException> {
+            customers.updateInstallation(UUID.randomUUID(), emptySet(), false, emptySet(), Author.Customer)
         }
         assertThrows<UnknownCustomerException> {
             customers.update(UUID.randomUUID(), camille, Author.Admin("admin@example.com"))
