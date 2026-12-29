@@ -6,6 +6,7 @@ import com.gbetton.ramonage.api.model.CustomerLinkRequest
 import com.gbetton.ramonage.api.model.CustomerPasswordChoice
 import com.gbetton.ramonage.common.EmailAddress
 import com.gbetton.ramonage.feature.auth.ClientAttempts
+import com.gbetton.ramonage.feature.auth.CustomerSessions
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.openSession
 import org.slf4j.LoggerFactory
@@ -23,6 +24,7 @@ class CustomerSignInController(
     private val requests: CustomerLinkRequests,
     private val passwords: CustomerPasswords,
     private val signIn: CustomerSignIn,
+    private val sessions: CustomerSessions,
 ) : CustomerSignInApi {
     // Counted whether the address is a customer's or not, so that the limits do not tell either.
     private val linkRequests = ClientAttempts(MAX_LINKS, PERIOD)
@@ -67,7 +69,7 @@ class CustomerSignInController(
                 }
 
                 else -> {
-                    requests.add(email)
+                    requests.add(email, forgotten = customerLinkRequest.forgotten == true)
                     HttpStatus.NO_CONTENT
                 }
             }
@@ -80,7 +82,11 @@ class CustomerSignInController(
             when (outcome) {
                 is CustomerPasswords.Outcome.Saved -> {
                     // Whoever has the link is the customer: the attempts made before do not keep them out.
-                    signIns.forget(outcome.email)
+                    signIns.forget(outcome.owner.email)
+                    // Once the password is changed, so that the previous one opens no session after that; Spring
+                    // Session has a transaction of its own anyway. When it fails, the customer is told so. Trying
+                    // again says that the link was used, and leads to a new one, which closes the sessions.
+                    sessions.close(outcome.owner.customerId)
                     HttpStatus.NO_CONTENT
                 }
 

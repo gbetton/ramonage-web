@@ -62,7 +62,7 @@ New: the public site, the customer space, the daily work, the email provider and
 | Area | Addresses | Features | Who |
 | --- | --- | --- | --- |
 | Public site | `/`, `/mentions-legales`, `/confidentialite` | `home`, `callbackform`, `legal` | Everyone |
-| Customer space | `/espace-client`, `/espace-client/connexion`, `/espace-client/mot-de-passe` | `customersignin`, `customerspace` | Customers |
+| Customer space | `/espace-client`, `/espace-client/connexion`, `/espace-client/mot-de-passe`, `/espace-client/mot-de-passe-oublie` | `customersignin`, `customerspace` | Customers |
 | Administrators' app | The current ones, unchanged | The current ones, `requests`, `invoice`, `notice`, `company` | Administrators |
 
 - Each area has its own layout and is loaded on its first visit. The public site and the customer space only import
@@ -180,7 +180,7 @@ erDiagram
 | `appointment` | New column `services`; those already recorded are for chimney sweeping | Deleted, as today |
 | `customer_account` | Password hash, last sign-in; later no password for who signs in with Google (#169) | Deleted (`ON DELETE CASCADE`) |
 | `customer_link` | Hash of a single-use link, the address it was sent to, its expiry | Deleted (cascade) |
-| `customer_link_request` | The address typed to get a link, a customer's or not, for the few seconds until the background work looks for its customer | Does not apply: emptied at each run |
+| `customer_link_request` | The address typed to get a link, a customer's or not, and whether it is for a forgotten password, for the few seconds until the background work looks for its customer | Does not apply: emptied at each run |
 | `appointment_request`, `appointment_request_slot` | Services, message, slots, state (`waiting`, `accepted`, `refused`, `cancelled`), who answered and when | Deleted (cascade) |
 | `invoicing_link` | Identifier of the customer in the invoicing tool (unique) | Deleted (cascade); the invoices stay in the tool |
 | `callback_request` | What the visitor gave, when it was sent and handled, and the customer created from it, at most one | Deleted with the customer created from it (cascade), or at the end of its own period, whichever comes first |
@@ -234,7 +234,9 @@ single transaction.
   database only keeps the SHA-256 hash. The token is made when the email is sent, so that it never waits in the queue.
   It is placed after the `#` of the address, which the browser does not send to the servers, so it is in no log.
   It works for 1 hour, as chosen by the owner, and choosing a password uses up all the links of the customer. The link
-  leads to `/espace-client/mot-de-passe`; without a token, that same page asks for one.
+  leads to `/espace-client/mot-de-passe` for the first password, and to `/espace-client/mot-de-passe-oublie` for a
+  forgotten one; without a token, that same page asks for one. A customer who asks for a first password but has one gets
+  an email that says so, without a token, as chosen by the owner (#168): the screen cannot tell them.
 - **Known or unknown address:** the request does exactly the same work, that is, keep the address in
   `customer_link_request`; the background work `CUSTOMER_LINKS` then looks for the customer, and queues the email if
   there is one. Neither the answer nor its duration tells which. `email_queue` cannot hold the address: it only knows
@@ -250,9 +252,9 @@ single transaction.
   `CustomerBook` announces a changed address with `CustomerEmailChanged`, and the account and its links go with the
   previous one. A link keeps the address it was sent to, and only works while the record still has it.
 - **Closing the sessions** of a customer deletes those of their id, by which Spring Session indexes them
-  (`FindByIndexNameSessionRepository`): when the password changes, when the address of the record changes, and when the
-  customer is deleted. When the address changes, the account goes too, and the customer opens it again with the new
-  one.
+  (`FindByIndexNameSessionRepository`), when the password changes (`CustomerSessions`). When the address of the record
+  changes, the account goes, and the customer opens it again with the new one; when the customer is deleted, it goes
+  too. Without an account, `RemovedCustomerFilter` ends the session at its next request.
 - **Who can have one,** as decided by the owner (#213): only the customers already recorded. An address shared by two
   records opens none, and the email asks to write to the contact address of the company, which `company` keeps. The
   screens tell everyone to write there when no email arrives. *Anyone could have one* would need a sign-up form, and

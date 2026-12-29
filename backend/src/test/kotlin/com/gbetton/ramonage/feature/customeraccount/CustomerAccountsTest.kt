@@ -88,8 +88,11 @@ class CustomerAccountsTest(
     }
 
     /** Asks for a link, and returns the token of the email received. */
-    private fun receiveToken(email: String = CAMILLE): LinkToken {
-        requests.add(email)
+    private fun receiveToken(
+        email: String = CAMILLE,
+        forgotten: Boolean = true,
+    ): LinkToken {
+        requests.add(email, forgotten)
         sendEmails()
         return LinkToken(checkNotNull(LINK.find(sent.last().text)).groupValues[1])
     }
@@ -108,14 +111,14 @@ class CustomerAccountsTest(
     @Test
     fun `opens the account of the customer with the link received, and keeps only hashes`() {
         val camille = customer()
-        val token = receiveToken()
+        val token = receiveToken(forgotten = false)
 
         val email = sent.single()
         assertEquals(CAMILLE, email.to)
         assertEquals("Choisissez votre mot de passe", email.subject)
         assertTrue(email.text.contains("Il ne sert qu'une fois, pendant 1 heure."), email.text)
         assertTrue(email.text.contains("Écrivez-nous à contact@example.com."), email.text)
-        assertEquals(CustomerPasswords.Outcome.Saved(CAMILLE), passwords.choose(token, PASSWORD))
+        assertEquals(CustomerPasswords.Outcome.Saved(LinkOwner(camille, CAMILLE)), passwords.choose(token, PASSWORD))
 
         val hash = checkNotNull(passwordHash(camille))
         assertTrue(hash.startsWith("{bcrypt}") && encoder.matches(PASSWORD, hash), hash)
@@ -125,8 +128,8 @@ class CustomerAccountsTest(
     @Test
     fun `has the same work done for an address that is no customer's, but sends nothing`() {
         customer()
-        requests.add("paul@example.com")
-        requests.add("paul@example.com")
+        requests.add("paul@example.com", forgotten = false)
+        requests.add("paul@example.com", forgotten = false)
 
         verify(exactly = 2) { dispatcher.dispatch(BackgroundWork.CUSTOMER_LINKS) }
         assertEquals(1, count("customer_link_request"))
@@ -143,7 +146,7 @@ class CustomerAccountsTest(
         // As before it was refused.
         jdbcClient.sql("UPDATE customer SET email = :email").param("email", CAMILLE).update()
 
-        requests.add(CAMILLE)
+        requests.add(CAMILLE, forgotten = false)
         sendEmails()
 
         val email = sent.single()
@@ -164,7 +167,7 @@ class CustomerAccountsTest(
 
     @Test
     fun `takes a link only once, even twice at the same time, and none of the others after it`() {
-        customer()
+        val camille = customer()
         val first = receiveToken()
         val second = receiveToken()
 
@@ -174,7 +177,7 @@ class CustomerAccountsTest(
             }
 
         assertEquals(
-            setOf(CustomerPasswords.Outcome.Saved(CAMILLE), CustomerPasswords.Outcome.InvalidLink),
+            setOf(CustomerPasswords.Outcome.Saved(LinkOwner(camille, CAMILLE)), CustomerPasswords.Outcome.InvalidLink),
             outcomes.toSet(),
         )
         assertEquals(CustomerPasswords.Outcome.InvalidLink, passwords.choose(first, PASSWORD))
@@ -182,11 +185,11 @@ class CustomerAccountsTest(
 
     @Test
     fun `keeps the link when the password is refused`() {
-        customer()
+        val camille = customer()
         val token = receiveToken()
 
         assertEquals(CustomerPasswords.Outcome.InvalidPassword, passwords.choose(token, "ramonage"))
-        assertEquals(CustomerPasswords.Outcome.Saved(CAMILLE), passwords.choose(token, PASSWORD))
+        assertEquals(CustomerPasswords.Outcome.Saved(LinkOwner(camille, CAMILLE)), passwords.choose(token, PASSWORD))
     }
 
     @Test
@@ -220,10 +223,69 @@ class CustomerAccountsTest(
     fun `changes the password of an account that has one`() {
         val camille = customer()
         passwords.choose(receiveToken(), PASSWORD)
+        val token = receiveToken()
 
-        assertEquals(CustomerPasswords.Outcome.Saved(CAMILLE), passwords.choose(receiveToken(), "Un-autre-7"))
+        assertEquals("Choisissez un nouveau mot de passe", sent.last().subject)
+        assertTrue(sent.last().text.contains("/espace-client/mot-de-passe-oublie#${token.value}\n"), sent.last().text)
+        assertTrue(sent.last().text.contains("votre mot de passe ne change pas"), sent.last().text)
+        assertEquals(
+            CustomerPasswords.Outcome.Saved(LinkOwner(camille, CAMILLE)),
+            passwords.choose(token, "Un-autre-7"),
+        )
 
         assertTrue(encoder.matches("Un-autre-7", passwordHash(camille)))
+    }
+
+    @Test
+    fun `tells a customer who asks for a first password that they have one, without a link to change it`() {
+        customer()
+        passwords.choose(receiveToken(), PASSWORD)
+
+        requests.add(CAMILLE, forgotten = false)
+        sendEmails()
+
+        val email = sent.last()
+        assertEquals("Vous avez déjà un mot de passe", email.subject)
+        assertTrue(email.text.contains("http://localhost:5173/espace-client/mot-de-passe-oublie\n"), email.text)
+        assertTrue(email.text.contains("Écrivez-nous à contact@example.com."), email.text)
+        assertEquals(0, count("customer_link"))
+    }
+
+    @Test
+    fun `sends the link for a first password to a customer who says that they forgot it but has none`() {
+        customer()
+
+        receiveToken(forgotten = true)
+
+        assertEquals("Choisissez votre mot de passe", sent.single().subject)
+        assertTrue(sent.single().text.contains("/espace-client/mot-de-passe#"), sent.single().text)
+    }
+
+    @Test
+    fun `sends a single email for the last of the requests that wait for the same address`() {
+        customer()
+        passwords.choose(receiveToken(), PASSWORD)
+        sent.clear()
+
+        requests.add(CAMILLE, forgotten = false)
+        requests.add(CAMILLE, forgotten = true)
+        sendEmails()
+
+        assertEquals(listOf("Choisissez un nouveau mot de passe"), sent.map { it.subject })
+    }
+
+    @Test
+    fun `does not tell the new address of a record about the account that went with the previous one`() {
+        val camille = customer()
+        passwords.choose(receiveToken(), PASSWORD)
+        sent.clear()
+        requests.add(CAMILLE, forgotten = false)
+        requests.run()
+
+        customers.update(camille, input("autre@example.com"), ADMIN)
+        emails.run()
+
+        assertEquals(emptyList<EmailMessage>(), sent)
     }
 
     @Test
@@ -269,9 +331,9 @@ class CustomerAccountsTest(
     @Test
     fun `sends no link once the customer accounts are closed, even one already asked for`() {
         customer()
-        requests.add(CAMILLE)
+        requests.add(CAMILLE, forgotten = false)
         requests.run()
-        requests.add(CAMILLE)
+        requests.add(CAMILLE, forgotten = false)
         every { accounts.areOpen() } returns false
 
         sendEmails()
@@ -284,7 +346,7 @@ class CustomerAccountsTest(
         private const val ADMIN = "admin@example.com"
         private const val CAMILLE = "camille@example.com"
         private const val PASSWORD = "Cheminée-74"
-        private val LINK = Regex("http://localhost:5173/espace-client/mot-de-passe#([A-Za-z0-9_-]+)\n")
+        private val LINK = Regex("http://localhost:5173/espace-client/mot-de-passe(?:-oublie)?#([A-Za-z0-9_-]+)\n")
 
         @Container
         @ServiceConnection
