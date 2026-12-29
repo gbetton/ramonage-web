@@ -94,7 +94,8 @@ The main features are described here, with screenshots and made-up data, as they
 While the [public site](#administrators) is open, anyone who opens the site sees its public page, with the name of the company and its two activities, chimney sweeping
 and roof cleaning. **Appeler le…**, under the title, calls the company: it shows once an administrator has set the
 number, in [Coordonnées de l'entreprise](#administrators). **Accès administrateur**, at the bottom of the white panel, leads to the
-sign-in of the administrators. An administrator already signed in goes straight to the app instead.
+sign-in of the administrators; it does not show on a phone, where they use the mobile app. An administrator already
+signed in goes straight to the app instead.
 
 ![The public home page: the button to call the company and the two activities on the left, the button to make an appointment and the one to open the customer space on the right](docs/images/home.png)
 
@@ -140,7 +141,7 @@ A customer whose record gets another address is signed out, and chooses a passwo
 
 ### Signing in
 
-Choose **Accès administrateur** on the home page, or open any page of the app, then choose **Gmail** and the Google
+Choose **Accès administrateur** on the home page, except on a phone, or open any page of the app, then choose **Gmail** and the Google
 account of an administrator: Google asks which account every time. **Retour à l'accueil** goes back to the home page.
 While the [public site](#administrators) is closed, there is no home page: the address of the site leads here.
 No other way to sign in is offered. An account that is not an administrator of the instance is refused.
