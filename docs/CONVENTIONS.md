@@ -230,7 +230,8 @@ Details:
   requests could not be held back and whose `Bump ...` commits failed the commit message check.
   A dependency of a dependency with a known vulnerability, that no newer version of its parent fixes yet, is forced
   to a fixed version with an npm `overrides` entry, scoped to that parent; package.json takes no comments, so each one
-  is listed here, to remove once the parent asks for a fixed version itself:
+  is listed here, to remove once the parent asks for a fixed version itself. They are updated by hand: Renovate skips
+  them, as it would add the package to the lockfile as a direct dependency (#127). The current entries:
   - `typed-css-modules` → `glob` 15 (#64): typed-css-modules 0.9.1 still asks for glob 10, which brings a
     vulnerable minimatch.
 - **Back end start:** the `training` stage of [`backend/Dockerfile`](../backend/Dockerfile) runs
