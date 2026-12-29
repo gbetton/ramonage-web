@@ -18,12 +18,10 @@ class JdbcCustomerStore(
             .list()
 
     override fun find(id: UUID): StoredCustomer? =
-        jdbcClient
-            .sql("SELECT $COLUMNS FROM customer WHERE id = :id")
-            .param("id", id)
-            .query { rs, _ -> rs.toStoredCustomer() }
-            .optional()
-            .orElse(null)
+        jdbcClient.customerBy("SELECT $COLUMNS FROM customer WHERE id = :id", id)
+
+    override fun findToChange(id: UUID): StoredCustomer? =
+        jdbcClient.customerBy("SELECT $COLUMNS FROM customer WHERE id = :id FOR UPDATE", id)
 
     override fun findByEmail(email: String): List<StoredCustomer> =
         jdbcClient
@@ -150,6 +148,17 @@ class JdbcCustomerStore(
             """
     }
 }
+
+/** The customer [id] that [sql] selects, or null if it is not there. */
+private fun JdbcClient.customerBy(
+    sql: String,
+    id: UUID,
+): StoredCustomer? =
+    sql(sql)
+        .param("id", id)
+        .query { rs, _ -> rs.toStoredCustomer() }
+        .optional()
+        .orElse(null)
 
 private fun ResultSet.toStoredCustomer() =
     StoredCustomer(

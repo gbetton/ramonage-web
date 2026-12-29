@@ -15,6 +15,9 @@ class InMemoryCustomerStore : CustomerStore {
 
     override fun find(id: UUID): StoredCustomer? = customers[id]
 
+    // A single thread uses it.
+    override fun findToChange(id: UUID): StoredCustomer? = find(id)
+
     override fun findByEmail(email: String): List<StoredCustomer> = findAll().filter { it.fields.email == email }
 
     override fun findPage(
