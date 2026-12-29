@@ -1,18 +1,15 @@
 import type { UseMutationResult } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { INSERT_TYPES } from '../../common/insertTypes';
+import { FluePipeChoice, HeatingSystemChoices, InsertChoices } from '../../ui/ApplianceChoices';
 import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
 import { PhoneInput } from '../../ui/PhoneInput';
 import { useDiscardConfirmation } from '../../ui/useDiscardConfirmation';
 import { AddressInput } from '../address/AddressInput';
-import { ChoiceGroup } from './ChoiceGroup';
 import {
   customerDetails,
-  HEATING_SYSTEMS,
   isChanged,
   MAX_LENGTH,
-  toggled,
   validateCustomer,
   type CustomerFormErrors,
   type CustomerFormValues,
@@ -36,9 +33,6 @@ interface CustomerFormDialogProps {
 
 /** The order of the fields, to put the focus on the first one in error. */
 const FIELD_ORDER: (keyof CustomerFormValues)[] = ['firstName', 'lastName', 'phone', 'email', 'address', 'notes'];
-
-/** The answers about the flue pipe, as toggle buttons. */
-const FLUE_PIPE_CHOICES = ['yes', 'no'] as const;
 
 /**
  * The details of a customer to add or change, in a modal dialog over the page: contact details, appliances, then notes.
@@ -188,36 +182,23 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
           </div>
         </fieldset>
         <div className={`${styles.appliances} ${styles.section}`}>
-          <ChoiceGroup
-            legend={t('customers.form.inserts')}
-            hint={t('customers.form.insertsHint')}
-            choices={INSERT_TYPES.map((type) => ({ value: type, label: t(`customers.appliance.insert.${type}`) }))}
+          <InsertChoices
             selected={values.inserts}
-            onToggle={(type) => {
-              change('inserts', toggled(INSERT_TYPES, values.inserts, type));
+            hint={t('customers.form.insertsHint')}
+            onChange={(inserts) => {
+              change('inserts', inserts);
             }}
           />
-          <ChoiceGroup
-            legend={t('customers.form.fluePipe')}
-            choices={FLUE_PIPE_CHOICES.map((answer) => ({
-              value: answer,
-              label: t(`customers.appliance.fluePipe.${answer}`),
-            }))}
-            selected={[values.fluePipe ? 'yes' : 'no']}
-            onToggle={(answer) => {
-              // One answer at a time, always given.
-              change('fluePipe', answer === 'yes');
+          <FluePipeChoice
+            present={values.fluePipe}
+            onChange={(present) => {
+              change('fluePipe', present);
             }}
           />
-          <ChoiceGroup
-            legend={t('customers.form.heatingSystems')}
-            choices={HEATING_SYSTEMS.map((system) => ({
-              value: system,
-              label: t(`customers.appliance.heatingSystem.${system}`),
-            }))}
+          <HeatingSystemChoices
             selected={values.heatingSystems}
-            onToggle={(system) => {
-              change('heatingSystems', toggled(HEATING_SYSTEMS, values.heatingSystems, system));
+            onChange={(heatingSystems) => {
+              change('heatingSystems', heatingSystems);
             }}
           />
         </div>
