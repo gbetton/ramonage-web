@@ -40,6 +40,9 @@ enum class ChangedField(
     CUSTOMER("customer"),
     STARTS_AT("startsAt"),
     DURATION_MINUTES("durationMinutes"),
+
+    /** What an appointment is for. */
+    SERVICES("services"),
 }
 
 /** When an appointment takes place. */

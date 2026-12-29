@@ -11,7 +11,13 @@ const customer = { id: 'c1', lastName: 'Durand', phone: '06 12 34 56 78', addres
 
 /** An appointment of Thursday 10 December 2026, at the given time in Paris. */
 function visit(hours: number, minutes: number, durationMinutes: number, id = 'a1'): Appointment {
-  return { id, customer, startsAt: new Date(2026, 11, 10, hours, minutes).toISOString(), durationMinutes };
+  return {
+    id,
+    customer,
+    startsAt: new Date(2026, 11, 10, hours, minutes).toISOString(),
+    durationMinutes,
+    services: ['chimney-sweeping'],
+  };
 }
 
 function renderDay(start: string, onPick = vi.fn(), exceptId?: string, customerId?: string) {

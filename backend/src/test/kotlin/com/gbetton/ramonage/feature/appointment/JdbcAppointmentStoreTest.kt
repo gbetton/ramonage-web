@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.appointment
 
 import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
 import com.gbetton.ramonage.feature.customer.camilleFields
+import com.gbetton.ramonage.feature.services.ServiceKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -49,6 +50,32 @@ class JdbcAppointmentStoreTest(
         assertEquals(
             AppointmentCustomer(customerId, null, "Durand", "06 12 34 56 78", "12 Rue des Lilas 74000 Annecy"),
             stored.customer,
+        )
+    }
+
+    @Test
+    fun `keeps the services, those of an appointment recorded without any being chimney sweeping`() {
+        val both = visit().copy(services = ServiceKind.entries.toSet())
+        val stored = store.insert(both, by = "admin@example.com")
+        assertEquals(both, stored.fields)
+        val roof = both.copy(services = setOf(ServiceKind.ROOF_CLEANING))
+        assertEquals(roof, store.update(stored.id, roof, by = "admin@example.com")?.fields)
+
+        // As the version of the back end deployed before this column writes it.
+        jdbcClient
+            .sql(
+                """
+                INSERT INTO appointment (id, customer_id, starts_at, duration_minutes, created_by, updated_by)
+                VALUES (gen_random_uuid(), :customerId, '2030-01-07T08:00:00Z', 60, 'a@b.fr', 'a@b.fr')
+                """.trimIndent(),
+            ).param("customerId", customerId)
+            .update()
+        assertEquals(
+            setOf(ServiceKind.CHIMNEY_SWEEPING),
+            store
+                .findByCustomer(customerId)
+                .first()
+                .fields.services,
         )
     }
 

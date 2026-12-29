@@ -663,7 +663,8 @@
         "heatingSystems": "systèmes de chauffage",
         "customer": "client",
         "startsAt": "début",
-        "durationMinutes": "durée"
+        "durationMinutes": "durée",
+        "services": "prestations"
       },
       "none": "—"
     },

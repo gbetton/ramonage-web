@@ -46,8 +46,8 @@ tags:
     description: The customers ten at a time, searched by the database, for the list of the customers.
   - name: appointments
     description: >-
-      The appointments of the customers: chimney-sweeping visits, shown in a weekly agenda. An appointment belongs to
-      one customer and is deleted with it.
+      The appointments of the customers, for chimney sweeping, roof cleaning or both, shown in a weekly agenda. An
+      appointment belongs to one customer and is deleted with it.
   - name: travels
     description: >-
       The road from each appointment to the next one of its day, by car, shown in the agenda. Measured once by the IGN
@@ -1795,7 +1795,7 @@ components:
           example: Secrétariat
     Appointment:
       type: object
-      required: [id, customer, startsAt, durationMinutes]
+      required: [id, customer, startsAt, durationMinutes, services]
       properties:
         id:
           type: string
@@ -1809,6 +1809,13 @@ components:
         durationMinutes:
           type: integer
           example: 90
+        services:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ServiceKind'
+          description: What the appointment is for, at least one service, in the order of the enumeration.
+          example: [chimney-sweeping]
         notes:
           type: string
           example: Chaudière à mazout, prévoir le hérisson de 150.
@@ -1854,6 +1861,16 @@ components:
             How long it lasts, in minutes: slots of 30 minutes. It ends on the day it starts, in the time of France,
             and must not overlap another appointment.
           example: 90
+        services:
+          type: array
+          uniqueItems: true
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ServiceKind'
+          description: >-
+            What the appointment is for, one service or several. Left out by the versions of the Android app that do not
+            know it: a new appointment is then for chimney sweeping, and a changed one keeps its services.
+          example: [chimney-sweeping]
         notes:
           type: string
           maxLength: 2000
@@ -1952,7 +1969,7 @@ components:
           items:
             type: string
             enum: [firstName, lastName, phone, email, address, notes, inserts, fluePipe, heatingSystems, customer,
-              startsAt, durationMinutes]
+              startsAt, durationMinutes, services]
         startsAt:
           type: string
           format: date-time

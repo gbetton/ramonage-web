@@ -17,7 +17,13 @@ function visit(
   durationMinutes: number,
   id = `${String(day)}-${String(hours)}`,
 ): Appointment {
-  return { id, customer, startsAt: new Date(2026, 11, day, hours).toISOString(), durationMinutes };
+  return {
+    id,
+    customer,
+    startsAt: new Date(2026, 11, day, hours).toISOString(),
+    durationMinutes,
+    services: ['chimney-sweeping'],
+  };
 }
 
 function renderCalendar(value: string, onChange = vi.fn(), exceptId?: string, customerId?: string) {

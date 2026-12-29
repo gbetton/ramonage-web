@@ -32,6 +32,7 @@ function visit(id: string, lastName: string, firstName: string, address: string,
     customer: { id: `c-${id}`, firstName, lastName, phone: '06 39 98 00 00', address },
     startsAt,
     durationMinutes: 30,
+    services: ['chimney-sweeping'],
   };
 }
 
