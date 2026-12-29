@@ -39,14 +39,21 @@
   outline-offset: 2px;
 }
 
+.band {
+  border-top: 1px solid var(--color-soot-border);
+  background: var(--color-soot);
+  color: var(--color-stone-50);
+}
+
+.bandContent,
 .content {
   max-width: 880px;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: clamp(32px, 4.4vw, 56px) clamp(20px, 3.2vw, 40px);
+  padding: clamp(28px, 3.2vw, 40px) clamp(20px, 3.2vw, 40px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 24px;
 }
 
 .title {
@@ -57,11 +64,11 @@
   overflow-wrap: anywhere;
 }
 
-.intro {
-  margin: 0;
-  font-size: 17px;
-  line-height: 1.5;
-  color: var(--color-stone-600);
+/* Side by side, or one under the other on a phone. */
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
 .error {

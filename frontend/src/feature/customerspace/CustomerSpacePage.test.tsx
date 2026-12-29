@@ -1,11 +1,18 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import { RequireCustomerAccount } from '../auth/RequireCustomerAccount';
+import { spaceCustomer } from './customerSpaceFixtures';
 import { CustomerSpacePage } from './CustomerSpacePage';
 
-const camille = () => Response.json({ firstName: 'Camille', lastName: 'Durand' });
+const camille = () => Response.json(spaceCustomer);
+
+/** The value shown under a label, in a card. */
+function valueIn(card: string, label: string) {
+  const term = within(screen.getByRole('region', { name: card })).getByText(label);
+  return term.nextElementSibling;
+}
 
 /** Opens the space with a session that says who is signed in, one answer after the other. */
 function renderPage(sessions: string[], responses: ApiResponses = {}) {
@@ -43,9 +50,19 @@ describe('CustomerSpacePage', () => {
   });
 
   it('greets a customer recorded without a first name', async () => {
-    renderPage(['customer'], { 'GET /customer-space/me': () => Response.json({ lastName: 'Durand' }) });
+    renderPage(['customer'], {
+      'GET /customer-space/me': () => Response.json({ ...spaceCustomer, firstName: undefined }),
+    });
 
     expect(await screen.findByRole('heading', { name: 'Bonjour Durand' })).toBeInTheDocument();
+  });
+
+  it('shows the phone number and the address of the customer', async () => {
+    renderPage(['customer']);
+
+    expect(await screen.findByRole('heading', { name: 'Vos coordonnées' })).toBeInTheDocument();
+    expect(valueIn('Vos coordonnées', 'Téléphone')).toHaveTextContent('06 39 98 45 67');
+    expect(valueIn('Vos coordonnées', 'Adresse')).toHaveTextContent('12 Rue des Lilas 74000 Annecy');
   });
 
   it.each(['nobody', 'administrator'])('leads to the sign-in when %s is signed in', async (kind) => {

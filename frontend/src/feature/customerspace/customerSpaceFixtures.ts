@@ -1,0 +1,9 @@
+import type { SpaceCustomer } from './useSpaceCustomer';
+
+/** What the API answers to a made-up customer, for the tests. */
+export const spaceCustomer: SpaceCustomer = {
+  firstName: 'Camille',
+  lastName: 'Durand',
+  phone: '06 39 98 45 67',
+  address: '12 Rue des Lilas 74000 Annecy',
+};

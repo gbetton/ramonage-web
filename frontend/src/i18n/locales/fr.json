@@ -167,7 +167,7 @@
     "signOut": "Se déconnecter",
     "signOutFailed": "La déconnexion n'a pas abouti. Réessayez.",
     "greeting": "Bonjour {{name}}",
-    "intro": "Bienvenue dans votre espace client."
+    "contactDetails": "Vos coordonnées"
   },
   "callback": {
     "title": "Nouveau client ? On vous appelle",
