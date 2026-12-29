@@ -1,0 +1,24 @@
+.card {
+  composes: card from '../../ui/FormCard.module.css';
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-stone-700);
+}
+
+.link {
+  composes: primary from '../../ui/Button.module.css';
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}

@@ -179,6 +179,38 @@
     "visit": "{{date}} à {{time}}",
     "noNextAppointment": "Aucun rendez-vous prévu.",
     "lastAppointment": "Dernier rendez-vous :",
+    "request": {
+      "ask": "Demander un rendez-vous",
+      "askAgain": "Choisir un autre créneau",
+      "back": "‹ Mon espace",
+      "sent": "Votre demande est envoyée.",
+      "title": "Demande de rendez-vous",
+      "yours": "Votre demande",
+      "state": {
+        "waiting": "En attente de réponse",
+        "refused": "Refusée"
+      },
+      "text": {
+        "waiting": "Le ramoneur doit encore confirmer ce rendez-vous.",
+        "refused": "Le ramoneur n'est pas disponible à ce moment. Vous pouvez choisir un autre créneau."
+      },
+      "services_one": "Prestation",
+      "services_other": "Prestations",
+      "slot": "Créneau",
+      "servicesQuestion": "Que faut-il faire ?",
+      "servicesHint": "Une ou plusieurs réponses, pour voir les créneaux libres.",
+      "dayQuestion": "Quel jour ?",
+      "fullDay": "{{date}} : aucun créneau libre",
+      "searching": "Recherche des créneaux libres…",
+      "noSlot": "Aucun créneau n'est libre dans les trois prochains mois. Appelez-nous pour convenir d'un rendez-vous.",
+      "noSlotOnDay": "Aucun créneau libre ce jour-là.",
+      "noStart": "À choisir ci-dessus",
+      "send": "Envoyer la demande",
+      "slotTaken": "Ce créneau vient d'être pris. Choisissez-en un autre : les heures ci-dessous sont à jour.",
+      "loadError": "Les créneaux libres n'ont pas pu être chargés.",
+      "retry": "Réessayer",
+      "sendError": "La demande n'a pas pu être envoyée. Réessayez."
+    },
     "contactDetails": "Vos coordonnées",
     "installation": "Vos appareils",
     "fluePipe": "Tuyau de raccordement",

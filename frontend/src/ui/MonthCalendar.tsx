@@ -8,6 +8,9 @@ interface MonthCalendarProps {
   /** The first day of the month shown. */
   month: Date;
   onMonthChange: (month: Date) => void;
+  /** Whether there is something to show before and after the month: always, by default. */
+  hasPrevious?: boolean;
+  hasNext?: boolean;
   /** The days to show, in order from the first cell of the grid, each drawn by renderDay. */
   days: readonly Date[];
   /** How many cells are left blank before the first day: the days of the week before it that are not shown. */
@@ -16,7 +19,15 @@ interface MonthCalendarProps {
 }
 
 /** A month, Monday first: its name between the buttons of the previous and the next month, then a grid of its days. */
-export function MonthCalendar({ month, onMonthChange, days, blanks = 0, renderDay }: MonthCalendarProps) {
+export function MonthCalendar({
+  month,
+  onMonthChange,
+  hasPrevious = true,
+  hasNext = true,
+  days,
+  blanks = 0,
+  renderDay,
+}: MonthCalendarProps) {
   const { t } = useTranslation();
   const weekdays = Array.from({ length: 7 }, (_, index) => shortWeekday(addDays(mondayOf(month), index)));
   return (
@@ -26,6 +37,7 @@ export function MonthCalendar({ month, onMonthChange, days, blanks = 0, renderDa
           type="button"
           className={styles.monthButton}
           aria-label={t('appointments.calendar.previousMonth')}
+          disabled={!hasPrevious}
           onClick={() => {
             onMonthChange(new Date(month.getFullYear(), month.getMonth() - 1, 1));
           }}
@@ -39,6 +51,7 @@ export function MonthCalendar({ month, onMonthChange, days, blanks = 0, renderDa
           type="button"
           className={styles.monthButton}
           aria-label={t('appointments.calendar.nextMonth')}
+          disabled={!hasNext}
           onClick={() => {
             onMonthChange(new Date(month.getFullYear(), month.getMonth() + 1, 1));
           }}

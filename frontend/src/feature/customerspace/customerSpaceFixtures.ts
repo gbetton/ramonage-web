@@ -12,3 +12,9 @@ export const spaceCustomer: SpaceCustomer = {
   nextAppointment: { startsAt: '2027-01-14T08:00:00Z' },
   lastAppointment: { startsAt: '2026-01-13T13:00:00Z' },
 };
+
+export const waitingRequest: NonNullable<SpaceCustomer['appointmentRequest']> = {
+  state: 'waiting',
+  services: ['chimney-sweeping', 'roof-cleaning'],
+  slots: ['2027-01-20T13:30:00Z'],
+};
