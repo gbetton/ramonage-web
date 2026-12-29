@@ -4,6 +4,8 @@ import com.gbetton.ramonage.api.CustomerSpaceApi
 import com.gbetton.ramonage.api.model.SpaceCustomer
 import com.gbetton.ramonage.feature.auth.signedInCustomer
 import com.gbetton.ramonage.feature.customer.CustomerBook
+import com.gbetton.ramonage.feature.customer.toHeatingSystemTypes
+import com.gbetton.ramonage.feature.customer.toInsertTypes
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -22,6 +24,9 @@ class CustomerSpaceController(
                 lastName = customer.lastName,
                 phone = customer.phone,
                 address = customer.address,
+                inserts = customer.inserts.toInsertTypes(),
+                fluePipe = customer.fluePipe,
+                heatingSystems = customer.heatingSystems.toHeatingSystemTypes(),
             ),
         )
     }

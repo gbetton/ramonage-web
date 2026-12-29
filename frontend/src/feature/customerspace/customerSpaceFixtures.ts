@@ -6,4 +6,7 @@ export const spaceCustomer: SpaceCustomer = {
   lastName: 'Durand',
   phone: '06 39 98 45 67',
   address: '12 Rue des Lilas 74000 Annecy',
+  inserts: ['wood'],
+  fluePipe: true,
+  heatingSystems: ['wood-stove', 'open-fireplace'],
 };

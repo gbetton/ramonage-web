@@ -65,13 +65,16 @@ internal fun StoredCustomer.toApi() =
         email = fields.email,
         address = fields.address,
         notes = fields.notes,
-        // Always in the same order, that of the choices in the form.
-        inserts = fields.inserts.sorted().mapTo(linkedSetOf()) { InsertType.forValue(it.value) },
+        inserts = fields.inserts.toInsertTypes(),
         fluePipe = fields.fluePipe,
-        heatingSystems =
-            fields.heatingSystems.sorted().mapTo(
-                linkedSetOf(),
-            ) { HeatingSystemType.forValue(it.value) },
+        heatingSystems = fields.heatingSystems.toHeatingSystemTypes(),
         createdAt = createdAt.atOffset(ZoneOffset.UTC),
         updatedAt = updatedAt.atOffset(ZoneOffset.UTC),
     )
+
+/** The insert types as the API gives them, always in the same order: that of the choices in the form. */
+internal fun Set<Insert>.toInsertTypes() = sorted().mapTo(linkedSetOf()) { InsertType.forValue(it.value) }
+
+/** The heating systems as the API gives them, always in the same order: that of the choices in the form. */
+internal fun Set<HeatingSystem>.toHeatingSystemTypes() =
+    sorted().mapTo(linkedSetOf()) { HeatingSystemType.forValue(it.value) }
