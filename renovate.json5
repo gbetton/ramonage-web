@@ -37,6 +37,13 @@
       groupName: 'non-major GitHub Actions',
     },
     {
+      // The npm overrides are updated by hand (see docs/CONVENTIONS.md): for them, Renovate runs
+      // "npm install <name>@<version>", which adds the package to the lockfile as a direct dependency (#127).
+      matchManagers: ['npm'],
+      matchDepTypes: ['overrides'],
+      enabled: false,
+    },
+    {
       // TypeScript stays on 5.x until openapi-typescript and typescript-eslint support newer versions.
       matchManagers: ['npm'],
       matchPackageNames: ['typescript'],
