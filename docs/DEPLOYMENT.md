@@ -68,7 +68,8 @@ Platform":
 3. **Data access:** add the scopes `https://www.googleapis.com/auth/contacts`,
    `https://www.googleapis.com/auth/calendar.app.created` and `https://www.googleapis.com/auth/gmail.send`.
 4. **Clients:** "Create client", type "Web application", with the authorized redirect URIs
-   `https://ramonage-betton-test.web.app/login/oauth2/code/google` and
+   `https://ramonage-betton-test.web.app/login/oauth2/code/google`,
+   `https://ramonage-betton-test.web.app/login/oauth2/code/google-customer` and
    `https://ramonage-betton-test.web.app/oauth2/google-contacts/callback`. Keep its ID and secret for step 4.
 5. For the Android app, also create a client of type "Android", as the README describes ("Google sign-in").
 6. For the database backups, create a client of type "Desktop app", named `Ramonage Backup`. Keep its ID and secret

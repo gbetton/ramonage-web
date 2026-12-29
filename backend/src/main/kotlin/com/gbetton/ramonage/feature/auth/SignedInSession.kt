@@ -13,8 +13,15 @@ private val sessions = HttpSessionSecurityContextRepository()
 /** Signs in the person of the [authentication], for the current request and the next ones of its session. */
 fun openSession(authentication: Authentication) {
     val attributes = RequestContextHolder.currentRequestAttributes() as ServletRequestAttributes
-    val request: HttpServletRequest = attributes.request
-    val response: HttpServletResponse = checkNotNull(attributes.response)
+    openSession(authentication, attributes.request, checkNotNull(attributes.response))
+}
+
+/** The same outside a controller, for the [request] being answered. */
+fun openSession(
+    authentication: Authentication,
+    request: HttpServletRequest,
+    response: HttpServletResponse,
+) {
     // A new session id once signed in, as for the web sign-in, so that an id known before cannot be reused.
     request.getSession(false)?.let { request.changeSessionId() }
     val context = SecurityContextHolder.createEmptyContext().also { it.authentication = authentication }

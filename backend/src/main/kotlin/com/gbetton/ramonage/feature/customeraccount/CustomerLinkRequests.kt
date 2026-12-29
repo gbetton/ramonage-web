@@ -1,6 +1,5 @@
 package com.gbetton.ramonage.feature.customeraccount
 
-import com.gbetton.ramonage.feature.auth.CustomerAccountHolders
 import com.gbetton.ramonage.feature.auth.CustomerAccounts
 import com.gbetton.ramonage.feature.background.BackgroundDispatcher
 import com.gbetton.ramonage.feature.background.BackgroundWork
@@ -61,7 +60,7 @@ class CustomerLinkRequests(
     private val requests: CustomerLinkRequestStore,
     private val customers: CustomerStore,
     private val accounts: CustomerAccounts,
-    private val holders: CustomerAccountHolders,
+    private val store: CustomerAccountStore,
     private val emails: EmailQueue,
     private val dispatcher: BackgroundDispatcher,
 ) : BackgroundWorker {
@@ -94,7 +93,7 @@ class CustomerLinkRequests(
         if (!accounts.areOpen()) return
         for ((email, forgotten) in asked) {
             val customerId = customers.findByEmail(email).firstOrNull()?.id ?: continue
-            val hasPassword = !forgotten && holders.hasAccount(customerId)
+            val hasPassword = !forgotten && store.hasPassword(customerId)
             emails.add(if (hasPassword) CustomerHasPasswordEmail.KIND else CustomerLinkEmail.KIND, customerId)
         }
     }
