@@ -228,7 +228,7 @@ export function AppointmentFormDialog({
             <NearnessSlider id={`${formId}-nearness`} value={nearness} onChange={setNearness} />
           </div>
           <div className={dialogStyles.wide}>
-            <NextSlots id={`${formId}-next`} suggestions={nextSlots} nearness={nearness} onPick={pickSlot} />
+            <NextSlots id={`${formId}-next`} suggestions={nextSlots} onPick={pickSlot} />
           </div>
           <div className={`${dialogStyles.field} ${dialogStyles.wide}`}>
             <span id={`${formId}-date-label`}>{t('appointments.form.date')}</span>

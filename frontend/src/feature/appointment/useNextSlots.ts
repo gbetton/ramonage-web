@@ -12,16 +12,11 @@ import {
 import { useFreeDays } from './useFreeDays';
 import { isWithin } from './useNearness';
 
-/**
- * A suggestion: a free slot found, none in the months searched, still looked for, or, near another appointment,
- * no customer chosen yet.
- */
-export type Suggestion =
-  { kind: 'slot'; slot: SuggestedSlot } | { kind: 'none' } | { kind: 'searching' } | { kind: 'noCustomer' };
-
 export interface NextSlots {
-  earliest: Suggestion;
-  near: Suggestion;
+  /** The slots to propose, the earliest first: one or two, or none while they are looked for or without any. */
+  slots: SuggestedSlot[];
+  /** Whether a slot may still be found. */
+  searching: boolean;
   /** The last day searched. */
   lastDay: Date;
 }
@@ -44,8 +39,8 @@ const SEARCH_MONTHS = 3;
 const ROADS_AT_A_TIME = 10;
 
 /**
- * The earliest free slot of 30 minutes from now on, and the earliest near another appointment of the customer chosen,
- * within the next 3 months, without the slots during an absence. The roads are asked in the order of the slots, a few
+ * The earliest free slot of 30 minutes from now on, and once a customer is chosen, the earliest near another appointment
+ * when it is a later one, within the next 3 months, without the slots during an absence. The roads are asked in the order of the slots, a few
  * at a time, those far as the crow flies answered at once, and the near slot shows as soon as every free slot
  * before it is known to be far: the next roads are then not asked.
  */
@@ -70,15 +65,14 @@ export function useNextSlots({ customerId, nearness, exceptId }: NextSlotsOption
   });
 
   if (days === undefined) {
-    return { earliest: { kind: 'searching' }, near: { kind: 'searching' }, lastDay };
+    return { slots: [], searching: true, lastDay };
   }
-  const freeSlot = nextFreeSlot(days);
-  const earliest: Suggestion = freeSlot === undefined ? { kind: 'none' } : { kind: 'slot', slot: freeSlot };
-  if (customerId === undefined) {
-    return { earliest, near: { kind: 'noCustomer' }, lastDay };
+  const earliest = nextFreeSlot(days);
+  if (earliest === undefined) {
+    return { slots: [], searching: false, lastDay };
   }
-  if (travel === undefined) {
-    return { earliest, near: { kind: 'searching' }, lastDay };
+  if (customerId === undefined || travel === undefined) {
+    return { slots: [earliest], searching: customerId !== undefined, lastDay };
   }
   // A road missing, as to an address not located, is not near, as in the calendar.
   const isNear: Nearness = (other) => {
@@ -93,7 +87,8 @@ export function useNextSlots({ customerId, nearness, exceptId }: NextSlotsOption
   };
   const near = nextNearSlot(days, isNear);
   if (near.kind !== 'unknown') {
-    return { earliest, near, lastDay };
+    const isLater = near.kind === 'slot' && (near.slot.date !== earliest.date || near.slot.time !== earliest.time);
+    return { slots: isLater ? [earliest, near.slot] : [earliest], searching: false, lastDay };
   }
   // An earlier slot may still be near: once the roads asked are settled, the next ones are asked, and React renders
   // again at once.
@@ -101,5 +96,5 @@ export function useNextSlots({ customerId, nearness, exceptId }: NextSlotsOption
   if (roads.settled.size === askedCount && askedCount < others.length) {
     setAsked({ customerId, batches: batches + 1 });
   }
-  return { earliest, near: { kind: 'searching' }, lastDay };
+  return { slots: [earliest], searching: true, lastDay };
 }
