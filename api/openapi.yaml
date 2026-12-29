@@ -61,6 +61,10 @@ tags:
     description: >-
       How long each kind of service usually takes, set by the administrators: the slots offered to the customers have
       room for the services they choose.
+  - name: free-slots
+    description: >-
+      The free time of the agenda, worked out from the working hours, the absences and the appointments, in the time of
+      France.
   - name: absences
     description: >-
       The absences of the instance, set by the administrators: whole days or time slots when nobody is available.
@@ -1384,6 +1388,60 @@ paths:
                 $ref: '#/components/schemas/ServiceDurations'
         '400':
           description: A duration is not a multiple of 30 minutes, or is more than 8 hours.
+        '401':
+          description: Nobody is signed in.
+  /free-slots:
+    get:
+      tags: [free-slots]
+      operationId: listFreeSlots
+      summary: List the free slots of a period
+      description: >-
+        For each day of the period, the times when an appointment of the given duration can start, every half hour: it
+        fits in the morning or in the afternoon, without overlapping another appointment. Those that cannot be suggested
+        are given too, since an administrator can still book them.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: First day of the period, in France.
+          schema:
+            type: string
+            format: date
+          example: '2026-12-01'
+        - name: to
+          in: query
+          required: true
+          description: End of the period, excluded; at most 31 days after its start.
+          schema:
+            type: string
+            format: date
+          example: '2027-01-01'
+        - name: durationMinutes
+          in: query
+          description: How long the appointment lasts, in minutes.
+          schema:
+            type: integer
+            minimum: 30
+            maximum: 1410
+            multipleOf: 30
+            default: 30
+        - name: except
+          in: query
+          description: The appointment being changed, which does not take its own slot.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Every day of the period, in order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FreeDay'
+        '400':
+          description: The period or the duration is not valid.
         '401':
           description: Nobody is signed in.
   /absences:
@@ -2744,6 +2802,63 @@ components:
       maximum: 480
       multipleOf: 30
       example: 60
+    FreeDay:
+      type: object
+      required: [date, morning, afternoon]
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-12-10'
+        morning:
+          $ref: '#/components/schemas/FreePeriod'
+        afternoon:
+          $ref: '#/components/schemas/FreePeriod'
+    FreePeriod:
+      type: object
+      description: The free time of a morning or an afternoon.
+      required: [availability, slots]
+      properties:
+        availability:
+          type: string
+          enum: [free, busy, full]
+          description: >-
+            Whether the half-day is free, has appointments but still some free time, or has no free half hour, whatever
+            the duration asked for.
+        slots:
+          type: array
+          description: In the order of time.
+          items:
+            $ref: '#/components/schemas/FreeSlot'
+    FreeSlot:
+      type: object
+      required: [time, besideCustomerIds, suggested]
+      properties:
+        time:
+          $ref: '#/components/schemas/WorkTime'
+        besideCustomerIds:
+          type: array
+          description: >-
+            The customers of the previous and the next appointment of the same half-day, at most two, for the apps to
+            look for the slots near another appointment. Empty only in a half-day without any appointment.
+          items:
+            type: string
+            format: uuid
+        absence:
+          $ref: '#/components/schemas/FreeSlotAbsence'
+        suggested:
+          type: boolean
+          description: >-
+            Whether to suggest it: not gone by, not on a Sunday, not during an absence, and not over the slot of the
+            appointment being changed.
+    FreeSlotAbsence:
+      type: object
+      description: The absence that the slot falls in, when there is one.
+      properties:
+        text:
+          type: string
+          description: What the administrators tell about the absence, if anything.
+          example: Formation
     SampleData:
       type: object
       required: [runs]
