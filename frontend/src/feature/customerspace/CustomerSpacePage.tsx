@@ -7,6 +7,7 @@ import { useSession } from '../auth/useSession';
 import { useSignOut } from '../auth/useSignOut';
 import { CUSTOMER_SIGN_IN_PATH } from '../customersignin/customerSignInPaths';
 import styles from './CustomerSpacePage.module.css';
+import { InstallationCard } from './InstallationCard';
 import { SpaceCard, SpaceField } from './SpaceCard';
 import { useSpaceCustomer } from './useSpaceCustomer';
 
@@ -66,6 +67,7 @@ function CustomerSpace() {
               <SpaceField label={t('customers.field.phone')}>{customer.phone}</SpaceField>
               <SpaceField label={t('customers.field.address')}>{customer.address}</SpaceField>
             </SpaceCard>
+            <InstallationCard installation={customer} />
           </div>
         </div>
       </main>
