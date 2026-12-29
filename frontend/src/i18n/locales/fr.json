@@ -167,7 +167,9 @@
     "signOut": "Se déconnecter",
     "signOutFailed": "La déconnexion n'a pas abouti. Réessayez.",
     "greeting": "Bonjour {{name}}",
-    "contactDetails": "Vos coordonnées"
+    "contactDetails": "Vos coordonnées",
+    "installation": "Vos appareils",
+    "fluePipe": "Tuyau de raccordement"
   },
   "callback": {
     "title": "Nouveau client ? On vous appelle",

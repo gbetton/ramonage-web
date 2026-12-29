@@ -65,6 +65,25 @@ describe('CustomerSpacePage', () => {
     expect(valueIn('Vos coordonnées', 'Adresse')).toHaveTextContent('12 Rue des Lilas 74000 Annecy');
   });
 
+  it('shows the installation of the customer', async () => {
+    renderPage(['customer']);
+
+    expect(await screen.findByRole('heading', { name: 'Vos appareils' })).toBeInTheDocument();
+    expect(valueIn('Vos appareils', 'Inserts')).toHaveTextContent('Bois');
+    expect(valueIn('Vos appareils', 'Systèmes de chauffage')).toHaveTextContent('Poêle à boisCheminée ouverte');
+    expect(valueIn('Vos appareils', 'Tuyau de raccordement')).toHaveTextContent('Oui');
+  });
+
+  it('shows no empty line to a customer without an insert or a heating system', async () => {
+    const roofOnly = { ...spaceCustomer, inserts: [], fluePipe: false, heatingSystems: [] };
+    renderPage(['customer'], { 'GET /customer-space/me': () => Response.json(roofOnly) });
+
+    expect(await screen.findByRole('heading', { name: 'Vos appareils' })).toBeInTheDocument();
+    expect(valueIn('Vos appareils', 'Tuyau de raccordement')).toHaveTextContent('Non');
+    expect(screen.queryByText('Inserts')).not.toBeInTheDocument();
+    expect(screen.queryByText('Systèmes de chauffage')).not.toBeInTheDocument();
+  });
+
   it.each(['nobody', 'administrator'])('leads to the sign-in when %s is signed in', async (kind) => {
     renderPage([kind]);
 
