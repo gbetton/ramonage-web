@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.appointment
 
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -9,7 +10,9 @@ data class AppointmentFields(
     val startsAt: Instant,
     val durationMinutes: Int,
     val notes: String?,
-)
+) {
+    val endsAt: Instant get() = startsAt.plus(Duration.ofMinutes(durationMinutes.toLong()))
+}
 
 /** The customer of an appointment, with what the agenda shows of it. */
 data class AppointmentCustomer(
@@ -36,6 +39,11 @@ data class AppointmentDate(
 data class AppointmentDates(
     val next: AppointmentDate?,
     val last: AppointmentDate?,
+)
+
+/** The appointments that a customer is told about, null when there is none: one is past only once it has ended. */
+data class CustomerVisits(
+    val next: StoredAppointment?,
 )
 
 /** Where the appointments are kept. */
