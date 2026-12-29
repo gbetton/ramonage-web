@@ -75,5 +75,6 @@ private fun AppointmentFields.changedFrom(previous: AppointmentFields): Set<Chan
         ChangedField.CUSTOMER.takeIf { customerId != previous.customerId },
         ChangedField.STARTS_AT.takeIf { startsAt != previous.startsAt },
         ChangedField.DURATION_MINUTES.takeIf { durationMinutes != previous.durationMinutes },
+        ChangedField.SERVICES.takeIf { services != previous.services },
         ChangedField.NOTES.takeIf { notes != previous.notes },
     ).toSet()

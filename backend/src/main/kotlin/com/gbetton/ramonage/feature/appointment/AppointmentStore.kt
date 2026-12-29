@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.appointment
 
+import com.gbetton.ramonage.feature.services.ServiceKind
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -10,6 +11,8 @@ data class AppointmentFields(
     val startsAt: Instant,
     val durationMinutes: Int,
     val notes: String?,
+    /** What it is for, at least one service. */
+    val services: Set<ServiceKind> = setOf(ServiceKind.CHIMNEY_SWEEPING),
 ) {
     val endsAt: Instant get() = startsAt.plus(Duration.ofMinutes(durationMinutes.toLong()))
 }

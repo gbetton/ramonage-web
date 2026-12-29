@@ -64,7 +64,8 @@ class AppointmentControllerTest(
         startsAt: String = "2026-12-07T09:30:00+01:00",
         durationMinutes: Int = 60,
         customerId: UUID = camilleCustomer.id,
-    ) = """{"customerId": "$customerId", "startsAt": "$startsAt", "durationMinutes": $durationMinutes}"""
+        more: String = "",
+    ) = """{"customerId": "$customerId", "startsAt": "$startsAt", "durationMinutes": $durationMinutes$more}"""
 
     @Test
     fun `lists the appointments of the week, with their customer`() {
@@ -174,11 +175,33 @@ class AppointmentControllerTest(
     }
 
     @Test
+    fun `gives the services of an appointment, always in the same order`() {
+        val roof = body(more = """, "services": ["roof-cleaning", "chimney-sweeping"]""")
+        mockMvc.post("/api/appointments") { json(mockMvc, admin, roof) }.andExpect {
+            status { isCreated() }
+            jsonPath("$.services.length()") { value(2) }
+            jsonPath("$.services[0]") { value("chimney-sweeping") }
+            jsonPath("$.services[1]") { value("roof-cleaning") }
+        }
+    }
+
+    @Test
+    fun `still takes the calls of the Android app that send no service`() {
+        mockMvc.post("/api/appointments") { json(mockMvc, admin, body()) }.andExpect {
+            status { isCreated() }
+            jsonPath("$.services.length()") { value(1) }
+            jsonPath("$.services[0]") { value("chimney-sweeping") }
+        }
+    }
+
+    @Test
     fun `refuses an appointment that is not valid or of no customer`() {
         listOf(
             body(durationMinutes = 0),
             body(startsAt = "2026-12-07T09:15:00+01:00"),
             body(customerId = UUID.randomUUID()),
+            body(more = """, "services": []"""),
+            body(more = """, "services": ["plumbing"]"""),
             """{"durationMinutes": 60}""",
         ).forEach {
             mockMvc

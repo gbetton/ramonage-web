@@ -1,5 +1,7 @@
 package com.gbetton.ramonage.feature.appointment
 
+import com.gbetton.ramonage.feature.services.getServices
+import com.gbetton.ramonage.feature.services.stored
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
@@ -95,8 +97,10 @@ class JdbcAppointmentStore(
         jdbcClient
             .sql(
                 """
-                INSERT INTO appointment (id, customer_id, starts_at, duration_minutes, notes, created_by, updated_by)
-                VALUES (:id, :customerId, :startsAt, :durationMinutes, :notes, :by, :by)
+                INSERT INTO appointment (
+                    id, customer_id, starts_at, duration_minutes, notes, services, created_by, updated_by
+                )
+                VALUES (:id, :customerId, :startsAt, :durationMinutes, :notes, :services, :by, :by)
                 """.trimIndent(),
             ).param("id", id)
             .fields(fields)
@@ -115,7 +119,8 @@ class JdbcAppointmentStore(
                 .sql(
                     """
                     UPDATE appointment SET customer_id = :customerId, starts_at = :startsAt,
-                        duration_minutes = :durationMinutes, notes = :notes, updated_by = :by, updated_at = now()
+                        duration_minutes = :durationMinutes, notes = :notes, services = :services,
+                        updated_by = :by, updated_at = now()
                     WHERE id = :id
                     """.trimIndent(),
                 ).param("id", id)
@@ -130,8 +135,8 @@ class JdbcAppointmentStore(
             .sql(
                 """
                 DELETE FROM appointment a USING customer c WHERE a.id = :id AND c.id = a.customer_id
-                RETURNING a.id, a.customer_id, a.starts_at, a.duration_minutes, a.notes, c.first_name, c.last_name,
-                    c.phone, c.address
+                RETURNING a.id, a.customer_id, a.starts_at, a.duration_minutes, a.notes, a.services, c.first_name,
+                    c.last_name, c.phone, c.address
                 """.trimIndent(),
             ).param("id", id)
             .query { rs, _ -> rs.toStoredAppointment() }
@@ -140,7 +145,7 @@ class JdbcAppointmentStore(
 }
 
 private const val SELECT =
-    "SELECT a.id, a.customer_id, a.starts_at, a.duration_minutes, a.notes, " +
+    "SELECT a.id, a.customer_id, a.starts_at, a.duration_minutes, a.notes, a.services, " +
         "c.first_name, c.last_name, c.phone, c.address " +
         "FROM appointment a JOIN customer c ON c.id = a.customer_id"
 
@@ -163,6 +168,7 @@ private fun ResultSet.toStoredAppointment(): StoredAppointment {
                 startsAt = getObject("starts_at", OffsetDateTime::class.java).toInstant(),
                 durationMinutes = getInt("duration_minutes"),
                 notes = getString("notes"),
+                services = getServices("services"),
             ),
         customer =
             AppointmentCustomer(
@@ -180,3 +186,4 @@ private fun JdbcClient.StatementSpec.fields(fields: AppointmentFields) =
         .param("startsAt", fields.startsAt.atUtc())
         .param("durationMinutes", fields.durationMinutes)
         .param("notes", fields.notes)
+        .param("services", fields.services.stored())

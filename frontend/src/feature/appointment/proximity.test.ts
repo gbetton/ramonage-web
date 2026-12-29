@@ -18,6 +18,7 @@ function at(hoursOfDay: number, minutes: number, durationMinutes: number, custom
     },
     startsAt: new Date(2026, 11, 10, hoursOfDay, minutes).toISOString(),
     durationMinutes,
+    services: ['chimney-sweeping'],
   };
 }
 

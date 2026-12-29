@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.appointment
 
 import com.gbetton.ramonage.feature.customer.UnknownCustomerException
+import com.gbetton.ramonage.feature.services.ServiceKind
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -15,6 +16,8 @@ data class AppointmentInput(
     val startsAt: Instant,
     val durationMinutes: Int,
     val notes: String?,
+    /** What it is for, or null when not told: chimney sweeping for a new appointment, else its services stay. */
+    val services: Set<ServiceKind>? = null,
 )
 
 /** Manages the appointments: checks their details before storing them, and keeps each change in the history. */
@@ -76,10 +79,11 @@ class AppointmentBook(
         input: AppointmentInput,
         by: String,
     ): StoredAppointment {
-        val fields = validate(input)
+        val valid = validate(input)
         store.lockForChanges()
         // An unknown appointment is told as such, whatever its new slot.
         val previous = store.find(id) ?: throw UnknownAppointmentException(id)
+        val fields = if (input.services == null) valid.copy(services = previous.fields.services) else valid
         val updated = store.update(id, free(fields, except = id), by) ?: throw UnknownAppointmentException(id)
         changes.updated(updated, previous.fields, by)
         return updated
@@ -115,6 +119,7 @@ class AppointmentBook(
                 startsAt = input.startsAt,
                 durationMinutes = input.durationMinutes,
                 notes = input.notes?.trim()?.takeIf { it.isNotEmpty() },
+                services = input.services ?: setOf(ServiceKind.CHIMNEY_SWEEPING),
             )
         val invalid =
             listOfNotNull(
@@ -125,6 +130,7 @@ class AppointmentBook(
                         !endsTheSameDay(fields)
                 },
                 "notes".takeIf { (fields.notes?.length ?: 0) > MAX_NOTES_LENGTH },
+                "services".takeIf { fields.services.isEmpty() },
                 "customerId".takeIf { !store.customerExists(fields.customerId) },
             )
         if (invalid.isNotEmpty()) {

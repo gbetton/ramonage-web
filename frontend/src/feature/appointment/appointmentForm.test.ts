@@ -46,6 +46,7 @@ describe('appointmentForm', () => {
       customer: { id: 'c1', lastName: 'Durand', phone: '06 12 34 56 78', address: '12 Rue des Lilas 74000 Annecy' },
       startsAt: '2026-12-07T13:00:00Z',
       durationMinutes: 90,
+      services: ['chimney-sweeping'],
     };
     expect(formValues(appointment, 'Durand')).toEqual({ ...filled, customerSearch: 'Durand', notes: '' });
   });

@@ -6,6 +6,7 @@ import com.gbetton.ramonage.api.model.AppointmentDetails
 import com.gbetton.ramonage.api.model.CustomerAppointmentDates
 import com.gbetton.ramonage.feature.auth.signedInAdmin
 import com.gbetton.ramonage.feature.customer.UnknownCustomerException
+import com.gbetton.ramonage.feature.services.ServiceKind
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -17,6 +18,7 @@ import java.time.ZoneOffset
 import java.util.UUID
 import com.gbetton.ramonage.api.model.AppointmentCustomer as ApiCustomer
 import com.gbetton.ramonage.api.model.AppointmentDate as ApiDate
+import com.gbetton.ramonage.api.model.ServiceKind as ApiServiceKind
 
 @RestController
 @RequestMapping("/api")
@@ -73,6 +75,7 @@ private fun AppointmentDetails.toInput() =
         startsAt = startsAt.toInstant(),
         durationMinutes = durationMinutes,
         notes = notes,
+        services = services?.mapTo(mutableSetOf()) { ServiceKind.of(it.value) },
     )
 
 internal fun AppointmentDate.toApi() = ApiDate(id = id, startsAt = startsAt.atOffset(ZoneOffset.UTC))
@@ -91,5 +94,6 @@ internal fun StoredAppointment.toApi() =
             ),
         startsAt = fields.startsAt.atOffset(ZoneOffset.UTC),
         durationMinutes = fields.durationMinutes,
+        services = fields.services.sorted().mapTo(mutableSetOf()) { ApiServiceKind.forValue(it.value) },
         notes = fields.notes,
     )

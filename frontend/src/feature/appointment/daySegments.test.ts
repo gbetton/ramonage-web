@@ -8,7 +8,13 @@ const customer = { id: 'c1', lastName: 'Durand', phone: '06 12 34 56 78', addres
 
 /** An appointment of Thursday 10 December 2026, at the given time in Paris. */
 function at(hoursOfDay: number, minutes: number, durationMinutes: number, id = 'a1'): Appointment {
-  return { id, customer, startsAt: new Date(2026, 11, 10, hoursOfDay, minutes).toISOString(), durationMinutes };
+  return {
+    id,
+    customer,
+    startsAt: new Date(2026, 11, 10, hoursOfDay, minutes).toISOString(),
+    durationMinutes,
+    services: ['chimney-sweeping'],
+  };
 }
 
 /** The segments, shortened to "kind start-end" in minutes of the day. */

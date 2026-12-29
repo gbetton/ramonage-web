@@ -32,6 +32,7 @@ const camilleVisit: Appointment = {
   // Monday 7 December, 9 h to 10 h in Paris.
   startsAt: '2026-12-07T08:00:00Z',
   durationMinutes: 60,
+  services: ['chimney-sweeping'],
 };
 const paulVisit: Appointment = {
   id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
@@ -39,6 +40,7 @@ const paulVisit: Appointment = {
   // Tuesday 8 December, 14 h to 15 h 30 in Paris.
   startsAt: '2026-12-08T13:00:00Z',
   durationMinutes: 90,
+  services: ['chimney-sweeping'],
   notes: 'Chaudière à mazout, prévoir le hérisson de 150.',
 };
 

@@ -19,6 +19,7 @@ const upcoming: Appointment = {
   // Thursday 10 December 2026, 9 h to 10 h in Paris.
   startsAt: '2026-12-10T08:00:00Z',
   durationMinutes: 60,
+  services: ['chimney-sweeping'],
 };
 const past: Appointment = {
   id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
@@ -26,6 +27,7 @@ const past: Appointment = {
   // Tuesday 18 November 2025, 10 h to 11 h 30 in Paris.
   startsAt: '2025-11-18T09:00:00Z',
   durationMinutes: 90,
+  services: ['chimney-sweeping'],
   notes: 'Suie abondante.\nPrévoir un hérisson neuf.',
 };
 

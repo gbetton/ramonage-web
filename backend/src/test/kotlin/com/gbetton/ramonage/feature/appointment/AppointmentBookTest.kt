@@ -8,6 +8,7 @@ import com.gbetton.ramonage.feature.history.ChangeAction
 import com.gbetton.ramonage.feature.history.ChangeSubject
 import com.gbetton.ramonage.feature.history.ChangedField
 import com.gbetton.ramonage.feature.history.InMemoryChangeLog
+import com.gbetton.ramonage.feature.services.ServiceKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -110,6 +111,21 @@ class AppointmentBookTest {
 
         assertEquals(AppointmentFields(camilleCustomer.id, monday, 60, "Prévoir l'échelle."), stored.fields)
         assertEquals(camilleCustomer, stored.customer)
+    }
+
+    @Test
+    fun `is for chimney sweeping unless told otherwise, and keeps its services when they are not told`() {
+        val sweeping = appointments.create(visit, by = "admin@example.com")
+        assertEquals(setOf(ServiceKind.CHIMNEY_SWEEPING), sweeping.fields.services)
+
+        val both = ServiceKind.entries.toSet()
+        assertEquals(both, appointments.update(sweeping.id, visit.copy(services = both), "a@b.fr").fields.services)
+        assertEquals(setOf(ChangedField.SERVICES), history.changes.last().changedFields)
+        // As the versions of the Android app that do not know the services change it.
+        assertEquals(both, appointments.update(sweeping.id, visit, by = "admin@example.com").fields.services)
+        assertThrows<InvalidAppointmentException> {
+            appointments.update(sweeping.id, visit.copy(services = emptySet()), by = "admin@example.com")
+        }
     }
 
     @Test
