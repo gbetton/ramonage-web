@@ -8,10 +8,11 @@ import { CustomerSignInPage } from './CustomerSignInPage';
 const signedIn = () => new Response(null, { status: 204 });
 const wrong = () => new Response(null, { status: 401 });
 
-async function renderPage(signIn: ApiResponses[string] = signedIn, signedInAs = 'nobody') {
+async function renderPage(signIn: ApiResponses[string] = signedIn, signedInAs = 'nobody', search = '') {
   const fetchMock = stubApi({
     'GET /session': () => Response.json({ signedInAs, publicSiteOpen: true, customerAccountOpen: true }),
     'GET /instance': () => Response.json({ id: 'test' }),
+    'GET /company': () => Response.json({ email: 'contact@example.com' }),
     'POST /customer-sign-in': signIn,
   });
   renderRoutes(
@@ -22,10 +23,10 @@ async function renderPage(signIn: ApiResponses[string] = signedIn, signedInAs = 
       { path: '/espace-client', element: <p>Espace du client</p> },
       { path: '/', element: <p>Accueil</p> },
     ],
-    '/espace-client/connexion',
+    `/espace-client/connexion${search}`,
   );
   await vi.waitFor(() => {
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalled();
   });
   return fetchMock;
 }
@@ -96,6 +97,37 @@ describe('CustomerSignInPage', () => {
     expect(email()).toHaveAccessibleDescription('Saisissez une adresse comme nom@exemple.fr.');
     expect(password()).toHaveAccessibleDescription('Saisissez votre mot de passe.');
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('goes to Google through the back end', async () => {
+    await renderPage();
+
+    expect(screen.getByRole('link', { name: 'Se connecter avec Google' })).toHaveAttribute(
+      'href',
+      '/oauth2/authorization/google-customer',
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says that the Google account is no customer’s, and whom to write to', async () => {
+    await renderPage(signedIn, 'nobody', '?erreur=compte-inconnu');
+
+    expect(await screen.findByRole('link', { name: 'Écrire à contact@example.com' })).toHaveAttribute(
+      'href',
+      'mailto:contact@example.com',
+    );
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent("Nous ne trouvons pas d'espace client pour ce compte Google.");
+    expect(alert).toHaveTextContent('Essayez avec un autre compte Google, ou écrivez-nous');
+  });
+
+  it.each([
+    ['trop-de-tentatives', 'Trop de tentatives. Réessayez dans une heure.'],
+    ['echec', 'Une erreur est survenue. Réessayez dans un instant.'],
+  ])('tells why Google signed nobody in: %s', async (error, message) => {
+    await renderPage(signedIn, 'nobody', `?erreur=${error}`);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
   });
 
   it('leads a customer without a password to where they choose it', async () => {

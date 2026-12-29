@@ -1,6 +1,6 @@
 import { useId, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { isValidEmail, normalizeEmail } from '../../common/email';
 import buttons from '../../ui/Button.module.css';
 import formCard from '../../ui/FormCard.module.css';
@@ -13,6 +13,7 @@ import styles from './CustomerSignIn.module.css';
 import { CustomerSignInLayout } from './CustomerSignInLayout';
 import { CUSTOMER_FORGOTTEN_PASSWORD_PATH, CUSTOMER_PASSWORD_PATH } from './customerSignInPaths';
 import { EmailField } from './EmailField';
+import { GoogleSignIn } from './GoogleSignIn';
 import { TooManyAttemptsError, useSignInCustomer, WrongCredentialsError } from './useCustomerSignIn';
 
 const FIELD_ORDER = ['email', 'password'] as const;
@@ -26,12 +27,13 @@ function failureKey(error: Error) {
 }
 
 /**
- * The sign-in of the customers. One already signed in goes on to their space; one without a password yet, or who
- * forgot it, is led to where they choose one.
+ * The sign-in of the customers, with Google or with a password. One already signed in goes on to their space; one
+ * without a password yet, or who forgot it, is led to where they choose one.
  */
 export function CustomerSignInPage() {
   const { t } = useTranslation();
   const formId = useId();
+  const [searchParams] = useSearchParams();
   const { data: session } = useSession();
   const [values, setValues] = useState({ email: '', password: '' });
   const [submitted, setSubmitted] = useState(false);
@@ -72,6 +74,7 @@ export function CustomerSignInPage() {
     <CustomerSignInLayout>
       <div className={styles.panel}>
         <h2 className={styles.title}>{t('customerSignIn.signIn.title')}</h2>
+        <GoogleSignIn error={searchParams.get('erreur')} />
         <form className={fieldStyles.form} noValidate onSubmit={submit}>
           <EmailField
             described={described('email')}

@@ -111,10 +111,12 @@ The administrators find the request in [Demandes de rappel](#callback-requests).
 ### Customer space
 
 While the [customer account](#administrators) is open, the home page shows **Déjà client ?** under the appointment:
-**Ouvrir mon espace client** leads to the sign-in of the customers, with the email address of their record and their
-password. The message is the same for a wrong address and a wrong password.
+**Ouvrir mon espace client** leads to the sign-in of the customers. **Se connecter avec Google** opens the space of the
+customer whose record has the address of the Google account, without a password, even the first time. Otherwise, the
+customer types the email address of their record and their password; the message is the same for a wrong address and a
+wrong password.
 
-![The sign-in of the customers: the email address, the password, the link for a forgotten password, and the button to choose a password for the first sign-in](docs/images/customer-sign-in.png)
+![The sign-in of the customers: the button to sign in with Google, the email address, the password, the link for a forgotten password, and the button to choose a password for the first sign-in](docs/images/customer-sign-in.png)
 
 The customer space greets the customer and shows the date, the time and the address of their next appointment, when
 the last one took place, then what their record holds: the phone number and the address under
@@ -141,7 +143,8 @@ address, the email asks to write to the company instead: an administrator correc
 Changing a forgotten password signs the customer out on all their devices. A customer who already has a password but
 chooses **Choisir mon mot de passe** receives an email that says so, and leads to **Mot de passe oublié**.
 
-A customer whose record gets another address is signed out, and chooses a password again with the new address.
+A customer whose record gets another address is signed out, and signs in with the Google account of the new address, or
+chooses a password again with it.
 
 ### Signing in
 
