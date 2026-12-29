@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customerspace
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.feature.auth.CustomerGoogleSignIn
 import com.gbetton.ramonage.feature.contacts.FakeGoogle
 import com.gbetton.ramonage.feature.customer.CustomerBook
@@ -76,7 +77,7 @@ class CustomerSessionTest(
         openingMemory.forget()
         jdbcClient.sql("DELETE FROM customer").update()
         jdbcClient.sql("DELETE FROM spring_session").update()
-        camille = customers.create(input(EMAIL), ADMIN).id
+        camille = customers.create(input(EMAIL), Author.Admin(ADMIN)).id
         saveAccount(camille)
     }
 
@@ -175,7 +176,7 @@ class CustomerSessionTest(
 
     @Test
     fun `signs nobody in with a wrong password, nor with an address without an account`() {
-        customers.create(input("paul@example.com"), ADMIN)
+        customers.create(input("paul@example.com"), Author.Admin(ADMIN))
 
         for ((email, password) in listOf(EMAIL to "Un-autre-7", EMAIL to "", "paul@example.com" to PASSWORD)) {
             assertEquals(401, signIn(email, password), email)
@@ -187,7 +188,7 @@ class CustomerSessionTest(
 
     @Test
     fun `signs nobody in with an address that two accounts would have`() {
-        val paul = customers.create(input("paul@example.com"), ADMIN).id
+        val paul = customers.create(input("paul@example.com"), Author.Admin(ADMIN)).id
         saveAccount(paul)
         // CustomerBook refuses it.
         jdbcClient.sql("UPDATE customer SET email = :email").param("email", EMAIL).update()
@@ -213,14 +214,14 @@ class CustomerSessionTest(
         assertEquals(204, signIn())
         assertEquals(200, call("/customer-space/me").statusCode())
 
-        customers.update(camille, input("autre@example.com"), ADMIN)
+        customers.update(camille, input("autre@example.com"), Author.Admin(ADMIN))
 
         assertEquals(401, call("/customer-space/me").statusCode())
     }
 
     @Test
     fun `signs the customer out of every device once they change their password, and nobody else`() {
-        saveAccount(customers.create(input("paul@example.com"), ADMIN).id)
+        saveAccount(customers.create(input("paul@example.com"), Author.Admin(ADMIN)).id)
         val devices =
             listOf(EMAIL, EMAIL, "paul@example.com").map {
                 cookies.clear()
@@ -250,7 +251,7 @@ class CustomerSessionTest(
 
     @Test
     fun `signs in with Google, as a customer and never an administrator, without a password`() {
-        val paul = customers.create(input("admin@example.com"), ADMIN).id
+        val paul = customers.create(input("admin@example.com"), Author.Admin(ADMIN)).id
 
         // The address of the primary administrator too: on this side, it only opens the customer space.
         assertEquals("/espace-client", signInWithGoogle("Admin@Example.com"))
@@ -280,7 +281,7 @@ class CustomerSessionTest(
 
         assertEquals(refused, signInWithGoogle("guest@example.com"))
         assertEquals(refused, signInWithGoogle(EMAIL, verified = false))
-        customers.create(input("paul@example.com"), ADMIN)
+        customers.create(input("paul@example.com"), Author.Admin(ADMIN))
         // CustomerBook refuses it.
         jdbcClient.sql("UPDATE customer SET email = :email").param("email", EMAIL).update()
         assertEquals(refused, signInWithGoogle(EMAIL))

@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.email
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.feature.background.BackgroundDispatcher
 import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.gbetton.ramonage.feature.contacts.SyncFailure
@@ -90,7 +91,7 @@ class EmailQueueTest(
                     fluePipe = false,
                     heatingSystems = emptySet(),
                 ),
-                "admin@example.com",
+                Author.Admin("admin@example.com"),
             ).id
 
     @Test
@@ -117,7 +118,7 @@ class EmailQueueTest(
             it.setRollbackOnly()
         }
         emails.add("welcome", camille)
-        customers.delete(camille, "admin@example.com")
+        customers.delete(camille, Author.Admin("admin@example.com"))
         emails.add("welcome", customer(email = null))
 
         emails.run()

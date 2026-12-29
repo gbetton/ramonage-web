@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.EmailAddress
 import com.gbetton.ramonage.common.FrenchPhone
 import com.gbetton.ramonage.common.Insert
@@ -57,27 +58,27 @@ class CustomerBook(
         return store.findPage(wanted, sharedEmail, (number - 1L) * PAGE_SIZE, PAGE_SIZE)
     }
 
-    /** Adds a customer, on behalf of the signed-in administrator [by]; their e-mail must be no other customer's. */
+    /** Adds a customer, on behalf of [by]; their e-mail must be no other customer's. */
     @Transactional
     fun create(
         input: CustomerInput,
-        by: String,
+        by: Author,
     ): StoredCustomer {
         val fields = validate(input)
         store.lockFor(fields.email)
         store.refuseUsed(fields.email, except = null)
-        return store.insert(fields, by).also { published(it, CustomerChanged.Change.CREATED, emptySet(), by) }
+        return store.insert(fields, by.recorded).also { published(it, CustomerChanged.Change.CREATED, emptySet(), by) }
     }
 
     /**
-     * Replaces the details of a customer, on behalf of the signed-in administrator [by]. A new e-mail must be no other
+     * Replaces the details of a customer, on behalf of [by]. A new e-mail must be no other
      * customer's; one shared since before this rule does not keep the rest from being changed.
      */
     @Transactional
     fun update(
         id: UUID,
         input: CustomerInput,
-        by: String,
+        by: Author,
     ): StoredCustomer {
         val fields = validate(input)
         // Before reading the e-mail that the customer has: it could change meanwhile.
@@ -85,19 +86,19 @@ class CustomerBook(
         val previous = store.find(id) ?: throw UnknownCustomerException(id)
         val emailChanged = fields.email != previous.fields.email
         if (emailChanged) store.refuseUsed(fields.email, except = id)
-        val updated = store.update(id, fields, by) ?: throw UnknownCustomerException(id)
+        val updated = store.update(id, fields, by.recorded) ?: throw UnknownCustomerException(id)
         if (emailChanged) events.publishEvent(CustomerEmailChanged(id))
         published(updated, CustomerChanged.Change.UPDATED, fields.changedFrom(previous.fields), by)
         return updated
     }
 
-    /** Deletes a customer, on behalf of the signed-in administrator [by]. */
+    /** Deletes a customer, on behalf of [by]. */
     @Transactional
     fun delete(
         id: UUID,
-        by: String,
+        by: Author,
     ) {
-        events.publishEvent(CustomerDeleting(id, by))
+        events.publishEvent(CustomerDeleting(id, by.recorded))
         val deleted = store.delete(id) ?: throw UnknownCustomerException(id)
         published(deleted, CustomerChanged.Change.DELETED, emptySet(), by)
     }
@@ -106,7 +107,7 @@ class CustomerBook(
         customer: StoredCustomer,
         change: CustomerChanged.Change,
         changedFields: Set<ChangedField>,
-        by: String,
+        by: Author,
     ) {
         val changeId =
             changes.add(
@@ -121,10 +122,10 @@ class CustomerBook(
                             CustomerChanged.Change.DELETED -> ChangeAction.DELETE
                         },
                     changedFields = changedFields,
-                    by = by,
+                    by = by.recorded,
                 ),
             )
-        events.publishEvent(CustomerChanged(customer, change, by, changeId))
+        events.publishEvent(CustomerChanged(customer, change, by.recorded, changeId))
     }
 
     /** The fields that differ from [previous]. */

@@ -5,6 +5,7 @@ import com.gbetton.ramonage.api.model.Customer
 import com.gbetton.ramonage.api.model.CustomerDetails
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.auth.signedInAdmin
 import org.springframework.http.HttpStatus
@@ -24,21 +25,21 @@ class CustomerController(
     override fun createCustomer(customerDetails: CustomerDetails): ResponseEntity<Customer> =
         ResponseEntity
             .status(HttpStatus.CREATED)
-            .body(customers.create(customerDetails.toInput(), by = currentEmail()).toApi())
+            .body(customers.create(customerDetails.toInput(), by = currentAdmin()).toApi())
 
     override fun updateCustomer(
         id: UUID,
         customerDetails: CustomerDetails,
     ): ResponseEntity<Customer> =
-        ResponseEntity.ok(customers.update(id, customerDetails.toInput(), currentEmail()).toApi())
+        ResponseEntity.ok(customers.update(id, customerDetails.toInput(), currentAdmin()).toApi())
 
     override fun deleteCustomer(id: UUID): ResponseEntity<Unit> {
-        customers.delete(id, currentEmail())
+        customers.delete(id, currentAdmin())
         return ResponseEntity.noContent().build()
     }
 
     // Every request that reaches this controller is signed in, checked by SecurityConfig.
-    private fun currentEmail(): String = checkNotNull(signedInAdmin()?.email)
+    private fun currentAdmin() = Author.Admin(checkNotNull(signedInAdmin()?.email))
 }
 
 /** The details of a customer as the API receives them. */

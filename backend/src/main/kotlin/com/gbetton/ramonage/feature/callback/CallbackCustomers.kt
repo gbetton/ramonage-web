@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.callback
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerInput
 import com.gbetton.ramonage.feature.customer.StoredCustomer
@@ -25,7 +26,7 @@ class CallbackCustomers(
     ): StoredCustomer {
         val request = store.find(id) ?: throw UnknownCallbackRequestException(id)
         // None is added when the request already has one: their e-mail would be refused, as already used.
-        val customer = if (request.customerId == null) customers.create(input, by) else null
+        val customer = if (request.customerId == null) customers.create(input, Author.Admin(by)) else null
         // The request has had a customer since a moment ago: the one just added is rolled back.
         if (customer == null || !store.setCustomer(id, customer.id)) throw CallbackCustomerExistsException(id)
         return customer

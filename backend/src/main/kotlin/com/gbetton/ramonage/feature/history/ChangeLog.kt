@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.history
 
+import com.gbetton.ramonage.common.Author
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -47,7 +48,7 @@ data class AppointmentTime(
     val durationMinutes: Int,
 )
 
-/** A creation, change or deletion of a customer or an appointment, by an administrator. */
+/** A creation, change or deletion of a customer or an appointment. */
 data class Change(
     val subject: ChangeSubject,
     /** The customer or the appointment. */
@@ -61,6 +62,7 @@ data class Change(
     val time: AppointmentTime? = null,
     /** When an updated appointment took place before. */
     val previousTime: AppointmentTime? = null,
+    /** Who made the change, as [Author.recorded]. */
     val by: String,
 )
 

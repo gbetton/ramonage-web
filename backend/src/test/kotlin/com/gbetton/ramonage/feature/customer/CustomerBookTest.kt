@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.history.Change
 import com.gbetton.ramonage.feature.history.ChangeAction
@@ -42,7 +43,7 @@ class CustomerBookTest {
 
     @Test
     fun `trims the details before storing them`() {
-        val stored = customers.create(camille, by = "admin@example.com")
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
 
         assertEquals(camilleFields, stored.fields)
         assertEquals(listOf(stored), customers.list())
@@ -51,7 +52,10 @@ class CustomerBookTest {
     @Test
     fun `drops the empty optional fields`() {
         val stored =
-            customers.create(camille.copy(firstName = "  ", email = "", notes = null), by = "admin@example.com")
+            customers.create(
+                camille.copy(firstName = "  ", email = "", notes = null),
+                by = Author.Admin("admin@example.com"),
+            )
 
         assertEquals(null, stored.fields.firstName)
         assertEquals(null, stored.fields.email)
@@ -62,7 +66,7 @@ class CustomerBookTest {
     fun `keeps the international form of the phone`() {
         assertEquals(
             "+33 6 12 34 56 78",
-            customers.create(camille.copy(phone = "+33 6 12 34 56 78"), "admin@example.com").fields.phone,
+            customers.create(camille.copy(phone = "+33 6 12 34 56 78"), Author.Admin("admin@example.com")).fields.phone,
         )
     }
 
@@ -82,20 +86,22 @@ class CustomerBookTest {
             camille.copy(address = "a".repeat(301)),
             camille.copy(notes = "a".repeat(2001)),
         ).forEach { input ->
-            assertThrows<InvalidCustomerException>(input.toString()) { customers.create(input, "admin@example.com") }
+            assertThrows<InvalidCustomerException>(
+                input.toString(),
+            ) { customers.create(input, Author.Admin("admin@example.com")) }
         }
         assertTrue(customers.list().isEmpty())
     }
 
     @Test
     fun `keeps a customer without any insert or heating system`() {
-        val stored = customers.create(camille, by = "admin@example.com")
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
 
         val updated =
             customers.update(
                 stored.id,
                 camille.copy(inserts = emptySet(), heatingSystems = emptySet()),
-                "admin@example.com",
+                Author.Admin("admin@example.com"),
             )
 
         assertEquals(emptySet<Insert>(), updated.fields.inserts)
@@ -104,13 +110,13 @@ class CustomerBookTest {
 
     @Test
     fun `changes the details of a customer`() {
-        val stored = customers.create(camille, by = "admin@example.com")
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
 
         val updated =
             customers.update(
                 stored.id,
                 camille.copy(phone = "04 50 11 22 33", notes = ""),
-                "admin@example.com",
+                Author.Admin("admin@example.com"),
             )
 
         assertEquals("04 50 11 22 33", updated.fields.phone)
@@ -120,12 +126,18 @@ class CustomerBookTest {
 
     @Test
     fun `refuses the e-mail of another customer, and tells no change`() {
-        customers.create(camille, by = "admin@example.com")
-        val paul = customers.create(camille.copy(email = "paul@example.com"), by = "admin@example.com")
+        customers.create(camille, by = Author.Admin("admin@example.com"))
+        val paul = customers.create(camille.copy(email = "paul@example.com"), by = Author.Admin("admin@example.com"))
         changes.clear()
 
-        assertThrows<CustomerEmailUsedException> { customers.create(camille, by = "admin@example.com") }
-        assertThrows<CustomerEmailUsedException> { customers.update(paul.id, camille, by = "admin@example.com") }
+        assertThrows<CustomerEmailUsedException> { customers.create(camille, by = Author.Admin("admin@example.com")) }
+        assertThrows<CustomerEmailUsedException> {
+            customers.update(
+                paul.id,
+                camille,
+                by = Author.Admin("admin@example.com"),
+            )
+        }
 
         assertEquals("paul@example.com", customers.find(paul.id).fields.email)
         assertEquals(2, customers.list().size)
@@ -134,10 +146,14 @@ class CustomerBookTest {
 
     @Test
     fun `keeps several customers without an e-mail`() {
-        val first = customers.create(camille.copy(email = null), by = "admin@example.com")
-        customers.create(camille.copy(email = " "), by = "admin@example.com")
+        val first = customers.create(camille.copy(email = null), by = Author.Admin("admin@example.com"))
+        customers.create(camille.copy(email = " "), by = Author.Admin("admin@example.com"))
 
-        customers.update(first.id, camille.copy(email = null, notes = "Portail."), by = "admin@example.com")
+        customers.update(
+            first.id,
+            camille.copy(email = null, notes = "Portail."),
+            by = Author.Admin("admin@example.com"),
+        )
 
         assertEquals(listOf(null, null), customers.list().map { it.fields.email })
     }
@@ -148,34 +164,41 @@ class CustomerBookTest {
         store.insert(camilleFields, by = "admin@example.com")
         val shared = store.insert(camilleFields.copy(firstName = "Hugo"), by = "admin@example.com")
 
-        val updated = customers.update(shared.id, camille.copy(phone = "04 50 11 22 33"), by = "admin@example.com")
+        val updated =
+            customers.update(
+                shared.id,
+                camille.copy(phone = "04 50 11 22 33"),
+                by = Author.Admin("admin@example.com"),
+            )
         assertEquals("04 50 11 22 33", updated.fields.phone)
         assertEquals("camille.durand@example.com", updated.fields.email)
 
-        customers.update(shared.id, camille.copy(email = "hugo@example.com"), by = "admin@example.com")
+        customers.update(shared.id, camille.copy(email = "hugo@example.com"), by = Author.Admin("admin@example.com"))
         // Given up: it is the other customer's alone from now on.
-        assertThrows<CustomerEmailUsedException> { customers.update(shared.id, camille, by = "admin@example.com") }
+        assertThrows<CustomerEmailUsedException> {
+            customers.update(shared.id, camille, by = Author.Admin("admin@example.com"))
+        }
     }
 
     @Test
     fun `deletes a customer`() {
-        val stored = customers.create(camille, by = "admin@example.com")
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
 
-        customers.delete(stored.id, by = "admin@example.com")
+        customers.delete(stored.id, by = Author.Admin("admin@example.com"))
 
         assertTrue(customers.list().isEmpty())
     }
 
     @Test
     fun `tells each change, with the customer and who made it`() {
-        val created = customers.create(camille, by = "admin@example.com")
+        val created = customers.create(camille, by = Author.Admin("admin@example.com"))
         val updated =
             customers.update(
                 created.id,
                 camille.copy(phone = "04 50 11 22 33"),
-                by = "secretariat@example.com",
+                by = Author.Admin("secretariat@example.com"),
             )
-        customers.delete(created.id, by = "admin@example.com")
+        customers.delete(created.id, by = Author.Admin("admin@example.com"))
 
         assertEquals(
             listOf(
@@ -189,22 +212,22 @@ class CustomerBookTest {
 
     @Test
     fun `announces a deletion before it, for the records that go with the customer`() {
-        val created = customers.create(camille, by = "admin@example.com")
+        val created = customers.create(camille, by = Author.Admin("admin@example.com"))
 
-        customers.delete(created.id, by = "secretariat@example.com")
+        customers.delete(created.id, by = Author.Admin("secretariat@example.com"))
 
         assertEquals(listOf(listOf(created)), storedAtDeleting)
     }
 
     @Test
     fun `keeps each change in the history, with the fields an update changed`() {
-        val created = customers.create(camille, by = "admin@example.com")
+        val created = customers.create(camille, by = Author.Admin("admin@example.com"))
         customers.update(
             created.id,
             camille.copy(phone = "04 50 11 22 33", address = "3 Avenue de Genève 74000 Annecy", fluePipe = false),
-            by = "secretariat@example.com",
+            by = Author.Admin("secretariat@example.com"),
         )
-        customers.delete(created.id, by = "admin@example.com")
+        customers.delete(created.id, by = Author.Admin("admin@example.com"))
 
         fun change(
             action: ChangeAction,
@@ -230,17 +253,29 @@ class CustomerBookTest {
         assertThrows<InvalidCustomerException> {
             customers.create(
                 camille.copy(lastName = " "),
-                by = "admin@example.com",
+                by = Author.Admin("admin@example.com"),
             )
         }
-        assertThrows<UnknownCustomerException> { customers.delete(UUID.randomUUID(), by = "admin@example.com") }
+        assertThrows<UnknownCustomerException> {
+            customers.delete(
+                UUID.randomUUID(),
+                by = Author.Admin("admin@example.com"),
+            )
+        }
 
         assertTrue(changes.isEmpty())
     }
 
     @Test
     fun `tells when there is no such customer`() {
-        assertThrows<UnknownCustomerException> { customers.update(UUID.randomUUID(), camille, "admin@example.com") }
-        assertThrows<UnknownCustomerException> { customers.delete(UUID.randomUUID(), by = "admin@example.com") }
+        assertThrows<UnknownCustomerException> {
+            customers.update(UUID.randomUUID(), camille, Author.Admin("admin@example.com"))
+        }
+        assertThrows<UnknownCustomerException> {
+            customers.delete(
+                UUID.randomUUID(),
+                by = Author.Admin("admin@example.com"),
+            )
+        }
     }
 }

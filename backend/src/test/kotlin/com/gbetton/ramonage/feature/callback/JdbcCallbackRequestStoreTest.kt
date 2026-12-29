@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.callback
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.Insert
 import com.gbetton.ramonage.feature.background.BackgroundDispatcher
 import com.gbetton.ramonage.feature.background.BackgroundRuns
@@ -61,7 +62,7 @@ class JdbcCallbackRequestStoreTest(
 
     @Test
     fun `keeps a request with its own times and customer`() {
-        val customer = customers.create(CUSTOMER, "admin@example.com")
+        val customer = customers.create(CUSTOMER, Author.Admin("admin@example.com"))
         val sentAt = Instant.parse("2026-12-01T09:00:00Z")
         val toHandle = StoredCallbackRequest(UUID.randomUUID(), REQUEST, sentAt)
         val handled = StoredCallbackRequest(UUID.randomUUID(), REQUEST, sentAt, sentAt.plusSeconds(60), customer.id)
@@ -70,7 +71,7 @@ class JdbcCallbackRequestStoreTest(
         store.insert(handled)
 
         assertEquals(listOf(toHandle, handled), store.findAll())
-        customers.delete(customer.id, "admin@example.com")
+        customers.delete(customer.id, Author.Admin("admin@example.com"))
     }
 
     @Test
@@ -160,7 +161,7 @@ class JdbcCallbackRequestStoreTest(
         assertEquals(customer.id, linked?.customerId)
         assertNotNull(linked?.handledAt)
 
-        customers.delete(customer.id, "admin@example.com")
+        customers.delete(customer.id, Author.Admin("admin@example.com"))
         assertEquals(listOf("Second"), store.findAll().map { it.request.lastName })
     }
 
@@ -173,7 +174,7 @@ class JdbcCallbackRequestStoreTest(
         val customer = callbackCustomers.create(id, CUSTOMER, "admin@example.com")
 
         assertEquals(handledAt, store.find(id)?.handledAt)
-        customers.delete(customer.id, "admin@example.com")
+        customers.delete(customer.id, Author.Admin("admin@example.com"))
     }
 
     @Test
@@ -193,7 +194,7 @@ class JdbcCallbackRequestStoreTest(
 
         assertEquals(listOf("Recent", "Recent handled"), store.findAll().map { it.request.lastName })
         assertTrue(customers.list().any { it.id == customer.id })
-        customers.delete(customer.id, "admin@example.com")
+        customers.delete(customer.id, Author.Admin("admin@example.com"))
     }
 
     @Test
@@ -208,7 +209,7 @@ class JdbcCallbackRequestStoreTest(
 
         assertEquals(before, customers.list())
         assertEquals(customer.id, store.find(id)?.customerId)
-        customers.delete(customer.id, "admin@example.com")
+        customers.delete(customer.id, Author.Admin("admin@example.com"))
     }
 
     /** One request for each last name, and their identifiers. */

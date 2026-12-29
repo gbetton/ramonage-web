@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customeraccount
 
+import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.feature.auth.CustomerAccounts
 import com.gbetton.ramonage.feature.background.BackgroundDispatcher
 import com.gbetton.ramonage.feature.background.BackgroundWork
@@ -82,7 +83,7 @@ class CustomerAccountsTest(
         heatingSystems = emptySet(),
     )
 
-    private fun customer(email: String = CAMILLE): UUID = customers.create(input(email), ADMIN).id
+    private fun customer(email: String = CAMILLE): UUID = customers.create(input(email), Author.Admin(ADMIN)).id
 
     /** What the background does after a request. */
     private fun sendEmails() {
@@ -304,7 +305,7 @@ class CustomerAccountsTest(
         requests.add(CAMILLE, forgotten = false)
         requests.run()
 
-        customers.update(camille, input("autre@example.com"), ADMIN)
+        customers.update(camille, input("autre@example.com"), Author.Admin(ADMIN))
         emails.run()
 
         assertEquals(emptyList<EmailMessage>(), sent)
@@ -316,10 +317,10 @@ class CustomerAccountsTest(
         passwords.choose(receiveToken(), PASSWORD)
         val token = receiveToken()
 
-        customers.update(camille, input(CAMILLE, lastName = "Martin"), ADMIN)
+        customers.update(camille, input(CAMILLE, lastName = "Martin"), Author.Admin(ADMIN))
         assertEquals(listOf(1, 1), listOf(count("customer_account"), count("customer_link")))
 
-        customers.update(camille, input("autre@example.com"), ADMIN)
+        customers.update(camille, input("autre@example.com"), Author.Admin(ADMIN))
         assertEquals(listOf(0, 0), listOf(count("customer_account"), count("customer_link")))
         assertEquals(CustomerPasswords.Outcome.InvalidLink, passwords.choose(token, PASSWORD))
     }
@@ -340,13 +341,13 @@ class CustomerAccountsTest(
         val camille = customer()
         passwords.choose(receiveToken(), PASSWORD)
         receiveToken()
-        customers.update(camille, input(email = null), ADMIN)
+        customers.update(camille, input(email = null), Author.Admin(ADMIN))
         assertEquals(listOf(0, 0), listOf(count("customer_account"), count("customer_link")))
 
         val paul = customer("paul@example.com")
         passwords.choose(receiveToken("paul@example.com"), PASSWORD)
         receiveToken("paul@example.com")
-        customers.delete(paul, ADMIN)
+        customers.delete(paul, Author.Admin(ADMIN))
         assertEquals(listOf(0, 0), listOf(count("customer_account"), count("customer_link")))
     }
 
