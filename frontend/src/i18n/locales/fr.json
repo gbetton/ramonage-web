@@ -109,6 +109,15 @@
     "intro": "Retrouvez vos rendez-vous de ramonage et de nettoyage de toit.",
     "write": "Écrire à {{email}}",
     "failed": "Une erreur est survenue. Réessayez dans un instant.",
+    "google": {
+      "signIn": "Se connecter avec Google",
+      "or": "ou",
+      "unknown": {
+        "title": "Nous ne trouvons pas d'espace client pour ce compte Google.",
+        "text": "Essayez avec un autre compte Google, ou contactez-nous pour ajouter cette adresse à votre fiche client.",
+        "textWithContact": "Essayez avec un autre compte Google, ou écrivez-nous pour ajouter cette adresse à votre fiche client."
+      }
+    },
     "signIn": {
       "title": "Se connecter",
       "submit": "Se connecter",
