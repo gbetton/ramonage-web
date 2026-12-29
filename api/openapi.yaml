@@ -309,6 +309,40 @@ paths:
           description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
         '403':
           description: An administrator is signed in, not a customer.
+  /customer-space/addresses:
+    get:
+      tags: [customer-space]
+      operationId: suggestSpaceAddresses
+      summary: Suggest French addresses to the signed-in customer
+      description: >-
+        The same as `/addresses`, for the address of the contact details. Counted with the searches of `/towns` from the
+        same client.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: The beginning of the address, as typed.
+          schema:
+            type: string
+            maxLength: 200
+          example: 12 rue des lilas
+      responses:
+        '200':
+          description: At most 5 suggestions, possibly none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpaceAddressSuggestion'
+        '401':
+          description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
+        '403':
+          description: An administrator is signed in, not a customer.
+        '429':
+          description: Too many searches from the same client.
+        '502':
+          description: The address service did not answer.
   /callback-requests:
     get:
       tags: [callback]
@@ -2202,6 +2236,24 @@ components:
           maxLength: 300
           description: The postal address on one line, usually picked from the address suggestions.
           example: 12 Rue des Lilas 74000 Annecy
+    SpaceAddressSuggestion:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+          description: The whole address, as it should be stored.
+          example: 12 Rue des Lilas 74000 Annecy
+        street:
+          type: string
+          description: House number and street, or the place.
+          example: 12 Rue des Lilas
+        postcode:
+          type: string
+          example: '74000'
+        city:
+          type: string
+          example: Annecy
     SpaceAppointment:
       type: object
       description: An appointment as its customer sees it, without the notes, which are for the administrators.

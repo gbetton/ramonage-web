@@ -2,6 +2,9 @@ package com.gbetton.ramonage.feature.customerspace
 
 import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.Insert
+import com.gbetton.ramonage.feature.address.AddressSearch
+import com.gbetton.ramonage.feature.address.AddressServiceException
+import com.gbetton.ramonage.feature.address.SuggestedAddress
 import com.gbetton.ramonage.feature.appointment.AppointmentBook
 import com.gbetton.ramonage.feature.appointment.AppointmentCustomer
 import com.gbetton.ramonage.feature.appointment.AppointmentFields
@@ -46,6 +49,9 @@ class CustomerSpaceControllerTest(
 
     @MockkBean
     private lateinit var appointments: AppointmentBook
+
+    @MockkBean
+    private lateinit var addresses: AddressSearch
 
     private val camille = UUID.randomUUID()
     private val signedIn =
@@ -155,6 +161,46 @@ class CustomerSpaceControllerTest(
         for (body in listOf("""{"phone": "04 50", "address": "Thônes"}""", """{"phone": "04 50 11 22 33"}""")) {
             change("contact-details", body).andExpect { status { isBadRequest() } }
         }
+    }
+
+    private fun suggest(
+        text: String,
+        by: RequestPostProcessor? = signedIn,
+    ) = mockMvc.get("/api/customer-space/addresses") {
+        by?.let { with(it) }
+        param("q", text)
+    }
+
+    @Test
+    fun `suggests addresses to the signed-in customer`() {
+        every { addresses.suggest("12 rue des lilas") } returns
+            listOf(SuggestedAddress("12 Rue des Lilas 74000 Annecy", "12 Rue des Lilas", "74000", "Annecy"))
+
+        suggest("12 rue des lilas").andExpect {
+            status { isOk() }
+            content {
+                json(
+                    """
+                    [{
+                      "label": "12 Rue des Lilas 74000 Annecy", "street": "12 Rue des Lilas",
+                      "postcode": "74000", "city": "Annecy"
+                    }]
+                    """,
+                    JsonCompareMode.STRICT,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `suggests no address when the service fails, for a text too long, nor to anybody else`() {
+        every { addresses.suggest(any()) } throws AddressServiceException(IllegalStateException("timeout"))
+
+        suggest("12 rue des lilas").andExpect { status { isBadGateway() } }
+        suggest("a".repeat(201)).andExpect { status { isBadRequest() } }
+        suggest("12 rue des lilas", by = null).andExpect { status { isUnauthorized() } }
+        suggest("12 rue des lilas", by = admin).andExpect { status { isForbidden() } }
+        verify(exactly = 1) { addresses.suggest(any()) }
     }
 
     @Test

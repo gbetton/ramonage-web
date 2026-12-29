@@ -91,11 +91,11 @@ class AddressControllerTest(
     @Test
     fun `answers 429 to a visitor beyond the limit, without asking for the towns`() {
         every { addresses.suggestTowns("anne") } returns emptyList()
-        repeat(ClientLimitFilter.MAX_TOWN_SEARCHES) { searchTowns("198.51.100.1").andExpect { status { isOk() } } }
+        repeat(ClientLimitFilter.MAX_PLACE_SEARCHES) { searchTowns("198.51.100.1").andExpect { status { isOk() } } }
 
         searchTowns("198.51.100.1").andExpect { status { isTooManyRequests() } }
 
-        verify(exactly = ClientLimitFilter.MAX_TOWN_SEARCHES) { addresses.suggestTowns(any()) }
+        verify(exactly = ClientLimitFilter.MAX_PLACE_SEARCHES) { addresses.suggestTowns(any()) }
         searchTowns("198.51.100.2").andExpect { status { isOk() } }
     }
 
