@@ -89,13 +89,18 @@ class CustomerSpaceControllerTest(
             fluePipe = true,
             heatingSystems = linkedSetOf(HeatingSystem.OPEN_FIREPLACE, HeatingSystem.WOOD_STOVE),
         )
-        every { appointments.visitsOf(camille) } returns CustomerVisits(next = appointmentAt("2027-01-14T08:00:00Z"))
+        every { appointments.visitsOf(camille) } returns
+            CustomerVisits(
+                next = appointmentAt("2027-01-14T08:00:00Z"),
+                last = appointmentAt("2026-01-13T13:00:00Z"),
+            )
         assertAnswers(
             """
             {
               "firstName": "Camille", "lastName": "Durand", "phone": "06 39 98 45 67", "address": "Annecy",
               "inserts": ["wood", "oil"], "fluePipe": true, "heatingSystems": ["wood-stove", "open-fireplace"],
-              "nextAppointment": {"startsAt": "2027-01-14T08:00:00Z"}
+              "nextAppointment": {"startsAt": "2027-01-14T08:00:00Z"},
+              "lastAppointment": {"startsAt": "2026-01-13T13:00:00Z"}
             }
             """,
         )
@@ -104,7 +109,7 @@ class CustomerSpaceControllerTest(
     @Test
     fun `gives a record with nothing optional`() {
         recordOf(null)
-        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null)
+        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, last = null)
         assertAnswers(
             """
             {

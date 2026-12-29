@@ -44,6 +44,7 @@ data class AppointmentDates(
 /** The appointments that a customer is told about, null when there is none: one is past only once it has ended. */
 data class CustomerVisits(
     val next: StoredAppointment?,
+    val last: StoredAppointment?,
 )
 
 /** Where the appointments are kept. */

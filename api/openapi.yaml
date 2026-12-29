@@ -2159,6 +2159,10 @@ components:
           description: >-
             The first appointment that has not ended, the one in progress included, since the customer may still be
             waiting for it; at the address above. Absent without any.
+        lastAppointment:
+          allOf:
+            - $ref: '#/components/schemas/SpaceAppointment'
+          description: The most recent appointment that has ended. Absent without any.
     SpaceAppointment:
       type: object
       description: An appointment as its customer sees it, without the notes, which are for the administrators.

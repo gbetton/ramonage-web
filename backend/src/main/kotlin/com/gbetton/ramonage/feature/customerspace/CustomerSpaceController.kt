@@ -35,6 +35,7 @@ class CustomerSpaceController(
                 fluePipe = customer.fluePipe,
                 heatingSystems = customer.heatingSystems.toHeatingSystemTypes(),
                 nextAppointment = visits.next?.toSpace(),
+                lastAppointment = visits.last?.toSpace(),
             ),
         )
     }
