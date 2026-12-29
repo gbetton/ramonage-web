@@ -1,6 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
+import type { components } from '../../api/schema';
 import { SESSION_QUERY_KEY } from '../auth/useSession';
+
+export type SpaceCustomer = components['schemas']['SpaceCustomer'];
 
 /** The signed-in customer, as their space shows them. */
 export function useSpaceCustomer() {

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Outlet } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClient } from './api/queryClient';
+import { spaceCustomer } from './feature/customerspace/customerSpaceFixtures';
 import fr from './i18n/locales/fr.json';
 import { noAnswer, notSignedIn, signedInAdmin, stubApi, type ApiResponses } from './test/api';
 
@@ -139,7 +140,7 @@ describe('App', () => {
       'GET /session': () => Response.json({ signedInAs, publicSiteOpen: true, customerAccountOpen: true }),
       'GET /instance': () => Response.json({ id: 'test' }),
       'POST /customer-sign-in': answer('customer'),
-      'GET /customer-space/me': () => Response.json({ firstName: 'Camille', lastName: 'Durand' }),
+      'GET /customer-space/me': () => Response.json(spaceCustomer),
       'POST /logout': answer('nobody'),
     });
 

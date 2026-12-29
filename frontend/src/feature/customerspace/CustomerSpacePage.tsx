@@ -7,6 +7,7 @@ import { useSession } from '../auth/useSession';
 import { useSignOut } from '../auth/useSignOut';
 import { CUSTOMER_SIGN_IN_PATH } from '../customersignin/customerSignInPaths';
 import styles from './CustomerSpacePage.module.css';
+import { SpaceCard, SpaceField } from './SpaceCard';
 import { useSpaceCustomer } from './useSpaceCustomer';
 
 /** The space of the signed-in customer; anybody else goes to the customers' sign-in. */
@@ -48,14 +49,25 @@ function CustomerSpace() {
           {t('customerSpace.signOut')}
         </button>
       </header>
-      <main className={styles.content}>
-        {signOut.isError && (
-          <p role="alert" className={styles.error}>
-            {t('customerSpace.signOutFailed')}
-          </p>
-        )}
-        <h1 className={styles.title}>{t('customerSpace.greeting', { name })}</h1>
-        <p className={styles.intro}>{t('customerSpace.intro')}</p>
+      <main>
+        <div className={styles.band}>
+          <div className={styles.bandContent}>
+            <h1 className={styles.title}>{t('customerSpace.greeting', { name })}</h1>
+          </div>
+        </div>
+        <div className={styles.content}>
+          {signOut.isError && (
+            <p role="alert" className={styles.error}>
+              {t('customerSpace.signOutFailed')}
+            </p>
+          )}
+          <div className={styles.cards}>
+            <SpaceCard title={t('customerSpace.contactDetails')}>
+              <SpaceField label={t('customers.field.phone')}>{customer.phone}</SpaceField>
+              <SpaceField label={t('customers.field.address')}>{customer.address}</SpaceField>
+            </SpaceCard>
+          </div>
+        </div>
       </main>
     </div>
   );

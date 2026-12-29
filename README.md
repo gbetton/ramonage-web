@@ -115,10 +115,11 @@ password. The message is the same for a wrong address and a wrong password.
 
 ![The sign-in of the customers: the email address, the password, the link for a forgotten password, and the button to choose a password for the first sign-in](docs/images/customer-sign-in.png)
 
-The customer space greets the customer. They stay signed in when they reload the page; **Se déconnecter** ends the
-session, as do 30 minutes without use.
+The customer space greets the customer and shows, under **Vos coordonnées**, the phone number and the address of their
+record. They stay signed in when they reload the page; **Se déconnecter** ends the session, as do 30 minutes without
+use.
 
-![The customer space: the bar with the company and the sign-out button, then the greeting](docs/images/customer-space.png)
+![The customer space: the bar with the company and the sign-out button, the greeting on a dark band, then the contact details of the customer](docs/images/customer-space.png)
 
 **Mot de passe oublié ?** and, for the first sign-in, **Choisir mon mot de passe** each open a page that sends a link by
 email: the customer gives the address of their record, chooses **Recevoir le lien**, and receives a link that works
