@@ -756,6 +756,16 @@
       "failed": "L'enregistrement n'a pas abouti. Réessayez."
     }
   },
+  "serviceDurations": {
+    "title": "Durée des prestations",
+    "help": "Les créneaux proposés aux clients laissent la place de cette durée. Un rendez-vous pour les deux prestations dure la somme des deux.",
+    "less": "30 minutes de moins",
+    "more": "30 minutes de plus",
+    "loadError": "Les durées n'ont pas pu être chargées. Rechargez la page.",
+    "submit": "Enregistrer",
+    "saved": "Durées enregistrées.",
+    "saveError": "L'enregistrement n'a pas abouti. Réessayez."
+  },
   "location": {
     "meters": "{{meters}} m",
     "kilometers": "{{kilometers}} km"
