@@ -57,11 +57,13 @@ class CustomerSpaceControllerTest(
     }
 
     @Test
-    fun `gives the signed-in customer their name, and nothing else of the record`() {
+    fun `gives the signed-in customer their name and contact details, and nothing else of the record`() {
         recordOf("Camille")
-        assertAnswers("""{"firstName": "Camille", "lastName": "Durand"}""")
+        assertAnswers(
+            """{"firstName": "Camille", "lastName": "Durand", "phone": "06 39 98 45 67", "address": "Annecy"}""",
+        )
         recordOf(null)
-        assertAnswers("""{"lastName": "Durand"}""")
+        assertAnswers("""{"lastName": "Durand", "phone": "06 39 98 45 67", "address": "Annecy"}""")
     }
 
     @Test

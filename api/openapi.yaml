@@ -272,7 +272,7 @@ paths:
     get:
       tags: [customer-space]
       operationId: getSpaceCustomer
-      summary: Get the signed-in customer
+      summary: Get what the customer space shows of the signed-in customer
       responses:
         '200':
           description: The customer of the session.
@@ -2119,8 +2119,8 @@ components:
           type: string
     SpaceCustomer:
       type: object
-      description: What the customer space shows of the signed-in customer, and nothing else of their record.
-      required: [lastName]
+      description: Everything the customer space shows of the signed-in customer, and nothing else of their record.
+      required: [lastName, phone, address]
       properties:
         firstName:
           type: string
@@ -2129,6 +2129,12 @@ components:
         lastName:
           type: string
           example: Durand
+        phone:
+          $ref: '#/components/schemas/FrenchPhone'
+        address:
+          type: string
+          description: The postal address on one line.
+          example: 12 Rue des Lilas 74000 Annecy
     CustomerPasswordChoice:
       type: object
       required: [token, password]

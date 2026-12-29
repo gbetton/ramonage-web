@@ -16,6 +16,13 @@ class CustomerSpaceController(
 ) : CustomerSpaceApi {
     override fun getSpaceCustomer(): ResponseEntity<SpaceCustomer> {
         val customer = customers.find(checkNotNull(signedInCustomer()).customerId).fields
-        return ResponseEntity.ok(SpaceCustomer(firstName = customer.firstName, lastName = customer.lastName))
+        return ResponseEntity.ok(
+            SpaceCustomer(
+                firstName = customer.firstName,
+                lastName = customer.lastName,
+                phone = customer.phone,
+                address = customer.address,
+            ),
+        )
     }
 }
