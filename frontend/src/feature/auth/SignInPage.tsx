@@ -5,9 +5,9 @@ import { BrandScreen } from '../../ui/BrandScreen';
 import brandScreen from '../../ui/BrandScreen.module.css';
 import buttons from '../../ui/Button.module.css';
 import darkLink from '../../ui/DarkLink.module.css';
+import { GoogleIcon } from '../../ui/GoogleIcon';
 import spinner from '../../ui/Spinner.module.css';
 import hidden from '../../ui/VisuallyHidden.module.css';
-import { GmailIcon } from './GmailIcon';
 import styles from './SignInPage.module.css';
 import { useCurrentAdmin } from './useCurrentAdmin';
 import { useSession } from './useSession';
@@ -101,15 +101,15 @@ export function SignInPage({ appPath, homePath }: { appPath: string; homePath: s
             {t('server.retry')}
           </button>
         ) : waiting ? (
-          <button type="button" className={styles.gmailWaiting} disabled>
+          <button type="button" className={styles.googleWaiting} disabled>
             <span className={spinner.onDark} aria-hidden="true" />
-            {t('signIn.gmail')}
+            {t('signIn.google')}
           </button>
         ) : (
           // A link, not a fetch: the browser itself goes to Google and back.
-          <a className={styles.gmail} href={GOOGLE_SIGN_IN_URL}>
-            <GmailIcon />
-            {t('signIn.gmail')}
+          <a className={styles.google} href={GOOGLE_SIGN_IN_URL}>
+            <GoogleIcon />
+            {t('signIn.google')}
           </a>
         )}
         {/* Always there, so that screen readers announce the message when it comes. */}

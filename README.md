@@ -148,14 +148,15 @@ chooses a password again with it.
 
 ### Signing in
 
-Choose **Accès administrateur** on the home page, except on a phone, or open any page of the app, then choose **Gmail** and the Google
-account of an administrator: Google asks which account every time. **Retour à l'accueil** goes back to the home page.
-While the [public site](#administrators) is closed, there is no home page: the address of the site leads here.
-No other way to sign in is offered. An account that is not an administrator of the instance is refused.
+Choose **Accès administrateur** on the home page, except on a phone, or open any page of the app, then choose **Se
+connecter avec Google** and the Google account of an administrator: Google asks which account every time. **Retour à
+l'accueil** goes back to the home page. While the [public site](#administrators) is closed, there is no home page: the
+address of the site leads here. No other way to sign in is offered. An account that is not an administrator of the
+instance is refused.
 
 | Sign-in screen | Account that is not an administrator |
 | --- | --- |
-| ![Sign-in screen with the Gmail button](docs/images/sign-in.png) | ![Sign-in screen with the "Accès refusé" alert](docs/images/sign-in-access-denied.png) |
+| ![Sign-in screen with the button to sign in with Google](docs/images/sign-in.png) | ![Sign-in screen with the "Accès refusé" alert](docs/images/sign-in-access-denied.png) |
 
 Once signed in, the app opens on the customers. The sidebar shows the pages and your account. On every page, the orange
 badge beside **Demandes de rappel** gives the number of [callback requests](#callback-requests) to handle; without any,

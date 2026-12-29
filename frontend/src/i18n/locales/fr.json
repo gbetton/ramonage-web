@@ -247,7 +247,7 @@
   "signIn": {
     "title": "Bienvenue",
     "intro": "Connectez-vous avec le compte Google d'un administrateur.",
-    "gmail": "Gmail",
+    "google": "Se connecter avec Google",
     "footer": "Accès réservé aux administrateurs du service.",
     "backHome": "Retour à l'accueil",
     "accessDenied": {
@@ -329,7 +329,7 @@
         "already-admin": "Ce compte est déjà administrateur.",
         "failed": "L'ajout n'a pas abouti. Réessayez."
       },
-      "help": "Le compte pourra se connecter immédiatement avec le bouton Gmail. L'administrateur principal et votre propre compte ne peuvent pas être retirés."
+      "help": "Le compte pourra se connecter immédiatement avec Google. L'administrateur principal et votre propre compte ne peuvent pas être retirés."
     },
     "rename": {
       "edit": "Modifier le nom de {{email}}",

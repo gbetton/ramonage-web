@@ -39,12 +39,15 @@ describe('SignInPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('offers to sign in with Gmail only', async () => {
+  it('offers to sign in with Google only', async () => {
     renderSignIn('/connexion');
 
     expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument();
     expect(screen.queryByText(/instance/i)).not.toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Gmail' })).toHaveAttribute('href', '/oauth2/authorization/google');
+    expect(await screen.findByRole('link', { name: 'Se connecter avec Google' })).toHaveAttribute(
+      'href',
+      '/oauth2/authorization/google',
+    );
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -52,7 +55,7 @@ describe('SignInPage', () => {
   it('offers to sign in to a customer too, whose session it replaces', async () => {
     renderSignIn('/connexion', signedInAsCustomer);
 
-    expect(await screen.findByRole('link', { name: 'Gmail' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Se connecter avec Google' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -107,8 +110,8 @@ describe('SignInPage', () => {
     vi.useFakeTimers();
     renderSignIn('/connexion', noAnswer);
 
-    expect(screen.getByRole('button', { name: 'Gmail' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: 'Gmail' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Se connecter avec Google' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Se connecter avec Google' })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
 
     await act(() => vi.advanceTimersByTimeAsync(3100));
@@ -121,12 +124,12 @@ describe('SignInPage', () => {
 
     expect(await screen.findByText('Serveur injoignable')).toBeInTheDocument();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
-    expect(screen.queryByRole('link', { name: 'Gmail' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Se connecter avec Google' })).not.toBeInTheDocument();
 
     me = notSignedIn;
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
 
-    expect(await screen.findByRole('link', { name: 'Gmail' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Se connecter avec Google' })).toBeInTheDocument();
     expect(screen.queryByText('Serveur injoignable')).not.toBeInTheDocument();
   });
 
@@ -145,7 +148,7 @@ describe('SignInPage', () => {
   ])('does not offer the home page when %s', async (_, session) => {
     renderSignIn('/connexion', notSignedIn, session);
 
-    expect(await screen.findByRole('link', { name: 'Gmail' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Se connecter avec Google' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: "Retour à l'accueil" })).not.toBeInTheDocument();
   });
 
