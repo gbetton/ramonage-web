@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { nowInFrance } from '../../common/franceTime';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
-import { addDays, toIsoDate } from '../appointment/week';
+import { addDays, toIsoDate } from '../../common/week';
 
 export type Absence = components['schemas']['Absence'];
 export type AbsenceDetails = components['schemas']['AbsenceDetails'];

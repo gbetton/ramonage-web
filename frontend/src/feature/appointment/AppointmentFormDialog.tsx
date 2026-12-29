@@ -35,7 +35,7 @@ import type { SuggestedSlot } from './proximity';
 import styles from './AppointmentFormDialog.module.css';
 import { AppointmentConflictError, useSaveAppointment, type Appointment } from './useAppointments';
 import { useNextSlots } from './useNextSlots';
-import { parseIsoDate } from './week';
+import { parseIsoDate } from '../../common/week';
 
 interface AppointmentFormDialogProps {
   /** The appointment to change, or undefined to add one. */

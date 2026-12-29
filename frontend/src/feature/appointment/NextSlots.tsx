@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { usePlanningSettings } from '../planning/usePlanningSettings';
 import { toMinutes } from '../workinghours/workingHours';
-import { dayAndMonthText, hoursText, suggestedDayText } from './appointmentText';
+import { hoursText } from '../../common/dateText';
+import { dayAndMonthText, suggestedDayText } from './appointmentText';
 import styles from './NextSlots.module.css';
 import type { SuggestedSlot } from './proximity';
 import type { NextSlots as Suggestions, Suggestion } from './useNextSlots';
-import { parseIsoDate } from './week';
+import { parseIsoDate } from '../../common/week';
 
 interface NextSlotsProps {
   id: string;

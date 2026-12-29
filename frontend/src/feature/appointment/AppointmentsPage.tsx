@@ -11,13 +11,14 @@ import { useWorkingHours } from '../workinghours/useWorkingHours';
 import { AppointmentDetails } from './AppointmentDetails';
 import { AppointmentFormDialog } from './AppointmentFormDialog';
 import { appointmentsPath, savedAppointmentPath } from './appointmentPaths';
-import { dayTitle, roadText, weekText } from './appointmentText';
+import { dayTitle } from '../../common/dateText';
+import { roadText, weekText } from './appointmentText';
 import styles from './AppointmentsPage.module.css';
 import { useAbsencesOfWeek } from '../absence/useAbsences';
 import { usePlanningSettings } from '../planning/usePlanningSettings';
 import { useAppointments, useDeleteAppointment, useTravelsToNext, type Appointment } from './useAppointments';
 import { fromMinutes } from '../workinghours/workingHours';
-import { addDays, minutesOfDay, mondayOf, parseIsoDate, sameDay, toIsoDate } from './week';
+import { addDays, minutesOfDay, mondayOf, parseIsoDate, sameDay, toIsoDate } from '../../common/week';
 import { WeekGrid } from './WeekGrid';
 import { WeekPicker } from './WeekPicker';
 

@@ -196,16 +196,6 @@
     "text": "Laissez votre numéro, nous fixons le rendez-vous ensemble.",
     "servicesQuestion": "De quoi avez-vous besoin ?",
     "servicesHint": "Un seul choix, ou les deux.",
-    "service": {
-      "chimney-sweeping": {
-        "name": "Ramonage",
-        "text": "Conduits, poêles, inserts et cheminées"
-      },
-      "roof-cleaning": {
-        "name": "Nettoyage de toit",
-        "text": "Mousses, lichens et feuilles"
-      }
-    },
     "insertsQuestion": "Quel type d'insert avez-vous ?",
     "insertsHint": "Facultatif, un ou plusieurs. Si vous ne savez pas, nous en parlerons au téléphone.",
     "services": "Besoin",
@@ -237,6 +227,16 @@
       "title": "Demande envoyée",
       "text": "Merci. Nous vous appelons pour convenir d'un rendez-vous.",
       "close": "Fermer"
+    }
+  },
+  "services": {
+    "chimney-sweeping": {
+      "name": "Ramonage",
+      "text": "Conduits, poêles, inserts et cheminées"
+    },
+    "roof-cleaning": {
+      "name": "Nettoyage de toit",
+      "text": "Mousses, lichens et feuilles"
     }
   },
   "server": {

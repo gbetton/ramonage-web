@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { nowInFrance } from '../../common/franceTime';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
-import { addDays, toIsoDate, toOffsetDateTime } from '../appointment/week';
+import { addDays, toIsoDate, toOffsetDateTime } from '../../common/week';
 
 export type DayRoute = components['schemas']['DayRoute'];
 export type RouteStop = components['schemas']['RouteStop'];

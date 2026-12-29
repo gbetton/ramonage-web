@@ -11,7 +11,7 @@
 }
 
 .day {
-  composes: day from './MonthCalendar.module.css';
+  composes: day from '../../ui/MonthCalendar.module.css';
   height: 38px;
   display: flex;
   flex-direction: column;

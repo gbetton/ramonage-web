@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { INSERT_TYPES, type InsertType } from '../../common/insertTypes';
 import fieldStyles from '../../ui/FormFields.module.css';
-import styles from './ServiceChoice.module.css';
+import styles from '../../ui/ServiceChoice.module.css';
 
 interface InsertChoiceProps {
   selected: readonly InsertType[];

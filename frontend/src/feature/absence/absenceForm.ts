@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
-import { hoursText } from '../appointment/appointmentText';
-import { parseIsoDate } from '../appointment/week';
+import { hoursText } from '../../common/dateText';
+import { parseIsoDate } from '../../common/week';
 import { toMinutes, WORK_TIMES } from '../workinghours/workingHours';
 import type { Absence, AbsenceDetails } from './useAbsences';
 

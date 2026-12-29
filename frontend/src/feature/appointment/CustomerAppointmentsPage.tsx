@@ -7,11 +7,12 @@ import { customerPath } from '../customer/customerPaths';
 import { fullName } from '../customer/customerText';
 import { useCustomer } from '../customer/useCustomers';
 import { savedAppointmentPath } from './appointmentPaths';
-import { shortDateText, timeText } from './appointmentText';
+import { timeText } from '../../common/dateText';
+import { shortDateText } from './appointmentText';
 import backLink from '../../ui/BackLink.module.css';
 import styles from './CustomerAppointmentsPage.module.css';
 import { UnknownCustomerError, useCustomerAppointments } from './useAppointments';
-import { addMinutes } from './week';
+import { addMinutes } from '../../common/week';
 
 /**
  * The appointments of a customer, past and upcoming, the most recent first: each with its day, its times and its

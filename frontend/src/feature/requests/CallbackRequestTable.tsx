@@ -76,7 +76,7 @@ export function CallbackRequestTable({
             <td>
               <Tags
                 tone={handled ? 'stone' : 'ember'}
-                labels={request.services.map((kind) => t(`callback.service.${kind}.name`))}
+                labels={request.services.map((kind) => t(`services.${kind}.name`))}
               />
               {request.inserts.length > 0 && (
                 <div className={styles.inserts}>

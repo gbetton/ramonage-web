@@ -1,7 +1,7 @@
 import { inFrance } from '../../common/franceTime';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { periodsOf, type MinutesPeriod } from '../workinghours/workingHours';
-import { addDays, addMinutes, minutesOfDay, sameDay } from './week';
+import { addDays, addMinutes, minutesOfDay, sameDay } from '../../common/week';
 
 /** What the layout needs of an appointment. */
 export interface Placeable {

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { nowInFrance } from '../../common/franceTime';
-import { longDateText } from './appointmentText';
+import { longDateText } from '../../common/dateText';
 import styles from './AvailabilityCalendar.module.css';
-import { MonthCalendar } from './MonthCalendar';
+import { MonthCalendar } from '../../ui/MonthCalendar';
 import { customersBesideFreeSlots, periodProximity, type PeriodProximity } from './proximity';
 import { useFreeDaysOfMonth, type FreePeriod } from './useFreeDays';
 import { useNearness } from './useNearness';
-import { addDays, parseIsoDate, sameDay, toIsoDate } from './week';
+import { addDays, parseIsoDate, sameDay, toIsoDate } from '../../common/week';
 
 interface AvailabilityCalendarProps {
   /** Given to the chosen day, or to the first day of the month that can be chosen: where the focus goes on an error. */

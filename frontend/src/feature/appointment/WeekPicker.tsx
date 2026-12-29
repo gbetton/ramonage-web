@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarIcon } from '../../ui/CalendarIcon';
-import { longDateText } from './appointmentText';
-import { MonthCalendar } from './MonthCalendar';
+import { longDateText } from '../../common/dateText';
+import { MonthCalendar } from '../../ui/MonthCalendar';
 import styles from './WeekPicker.module.css';
-import { addDays, mondayOf, sameDay } from './week';
+import { addDays, mondayOf, sameDay } from '../../common/week';
 
 interface WeekPickerProps {
   /** The Monday of the week shown. */

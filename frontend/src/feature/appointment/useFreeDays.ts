@@ -2,7 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 import { APPOINTMENTS_QUERY_KEY } from './useAppointments';
-import { monthsBetween, toIsoDate } from './week';
+import { monthsBetween, toIsoDate } from '../../common/week';
 
 /** The free half hours of a day, as the back end works them out. */
 export type FreeDay = components['schemas']['FreeDay'];

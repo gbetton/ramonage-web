@@ -1,7 +1,7 @@
 import { inFrance } from '../../common/franceTime';
 import { CUSTOMERS_PATH } from '../customer/customerPaths';
 import type { Appointment } from './useAppointments';
-import { mondayOf, toIsoDate } from './week';
+import { mondayOf, toIsoDate } from '../../common/week';
 
 export const APPOINTMENTS_PATH = '/rendez-vous';
 
