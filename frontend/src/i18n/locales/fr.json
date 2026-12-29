@@ -627,6 +627,7 @@
         "result": "Synchro",
         "by": "Par"
       },
+      "byCustomer": "Le client",
       "action": {
         "create": "Création",
         "update": "Modification",

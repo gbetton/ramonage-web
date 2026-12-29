@@ -238,6 +238,43 @@ describe('HistoryPage filters', () => {
     return { queries };
   }
 
+  it('says that a customer changed their own record, and finds these changes', async () => {
+    const user = userEvent.setup();
+    const byCustomer: HistoryEntry = { ...edited, doneBy: 'customer' };
+    const asked: (string | null)[] = [];
+    stubApi({
+      'GET /contact-sync': () => Response.json(account),
+      'GET /history': (request) => {
+        asked.push(new URL(request.url).searchParams.get('by'));
+        return Response.json([byCustomer]);
+      },
+      'GET /history/suggestions': () => Response.json({ customers: [], admins: ['leon@example.com', 'customer'] }),
+    });
+    renderRoutes([{ path: '/historique', element: <HistoryPage /> }], '/historique');
+
+    expect((await rows())[0]?.at(-1)).toBe('Le client');
+    await user.click(screen.getByRole('button', { name: 'Filtres' }));
+    await waitFor(() => {
+      expect(document.querySelector('#history-admins option:last-child')).toHaveValue('Le client');
+    });
+    const filter = screen.getByLabelText('Filtrer par auteur');
+    await user.type(filter, 'le client');
+    await waitFor(() => {
+      expect(asked.at(-1)).toBe('customer');
+    });
+
+    // A part of it is enough, unless it is also in the address of an administrator.
+    await user.clear(filter);
+    await user.type(filter, 'le');
+    await waitFor(() => {
+      expect(asked.at(-1)).toBe('le');
+    });
+    await user.type(filter, ' cli');
+    await waitFor(() => {
+      expect(asked.at(-1)).toBe('customer');
+    });
+  });
+
   it('hides the filters at first, behind a button', async () => {
     renderFiltered();
 

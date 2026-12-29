@@ -337,7 +337,8 @@ calendar deleted in Google Calendar is created again at the next appointment cha
 
 **Historique**, in the sidebar, lists the latest changes to the customers and the appointments, the latest first: when,
 **Client** or **Rendez-vous**, the customer, the action (**Création**, **Modification**, **Déplacé** for an appointment
-moved to another time, **Suppression**), who made it, and a **Détail**: the fields a change touched, such as "téléphone,
+moved to another time, **Suppression**), who made it, "Le client" for one who changed their own record in the
+[customer space](#customer-space), and a **Détail**: the fields a change touched, such as "téléphone,
 adresse", or when an appointment takes place, with its old and new start once moved. The **Synchro** column
 reads "Réussie" or "Échec". Many changes at once, such as generated customers, are sent one every few seconds. A
 change that Google could not take for now, or refused for too many requests, is sent again a few minutes later, and
