@@ -181,7 +181,7 @@ erDiagram
 | --- | --- | --- |
 | `customer` | No new column: the insert types and heating systems are optional, for those who only want roof cleaning; no service is recorded, as decided by the owner (#161) | Deleted |
 | `appointment` | New column `services`; those already recorded are for chimney sweeping | Deleted, as today |
-| `customer_account` | Password hash, last sign-in; later no password for who signs in with Google (#169) | Deleted (`ON DELETE CASCADE`) |
+| `customer_account` | Password hash, none for who only signs in with Google, and last sign-in | Deleted (`ON DELETE CASCADE`) |
 | `customer_link` | Hash of a single-use link, the address it was sent to, its expiry | Deleted (cascade) |
 | `customer_link_request` | The address typed to get a link, a customer's or not, and whether it is for a forgotten password, for the few seconds until the background work looks for its customer | Does not apply: emptied at each run |
 | `appointment_request`, `appointment_request_slot` | Services, message, slots, state (`waiting`, `accepted`, `refused`, `cancelled`), who answered and when | Deleted (cascade) |
@@ -225,12 +225,17 @@ single transaction.
 ## Customer accounts
 
 - **Signing in** puts a `SignedInCustomer` in the session, with a password or with Google. With Google, Spring Security
-  first gives an `OidcUser`, which is what an administrator is in `RouteAccess`: it must be replaced before the session
-  is saved, and a test must show that such a customer gets 403 on the administrators' routes.
+  first gives an `OidcUser`, which is what an administrator is in `RouteAccess`: it never reaches the session, as the
+  sign-in of the customers has a filter chain of its own, which keeps it for the request only. A test shows that such a
+  customer gets 403 on the administrators' routes **(tested)**.
 - **Google** uses a second registration, `google-customer`, with the same OAuth client and only `openid`, `email` and
-  `profile`. Its return address is added to the client in the Google console (#216).
-- **`auth` does not depend on `customeraccount`**: it declares what it needs as an interface, `CustomerAccountHolders`,
-  which `customeraccount` implements.
+  `profile`. Its return address, `/login/oauth2/code/google-customer`, is added to the client in the Google console.
+- **A Google account** signs in the customer whose record has its address, once Google has verified it, and opens their
+  account without a password if they have none. They can still choose one later, with the link for a first password. An
+  account that is no customer's, or whose address several records share, is refused with the same message, which does
+  not name the address, as chosen by the owner (#169).
+- **`auth` does not depend on `customeraccount`**: it declares what it needs as two interfaces, `CustomerAccountHolders`
+  and `GoogleCustomers`, which `customeraccount` implements.
 - **A wrong password or an address without an account** gets the same answer, 401, after the same work: a password is
   checked against a made-up hash when there is no account. Neither the answer nor its duration tells which.
 - **Links by email**, for the first password and for a forgotten one, are the same thing: 32 random bytes, of which the
@@ -265,9 +270,10 @@ single transaction.
 - **Closed by default (#250):** the customer account is open only while its own switch and the one of the public site are
   both on. Closing the public site keeps the setting of the customer account, which opens again with it, as chosen by
   the owner. `CustomerAccounts.areOpen()` gives the answer, and what is not a route asks it too: the worker that sends
-  the links by email (#165) and the sign-in with Google (#169). The pages under `/espace-client` go inside a
-  `RequireCustomerAccount`, like `RequirePublicSite`, which sends everybody to the home page while it is closed. Once closed,
-  `ClosedCustomerAccountsFilter` ends the session of a customer at their next request.
+  the links by email (#165) and the sign-in with Google (`ClosedCustomerGoogleSignInFilter`). The pages under
+  `/espace-client` go inside a `RequireCustomerAccount`, like `RequirePublicSite`, which sends everybody to the home
+  page while it is closed. Once closed, `ClosedCustomerAccountsFilter` ends the session of a customer at their next
+  request.
 
 ## Free slots and requests
 
@@ -308,7 +314,7 @@ limits already accepted in CONVENTIONS.md ("Limits by client"). What is counted 
 | --- | --- | --- |
 | Callback requests | Client address | 5 in an hour, in place |
 | Searches for towns | Client address | 100 in 10 minutes, in place |
-| Passwords | Client address, and email address | 20 and 10 in an hour, in place |
+| Passwords, and returns from Google | Client address, and email address for the passwords | 20 and 10 in an hour, in place |
 | Links by email | Client address, and email address | 5 and 3 in an hour, in place |
 
 The count of the passwords by email address, a customer's or not, stops an attack on an account that comes from many

@@ -69,7 +69,7 @@ and `XSRF-TOKEN`).
 | **Google Contacts** | Name, phone number, email address, address and notes of each customer | Worldwide | Production: [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), once the instance uses a Google Workspace account (#221). **Missing** for a personal Google account, such as the one of the test instance |
 | **Google Calendar** | Name, phone number and address of the customer, date and notes of each appointment | Worldwide | Same as Google Contacts |
 | **Google Drive** | The nightly backups of the whole database, encrypted: Google does not hold the key | Worldwide | Same as Google Contacts |
-| **Google sign-in** | The Google account of the administrators, when they sign in | Worldwide | **Missing:** Google handles the account of each person under its own [privacy policy](https://policies.google.com/privacy) |
+| **Google sign-in** | The Google account of the administrators, and of the customers who choose it, when they sign in | Worldwide | **Missing:** Google handles the account of each person under its own [privacy policy](https://policies.google.com/privacy) |
 | **Address service** (IGN Géoplateforme, a French public body) | The addresses and towns typed, the customers' addresses, and the positions between which a road is measured, and the parts of the map shown; never a name nor a phone number, nor the IP address of the person | Not stated in its [terms](https://cartes.gouv.fr/cgu/) | **Missing:** the terms of this open service offer none |
 | **Google Maps** | From the Android app, the address of a customer or the stops of a round, when the administrator opens the route in it | Worldwide | **Missing:** Google handles it under its own [privacy policy](https://policies.google.com/privacy) |
 | **Gmail** | The email address of a customer and the text of the email, kept in the "Sent" folder of the connected account until someone deletes it | Worldwide | [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), to accept with the account (#214, #221) |
@@ -93,7 +93,8 @@ map, and does not send it: only the parts of the map around it are asked for.
   typed in a form. It also holds the Google address of an administrator who is renamed or removed. What is sent in a
   form, such as a callback request, is not in it.
 - **Back end, in Google Cloud:** the identifiers of the customers and appointments that could not be sent to Google,
-  without their name or contact details, and the Google address of an account that is refused or signed out.
+  without their name or contact details, and the Google address of an account that is refused or signed out, but
+  never the one of a customer.
 - **Firebase Hosting:** the IP addresses, [for a few months](https://firebase.google.com/support/privacy).
 - **Limits against abuse:** the IP address of a client, and the email address typed to sign in or to get a link, are
   counted in memory only, for an hour at most, and never written.

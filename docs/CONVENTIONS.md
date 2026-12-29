@@ -38,7 +38,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Customers' passwords | Hashed with bcrypt by Spring Security's `DelegatingPasswordEncoder` | Already in the dependencies; can move to another algorithm later |
 | Free slots | Worked out by the back end for the administrators and the customers; the apps only look for the near ones | One set of rules for the web, the Android app and the customer space |
 | Daily work | The nightly backup job calls `/tasks/daily` before the backup | The back end stops when unused, so a timer inside it does not run; no second Cloud Scheduler job per instance, which would leave the free quota; the backup is made even when the back end fails, unlike a backup that the back end would start |
-| Limits against abuse | The in-memory count of the sign-in attempts, made reusable: for each client address, at most 5 callback requests in an hour, 100 searches for towns in 10 minutes, and 20 sign-ins of customers with a password in an hour, at most 10 for the same account; a hidden field in the callback form, which refuses the request when filled in | No visitor's data sent to a third party; a robot writes nothing to the database; for the passwords, 10 attempts in an hour is the example given by the CNIL (deliberation 2022-100, point 43) |
+| Limits against abuse | The in-memory count of the sign-in attempts, made reusable: for each client address, at most 5 callback requests in an hour, 100 searches for towns in 10 minutes, and 20 sign-ins of customers in an hour, at most 10 with a password for the same account; a hidden field in the callback form, which refuses the request when filled in | No visitor's data sent to a third party; a robot writes nothing to the database; for the passwords, 10 attempts in an hour is the example given by the CNIL (deliberation 2022-100, point 43) |
 | Invoices | Read from a third-party tool through its API, never stored | The tool keeps them for the legal period; it stays replaceable |
 | Android app (ramonage-android) | Native Kotlin with Jetpack Compose | Same language as the back end |
 | Formatting | ktlint through Spotless (Kotlin), Prettier (front end) | Automatic, never discussed in review |
@@ -87,6 +87,10 @@ Details:
   `X-Forwarded-*` headers of Firebase Hosting and Cloud Run (`server.forward-headers-strategy: framework`): its cookies
   are then `Secure`, and the return from Google goes to the `web.app` address. Each instance has its own Google OAuth
   client.
+- **Sign-in of the customers with Google:** the same, through `/oauth2/authorization/google-customer`, to
+  `/espace-client`, or `/espace-client/connexion?erreur=...` on failure. A filter chain of its own
+  ([`SecurityConfig`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/SecurityConfig.kt)) keeps the Google
+  account out of the session: see [ARCHITECTURE.md](ARCHITECTURE.md#customer-accounts).
 - **Sign-in from the Android app:** the app asks Credential Manager ("Sign in with Google") for an ID token, with the
   instance's Google OAuth client ID, the web one, as `serverClientId`, and sends it to `POST /api/sign-in/google`.
   The back end checks it with `GoogleIdTokenVerifier`: signature against Google's keys (fetched from Google and cached
@@ -109,18 +113,18 @@ Details:
   be the one of the contacts.
 - **Limits by client:** beyond a limit,
   [`ClientLimitFilter`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/auth/ClientLimitFilter.kt) refuses the
-  return of the web sign-in (`/connexion?erreur=trop-de-tentatives`) and `POST /api/sign-in/google/code` (429) without
-  calling Google, `POST /api/callback` and `POST /api/customer-sign-in/link` (429) without storing anything, `POST
-  /api/customer-sign-in` (429) without checking the password, and `GET /api/towns` (429) without asking the address
-  service: the form then shows no suggestion. Every attempt counts, whatever its outcome, and a count starts again once
-  the period of its first attempt is over (ten minutes, or an hour for the callback requests, the links and the
-  customers' sign-ins). The links and the customers' sign-ins are counted by e-mail address too, a customer's or not, by
-  their controller; choosing a new password starts the count of the customer's sign-ins again. Each of the two Cloud Run
-  instances at most counts on its own, and forgets when it stops. The client's
-  address is read from the end of `X-Forwarded-For`, as measured on the test project in December 2026: Firebase Hosting
-  drops the header a client sends and gives `client, Google proxy`; Cloud Run, which anyone can also call directly, adds
-  the address of its caller at the end. So the last address is the client, or the one before when the last is a proxy of
-  Firebase Hosting. An attack from very many addresses stays possible.
+  return of the web sign-in (`/connexion?erreur=trop-de-tentatives`, or `/espace-client/connexion` for a customer) and
+  `POST /api/sign-in/google/code` (429) without calling Google, `POST /api/callback` and `POST
+  /api/customer-sign-in/link` (429) without storing anything, `POST /api/customer-sign-in` (429) without checking the
+  password, and `GET /api/towns` (429) without asking the address service: the form then shows no suggestion. Every
+  attempt counts, whatever its outcome, and a count starts again once the period of its first attempt is over (ten
+  minutes, or an hour for the callback requests, the links and the customers' sign-ins). The links and the customers'
+  sign-ins are counted by e-mail address too, a customer's or not, by their controller; choosing a new password starts
+  the count of the customer's sign-ins again. Each of the two Cloud Run instances at most counts on its own, and forgets
+  when it stops. The client's address is read from the end of `X-Forwarded-For`, as measured on the test project in
+  December 2026: Firebase Hosting drops the header a client sends and gives `client, Google proxy`; Cloud Run, which
+  anyone can also call directly, adds the address of its caller at the end. So the last address is the client, or the
+  one before when the last is a proxy of Firebase Hosting. An attack from very many addresses stays possible.
 - **Hidden field:** the callback form has a `subject` field that visitors do not see; a robot that fills it in gets 400,
   and the form shows its usual message of a failed sending, so that a visitor whose browser filled it knows it.
 - **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or

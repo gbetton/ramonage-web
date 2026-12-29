@@ -13,7 +13,8 @@ import java.time.Duration
 
 /**
  * Refuses what a client asks too many times, before any work is done for it: 429, or the sign-in screen with
- * `erreur=trop-de-tentatives` for a browser on its return from Google. Every attempt counts, whatever its outcome.
+ * `erreur=trop-de-tentatives` for a browser on its return from Google, the one of the customers for a customer. Every
+ * attempt counts, whatever its outcome.
  */
 class ClientLimitFilter : OncePerRequestFilter() {
     /** What is counted together, on [routes], with a count of its own. */
@@ -25,6 +26,14 @@ class ClientLimitFilter : OncePerRequestFilter() {
 
     private val limits =
         listOf(
+            // So that a robot does not try passwords, on one account or on many. First, as the return of a customer
+            // from Google is also one of those below.
+            Limit(
+                "sign-in of a customer",
+                ClientAttempts(MAX_CUSTOMER_SIGN_INS, CUSTOMER_SIGN_IN_PERIOD),
+                CUSTOMER_SIGN_IN,
+                CUSTOMER_WEB_RETURN,
+            ),
             // So that nobody can have Google limit the OAuth client of the instance with made-up codes.
             Limit("Google sign-in", ClientAttempts(MAX_SIGN_INS, SIGN_IN_PERIOD), WEB_RETURN, APP_SIGN_IN),
             // So that a robot does not fill the list of the visitors to call back.
@@ -33,12 +42,6 @@ class ClientLimitFilter : OncePerRequestFilter() {
             Limit("search for towns", ClientAttempts(MAX_TOWN_SEARCHES, TOWN_PERIOD), TOWNS),
             // So that a robot does not have the company write to all its customers, nor try many addresses.
             Limit("link for a customer", ClientAttempts(MAX_CUSTOMER_LINKS, CUSTOMER_LINK_PERIOD), CUSTOMER_LINK),
-            // So that a robot does not try passwords, on one account or on many.
-            Limit(
-                "sign-in of a customer",
-                ClientAttempts(MAX_CUSTOMER_SIGN_INS, CUSTOMER_SIGN_IN_PERIOD),
-                CUSTOMER_SIGN_IN,
-            ),
         )
 
     override fun doFilterInternal(
@@ -52,7 +55,9 @@ class ClientLimitFilter : OncePerRequestFilter() {
             return
         }
         log.warn("Refused a {}: too many attempts from the same client", limit.what)
-        if (WEB_RETURN.matches(request)) {
+        if (CUSTOMER_WEB_RETURN.matches(request)) {
+            response.sendRedirect(CustomerGoogleSignIn.signInPage(CustomerGoogleSignIn.TOO_MANY_ATTEMPTS))
+        } else if (WEB_RETURN.matches(request)) {
             response.sendRedirect(SignInFailureHandler.signInPage(SignInFailureHandler.TOO_MANY_ATTEMPTS, null))
         } else {
             response.status = HttpStatus.TOO_MANY_REQUESTS.value()
@@ -93,6 +98,7 @@ class ClientLimitFilter : OncePerRequestFilter() {
 
         /** The same path as Spring Security's filter, which exchanges the code. */
         private val WEB_RETURN = paths.matcher(OAuth2LoginAuthenticationFilter.DEFAULT_FILTER_PROCESSES_URI)
+        private val CUSTOMER_WEB_RETURN = paths.matcher(CustomerGoogleSignIn.RETURN_PATH)
         private val APP_SIGN_IN = paths.matcher(HttpMethod.POST, "/api/sign-in/google/code")
 
         // Whatever the method, so that no other one, such as HEAD, gets around the count.

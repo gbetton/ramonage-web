@@ -32,6 +32,12 @@ spring:
           google:
             client-id: ${GOOGLE_CLIENT_ID}
             client-secret: ${GOOGLE_CLIENT_SECRET}
+          # The customers, with the same client and the same scopes: a registration of its own tells them apart from
+          # the administrators.
+          google-customer:
+            provider: google
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
   docker:
     compose:
       file: compose.yaml

@@ -19,7 +19,8 @@ import java.util.UUID
  * administrator is admin@example.com, and the administrators added in the app are kept in memory: see
  * [InMemoryAdminStore]. The public site and the customer accounts are open, unless a test closes them: see
  * [SwitchedPublicSite] and [SwitchedCustomerAccounts]. Every customer has an account: see
- * [SwitchedCustomerAccountHolders]. After a sign-in, the contacts of ramonage@example.com are never connected.
+ * [SwitchedCustomerAccountHolders]. No customer signs in with Google: see [NoGoogleCustomers]. After a sign-in, the
+ * contacts of ramonage@example.com are never connected.
  */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
@@ -32,6 +33,7 @@ import java.util.UUID
     SwitchedPublicSite::class,
     SwitchedCustomerAccounts::class,
     SwitchedCustomerAccountHolders::class,
+    NoGoogleCustomers::class,
     SignInSuccessConfig::class,
 )
 @EnableConfigurationProperties(InstanceProperties::class)
@@ -77,6 +79,11 @@ class SwitchedCustomerAccountHolders :
     SwitchedOpening(),
     CustomerAccountHolders {
     override fun hasAccount(customerId: UUID) = open
+}
+
+/** No record has the address of a Google account. */
+class NoGoogleCustomers : GoogleCustomers {
+    override fun signIn(email: String): UUID? = null
 }
 
 @TestConfiguration

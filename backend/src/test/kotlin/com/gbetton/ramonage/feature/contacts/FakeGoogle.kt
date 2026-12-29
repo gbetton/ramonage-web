@@ -40,11 +40,15 @@ class FakeGoogle : AutoCloseable {
             .userInfoUri("$url/userinfo")
             .build()
 
+    private val answered = mutableSetOf<String>()
+
+    /** Answers [path] this way from now on, in place of an earlier answer. */
     fun answer(
         path: String,
         json: String,
         status: Int = 200,
     ) {
+        if (!answered.add(path)) server.removeContext(path)
         server.createContext(path) { exchange ->
             val request =
                 Request(

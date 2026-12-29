@@ -1,6 +1,5 @@
 package com.gbetton.ramonage.feature.customeraccount
 
-import com.gbetton.ramonage.feature.auth.CustomerAccountHolders
 import com.gbetton.ramonage.feature.email.EmailMessage
 import com.gbetton.ramonage.feature.email.EmailWriter
 import org.springframework.stereotype.Component
@@ -32,7 +31,7 @@ class CustomerLinkEmail(
         val token = LinkToken.create()
         links.addLink(token.hash, owner, VALIDITY)
         val (text, page) =
-            if (links.hasAccount(owner.customerId)) {
+            if (links.hasPassword(owner.customerId)) {
                 "forgotten" to CustomerAccountEmails.FORGOTTEN_PASSWORD_PAGE
             } else {
                 "link" to CustomerAccountEmails.PASSWORD_PAGE
@@ -55,15 +54,15 @@ class CustomerLinkEmail(
 @Component
 class CustomerHasPasswordEmail(
     private val emails: CustomerAccountEmails,
-    private val holders: CustomerAccountHolders,
+    private val accounts: CustomerAccountStore,
 ) : EmailWriter {
     override val kind = KIND
 
     override fun write(customerId: UUID): EmailMessage? {
         val address = emails.addressOf(customerId)
         return when {
-            // The account went meanwhile, with the previous address of the record.
-            address == null || !holders.hasAccount(customerId) -> null
+            // The password went meanwhile, with the account of the previous address of the record.
+            address == null || !accounts.hasPassword(customerId) -> null
 
             emails.isShared(address) -> emails.message(address, "shared")
 

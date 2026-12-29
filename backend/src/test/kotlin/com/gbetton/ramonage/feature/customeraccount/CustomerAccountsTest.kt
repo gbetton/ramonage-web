@@ -38,6 +38,9 @@ class CustomerAccountsTest(
     @Autowired private val customers: CustomerBook,
     @Autowired private val jdbcClient: JdbcClient,
 ) {
+    @Autowired
+    private lateinit var googleAccounts: CustomerGoogleAccounts
+
     @MockkBean
     private lateinit var sender: EmailSender
 
@@ -259,6 +262,25 @@ class CustomerAccountsTest(
 
         assertEquals("Choisissez votre mot de passe", sent.single().subject)
         assertTrue(sent.single().text.contains("/espace-client/mot-de-passe#"), sent.single().text)
+    }
+
+    @Test
+    fun `sends the link for a first password to a customer who only signed in with Google, and keeps the account`() {
+        val camille = customer()
+        assertEquals(camille, googleAccounts.signIn("Camille@Example.com"))
+        assertEquals(1, count("customer_account"))
+        assertEquals(null, passwordHash(camille))
+
+        for (forgotten in listOf(false, true)) {
+            val token = receiveToken(forgotten = forgotten)
+            assertEquals("Choisissez votre mot de passe", sent.last().subject)
+            if (forgotten) passwords.choose(token, PASSWORD)
+        }
+
+        val hash = passwordHash(camille)
+        assertTrue(encoder.matches(PASSWORD, hash))
+        googleAccounts.signIn(CAMILLE)
+        assertEquals(hash, passwordHash(camille))
     }
 
     @Test

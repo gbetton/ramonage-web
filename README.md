@@ -47,10 +47,11 @@ instance. To add more, at any time, use the [Données de test](#test-data) page 
 
 ### Google sign-in
 
-Administrators sign in with their Google account only. Each instance needs its own OAuth client, created in the
-[Google Cloud console](https://console.cloud.google.com/apis/credentials) ("Create credentials", "OAuth client
-ID", "Web application"), with the authorized redirect URI `<address of the app>/login/oauth2/code/google`:
-`http://localhost:5173/login/oauth2/code/google` locally.
+Administrators sign in with their Google account only, and customers can too. Each instance needs its own OAuth client,
+created in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) ("Create credentials", "OAuth
+client ID", "Web application"), with the authorized redirect URIs `<address of the app>/login/oauth2/code/google`, for
+the administrators, and `<address of the app>/login/oauth2/code/google-customer`, for the customers:
+`http://localhost:5173/login/oauth2/code/google` and `http://localhost:5173/login/oauth2/code/google-customer` locally.
 
 The back end does not start without the client ID and secret. Locally, copy
 [`config/application-local.example.yaml`](config/application-local.example.yaml) to

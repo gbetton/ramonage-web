@@ -12,7 +12,7 @@ data class LinkOwner(
     val email: String,
 )
 
-/** What a customer signs in with. */
+/** What a customer signs in with, once they have chosen a password. */
 data class CustomerAccount(
     val customerId: UUID,
     val passwordHash: String,
@@ -21,10 +21,20 @@ data class CustomerAccount(
 /** Where the accounts of the customers and the links sent to them are kept. */
 interface CustomerAccountStore : CustomerAccountHolders {
     /**
-     * The account of the customer whose record has this [email], in its stored form; none if several accounts had it,
-     * which CustomerBook prevents.
+     * The account with a password of the customer whose record has this [email], in its stored form; none if several
+     * accounts had it, which CustomerBook prevents.
      */
     fun find(email: String): CustomerAccount?
+
+    /** Whether the customer has chosen a password: an account opened with Google has none. */
+    fun hasPassword(customerId: UUID): Boolean
+
+    /**
+     * Opens an account without a password for the customer whose record has this [email], in its stored form, unless
+     * they have one, and keeps that they sign in now. Null when there is no such customer, or several. Until the end of
+     * the transaction, the record cannot change.
+     */
+    fun signInWithoutPassword(email: String): UUID?
 
     /** Keeps that the customer signs in now. */
     fun recordSignIn(customerId: UUID)
@@ -65,13 +75,45 @@ class JdbcCustomerAccountStore(
             .query(Boolean::class.java)
             .single()
 
+    override fun hasPassword(customerId: UUID): Boolean =
+        jdbcClient
+            .sql(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM customer_account WHERE customer_id = :customerId AND password_hash IS NOT NULL
+                )
+                """.trimIndent(),
+            ).param("customerId", customerId)
+            .query(Boolean::class.java)
+            .single()
+
+    override fun signInWithoutPassword(email: String): UUID? {
+        // Locked, like a change of the record, which then deletes the account of its previous address.
+        val customerId =
+            jdbcClient
+                .sql("SELECT id FROM customer WHERE email = :email FOR UPDATE")
+                .param("email", email)
+                .query(UUID::class.java)
+                .list()
+                .singleOrNull() ?: return null
+        jdbcClient
+            .sql(
+                """
+                INSERT INTO customer_account (customer_id, last_sign_in_at) VALUES (:customerId, now())
+                ON CONFLICT (customer_id) DO UPDATE SET last_sign_in_at = excluded.last_sign_in_at
+                """.trimIndent(),
+            ).param("customerId", customerId)
+            .update()
+        return customerId
+    }
+
     override fun find(email: String): CustomerAccount? =
         jdbcClient
             .sql(
                 """
                 SELECT account.customer_id, account.password_hash
                 FROM customer_account account JOIN customer ON customer.id = account.customer_id
-                WHERE customer.email = :email
+                WHERE customer.email = :email AND account.password_hash IS NOT NULL
                 """.trimIndent(),
             ).param("email", email)
             .query { rs, _ ->

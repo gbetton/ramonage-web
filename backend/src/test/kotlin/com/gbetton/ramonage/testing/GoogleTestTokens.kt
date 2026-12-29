@@ -9,9 +9,12 @@ import com.google.api.client.json.webtoken.JsonWebSignature
 import com.google.api.client.testing.http.MockHttpTransport
 import com.google.api.client.testing.http.MockLowLevelHttpResponse
 import com.google.api.client.util.Clock
+import com.nimbusds.jose.jwk.JWKSet
+import com.nimbusds.jose.jwk.RSAKey
 import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.cert.X509Certificate
+import java.security.interfaces.RSAPublicKey
 import java.time.Instant
 import java.util.Base64
 
@@ -55,6 +58,12 @@ object GoogleTestTokens {
                 .setType("JWT")
                 .setKeyId(KEY_ID)
         return JsonWebSignature.signUsingRsaSha256(key, jsonFactory, header, payload)
+    }
+
+    /** Google's keys, as the address of its key set gives them: the made-up key. */
+    fun googleKeySet(): String {
+        val publicKey = keyStore.getCertificate("google-test").publicKey as RSAPublicKey
+        return JWKSet(RSAKey.Builder(publicKey).keyID(KEY_ID).build()).toString()
     }
 
     /** Google's keys, as its certificates URL gives them: the made-up certificate. */

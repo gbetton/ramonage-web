@@ -1,11 +1,16 @@
 package com.gbetton.ramonage.feature.customerspace
 
+import com.gbetton.ramonage.feature.auth.CustomerGoogleSignIn
+import com.gbetton.ramonage.feature.contacts.FakeGoogle
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerInput
 import com.gbetton.ramonage.feature.customeraccount.LinkToken
 import com.gbetton.ramonage.feature.opening.SiteOpening
 import com.gbetton.ramonage.feature.opening.SiteOpeningMemory
 import com.gbetton.ramonage.feature.opening.SiteOpeningStore
+import com.gbetton.ramonage.testing.GoogleTestTokens
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -18,6 +23,9 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import org.springframework.web.util.UriComponentsBuilder
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -25,6 +33,7 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -44,6 +53,9 @@ class CustomerSessionTest(
     private val http = HttpClient.newHttpClient()
     private val cookies = mutableMapOf<String, String>()
     private lateinit var camille: UUID
+
+    // One per test, as the count of the sign-ins outlasts a test.
+    private val clientAddress = "203.0.113.${nextAddress++}"
 
     private fun input(email: String) =
         CustomerInput(
@@ -76,12 +88,22 @@ class CustomerSessionTest(
             .update()
     }
 
-    /** Sends a request with the cookies kept, a change if it has a [body], and keeps the cookies of the answer. */
+    /** Calls a route of the API: see [send]. */
     private fun call(
         path: String,
         body: String? = null,
+    ) = send("/api$path", body)
+
+    /** Sends a request with the cookies kept, a change if it has a [body], and keeps the cookies of the answer. */
+    private fun send(
+        path: String,
+        body: String? = null,
     ): HttpResponse<String> {
-        val request = HttpRequest.newBuilder(URI("http://localhost:$port/api$path"))
+        val request =
+            HttpRequest
+                .newBuilder(
+                    URI("http://localhost:$port$path"),
+                ).header("X-Forwarded-For", clientAddress)
         cookies["__session"]?.let { request.header("Cookie", "__session=$it") }
         if (body != null) {
             request
@@ -105,8 +127,41 @@ class CustomerSessionTest(
         return call("/customer-sign-in", """{"email": "$email", "password": "$password"}""").statusCode()
     }
 
+    private fun redirectionOf(path: String): String = send(path).headers().firstValue("Location").orElseThrow()
+
+    /** Goes to Google and comes back signed in with [email], then returns where the browser is sent. */
+    private fun signInWithGoogle(
+        email: String,
+        verified: Boolean = true,
+    ): String {
+        val consent = UriComponentsBuilder.fromUriString(redirectionOf(CustomerGoogleSignIn.START_PATH)).build()
+        val asked = consent.queryParams.toSingleValueMap()
+        // Never the contacts, the calendar nor the emails, which only an administrator is asked for.
+        assertEquals(setOf("openid", "profile", "email"), asked["scope"]?.split("%20")?.toSet())
+        assertEquals("select_account", asked["prompt"])
+        val now = Instant.now()
+        val payload =
+            GoogleIdToken
+                .Payload()
+                .setEmail(email)
+                .setEmailVerified(verified)
+                .setIssuer("https://accounts.google.com")
+                .setAudience(asked["client_id"])
+                .setSubject("42")
+                .setIssuedAtTimeSeconds(now.epochSecond)
+                .setExpirationTimeSeconds(now.epochSecond + 3600)
+                .setNonce(asked["nonce"])
+        google.answer(
+            "/token",
+            """{"access_token": "ya29.a", "token_type": "Bearer", "expires_in": 3599,
+                "id_token": "${GoogleTestTokens.sign(payload)}"}""",
+        )
+        google.answer("/userinfo", """{"sub": "42", "email": "$email", "email_verified": $verified}""")
+        return redirectionOf("${CustomerGoogleSignIn.RETURN_PATH}?code=code-1&state=${asked["state"]}")
+    }
+
     private fun hasSignedInOnce(): Boolean =
-        jdbcClient.sql("SELECT last_sign_in_at IS NOT NULL FROM customer_account").query(Boolean::class.java).single()
+        jdbcClient.sql("SELECT count(last_sign_in_at) > 0 FROM customer_account").query(Boolean::class.java).single()
 
     @Test
     fun `signs in with the address and the password, however they are typed, and keeps when`() {
@@ -193,7 +248,85 @@ class CustomerSessionTest(
         assertEquals(listOf(401, 204), listOf(signIn(), signIn(password = "Un-autre-7")))
     }
 
+    @Test
+    fun `signs in with Google, as a customer and never an administrator, without a password`() {
+        val paul = customers.create(input("admin@example.com"), ADMIN).id
+
+        // The address of the primary administrator too: on this side, it only opens the customer space.
+        assertEquals("/espace-client", signInWithGoogle("Admin@Example.com"))
+
+        assertEquals(200, call("/customer-space/me").statusCode())
+        assertEquals(listOf(403, 403), listOf("/customers", "/me").map { call(it).statusCode() })
+        assertTrue(call("/session").body().contains(""""signedInAs":"customer""""))
+        val names = jdbcClient.sql("SELECT principal_name FROM spring_session").query(String::class.java).list()
+        assertEquals(listOf(paul.toString()), names.filterNotNull())
+        // The token given to the browser is the one the session keeps.
+        assertEquals(204, call("/logout", "").statusCode())
+        assertEquals(401, signIn("admin@example.com", ""))
+    }
+
+    @Test
+    fun `keeps the password of a customer who signs in with Google`() {
+        assertEquals("/espace-client", signInWithGoogle(EMAIL))
+
+        assertTrue(hasSignedInOnce())
+        cookies.clear()
+        assertEquals(204, signIn())
+    }
+
+    @Test
+    fun `signs nobody in with a Google account that is no customer's, not verified, or shared by two records`() {
+        val refused = "/espace-client/connexion?erreur=compte-inconnu"
+
+        assertEquals(refused, signInWithGoogle("guest@example.com"))
+        assertEquals(refused, signInWithGoogle(EMAIL, verified = false))
+        customers.create(input("paul@example.com"), ADMIN)
+        // CustomerBook refuses it.
+        jdbcClient.sql("UPDATE customer SET email = :email").param("email", EMAIL).update()
+        assertEquals(refused, signInWithGoogle(EMAIL))
+
+        assertEquals(listOf(401, 401), listOf("/customer-space/me", "/me").map { call(it).statusCode() })
+        assertFalse(hasSignedInOnce())
+    }
+
+    @Test
+    fun `sends the customer back to the sign-in when Google signs nobody in`() {
+        redirectionOf(CustomerGoogleSignIn.START_PATH)
+
+        assertEquals(
+            "/espace-client/connexion?erreur=echec",
+            redirectionOf("${CustomerGoogleSignIn.RETURN_PATH}?error=access_denied&state=made-up"),
+        )
+    }
+
+    @Test
+    fun `closes the sign-in with Google with the customer accounts`() {
+        opening.save(SiteOpening(publicSite = true, customerAccount = false), by = ADMIN)
+        openingMemory.forget()
+
+        for (path in listOf(CustomerGoogleSignIn.START_PATH, CustomerGoogleSignIn.RETURN_PATH)) {
+            assertEquals("/espace-client/connexion", redirectionOf(path))
+        }
+        assertTrue(redirectionOf("/oauth2/authorization/google").startsWith("https://accounts.google.com/"))
+    }
+
     companion object {
+        private val google = FakeGoogle().apply { answer("/keys", GoogleTestTokens.googleKeySet()) }
+
+        @DynamicPropertySource
+        @JvmStatic
+        fun useFakeGoogle(properties: DynamicPropertyRegistry) {
+            val provider = "spring.security.oauth2.client.provider.google"
+            properties.add("$provider.token-uri") { "${google.url}/token" }
+            properties.add("$provider.jwk-set-uri") { "${google.url}/keys" }
+            properties.add("$provider.user-info-uri") { "${google.url}/userinfo" }
+        }
+
+        @AfterAll
+        @JvmStatic
+        fun stopGoogle() = google.close()
+
+        private var nextAddress = 1
         private const val ADMIN = "admin@example.com"
         private const val EMAIL = "camille@example.com"
         private const val PASSWORD = "Cheminée-74"
