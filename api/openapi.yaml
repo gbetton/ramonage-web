@@ -2153,6 +2153,21 @@ components:
             $ref: '#/components/schemas/HeatingSystemType'
           description: The heating systems, in the order of the enumeration; empty for a customer without any.
           example: [wood-stove, insert]
+        nextAppointment:
+          allOf:
+            - $ref: '#/components/schemas/SpaceAppointment'
+          description: >-
+            The first appointment that has not ended, the one in progress included, since the customer may still be
+            waiting for it; at the address above. Absent without any.
+    SpaceAppointment:
+      type: object
+      description: An appointment as its customer sees it, without the notes, which are for the administrators.
+      required: [startsAt]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          example: '2026-12-10T09:00:00+01:00'
     CustomerPasswordChoice:
       type: object
       required: [token, password]

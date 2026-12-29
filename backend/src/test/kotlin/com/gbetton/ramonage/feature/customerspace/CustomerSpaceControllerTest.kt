@@ -1,6 +1,11 @@
 package com.gbetton.ramonage.feature.customerspace
 
 import com.gbetton.ramonage.common.Insert
+import com.gbetton.ramonage.feature.appointment.AppointmentBook
+import com.gbetton.ramonage.feature.appointment.AppointmentCustomer
+import com.gbetton.ramonage.feature.appointment.AppointmentFields
+import com.gbetton.ramonage.feature.appointment.CustomerVisits
+import com.gbetton.ramonage.feature.appointment.StoredAppointment
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.customer.CustomerBook
@@ -32,6 +37,9 @@ class CustomerSpaceControllerTest(
     @MockkBean
     private lateinit var customers: CustomerBook
 
+    @MockkBean
+    private lateinit var appointments: AppointmentBook
+
     private val camille = UUID.randomUUID()
     private val signedIn =
         authentication(
@@ -59,6 +67,13 @@ class CustomerSpaceControllerTest(
         every { customers.find(camille) } returns StoredCustomer(camille, fields, Instant.EPOCH, Instant.EPOCH)
     }
 
+    private fun appointmentAt(startsAt: String) =
+        StoredAppointment(
+            id = UUID.randomUUID(),
+            fields = AppointmentFields(camille, Instant.parse(startsAt), 60, notes = "Prévoir l'échelle"),
+            customer = AppointmentCustomer(camille, "Camille", "Durand", "06 39 98 45 67", "Annecy"),
+        )
+
     private fun assertAnswers(expected: String) {
         mockMvc.get("/api/customer-space/me") { with(signedIn) }.andExpect {
             status { isOk() }
@@ -74,11 +89,13 @@ class CustomerSpaceControllerTest(
             fluePipe = true,
             heatingSystems = linkedSetOf(HeatingSystem.OPEN_FIREPLACE, HeatingSystem.WOOD_STOVE),
         )
+        every { appointments.visitsOf(camille) } returns CustomerVisits(next = appointmentAt("2027-01-14T08:00:00Z"))
         assertAnswers(
             """
             {
               "firstName": "Camille", "lastName": "Durand", "phone": "06 39 98 45 67", "address": "Annecy",
-              "inserts": ["wood", "oil"], "fluePipe": true, "heatingSystems": ["wood-stove", "open-fireplace"]
+              "inserts": ["wood", "oil"], "fluePipe": true, "heatingSystems": ["wood-stove", "open-fireplace"],
+              "nextAppointment": {"startsAt": "2027-01-14T08:00:00Z"}
             }
             """,
         )
@@ -87,6 +104,7 @@ class CustomerSpaceControllerTest(
     @Test
     fun `gives a record with nothing optional`() {
         recordOf(null)
+        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null)
         assertAnswers(
             """
             {

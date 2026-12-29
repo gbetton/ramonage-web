@@ -32,6 +32,15 @@ class AppointmentBook(
         return store.datesOf(customerId, clock.instant())
     }
 
+    /**
+     * The visits to tell the customer about. Unlike in [datesOf], the one in progress is still the next one: the
+     * customer may be waiting for it.
+     */
+    fun visitsOf(customerId: UUID): CustomerVisits {
+        val now = clock.instant()
+        return CustomerVisits(next = ofCustomer(customerId).lastOrNull { it.fields.endsAt > now })
+    }
+
     /** The appointments of the customer, past and upcoming, the most recent first. */
     fun ofCustomer(customerId: UUID): List<StoredAppointment> {
         if (!store.customerExists(customerId)) throw UnknownCustomerException(customerId)
@@ -79,8 +88,7 @@ class AppointmentBook(
         fields: AppointmentFields,
         except: UUID?,
     ): AppointmentFields {
-        val end = fields.startsAt.plus(Duration.ofMinutes(fields.durationMinutes.toLong()))
-        if (store.overlaps(fields.startsAt, end, except)) throw AppointmentConflictException()
+        if (store.overlaps(fields.startsAt, fields.endsAt, except)) throw AppointmentConflictException()
         return fields
     }
 

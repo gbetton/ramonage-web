@@ -57,6 +57,21 @@ class AppointmentBookTest {
     }
 
     @Test
+    fun `tells a customer about their next visit until it ends`() {
+        val inProgress = appointments.create(visit, by = "admin@example.com")
+        val later = appointments.create(visit.copy(startsAt = monday.plus(Duration.ofDays(7))), "admin@example.com")
+        appointments.create(visit.copy(startsAt = monday.plus(Duration.ofDays(14))), "admin@example.com")
+
+        // 8 h 30 to 9 h 30 UTC, on Monday.
+        appointments.clock = Clock.fixed(monday.plusSeconds(59 * 60), ZoneOffset.UTC)
+        assertEquals(inProgress, appointments.visitsOf(camilleCustomer.id).next)
+        appointments.clock = Clock.fixed(monday.plusSeconds(60 * 60), ZoneOffset.UTC)
+        assertEquals(later, appointments.visitsOf(camilleCustomer.id).next)
+        appointments.clock = Clock.fixed(monday.plus(Duration.ofDays(30)), ZoneOffset.UTC)
+        assertNull(appointments.visitsOf(camilleCustomer.id).next)
+    }
+
+    @Test
     fun `publishes each change with its place in the history`() {
         val stored = appointments.create(visit, by = "admin@example.com")
         appointments.update(stored.id, visit.copy(durationMinutes = 90), by = "secretariat@example.com")
