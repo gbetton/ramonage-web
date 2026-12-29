@@ -224,12 +224,12 @@ describe('AppointmentFormDialog', () => {
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     });
     const dialog = renderDialog(vi.fn(), camille);
-    const suggestions = within(dialog).getByRole('group', { name: 'Prochains créneaux' });
+    const suggestions = within(dialog).getByRole('group', { name: 'Créneaux proposés' });
 
-    const earliest = await within(suggestions).findByRole('button', { name: 'Le plus tôt Mar. 15 déc. · 9 h' });
+    const earliest = await within(suggestions).findByRole('button', { name: 'Mar. 15 déc. · 9 h' });
     // The afternoon of Tuesday has no appointment: near as a whole, as in the calendar.
     const near = await within(suggestions).findByRole('button', {
-      name: 'Le plus tôt à moins de 10 km Mar. 15 déc. · 13 h',
+      name: 'Mar. 15 déc. · 13 h',
     });
     await userEvent.click(near);
     expect(within(dialog).getByRole('combobox', { name: 'Début *' })).toHaveValue('13:00');
@@ -240,9 +240,11 @@ describe('AppointmentFormDialog', () => {
 
     // Another maximum asks the roads again: the customers answered as far may now be near.
     fireEvent.change(within(dialog).getByRole('slider', { name: "Proche jusqu'à" }), { target: { value: '30' } });
-    expect(
-      await within(suggestions).findByRole('button', { name: 'Le plus tôt à moins de 30 km Mar. 15 déc. · 9 h' }),
-    ).toBeInTheDocument();
+    // The earliest slot is then near too: it is proposed once.
+    await vi.waitFor(() => {
+      expect(within(suggestions).queryByRole('button', { name: 'Mar. 15 déc. · 13 h' })).not.toBeInTheDocument();
+    });
+    expect(within(suggestions).getByRole('button')).toHaveAccessibleName('Mar. 15 déc. · 9 h');
   });
 
   it('asks the roads in the order of the slots, and stops once a near slot is found', async () => {
@@ -274,11 +276,9 @@ describe('AppointmentFormDialog', () => {
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     });
     const dialog = renderDialog(vi.fn(), camille);
-    const suggestions = within(dialog).getByRole('group', { name: 'Prochains créneaux' });
+    const suggestions = within(dialog).getByRole('group', { name: 'Créneaux proposés' });
 
-    expect(
-      await within(suggestions).findByRole('button', { name: 'Le plus tôt à moins de 10 km Mer. 16 déc. · 8 h' }),
-    ).toBeInTheDocument();
+    expect(await within(suggestions).findByRole('button', { name: 'Mer. 16 déc. · 8 h' })).toBeInTheDocument();
     const asked = fetchMock.mock.calls
       .map(([request]) => new URL(request.url))
       .filter((url) => url.pathname.endsWith('/distances'))
@@ -293,7 +293,7 @@ describe('AppointmentFormDialog', () => {
     expect(asked).not.toContainEqual(['c01']);
   });
 
-  it('asks for a customer before suggesting a near slot', async () => {
+  it('proposes only the earliest slot without a customer', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 10, 10) });
     stubApi({
       'GET /working-hours': () => Response.json(defaultWorkingHours),
@@ -301,13 +301,11 @@ describe('AppointmentFormDialog', () => {
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     });
     const dialog = renderDialog();
-    const suggestions = within(dialog).getByRole('group', { name: 'Prochains créneaux' });
+    const suggestions = within(dialog).getByRole('group', { name: 'Créneaux proposés' });
 
     // Monday 14 is an absence, not suggested: the earliest slot is on Tuesday.
-    expect(
-      await within(suggestions).findByRole('button', { name: 'Le plus tôt Mar. 15 déc. · 8 h' }),
-    ).toBeInTheDocument();
-    expect(suggestions).toHaveTextContent("Le plus tôt à moins de 10 km Choisissez d'abord un client");
+    expect(await within(suggestions).findByRole('button', { name: 'Mar. 15 déc. · 8 h' })).toBeInTheDocument();
+    expect(within(suggestions).getAllByRole('button')).toHaveLength(1);
   });
 
   it('tells when no slot is free within 3 months', async () => {
@@ -319,12 +317,11 @@ describe('AppointmentFormDialog', () => {
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
     });
     const dialog = renderDialog(vi.fn(), camille);
-    const suggestions = within(dialog).getByRole('group', { name: 'Prochains créneaux' });
+    const suggestions = within(dialog).getByRole('group', { name: 'Créneaux proposés' });
 
     await vi.waitFor(() => {
-      expect(suggestions).toHaveTextContent("Le plus tôt Aucun créneau libre d'ici le 13 mars");
+      expect(suggestions).toHaveTextContent("Aucun créneau libre d'ici le 13 mars");
     });
-    expect(suggestions).toHaveTextContent("Aucun créneau proche d'ici le 13 mars");
     expect(within(suggestions).queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -375,7 +372,7 @@ describe('AppointmentFormDialog', () => {
     });
     const dialog = renderDialog(vi.fn(), camille);
 
-    await userEvent.click(await within(dialog).findByRole('button', { name: 'Le plus tôt Mar. 15 déc. · 8 h' }));
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Mar. 15 déc. · 8 h' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
     await vi.waitFor(() => {

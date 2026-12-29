@@ -551,14 +551,10 @@
       "closed": "{{date}} : fermé"
     },
     "nextSlots": {
-      "title": "Prochains créneaux",
-      "earliest": "Le plus tôt",
-      "near": "Le plus tôt à moins de {{nearness}}",
+      "title": "Créneaux proposés",
       "slot": "{{day}} · {{time}}",
       "none": "Aucun créneau libre d'ici le {{date}}",
-      "noneNear": "Aucun créneau proche d'ici le {{date}}",
-      "searching": "Recherche…",
-      "noCustomer": "Choisissez d'abord un client"
+      "searching": "Recherche…"
     },
     "nearness": {
       "label": "Proche jusqu'à",
