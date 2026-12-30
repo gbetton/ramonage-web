@@ -26,6 +26,7 @@ import com.gbetton.ramonage.api.model.ServiceKind as ApiServiceKind
 @RequestMapping("/api")
 class CallbackController(
     private val store: CallbackRequestStore,
+    private val requests: CallbackRequests,
     private val customers: CallbackCustomers,
 ) : CallbackApi {
     /**
@@ -47,7 +48,7 @@ class CallbackController(
         if (blank || insertsWithoutSweeping || !FrenchPhone.isValid(request.phone)) {
             return ResponseEntity.badRequest().build()
         }
-        store.insert(request)
+        requests.send(request)
         return ResponseEntity.noContent().build()
     }
 

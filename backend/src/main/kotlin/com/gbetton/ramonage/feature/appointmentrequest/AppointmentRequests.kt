@@ -7,7 +7,9 @@ import com.gbetton.ramonage.feature.availability.OfferedDay
 import com.gbetton.ramonage.feature.availability.OfferedSlot
 import com.gbetton.ramonage.feature.services.ServiceDurationSettings
 import com.gbetton.ramonage.feature.services.ServiceKind
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -45,6 +47,9 @@ data class RequestToAnswer(
     val slots: List<RequestedSlot>,
 )
 
+/** Published once a customer asked for an appointment, in the same transaction, for what tells the administrators. */
+data object AppointmentRequested
+
 /** The appointments that the customers ask for. A request takes nothing in the agenda. */
 @Component
 class AppointmentRequests(
@@ -52,6 +57,7 @@ class AppointmentRequests(
     private val availability: Availability,
     private val durations: ServiceDurationSettings,
     private val appointments: AppointmentStore,
+    private val events: ApplicationEventPublisher,
 ) {
     // Replaced by the tests, to fix the time.
     internal var clock: Clock = Clock.systemUTC()
@@ -63,6 +69,7 @@ class AppointmentRequests(
      * Sends the request of the customer, if its slots are still offered and no other request of theirs waits. Trims
      * the message, and drops it when empty.
      */
+    @Transactional
     fun send(
         customerId: UUID,
         request: AppointmentRequest,
@@ -71,6 +78,7 @@ class AppointmentRequests(
         val offered = offeredFor(request.services).flatMap { it.slots }.mapTo(mutableSetOf()) { it.startsAt }
         if (!offered.containsAll(request.slots)) throw SlotNotOfferedException()
         if (!store.insert(customerId, request.copy(message = message))) throw RequestAlreadyWaitingException()
+        events.publishEvent(AppointmentRequested)
     }
 
     /** Cancels the waiting request of the customer, unless it was answered meanwhile. */

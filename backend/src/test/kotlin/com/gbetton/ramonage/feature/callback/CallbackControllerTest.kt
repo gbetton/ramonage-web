@@ -47,7 +47,11 @@ import java.util.UUID
 
 @WebMvcTest(CallbackController::class)
 @WithAppSecurity
-@Import(CallbackControllerTest.InMemoryCallbackRequestStoreConfig::class, CallbackCustomers::class)
+@Import(
+    CallbackControllerTest.InMemoryCallbackRequestStoreConfig::class,
+    CallbackCustomers::class,
+    CallbackRequests::class,
+)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class CallbackControllerTest(
     @Autowired private val mockMvc: MockMvc,

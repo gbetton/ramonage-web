@@ -118,7 +118,7 @@ class FeatureDependenciesTest {
                 "location" to setOf("address", "background", "customer"),
                 "notice" to setOf("appointment", "auth", "customer"),
                 "opening" to setOf("admin", "auth"),
-                "phone" to setOf("admin", "auth"),
+                "phone" to setOf("admin", "appointmentrequest", "auth", "background", "callback"),
                 "planning" to setOf("auth"),
                 "retention" to setOf("appointment", "auth", "background", "customer", "customeraccount"),
                 "route" to setOf("address", "appointment", "auth", "location", "planning"),
