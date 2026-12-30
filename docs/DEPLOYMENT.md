@@ -48,8 +48,7 @@ The database is billed apart, by [Neon](https://neon.com/pricing).
 third instance would leave none, a secret for each value would be billed again, and scripts are needed to stay under the
 limit. The secrets of the GitHub environments, given to Cloud Run at each deployment, would cost nothing and need less
 code. They were not chosen because GitHub would then hold the access to the database, the values would be readable in the
-configuration of Cloud Run, and each renewal of the access to Google Drive would need a deployment. To look at again if
-the free quota changes or is no longer enough.
+configuration of Cloud Run. To look at again if the free quota changes or is no longer enough.
 
 **See what is billed:** "Billing", "Reports" in the [Google Cloud console](https://console.cloud.google.com/billing),
 grouped by service. **Stop everything:** `gcloud billing projects unlink <project>`: the instance no longer works, and
@@ -97,19 +96,20 @@ Platform":
 1. **Branding:** app name `Ramonage Gestion`, the same on both instances: nothing on the screens tells test from
    production. Support and contact e-mail: the primary administrator's.
 2. **Audience:** "External", then **"Publish app"**, so that it is "In production": in "Testing", Google ends the
-   Google Contacts access after 7 days. The app is not verified by Google: the consent screen says so, and the
+   access to the account (contacts, calendar, emails and backups) after 7 days, and the app asks for it again at the
+   first sign-in from the 5th day. Once published, turn that renewal off (step 5). The app is not verified by Google: the consent screen says so, and the
    administrator continues through "Advanced". Verification is not needed for the few accounts that use it.
 3. **Data access:** add the scopes `https://www.googleapis.com/auth/contacts`,
-   `https://www.googleapis.com/auth/calendar.app.created` and `https://www.googleapis.com/auth/gmail.send`.
+   `https://www.googleapis.com/auth/calendar.app.created`, `https://www.googleapis.com/auth/gmail.send` and
+   `https://www.googleapis.com/auth/drive.file`, which only reaches the files that the app itself creates: its backups.
 4. **Clients:** "Create client", type "Web application", with the authorized redirect URIs
    `https://ramonage-betton-test.web.app/login/oauth2/code/google`,
    `https://ramonage-betton-test.web.app/login/oauth2/code/google-customer` and
    `https://ramonage-betton-test.web.app/oauth2/google-contacts/callback`. Keep its ID and secret for step 4.
 5. For the Android app, also create a client of type "Android", as the README describes ("Google sign-in").
-6. For the database backups, create a client of type "Desktop app", named `Ramonage Backup`. Keep its ID and secret
-   for step 4. Its scope, `https://www.googleapis.com/auth/drive.file`, only reaches the files that the backup itself
-   creates. As long as the app stays in "Testing" (point 2), the backups stop 7 days after each authorization: see
-   "Access to Google Drive lost" [below](#database-backup).
+6. Create a client of type "Desktop app", named `Ramonage Backup`, and keep its ID and secret for step 4. The backups no
+   longer use it: it goes away, with `scripts/authorize-backup-drive.sh`, once a backup has worked with the access of the
+   app on the test instance (#316).
 
 ### 4. Google Cloud setup
 
@@ -142,15 +142,8 @@ It keeps the values in two secrets, each a JSON object that only its own service
 which the back end receives as `SPRING_APPLICATION_JSON`, and `ramonage-backup`, which the backup job receives as
 `BACKUP_SECRETS`. The database's are in both.
 
-Then give the backups their access to Google Drive, signing in with the primary administrator's account, the one of
-Google Contacts and Google Calendar; the script refuses any other:
-
-```sh
-scripts/authorize-backup-drive.sh ramonage-betton-test
-```
-
-Both scripts come before the deployment, which needs both secrets. On an instance already deployed, run them again
-before merging a change that adds a value, and `gcp-setup.sh` before one that adds an API or a role. Add a value to one of the two secrets (`scripts/instance-secrets.sh`), never
+The script comes before the deployment, which needs both secrets. On an instance already deployed, run it again before
+merging a change that adds a value, an API or a role. Add a value to one of the two secrets (`scripts/instance-secrets.sh`), never
 in a secret of its own, which would use up the free quota.
 
 At the end, it prints the four GitHub variables of the instance.
@@ -196,6 +189,13 @@ Then set its four variables as above, with `--env production`.
    gh variable set EMAIL_SENDER --env production --body <address>
    ```
 
+**Published OAuth app:** its access to Google no longer ends after 7 days. Turn off the renewal of the consent, then
+deploy again:
+
+```sh
+gh variable set GOOGLE_CONSENT_RENEWAL --env production --body false
+```
+
 ### 6. Deploy
 
 - **Test:** every push on `main` deploys it once CI passes, if it is still the latest commit of `main`. For the first time, run it by hand: "Actions",
@@ -223,13 +223,15 @@ Without that variable, as locally by default, the back end only logs that a phon
 
 ### 7. Check
 
-1. Open `https://ramonage-betton-test.web.app` and sign in with the primary administrator's account.
-2. On the history page, connect Google Contacts, then add a customer: it reaches the contacts within a few seconds,
+1. Open `https://ramonage-betton-test.web.app`, sign in with the primary administrator's account, and tick every
+   permission that Google asks for: the backups need theirs too.
+2. Add a customer: it reaches the contacts within a few seconds,
    and an appointment the "Ramonage" calendar.
 3. Open the route of a day with an appointment: the addresses are located on the map.
 4. Start a backup, `gcloud run jobs execute ramonage-backup --region europe-west1 --wait`: a file
    `ramonage-test-<date>.dump.age` reaches the folder in Google Drive. Restore it once, as described
-   [below](#database-backup). The job's log shows "Asking the back end for its daily work", without a failure after it.
+   [below](#database-backup). The job's log shows "Asking the back end for its daily work", then "Asking the back
+   end for the access to Google Drive", without a failure after them.
 
 The back end's log: `gcloud run services logs read ramonage-backend --region europe-west1`, or "Cloud Run",
 `ramonage-backend`, "Logs" in the console.
@@ -237,7 +239,8 @@ The back end's log: `gcloud run services logs read ramonage-backend --region eur
 ## Database backup
 
 Every night at 4:30 (Paris time), the job `ramonage-backup` first asks the back end for its daily work, such as deleting
-the old history. It then exports the database, encrypts the export, uploads it to Google Drive, then deletes for good
+the old history, then for an access to Google Drive, good for about an hour and limited to the files of the app: the
+job never holds the lasting access. It then exports the database, encrypts the export, uploads it to Google Drive, then deletes for good
 the backups older than 30 days ([`backup/backup.sh`](../backup/backup.sh)). When a step fails, no backup is deleted, and
 an e-mail warns you. When only the daily work fails, the backup is made all the same, and the e-mail is sent too: the
 job's log says which of the two failed. A failed job runs once more: two backups of the same night are then normal. The
@@ -263,12 +266,16 @@ files hold customers' data: do not share the folder.
 4. Compare a few tables with what you expect, for example the number of customers.
 5. To use it for the instance, change the three `datasource-...` values, then deploy again (see "Later").
 
-**Access to Google Drive lost** (the log says `invalid_grant`): run `scripts/authorize-backup-drive.sh` again. While
-the app is in "Testing", Google ends the access after 7 days: run it every week, or the backups fail, with an e-mail
-each time, until you do. The backups already in Google Drive stay there.
+**No access to Google Drive** (the job's log says "The back end gave no access to Google Drive"): sign in to the web app
+with the primary administrator's account, and accept Google's consent. While the OAuth app is in "Testing", Google ends
+the access after 7 days: sign in at least once between the 5th and the 7th day after the last consent, or the backups
+fail, with an e-mail each time, until you do. Signing in to the Android app does not ask for the consent. If you are not
+asked for it, the back end's log says why: `google-unavailable` when Google did not answer. The backups already in Google
+Drive stay there, and no backup is made while the back end is down.
 
 **On another host:** the image only needs a container host and a timer. Build it with `docker build backup`, and start
-it every night with the variables listed at the top of `backup.sh`; the timer, the secrets and the e-mail are the only
+it every night with the variables listed at the top of `backup.sh`, with an access to Google Drive of its own
+(`RCLONE_CONFIG_DRIVE_TOKEN`) or another destination of rclone; the timer, the secrets and the e-mail are the only
 parts that belong to Google Cloud.
 
 ## Later
