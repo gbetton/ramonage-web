@@ -145,8 +145,9 @@ absences and the appointments of the agenda, and the [duration of the services](
 
 The space then shows the request, **En attente de réponse**, with its slots and its message: it is not an appointment
 yet, and its slots are still offered to the other customers. A customer has one waiting request at a time. **Annuler la
-demande** cancels it, once confirmed, and another one can be sent. A refused request says so, and **Choisir un autre
-créneau** opens the page again with the same services.
+demande** cancels it, once confirmed, and another one can be sent. An accepted request becomes the next appointment. A
+refused one says so, and **Choisir un autre créneau** opens the page again with the same services. An email tells the
+customer of either answer.
 
 ![The customer space with a request that waits for an answer: the service, the slots in order of preference, the message, and the button to cancel it](docs/images/customer-request-waiting.png)
 
@@ -326,14 +327,20 @@ message if any, and one to three slots in order of preference. A slot that anoth
 **Déjà pris**, and one that has gone by **Passé**: neither can be chosen any more. The count beside the title gives how
 many requests wait.
 
-![The appointment requests: three cards, each with the customer, the message if any, the slots in order of preference, one of them already taken, and the button to see them in the calendar](docs/images/appointment-requests.png)
+**Valider** makes the appointment at once on the slot chosen, with the services of the request, and the message of the
+customer as its notes; **Refuser** closes the request without an appointment. The request leaves the list, and a message
+in green above the others says so, with a link to the new appointment. The customer receives an email: the date, the
+times and the services of the appointment, or a link to choose other slots.
+
+![The appointment requests: three cards, each with the customer, the message if any, the slots in order of preference, one of them already taken, and the buttons to see them in the calendar, to accept the slot chosen and to refuse the request](docs/images/appointment-requests.png)
 
 **Voir dans le calendrier** opens the agenda on the week of the slot chosen, which is filled; the other slots of the
 request are dashed. The appointments just before and after it stand out, with the road from one to the slot and from the
 slot to the other, as a distance or a driving time like in the agenda. Clicking another slot, in the calendar or in the
 panel on the right, goes to it, and the arrows ‹ and › show the other weeks. On a phone, only the day of the slot shows.
+**Valider** and **Refuser**, in the panel, do the same as in the list, then lead back to it.
 
-![The agenda of an appointment request: the slot chosen filled, below the appointment before it with the road between them, and the panel with the customer and the slots](docs/images/request-calendar.png)
+![The agenda of an appointment request: the slot chosen filled, below the appointment before it with the road between them, and the panel with the customer, the slots and the buttons to answer](docs/images/request-calendar.png)
 
 ### Callback requests
 

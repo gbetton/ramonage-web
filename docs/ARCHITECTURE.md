@@ -295,6 +295,10 @@ single transaction.
   still `waiting`, calls `AppointmentBook.create`, which locks the appointments and refuses a slot taken meanwhile,
   then closes the request and queues the email. Two administrators at once, or a customer who cancels meanwhile, get
   409. The appointment takes the message of the customer as its notes.
+- Refusing a request locks it in the same way, closes it and queues its email. Both answers are given at once, without a
+  confirmation, as chosen by the owner. The email of an accepted request gives the appointment as it is when the email is
+  sent, with no link while the customer space is closed. The one of a refused request is only a link to choose other
+  slots: it is not sent while the space is closed, nor once the customer has sent another request.
 - A request holds one to three slots, in order of preference, as decided by the owner (#182), and a message if the
   customer adds one, as long as the notes of an appointment (#183). Only the starts are kept: the end shown follows the
   durations of the services, like the appointment that accepting the request would make.
