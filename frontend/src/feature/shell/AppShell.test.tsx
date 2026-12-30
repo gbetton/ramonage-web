@@ -41,6 +41,7 @@ function renderShell(callbackRequestsPage = <h1>Page des demandes de rappel</h1>
           { index: true, element: <h1>Page d'accueil</h1> },
           { path: 'clients', element: <h1>Page des clients</h1> },
           { path: 'rendez-vous', element: <h1>Page des rendez-vous</h1> },
+          { path: 'demandes-de-rendez-vous', element: <h1>Page des demandes de rendez-vous</h1> },
           { path: 'demandes-de-rappel', element: callbackRequestsPage },
           { path: 'historique', element: <h1>Page de l'historique</h1> },
           { path: 'administrateurs', element: <h1>Page des administrateurs</h1> },
@@ -92,6 +93,18 @@ describe('AppShell', () => {
 
     expect(await screen.findByRole('heading', { name: 'Page des rendez-vous' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/rendez-vous');
+  });
+
+  it('leads to the appointment requests page', async () => {
+    stubApi({
+      'GET /me': () => Response.json(signedInAdmin),
+    });
+    const router = renderShell();
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Demandes de RDV' }));
+
+    expect(await screen.findByRole('heading', { name: 'Page des demandes de rendez-vous' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/demandes-de-rendez-vous');
   });
 
   it('leads to the callback requests page', async () => {

@@ -13,6 +13,7 @@ import {
   CUSTOMER_SIGN_IN_PATH,
 } from './feature/customersignin/customerSignInPaths';
 import { APPOINTMENT_REQUEST_PATH, CUSTOMER_SPACE_PATH } from './feature/customerspace/customerSpacePaths';
+import { APPOINTMENT_REQUESTS_PATH } from './feature/requests/appointmentRequestPaths';
 import { CALLBACK_REQUESTS_PATH } from './feature/requests/callbackRequestPaths';
 import { ROUTE_PATH } from './feature/route/routePaths';
 import { SAMPLE_DATA_PATH } from './feature/sample/samplePaths';
@@ -121,6 +122,14 @@ const router = createBrowserRouter([
               },
               { path: APPOINTMENTS_PATH, lazy: adminApp((app) => ({ Component: app.AppointmentsPage })) },
               { path: ROUTE_PATH, lazy: adminApp((app) => ({ Component: app.RoutePage })) },
+              {
+                path: APPOINTMENT_REQUESTS_PATH,
+                lazy: adminApp((app) => ({ Component: app.AppointmentRequestsPage })),
+              },
+              {
+                path: `${APPOINTMENT_REQUESTS_PATH}/:requestId`,
+                lazy: adminApp((app) => ({ Component: app.RequestCalendarPage })),
+              },
               { path: CALLBACK_REQUESTS_PATH, lazy: adminApp((app) => ({ Component: app.CallbackRequestsPage })) },
               { path: HISTORY_PATH, lazy: adminApp((app) => ({ Component: app.HistoryPage })) },
               { path: ADMINS_PATH, lazy: adminApp((app) => ({ Component: app.AdminsPage })) },

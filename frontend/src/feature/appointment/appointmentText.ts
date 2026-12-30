@@ -26,6 +26,11 @@ export function dayAndMonthText(date: Date): string {
   return dayAndMonth.format(date);
 }
 
+/** "14 mars", "20 déc.": the day of a recent or coming event, in a list. */
+export function shortDayAndMonthText(date: Date): string {
+  return shortDayAndMonth.format(date);
+}
+
 /** "jeu. 10 déc. 2026": the day of an appointment, in a list. */
 export function shortDateText(date: Date): string {
   return shortDate.format(date);

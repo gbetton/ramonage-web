@@ -4,6 +4,7 @@ import { ADMINS_PATH } from '../admin/adminPaths';
 import { APPOINTMENTS_PATH } from '../appointment/appointmentPaths';
 import { HISTORY_PATH } from '../contacts/contactSyncPaths';
 import { useInstance } from '../instance/useInstance';
+import { APPOINTMENT_REQUESTS_PATH } from '../requests/appointmentRequestPaths';
 import { CALLBACK_REQUESTS_PATH } from '../requests/callbackRequestPaths';
 import { useToHandleCount } from '../requests/useCallbackRequests';
 import { SAMPLE_DATA_PATH } from '../sample/samplePaths';
@@ -34,6 +35,12 @@ export function AppShell() {
           </NavLink>
           <NavLink to={APPOINTMENTS_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
             {t('shell.links.appointments')}
+          </NavLink>
+          <NavLink
+            to={APPOINTMENT_REQUESTS_PATH}
+            className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}
+          >
+            {t('shell.links.appointmentRequests')}
           </NavLink>
           <NavLink
             to={CALLBACK_REQUESTS_PATH}

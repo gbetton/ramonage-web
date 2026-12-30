@@ -337,6 +337,7 @@
     "links": {
       "customers": "Clients",
       "appointments": "Rendez-vous",
+      "appointmentRequests": "Demandes de RDV",
       "callbackRequests": "Demandes de rappel",
       "history": "Historique",
       "admins": "Administrateurs",
@@ -633,6 +634,25 @@
     "suggestions": "Suggestions d'adresse",
     "townSuggestions": "Suggestions de commune",
     "source": "Suggestions de la Base Adresse Nationale"
+  },
+  "appointmentRequests": {
+    "title": "Demandes de rendez-vous",
+    "empty": "Aucune demande de rendez-vous.",
+    "loadError": "Les demandes de rendez-vous n'ont pas pu être chargées. Rechargez la page.",
+    "receivedOn": "Reçue le {{date}}",
+    "message": "Message du client",
+    "slots": "Créneaux proposés",
+    "slot": "{{day}} · {{time}}",
+    "choice_ordinal_one": "{{count}}er choix",
+    "choice_ordinal_other": "{{count}}e choix",
+    "taken": "Déjà pris",
+    "past": "Passé",
+    "showInCalendar": "Voir dans le calendrier",
+    "showInCalendarOf": "Voir dans le calendrier la demande de {{name}}",
+    "back": "‹ Retour aux demandes",
+    "titleOf": "Demande de {{name}}",
+    "titleWithoutName": "Demande de rendez-vous",
+    "notWaiting": "Cette demande n'attend plus de réponse."
   },
   "callbackRequests": {
     "title": "Demandes de rappel",
