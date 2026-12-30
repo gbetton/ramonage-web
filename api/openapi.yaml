@@ -632,6 +632,48 @@ paths:
           description: Nobody is signed in.
         '403':
           description: A customer is signed in, not an administrator.
+  /appointment-requests/{id}/acceptance:
+    post:
+      tags: [appointment-requests]
+      operationId: acceptAppointmentRequest
+      summary: Accept one of the slots of an appointment request
+      description: >-
+        Creates the appointment, with the customer and the services of the request, and its message as notes, and closes
+        the request, all or nothing. The appointment lasts as long as its services take now.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentRequestAcceptance'
+      responses:
+        '201':
+          description: The appointment, as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '400':
+          description: The slot is not one of the request. Nothing is changed.
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: A customer is signed in, not an administrator.
+        '404':
+          description: There is no such appointment request.
+        '409':
+          description: The slot is not free any more, or the request no longer waits for an answer. Nothing is changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentRequestConflict'
   /waiting-counts:
     get:
       tags: [waiting]
@@ -2461,6 +2503,25 @@ components:
           type: string
           format: date-time
           description: When the customer sent the request.
+    AppointmentRequestAcceptance:
+      type: object
+      required: [startsAt]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          description: The start of the slot accepted, one of those of the request.
+          example: '2027-01-19T10:00:00+01:00'
+    AppointmentRequestConflict:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [slot_taken, not_waiting]
+          description: >-
+            Why the request was not answered. slot_taken: an appointment is now over the slot, even in part, or it has
+            already started. not_waiting: another administrator answered the request, or its customer cancelled it.
     RequestedSlot:
       type: object
       required: [startsAt, durationMinutes, state]

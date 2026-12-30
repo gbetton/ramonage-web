@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import java.sql.ResultSet
 import java.sql.Timestamp
+import java.sql.Types
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -78,18 +79,48 @@ class JdbcAppointmentRequestStore(
                 WHERE customer_id = :customerId ORDER BY sent_at DESC, id LIMIT 1
                 """.trimIndent(),
             ).param("customerId", customerId)
+            .query { rs, _ -> storedRequest(rs) }
+            .optional()
+            .orElse(null)
+
+    override fun lock(id: UUID): OwnedAppointmentRequest? =
+        jdbcClient
+            .sql("SELECT id, customer_id, services, message, state FROM appointment_request WHERE id = :id FOR UPDATE")
+            .param("id", id)
             .query { rs, _ ->
-                val state = rs.getString("state")
-                StoredAppointmentRequest(
-                    AppointmentRequest(
-                        services = rs.getServices("services"),
-                        slots = slotsOf(rs.getObject("id", UUID::class.java)),
-                        message = rs.getString("message"),
-                    ),
-                    RequestState.entries.single { it.value == state },
-                )
+                OwnedAppointmentRequest(rs.getObject("customer_id", UUID::class.java), storedRequest(rs))
             }.optional()
             .orElse(null)
+
+    override fun answer(
+        id: UUID,
+        answer: RequestAnswer,
+    ) {
+        jdbcClient
+            .sql(
+                """
+                UPDATE appointment_request
+                SET state = :state, answered_by = :by, answered_at = now(), appointment_id = :appointmentId
+                WHERE id = :id
+                """.trimIndent(),
+            ).param("id", id)
+            .param("state", answer.state.value)
+            .param("by", answer.by)
+            .param("appointmentId", answer.appointmentId, Types.OTHER)
+            .update()
+    }
+
+    private fun storedRequest(rs: ResultSet): StoredAppointmentRequest {
+        val state = rs.getString("state")
+        return StoredAppointmentRequest(
+            AppointmentRequest(
+                services = rs.getServices("services"),
+                slots = slotsOf(rs.getObject("id", UUID::class.java)),
+                message = rs.getString("message"),
+            ),
+            RequestState.entries.single { it.value == state },
+        )
+    }
 
     // The slots come with their request, so that the number of queries does not grow with the number of requests.
     override fun findWaiting(): List<WaitingAppointmentRequest> =

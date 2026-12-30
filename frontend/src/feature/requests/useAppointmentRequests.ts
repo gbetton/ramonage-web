@@ -5,10 +5,12 @@ import type { components } from '../../api/schema';
 export type WaitingAppointmentRequest = components['schemas']['WaitingAppointmentRequest'];
 export type RequestedSlot = components['schemas']['RequestedSlot'];
 
+export const APPOINTMENT_REQUESTS_QUERY_KEY = ['appointment-requests'];
+
 /** The appointment requests that wait for an answer, the oldest first. */
 export function useAppointmentRequests() {
   return useQuery({
-    queryKey: ['appointment-requests'],
+    queryKey: APPOINTMENT_REQUESTS_QUERY_KEY,
     queryFn: async () => {
       const { data, response } = await apiClient.GET('/appointment-requests');
       if (!response.ok || data === undefined) {

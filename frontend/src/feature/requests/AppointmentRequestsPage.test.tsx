@@ -3,13 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { noAnswer, renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import { AppointmentRequestsPage } from './AppointmentRequestsPage';
-import { hugoRequest, louisRequest } from './requestFixtures';
+import { hugoAppointment, hugoRequest, louisRequest } from './requestFixtures';
 
 function renderPage(answer: () => Response | Promise<Response>, others: ApiResponses = {}) {
   stubApi({ 'GET /appointment-requests': answer, ...others });
   return renderRoutes(
     [
       { path: '/demandes-de-rendez-vous', element: <AppointmentRequestsPage /> },
+      { path: '/rendez-vous', element: <h1>Agenda</h1> },
       { path: '/demandes-de-rendez-vous/:requestId', element: <h1>Calendrier de la demande</h1> },
     ],
     '/demandes-de-rendez-vous',
@@ -66,6 +67,78 @@ describe('AppointmentRequestsPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Calendrier de la demande' })).toBeInTheDocument();
     expect(router.state.location.search).toBe('?creneau=3');
+  });
+
+  it('accepts the slot chosen at once, says so in green, and takes the request off the list', async () => {
+    let waiting = [hugoRequest, louisRequest];
+    const bodies: unknown[] = [];
+    const counts = vi.fn(() => Response.json({ callbackRequests: 0, appointmentRequests: waiting.length }));
+    const router = renderPage(() => Response.json(waiting), {
+      'GET /waiting-counts': counts,
+      [`POST /appointment-requests/${hugoRequest.id}/acceptance`]: async (request) => {
+        bodies.push(await request.json());
+        waiting = [louisRequest];
+        return Response.json(hugoAppointment, { status: 201 });
+      },
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Jeu\. 21 janv\. · 14 h/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Valider le créneau choisi pour Hugo Roux' }));
+
+    expect(await screen.findByText(/Le rendez-vous de Hugo Roux est créé/)).toHaveTextContent(
+      'Le rendez-vous de Hugo Roux est créé : jeudi 21 janvier 2027 à 14 h. Voir le rendez-vous',
+    );
+    expect(bodies).toEqual([{ startsAt: '2027-01-21T13:00:00Z' }]);
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'Hugo Roux' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('heading', { name: 'Louis Bernard' })).toBeInTheDocument();
+    expect(counts).toHaveBeenCalledTimes(2);
+
+    await userEvent.click(screen.getByRole('link', { name: 'Voir le rendez-vous' }));
+    expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe(`?semaine=2027-01-18&rdv=${hugoAppointment.id}`);
+  });
+
+  it.each([
+    [
+      409,
+      { code: 'slot_taken' },
+      "Le créneau choisi pour Hugo Roux n'est plus libre : aucun rendez-vous n'a été créé.",
+    ],
+    [409, { code: 'not_waiting' }, "La demande de Hugo Roux n'attend plus de réponse"],
+    [404, {}, "La demande de Hugo Roux n'attend plus de réponse"],
+    [500, {}, "La réponse à la demande de Hugo Roux n'a pas pu être enregistrée. Réessayez."],
+  ])('says above the requests why nothing was done (%i %j)', async (status, body, message) => {
+    const list = vi.fn(() => Response.json([hugoRequest]));
+    renderPage(list, {
+      [`POST /appointment-requests/${hugoRequest.id}/acceptance`]: () => Response.json(body, { status }),
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Valider/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    // The slots may have changed.
+    await vi.waitFor(() => {
+      expect(list).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('says that the answer failed when the server cannot be reached', async () => {
+    renderPage(() => Response.json([hugoRequest]), {
+      [`POST /appointment-requests/${hugoRequest.id}/acceptance`]: () => Promise.reject(new TypeError('Failed')),
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Valider/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("n'a pas pu être enregistrée. Réessayez.");
+  });
+
+  it('accepts no slot when none is free', async () => {
+    const taken = { ...hugoRequest, slots: hugoRequest.slots.map((slot) => ({ ...slot, state: 'taken' })) };
+    renderPage(() => Response.json([taken]));
+
+    expect(await screen.findByRole('button', { name: /^Valider/ })).toBeDisabled();
   });
 
   it('counts the requests again when it opens, for the number in the menu', async () => {

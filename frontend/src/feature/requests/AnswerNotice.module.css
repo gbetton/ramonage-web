@@ -1,0 +1,14 @@
+.success {
+  composes: success from '../../ui/FormCard.module.css';
+  font-size: 14px;
+}
+
+.error {
+  composes: error from '../../ui/FormCard.module.css';
+  font-size: 14px;
+}
+
+.link {
+  font-weight: 600;
+  color: inherit;
+}

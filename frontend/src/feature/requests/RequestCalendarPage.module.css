@@ -41,6 +41,12 @@
   composes: contact from './AppointmentRequestsPage.module.css';
 }
 
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* As the grid then shows a single day: the request first, above it. */
 @media (max-width: 779px) {
   .panel {

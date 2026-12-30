@@ -1,3 +1,4 @@
+import type { Appointment } from '../appointment/useAppointments';
 import type { WaitingAppointmentRequest } from './useAppointmentRequests';
 
 /** A request for both services, 3 hours, with a slot already taken, then two free ones in the week of 18 January. */
@@ -18,6 +19,16 @@ export const hugoRequest: WaitingAppointmentRequest = {
   ],
   message: 'Sonnez au portail.',
   sentAt: '2026-12-21T10:00:00Z',
+};
+
+/** The appointment made by accepting the third choice. */
+export const hugoAppointment: Appointment = {
+  id: '6f1c1f0e-0000-4000-8000-0000000000b1',
+  customer: hugoRequest.customer,
+  services: hugoRequest.services,
+  startsAt: '2027-01-21T13:00:00Z',
+  durationMinutes: 180,
+  notes: 'Sonnez au portail.',
 };
 
 /** A request sent after the other, with a single slot. */
