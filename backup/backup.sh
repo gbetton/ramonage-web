@@ -7,6 +7,9 @@
 # no longer holds what was too old. The backup is made even when that work fails, and the script then fails at the end.
 # Cloud Run then runs it once more (--max-retries): a second chance for that work, and a second backup, harmless.
 #
+# Then asks the back end for a temporary access to Google Drive, when it has an address for it: no lasting access is
+# kept here. Without that access, no backup is made.
+#
 # Read from the environment:
 #   DATABASE_URL        postgresql://<host>/<database>?sslmode=require, or the same as a JDBC URL, without the password
 #   DATABASE_USERNAME, DATABASE_PASSWORD
@@ -16,8 +19,10 @@
 #   BACKUP_KEEP_DAYS    age from which a backup is deleted, 30 days by default
 #   RCLONE_CONFIG_DRIVE_...  the "drive" remote of rclone, when the destination uses it
 #   DAILY_WORK_URL        address of the daily work of the back end, https://<back end>/tasks/daily; none: not asked for
-#   DAILY_WORK_TOKEN_URL  address that gives the ID token of that call: the metadata server on Google Cloud
-#   DAILY_WORK_RETRY_SECONDS  wait before each of the 3 new attempts, 30 by default
+#   DRIVE_ACCESS_URL      address of the access to Google Drive, https://<back end>/tasks/backup-access; none: not asked
+#                         for. It replaces RCLONE_CONFIG_DRIVE_TOKEN
+#   BACK_END_TOKEN_URL    address that gives the ID token of these calls: the metadata server on Google Cloud
+#   BACK_END_RETRY_SECONDS  wait before each of the 3 new attempts of a call, 30 by default
 #   BACKUP_SECRETS      any of the variables above, as one JSON object, {"DATABASE_PASSWORD": "..."}: a single secret
 #                       then holds them all. They replace the variables of the same name.
 set -euo pipefail
@@ -26,7 +31,8 @@ if [[ -n ${BACKUP_SECRETS:-} ]]; then
   # Only the names above: another one, such as PATH, would change how this script runs. In base64, which keeps any
   # character of a value on its line. Without jq's own message, which can quote a value.
   if ! entries=$(jq -er 'to_entries | map(
-      if (.key | test("^(DATABASE|BACKUP|RCLONE_CONFIG_DRIVE|DAILY_WORK)_[A-Z_]+$")) and (.value | type == "string")
+      if (.key | test("^(DATABASE|BACKUP|RCLONE_CONFIG_DRIVE|DAILY_WORK|DRIVE_ACCESS|BACK_END)_[A-Z_]+$"))
+        and (.value | type == "string")
       then "\(.key) \(.value | @base64)" else error("") end) | join("\n")' <<<"$BACKUP_SECRETS" 2>/dev/null); then
     echo "BACKUP_SECRETS must be a JSON object of the variables of this script, each with a text." >&2
     exit 2
@@ -47,29 +53,44 @@ if [[ ! $BACKUP_INSTANCE =~ ^[a-z]+$ || ! $keep_days =~ ^[1-9][0-9]*$ ]]; then
 fi
 
 daily_work_url=${DAILY_WORK_URL:-}
-if [[ -n $daily_work_url ]]; then : "${DAILY_WORK_TOKEN_URL:?}"; fi
+drive_access_url=${DRIVE_ACCESS_URL:-}
+if [[ -n $daily_work_url || -n $drive_access_url ]]; then : "${BACK_END_TOKEN_URL:?}"; fi
 
 umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-# rclone writes the access token it renews to its configuration file.
+# Never the configuration of the computer, when run by hand.
 export RCLONE_CONFIG="$work/rclone.conf"
 
-# At most 18 minutes with the new attempts, out of the 30 of the job. The token is not in the arguments of a command.
-ask_daily_work() {
-  local token request=(curl --fail --silent --show-error --max-time 240 --retry 3 --retry-all-errors
-    --retry-delay "${DAILY_WORK_RETRY_SECONDS:-30}")
-  token=$("${request[@]}" --header 'Metadata-Flavor: Google' "$DAILY_WORK_TOKEN_URL") || return
+# ask_back_end <url> <seconds>: prints the answer of the back end, waited for so long at each attempt. The token is not
+# in the arguments of a command.
+ask_back_end() {
+  local token request=(curl --fail --silent --show-error --max-time "$2" --retry 3 --retry-all-errors
+    --retry-delay "${BACK_END_RETRY_SECONDS:-30}")
+  token=$("${request[@]}" --header 'Metadata-Flavor: Google' "$BACK_END_TOKEN_URL") || return
   # An empty body, whose length is then sent: Google refuses a POST without one.
-  "${request[@]}" --header @<(printf 'Authorization: Bearer %s\n' "$token") --data '' "$daily_work_url"
+  "${request[@]}" --header @<(printf 'Authorization: Bearer %s\n' "$token") --data '' "$1"
 }
+# With the new attempts, at most 18 minutes for the work and 6 for the access, out of the 30 of the job.
 daily_work_failed=0
 if [[ -n $daily_work_url ]]; then
   echo "Asking the back end for its daily work"
-  if ! ask_daily_work; then
+  if ! ask_back_end "$daily_work_url" 240; then
     daily_work_failed=1
     echo "The daily work failed: making the backup all the same." >&2
   fi
+fi
+
+if [[ -n $drive_access_url ]]; then
+  echo "Asking the back end for the access to Google Drive"
+  # As rclone keeps it, without a lasting access. It is good for an hour, longer than this job. Never printed.
+  if ! RCLONE_CONFIG_DRIVE_TOKEN=$(ask_back_end "$drive_access_url" 60 | jq -ce \
+    '{access_token: (.accessToken | strings), token_type: "Bearer", expiry: (.expiresAt | strings)}' 2>/dev/null); then
+    echo "The back end gave no access to Google Drive: no backup is made. The primary administrator must sign in to" \
+      "the app and accept Google's consent; if that is done, see the log of the back end." >&2
+    exit 1
+  fi
+  export RCLONE_CONFIG_DRIVE_TOKEN
 fi
 
 name="ramonage-$BACKUP_INSTANCE-$(date -u +%Y-%m-%dT%H-%M-%SZ).dump.age"

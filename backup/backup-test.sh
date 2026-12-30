@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests the backup image against a real PostgreSQL, with a local folder instead of Google Drive: a backup restored
 # into an empty database gives the same rows, only the old backups are deleted, and none is after a failure. A made-up
-# back end is asked for its daily work.
+# back end is asked for its daily work and for the access to Google Drive.
 # Needs Docker only.
 set -euo pipefail
 
@@ -133,18 +133,21 @@ status='500 Error' body=
 case "$method $path $flavor$authorization$length" in
   'GET /token?audience=back-end&format=full Google') status='200 OK' body=made-up-token ;;
   'POST /tasks/daily Bearer made-up-token0') status='204 No Content' ;;
+  'POST /tasks/backup-access Bearer made-up-token0')
+    status='200 OK' body='{"accessToken":"made-up-access","expiresAt":"2099-01-01T00:00:00.123456Z"}' ;;
+  'POST /tasks/no-access Bearer made-up-token0') status='200 OK' body='{"error":"made-up-access"}' ;;
 esac
 printf 'HTTP/1.1 %s\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s' "$status" "${#body}" "$body"
 ANSWER
 docker exec --detach "$id-tools" nc -lk -p 8080 -e /tmp/answer
-daily=(--env DAILY_WORK_TOKEN_URL="http://$id-tools:8080/token?audience=back-end&format=full"
-  --env DAILY_WORK_RETRY_SECONDS=1)
+back_end=(--env BACK_END_TOKEN_URL="http://$id-tools:8080/token?audience=back-end&format=full"
+  --env BACK_END_RETRY_SECONDS=1)
 # Without the backups made before: two of the same second have the same name.
 forget_backups() { shell 'rm -f /backups/ramonage-test-2*'; }
 count() { files | grep -c '^ramonage-test-2' || true; }
 
 forget_backups
-output=$(backup "${daily[@]}" --env DAILY_WORK_URL="http://$id-tools:8080/tasks/daily") || { echo "$output"; exit 1; }
+output=$(backup "${back_end[@]}" --env DAILY_WORK_URL="http://$id-tools:8080/tasks/daily") || { echo "$output"; exit 1; }
 check "asks for the daily work once, with the token" \
   $'GET /token?audience=back-end&format=full\nPOST /tasks/daily' "$(shell 'cat /tmp/calls')"
 check "never prints the token" 0 "$(grep -c made-up-token <<<"$output" || true)"
@@ -152,8 +155,32 @@ check "then makes the backup" 1 "$(count)"
 
 shell 'rm /tmp/calls'
 forget_backups
-check "fails when the daily work does" 1 "$(fails "${daily[@]}" --env DAILY_WORK_URL="http://$id-tools:8080/tasks/broken")"
+check "fails when the daily work does" 1 "$(fails "${back_end[@]}" --env DAILY_WORK_URL="http://$id-tools:8080/tasks/broken")"
 check "after 3 new attempts" 4 "$(shell 'grep -c "POST /tasks/broken" /tmp/calls')"
 check "and still makes the backup" 1 "$(count)"
+
+# The access that rclone receives, kept by a function put in front of it: the folder of the test needs none.
+keep_access='BASH_FUNC_rclone%%=() { printenv RCLONE_CONFIG_DRIVE_TOKEN >/backups/access; command rclone "$@"; }'
+shell 'rm /tmp/calls'
+forget_backups
+output=$(backup "${back_end[@]}" --env "$keep_access" --env RCLONE_CONFIG_DRIVE_TOKEN=replaced \
+  --env DRIVE_ACCESS_URL="http://$id-tools:8080/tasks/backup-access") || { echo "$output"; exit 1; }
+check "asks for the access to Google Drive once, with the token" \
+  $'GET /token?audience=back-end&format=full\nPOST /tasks/backup-access' "$(shell 'cat /tmp/calls')"
+check "gives it to rclone" \
+  '{"access_token":"made-up-access","token_type":"Bearer","expiry":"2099-01-01T00:00:00.123456Z"}' \
+  "$(shell 'cat /backups/access; rm /backups/access')"
+check "never prints it, nor the token" 0 "$(grep -c made-up <<<"$output" || true)"
+check "makes the backup with it" 1 "$(count)"
+
+forget_backups
+before=$(files)
+for answer in refused no-access; do
+  output=$(backup "${back_end[@]}" --env DRIVE_ACCESS_URL="http://$id-tools:8080/tasks/$answer") && status=0 || status=$?
+  check "fails without the access ($answer)" 1 "$status"
+  check "says why ($answer)" 1 "$(grep -c '^The back end gave no access to Google Drive' <<<"$output" || true)"
+  check "and prints nothing of the answer ($answer)" 0 "$(grep -c made-up <<<"$output" || true)"
+done
+check "makes and deletes no backup without the access" "$before" "$(files)"
 
 ((failures == 0))
