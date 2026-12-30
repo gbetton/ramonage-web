@@ -15,6 +15,14 @@ export class SpacePhoneUsedError extends Error {
   }
 }
 
+/** The address cannot be changed: the customer has an appointment planned. */
+export class SpaceAppointmentPlannedError extends Error {
+  constructor() {
+    super('The address cannot be changed while an appointment is planned');
+    this.name = 'SpaceAppointmentPlannedError';
+  }
+}
+
 /** Changes a part of the signed-in customer's record: their space then shows what the API answers. */
 function useSaveSpaceCustomer<T>(send: (part: T) => Promise<{ data?: SpaceCustomer; response: Response }>) {
   const queryClient = useQueryClient();
@@ -23,10 +31,6 @@ function useSaveSpaceCustomer<T>(send: (part: T) => Promise<{ data?: SpaceCustom
     scope: { id: 'space-customer' },
     mutationFn: async (part: T) => {
       const { data, response } = await send(part);
-      // Of the contact details only: nothing else is compared with the other customers.
-      if (response.status === 409) {
-        throw new SpacePhoneUsedError();
-      }
       if (!response.ok || data === undefined) {
         throw new Error(`Customer change failed with HTTP ${String(response.status)}`);
       }
@@ -35,13 +39,29 @@ function useSaveSpaceCustomer<T>(send: (part: T) => Promise<{ data?: SpaceCustom
     onSuccess: (customer) => {
       queryClient.setQueryData<SpaceCustomer>(SPACE_CUSTOMER_QUERY_KEY, customer);
     },
-    // The session may have ended meanwhile: once the page learns it, it leads to the sign-in.
-    onError: () => queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY }),
+    onError: (error) =>
+      queryClient.invalidateQueries({
+        queryKey:
+          error instanceof SpaceAppointmentPlannedError
+            ? // Planned meanwhile: waits for the appointment, so that the form tells which one.
+              SPACE_CUSTOMER_QUERY_KEY
+            : // The session may have ended meanwhile: once the page learns it, it leads to the sign-in.
+              SESSION_QUERY_KEY,
+      }),
   });
 }
 
 export function useSaveContactDetails() {
-  return useSaveSpaceCustomer((body: ContactDetails) => apiClient.PUT('/customer-space/contact-details', { body }));
+  return useSaveSpaceCustomer(async (body: ContactDetails) => {
+    const answer = await apiClient.PUT('/customer-space/contact-details', { body });
+    if (answer.error?.code === 'phone_used') {
+      throw new SpacePhoneUsedError();
+    }
+    if (answer.error?.code === 'appointment_planned') {
+      throw new SpaceAppointmentPlannedError();
+    }
+    return answer;
+  });
 }
 
 export function useSaveInstallation() {

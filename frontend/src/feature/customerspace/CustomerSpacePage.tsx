@@ -69,7 +69,7 @@ export function CustomerSpacePage() {
           )}
           <LastAppointment appointment={customer.lastAppointment} />
           <div className={styles.cards}>
-            <ContactDetailsCard contactDetails={customer} />
+            <ContactDetailsCard contactDetails={customer} nextAppointment={customer.nextAppointment} />
             <InstallationCard installation={customer} />
           </div>
         </>

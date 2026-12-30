@@ -238,6 +238,7 @@
     "edit": "Modifier",
     "editContactDetails": "Modifier vos coordonnées",
     "editInstallation": "Modifier vos appareils",
+    "appointmentPlanned": "Votre rendez-vous du {{visit}} est prévu à cette adresse. Pour changer d'adresse, annulez ce rendez-vous ou appelez-nous.",
     "error": {
       "phoneMissing": "Saisissez votre numéro de téléphone.",
       "phoneInvalid": "Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.",

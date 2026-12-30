@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isValidFrenchPhone, MAX_FRENCH_PHONE_LENGTH } from '../../common/frenchPhone';
+import { FixedField } from '../../ui/FixedField';
 import { formFields } from '../../ui/formFields';
 import fieldStyles from '../../ui/FormFields.module.css';
 import { PhoneInput } from '../../ui/PhoneInput';
@@ -8,10 +9,23 @@ import { SpaceAddressInput } from '../address/AddressInput';
 import { EditableCard } from './EditableCard';
 import { SpaceField } from './SpaceCard';
 import { SpaceForm } from './SpaceForm';
-import { SpacePhoneUsedError, useSaveContactDetails, type ContactDetails } from './useSaveSpaceCustomer';
+import {
+  SpaceAppointmentPlannedError,
+  SpacePhoneUsedError,
+  useSaveContactDetails,
+  type ContactDetails,
+} from './useSaveSpaceCustomer';
+import type { SpaceCustomer } from './useSpaceCustomer';
+import { visitInSentence } from './visitText';
+
+interface ContactDetailsCardProps {
+  contactDetails: ContactDetails;
+  /** The appointment that keeps the address from being changed, until it ends. */
+  nextAppointment: SpaceCustomer['nextAppointment'];
+}
 
 /** How to reach the customer and where to go, which they can change. */
-export function ContactDetailsCard({ contactDetails }: { contactDetails: ContactDetails }) {
+export function ContactDetailsCard({ contactDetails, nextAppointment }: ContactDetailsCardProps) {
   const { t } = useTranslation();
   const { phone, address } = contactDetails;
   return (
@@ -24,7 +38,9 @@ export function ContactDetailsCard({ contactDetails }: { contactDetails: Contact
           <SpaceField label={t('customers.field.address')}>{address}</SpaceField>
         </>
       }
-      form={(close) => <ContactDetailsForm initial={{ phone, address }} onClose={close} />}
+      form={(close) => (
+        <ContactDetailsForm initial={{ phone, address }} nextAppointment={nextAppointment} onClose={close} />
+      )}
     />
   );
 }
@@ -57,10 +73,18 @@ function validate(values: ContactDetails): Partial<Record<Field, FieldError>> {
   return errors;
 }
 
-function ContactDetailsForm({ initial, onClose }: { initial: ContactDetails; onClose: () => void }) {
+interface ContactDetailsFormProps {
+  initial: ContactDetails;
+  nextAppointment: SpaceCustomer['nextAppointment'];
+  onClose: () => void;
+}
+
+function ContactDetailsForm({ initial, nextAppointment, onClose }: ContactDetailsFormProps) {
   const { t } = useTranslation();
   const formId = useId();
-  const [values, setValues] = useState(initial);
+  const [typed, setTyped] = useState(initial);
+  // The appointment may be learned after the address was typed in: it stays the one of the record.
+  const values = nextAppointment === undefined ? typed : { ...typed, address: initial.address };
   const [submitted, setSubmitted] = useState(false);
   // The number the back end refused, already used by another customer: in error until it is changed.
   const [usedPhone, setUsedPhone] = useState<string>();
@@ -90,7 +114,7 @@ function ContactDetailsForm({ initial, onClose }: { initial: ContactDetails; onC
       maxLength,
       value: values[name],
       onChange: (value: string) => {
-        setValues({ ...values, [name]: value });
+        setTyped({ ...typed, [name]: value });
       },
     };
   }
@@ -111,8 +135,12 @@ function ContactDetailsForm({ initial, onClose }: { initial: ContactDetails; onC
     }
   }
 
-  // A number already used is said under its field.
-  const failed = saving.isError && !(saving.error instanceof SpacePhoneUsedError);
+  // A number already used is said under its field, and a planned appointment in place of the address typed in.
+  const addressGivenUp = typed.address !== values.address;
+  const saidUnderField =
+    saving.error instanceof SpacePhoneUsedError ||
+    (saving.error instanceof SpaceAppointmentPlannedError && addressGivenUp);
+  const failed = saving.isError && !saidUnderField;
 
   return (
     <SpaceForm saving={{ isPending: saving.isPending, isError: failed }} onSubmit={submit} onCancel={onClose}>
@@ -123,13 +151,19 @@ function ContactDetailsForm({ initial, onClose }: { initial: ContactDetails; onC
         <PhoneInput {...field('phone', MAX_FRENCH_PHONE_LENGTH)} autoComplete="tel" required />
         {errorMessage('phone')}
       </div>
-      <div className={fieldStyles.field}>
-        <label htmlFor={`${formId}-address`} className={fieldStyles.label}>
-          {t('customers.field.address')}
-        </label>
-        <SpaceAddressInput {...field('address', MAX_ADDRESS_LENGTH)} />
-        {errorMessage('address')}
-      </div>
+      {nextAppointment === undefined ? (
+        <div className={fieldStyles.field}>
+          <label htmlFor={`${formId}-address`} className={fieldStyles.label}>
+            {t('customers.field.address')}
+          </label>
+          <SpaceAddressInput {...field('address', MAX_ADDRESS_LENGTH)} />
+          {errorMessage('address')}
+        </div>
+      ) : (
+        <FixedField label={t('customers.field.address')} value={values.address}>
+          {t('customerSpace.appointmentPlanned', { visit: visitInSentence(t, new Date(nextAppointment.startsAt)) })}
+        </FixedField>
+      )}
     </SpaceForm>
   );
 }
