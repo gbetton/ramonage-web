@@ -13,6 +13,7 @@ data class ShownRequest(
     val state: RequestState,
     val services: Set<ServiceKind>,
     val slots: List<OfferedSlot>,
+    val message: String?,
 )
 
 /** The appointments that the customers ask for. A request takes nothing in the agenda. */
@@ -25,14 +26,18 @@ class AppointmentRequests(
     /** When a customer can ask for an appointment for the [services]: a slot already asked for by another stays. */
     fun offeredFor(services: Set<ServiceKind>): List<OfferedDay> = availability.offered(durations.get().of(services))
 
-    /** Sends the request of the customer, if its slots are still offered and no other request of theirs waits. */
+    /**
+     * Sends the request of the customer, if its slots are still offered and no other request of theirs waits. Trims
+     * the message, and drops it when empty.
+     */
     fun send(
         customerId: UUID,
         request: AppointmentRequest,
     ) {
+        val message = request.message?.trim()?.takeIf { it.isNotEmpty() }
         val offered = offeredFor(request.services).flatMap { it.slots }.mapTo(mutableSetOf()) { it.startsAt }
         if (!offered.containsAll(request.slots)) throw SlotNotOfferedException()
-        if (!store.insert(customerId, request)) throw RequestAlreadyWaitingException()
+        if (!store.insert(customerId, request.copy(message = message))) throw RequestAlreadyWaitingException()
     }
 
     /**
@@ -45,7 +50,12 @@ class AppointmentRequests(
             ?.takeIf { it.state == RequestState.WAITING || it.state == RequestState.REFUSED }
             ?.let { (request, state) ->
                 val minutes = durations.get().of(request.services)
-                ShownRequest(state, request.services, request.slots.map { OfferedSlot(it, minutes) })
+                ShownRequest(
+                    state,
+                    request.services,
+                    request.slots.map { OfferedSlot(it, minutes) },
+                    request.message,
+                )
             }
 }
 

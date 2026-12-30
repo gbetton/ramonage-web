@@ -156,7 +156,8 @@ class CustomerSpaceControllerTest(
         every { customers.find(camille) } returns stored(fields(null))
         every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, last = null)
         for (state in listOf(RequestState.WAITING, RequestState.REFUSED)) {
-            every { requests.shownTo(camille) } returns ShownRequest(state, ServiceKind.entries.toSet(), slots)
+            every { requests.shownTo(camille) } returns
+                ShownRequest(state, ServiceKind.entries.toSet(), slots, "<b>Merci</b>")
             assertAnswers(
                 """
                 {
@@ -167,7 +168,8 @@ class CustomerSpaceControllerTest(
                     "slots": [
                       {"startsAt": "2027-01-15T13:00:00Z", "endsAt": "2027-01-15T16:00:00Z"},
                       {"startsAt": "2027-01-14T08:00:00Z", "endsAt": "2027-01-14T11:00:00Z"}
-                    ]
+                    ],
+                    "message": "<b>Merci</b>"
                   }
                 }
                 """,

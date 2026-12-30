@@ -129,6 +129,19 @@ class SpaceRequestControllerTest(
     }
 
     @Test
+    fun `sends the message of the customer, up to 2000 characters`() {
+        fun withMessage(length: Int) =
+            """{"services": ["roof-cleaning"], "slots": ["2027-01-14T08:00:00Z"], "message": "${"a".repeat(length)}"}"""
+        every { requests.send(any(), any()) } throws SlotNotOfferedException()
+
+        send(withMessage(2001)).andExpect { status { isBadRequest() } }
+        verify { requests wasNot Called }
+
+        send(withMessage(2000))
+        verify { requests.send(camille, match { it.message == "a".repeat(2000) }) }
+    }
+
+    @Test
     fun `counts a slot given twice once`() {
         val slots = "[\"2027-01-14T09:00:00+01:00\", \"2027-01-14T08:00:00Z\"]"
         every { requests.send(any(), any()) } throws SlotNotOfferedException()

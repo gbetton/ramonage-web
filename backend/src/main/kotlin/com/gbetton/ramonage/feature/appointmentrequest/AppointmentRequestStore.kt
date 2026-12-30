@@ -14,10 +14,12 @@ enum class RequestState(
     CANCELLED("cancelled"),
 }
 
-/** An appointment that a customer asks for: what for, and when it could start, in order of preference. */
+/** An appointment that a customer asks for: what for, when it could start, in order of preference, and a message. */
 data class AppointmentRequest(
     val services: Set<ServiceKind>,
     val slots: List<Instant>,
+    /** As plain text, never empty. */
+    val message: String? = null,
 )
 
 data class StoredAppointmentRequest(

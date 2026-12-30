@@ -132,13 +132,21 @@ describe('AppointmentRequestPage', () => {
     await pick('8 h 30');
     expect(summary).toHaveTextContent('(3 au plus)Samedi 30 janvier 2027 de 8 h 30 à 9 h 30');
     expect(summary).toHaveTextContent('Le ramoneur doit encore confirmer ce rendez-vous.');
+    const message = screen.getByRole('textbox', { name: 'Message (facultatif)' });
+    expect(message).toHaveAccessibleDescription('Un accès difficile, un animal, une question…');
+    expect(message).toHaveAttribute('maxlength', '2000');
+    await userEvent.type(message, 'Le portail est au fond.');
     await userEvent.click(send());
 
     expect(await screen.findByText('Votre demande est envoyée.')).toHaveAttribute('role', 'status');
     expect(router.state.location.pathname).toBe('/espace-client');
     // Nothing left in the history of the browser, which would say it again each time the page is loaded.
     expect(router.state.location.state).toBeNull();
-    expect(sent).toEqual({ services: ['chimney-sweeping'], slots: ['2027-01-30T07:30:00Z'] });
+    expect(sent).toEqual({
+      services: ['chimney-sweeping'],
+      slots: ['2027-01-30T07:30:00Z'],
+      message: 'Le portail est au fond.',
+    });
   });
 
   it('sends up to three slots, in the order they are chosen, whatever the days', async () => {
@@ -193,6 +201,7 @@ describe('AppointmentRequestPage', () => {
       expect(sent).toEqual({
         services: ['chimney-sweeping'],
         slots: ['2027-01-30T07:30:00Z', '2027-02-01T13:00:00Z'],
+        message: '',
       });
     });
   });

@@ -48,6 +48,7 @@ private fun ShownRequest.toSpace() =
         state = SpaceAppointmentRequest.State.forValue(state.value),
         services = services.toApi(),
         slots = slots.map { it.toSpace() },
+        message = message,
     )
 
 /** The slot, and nothing of what takes the others. */

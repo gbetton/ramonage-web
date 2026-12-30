@@ -9,6 +9,7 @@ import com.gbetton.ramonage.feature.services.ServiceKind
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -45,6 +46,20 @@ class AppointmentRequestsTest {
     }
 
     @Test
+    fun `trims the message, and drops an empty one`() {
+        every { availability.offered(180) } returns offered
+        every { store.insert(customerId, any()) } returns true
+
+        requests.send(customerId, both.copy(message = "  Le portail est au fond.\nMerci "))
+        requests.send(customerId, both.copy(message = " \n"))
+
+        verifyOrder {
+            store.insert(customerId, both.copy(message = "Le portail est au fond.\nMerci"))
+            store.insert(customerId, both)
+        }
+    }
+
+    @Test
     fun `refuses the request when one of its slots is not offered any more`() {
         every { availability.offered(180) } returns offered
 
@@ -65,10 +80,11 @@ class AppointmentRequestsTest {
     fun `shows the last request while it waits or once refused only, each slot with its end`() {
         val slots = listOf(nextDay, slot).map { OfferedSlot(it, it.plusSeconds(3 * 3600)) }
         for (state in RequestState.entries) {
-            every { store.findLatest(customerId) } returns StoredAppointmentRequest(both, state)
+            every { store.findLatest(customerId) } returns
+                StoredAppointmentRequest(both.copy(message = "Merci"), state)
             val shown = state == RequestState.WAITING || state == RequestState.REFUSED
             assertEquals(
-                ShownRequest(state, both.services, slots).takeIf { shown },
+                ShownRequest(state, both.services, slots, "Merci").takeIf { shown },
                 requests.shownTo(customerId),
             )
         }

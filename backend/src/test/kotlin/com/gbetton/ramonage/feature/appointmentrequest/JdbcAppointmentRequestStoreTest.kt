@@ -28,7 +28,8 @@ class JdbcAppointmentRequestStoreTest(
     @Autowired private val jdbcClient: JdbcClient,
 ) {
     private val first = Instant.parse("2027-01-14T08:00:00Z")
-    private val request = AppointmentRequest(ServiceKind.entries.toSet(), listOf(first, first.minusSeconds(3600)))
+    private val request =
+        AppointmentRequest(ServiceKind.entries.toSet(), listOf(first, first.minusSeconds(3600)), MESSAGE)
     private lateinit var customerId: UUID
 
     private fun count(table: String) = jdbcClient.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
@@ -44,7 +45,7 @@ class JdbcAppointmentRequestStoreTest(
     }
 
     @Test
-    fun `keeps a request, its slots in order of preference, without any appointment`() {
+    fun `keeps a request, its slots in order of preference and its message, without any appointment`() {
         assertNull(store.findLatest(customerId))
 
         assertTrue(store.insert(customerId, request))
@@ -79,6 +80,9 @@ class JdbcAppointmentRequestStoreTest(
     }
 
     companion object {
+        /** As long as the notes of an appointment. */
+        private val MESSAGE = "é".repeat(2000)
+
         @Container
         @ServiceConnection
         @JvmStatic

@@ -7,6 +7,7 @@ import type { ServiceKind } from '../../common/services';
 import { parseIsoDate } from '../../common/week';
 import back from '../../ui/BackLink.module.css';
 import buttons from '../../ui/Button.module.css';
+import fieldStyles from '../../ui/FormFields.module.css';
 import { ServiceChoice } from '../../ui/ServiceChoice';
 import styles from './AppointmentRequestPage.module.css';
 import type { SpaceState } from './CustomerSpacePage';
@@ -20,6 +21,8 @@ import type { SpaceCustomer } from './useSpaceCustomer';
 
 /** How many slots a request can hold, as in the API. */
 const MAX_SLOTS = 3;
+/** How long its message can be, as in the API. */
+const MAX_MESSAGE_LENGTH = 2000;
 
 /** Where the signed-in customer asks for an appointment. */
 export function AppointmentRequestPage() {
@@ -53,6 +56,7 @@ function RequestForm({ customer }: { customer: SpaceCustomer }) {
   const [chosenDate, setChosenDate] = useState<string>();
   // The starts chosen, in order of preference.
   const [chosenStarts, setChosenStarts] = useState<readonly string[]>([]);
+  const [message, setMessage] = useState('');
   const freeSlots = useSpaceFreeSlots(services);
   const send = useSendAppointmentRequest();
 
@@ -80,7 +84,7 @@ function RequestForm({ customer }: { customer: SpaceCustomer }) {
     if (chosen.length > 0) {
       const sent: SpaceState = { requestSent: true };
       send.mutate(
-        { services: [...services], slots: chosen.map(({ startsAt }) => startsAt) },
+        { services: [...services], slots: chosen.map(({ startsAt }) => startsAt), message },
         {
           onSuccess: () => {
             void navigate(CUSTOMER_SPACE_PATH, { replace: true, state: sent });
@@ -181,6 +185,25 @@ function RequestForm({ customer }: { customer: SpaceCustomer }) {
               </SpaceField>
               <SpaceField label={t('customers.field.address')}>{customer.address}</SpaceField>
             </SpaceFields>
+            <div className={fieldStyles.field}>
+              <label htmlFor="request-message" className={fieldStyles.label}>
+                {t('customerSpace.request.message')}
+              </label>
+              <span id="request-message-hint" className={fieldStyles.hint}>
+                {t('customerSpace.request.messageHint')}
+              </span>
+              <textarea
+                id="request-message"
+                className={styles.message}
+                aria-describedby="request-message-hint"
+                rows={3}
+                maxLength={MAX_MESSAGE_LENGTH}
+                value={message}
+                onChange={(event) => {
+                  setMessage(event.target.value);
+                }}
+              />
+            </div>
             <p className={styles.text}>{t('customerSpace.request.text.waiting', { count: chosen.length })}</p>
             {send.isError && !taken && (
               <p role="alert" className={styles.taken}>

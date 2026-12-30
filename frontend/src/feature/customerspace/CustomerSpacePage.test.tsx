@@ -96,10 +96,22 @@ describe('CustomerSpacePage', () => {
     const request = await screen.findByRole('region', { name: 'Demande de rendez-vous' });
     expect(request).toHaveTextContent('En attente de réponse');
     expect(valueIn('Demande de rendez-vous', 'Prestations')).toHaveTextContent('Ramonage, Nettoyage de toit');
+    expect(request).not.toHaveTextContent('Votre message');
     expect(valueIn('Demande de rendez-vous', 'Créneau')).toHaveTextContent(
       /^Mercredi 20 janvier 2027 de 14 h 30 à 17 h 30$/,
     );
     expect(screen.queryByRole('link', { name: /Demander|Choisir/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the message of a request as plain text', async () => {
+    const message = '<b>Le portail</b> est au fond.\nMerci';
+    renderPage(['customer'], {
+      'GET /customer-space/me': () =>
+        Response.json({ ...spaceCustomer, appointmentRequest: { ...waitingRequest, message } }),
+    });
+
+    await screen.findByRole('region', { name: 'Demande de rendez-vous' });
+    expect(valueIn('Demande de rendez-vous', 'Votre message')?.textContent).toBe(message);
   });
 
   it('numbers the slots of a request in order of preference', async () => {
