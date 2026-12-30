@@ -40,6 +40,7 @@ class RequestEmailsTest {
             },
         )
     private val accepted = RequestAcceptedEmail(emails, requests, appointments)
+    private val refused = RequestRefusedEmail(emails, requests)
 
     private val customerId = UUID.randomUUID()
     private val camille =
@@ -114,5 +115,56 @@ class RequestEmailsTest {
 
         setUp(email = null)
         assertNull(accepted.write(customerId))
+    }
+
+    private fun latest(
+        slots: Int,
+        state: RequestState = RequestState.REFUSED,
+    ) {
+        val starts = List(slots) { visit.startsAt.plusSeconds(it * 86_400L) }
+        every { requests.findLatest(customerId) } returns
+            StoredAppointmentRequest(AppointmentRequest(visit.services, starts), state)
+    }
+
+    @Test
+    fun `invites the customer whose request is refused to choose other slots`() {
+        setUp()
+        latest(slots = 2)
+
+        val email = checkNotNull(refused.write(customerId))
+
+        assertEquals("camille@example.com", email.to)
+        assertEquals("Choisissez d'autres créneaux pour votre rendez-vous", email.subject)
+        assertEquals(
+            """
+            Bonjour,
+
+            Nous ne sommes disponibles à aucun des créneaux que vous avez demandés.
+
+            Pour en choisir d'autres, ouvrez ce lien :
+            https://example.com/espace-client/rendez-vous
+
+            Une question ? Écrivez-nous à contact@example.com.
+
+            """.trimIndent(),
+            email.text,
+        )
+
+        latest(slots = 1)
+        val single = checkNotNull(refused.write(customerId)).text
+        assertTrue("Nous ne sommes pas disponibles au créneau que vous avez demandé.\n" in single, single)
+    }
+
+    @Test
+    fun `invites nobody once another request is sent, without an address, or while the space is closed`() {
+        setUp()
+        latest(slots = 1, RequestState.WAITING)
+        assertNull(refused.write(customerId))
+
+        latest(slots = 1)
+        setUp(email = null)
+        assertNull(refused.write(customerId))
+        setUp(open = false)
+        assertNull(refused.write(customerId))
     }
 }

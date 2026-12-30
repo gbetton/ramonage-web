@@ -95,3 +95,32 @@ class RequestAcceptedEmail(
         private val HOUR_AND_MINUTES = DateTimeFormatter.ofPattern("H 'h' mm")
     }
 }
+
+/** Tells a customer that their request is refused, with a link to choose other slots. */
+@Component
+class RequestRefusedEmail(
+    private val emails: RequestEmails,
+    private val requests: AppointmentRequestStore,
+) : EmailWriter {
+    override val kind = KIND
+
+    /** Null once another request is sent, or while the customer space, where the link leads, is closed. */
+    override fun write(customerId: UUID): EmailMessage? {
+        val address = emails.addressOf(customerId)
+        val refused = requests.findLatest(customerId)?.takeIf { it.state == RequestState.REFUSED }
+        val link = emails.linkTo(REQUEST_PAGE)
+        if (address == null || refused == null || link == null) return null
+        return EmailMessage(
+            address,
+            emails.text("refused.subject"),
+            emails.text("refused.text", refused.request.slots.size, link, emails.contact("refused")),
+        )
+    }
+
+    companion object {
+        const val KIND = "appointment-request-refused"
+
+        /** Leads to the sign-in when signed out. The front end has the same address (customerSpacePaths.ts). */
+        private const val REQUEST_PAGE = "/espace-client/rendez-vous"
+    }
+}

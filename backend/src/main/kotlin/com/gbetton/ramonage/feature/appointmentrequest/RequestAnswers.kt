@@ -44,14 +44,18 @@ class RequestAnswers(
         return appointment
     }
 
-    /** Closes the request without an appointment, on behalf of the signed-in administrator [by]. */
+    /**
+     * Closes the request without an appointment, on behalf of the signed-in administrator [by]. An email then invites
+     * the customer to choose other slots, in the background.
+     */
     @Transactional
     fun refuse(
         id: UUID,
         by: String,
     ) {
-        lockWaiting(id)
+        val (customerId) = lockWaiting(id)
         store.answer(id, RequestAnswer(RequestState.REFUSED, by))
+        emails.add(RequestRefusedEmail.KIND, customerId)
     }
 
     private fun lockWaiting(id: UUID): OwnedAppointmentRequest {

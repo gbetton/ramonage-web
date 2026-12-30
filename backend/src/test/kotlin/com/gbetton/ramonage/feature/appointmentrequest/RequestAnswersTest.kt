@@ -129,6 +129,8 @@ class RequestAnswersTest(
 
         assertEquals(RequestState.REFUSED, state())
         assertEquals(emptyList<Any>(), booked())
+        assertThrows<RequestNotWaitingException> { answers.refuse(id, ADMIN) }
+        assertEquals(listOf(RequestRefusedEmail.KIND), queued())
         assertThrows<RequestNotWaitingException> { answers.accept(id, first, ADMIN) }
         assertTrue(requests.insert(customerId, request))
         assertEquals(RequestState.WAITING, state())
