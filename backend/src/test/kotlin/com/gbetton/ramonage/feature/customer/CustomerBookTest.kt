@@ -22,7 +22,7 @@ class CustomerBookTest {
     // The customers still stored when each deletion is announced.
     private val storedAtDeleting = mutableListOf<List<StoredCustomer>>()
     private val customers =
-        CustomerBook(store, history) {
+        CustomerBook(store, CustomerConflicts(store), history) {
             when (it) {
                 is CustomerChanged -> changes += it
                 is CustomerDeleting -> storedAtDeleting += store.findAll()
