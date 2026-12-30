@@ -7,6 +7,7 @@ import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
 import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.services.ServiceKind
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -103,12 +104,27 @@ class RequestAnswersTest(
     }
 
     @Test
+    fun `refuses a request without any appointment, and the customer can send another at once`() {
+        val id = waitingId()
+
+        answers.refuse(id, ADMIN)
+
+        assertEquals(RequestState.REFUSED, state())
+        assertEquals(emptyList<Any>(), booked())
+        assertThrows<RequestNotWaitingException> { answers.accept(id, first, ADMIN) }
+        assertTrue(requests.insert(customerId, request))
+        assertEquals(RequestState.WAITING, state())
+    }
+
+    @Test
     fun `answers neither an unknown request nor one that no longer waits`() {
         val id = waitingId()
         requests.cancel(customerId)
 
         assertThrows<UnknownRequestException> { answers.accept(UUID.randomUUID(), first, ADMIN) }
         assertThrows<RequestNotWaitingException> { answers.accept(id, first, ADMIN) }
+        assertThrows<UnknownRequestException> { answers.refuse(UUID.randomUUID(), ADMIN) }
+        assertThrows<RequestNotWaitingException> { answers.refuse(id, ADMIN) }
 
         assertEquals(RequestState.CANCELLED, state())
         assertEquals(emptyList<Any>(), booked())

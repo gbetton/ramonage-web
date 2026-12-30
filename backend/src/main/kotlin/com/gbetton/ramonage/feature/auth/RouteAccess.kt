@@ -81,6 +81,7 @@ object RouteAccess {
             "/api/callback-requests/{id}/customer",
             "/api/appointment-requests",
             "/api/appointment-requests/{id}/acceptance",
+            "/api/appointment-requests/{id}/refusal",
             "/api/waiting-counts",
             "/api/company-settings",
             "/api/site-opening",

@@ -674,6 +674,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AppointmentRequestConflict'
+  /appointment-requests/{id}/refusal:
+    post:
+      tags: [appointment-requests]
+      operationId: refuseAppointmentRequest
+      summary: Refuse an appointment request
+      description: >-
+        Closes the request without an appointment, whatever its slots. The customer sees it refused, and can send
+        another one at once.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The request is refused.
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: A customer is signed in, not an administrator.
+        '404':
+          description: There is no such appointment request.
+        '409':
+          description: The request no longer waits for an answer (code not_waiting). Nothing is changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentRequestConflict'
   /waiting-counts:
     get:
       tags: [waiting]

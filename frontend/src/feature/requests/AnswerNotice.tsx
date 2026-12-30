@@ -10,6 +10,13 @@ import type { AnswerOutcome } from './useAnswerRequest';
 export function AnswerNotice({ outcome }: { outcome: AnswerOutcome }) {
   const { t } = useTranslation();
   const { kind, name } = outcome;
+  if (kind === 'refused') {
+    return (
+      <p role="status" className={styles.success}>
+        {t('appointmentRequests.answer.refused', { name })}
+      </p>
+    );
+  }
   if (kind !== 'accepted') {
     return (
       <p role="alert" className={styles.error}>
