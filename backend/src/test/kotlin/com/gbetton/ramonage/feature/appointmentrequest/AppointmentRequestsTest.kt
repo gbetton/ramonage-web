@@ -28,13 +28,14 @@ class AppointmentRequestsTest {
     private val store = mockk<AppointmentRequestStore>()
     private val availability = mockk<Availability>()
     private val appointments = mockk<AppointmentStore>()
+    private val events = mutableListOf<Any>()
     private val requests =
         AppointmentRequests(
             store,
             availability,
             ServiceDurationSettings(InMemoryServiceDurationStore()),
             appointments,
-        )
+        ) { events += it }
 
     private val customerId = UUID.randomUUID()
     private val slot = Instant.parse("2027-01-14T08:00:00Z")
@@ -55,6 +56,7 @@ class AppointmentRequestsTest {
         requests.send(customerId, both)
 
         verify(exactly = 1) { store.insert(customerId, both) }
+        assertEquals(listOf<Any>(AppointmentRequested), events)
     }
 
     @Test
@@ -78,6 +80,7 @@ class AppointmentRequestsTest {
         val taken = both.copy(slots = listOf(slot, slot.plusSeconds(1800)))
         assertThrows<SlotNotOfferedException> { requests.send(customerId, taken) }
         verify(exactly = 0) { store.insert(any(), any()) }
+        assertEquals(emptyList<Any>(), events)
     }
 
     @Test
@@ -86,6 +89,7 @@ class AppointmentRequestsTest {
         every { store.insert(customerId, both) } returns false
 
         assertThrows<RequestAlreadyWaitingException> { requests.send(customerId, both) }
+        assertEquals(emptyList<Any>(), events)
     }
 
     @Test

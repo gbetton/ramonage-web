@@ -17,6 +17,9 @@ interface PhoneStore {
         adminEmail: String,
     )
 
+    /** Removes the phone, whoever it is registered for: nothing can be sent to it any more. */
+    fun forget(installationId: String)
+
     /** Removes every phone of an administrator. */
     fun removeAllOf(adminEmail: String)
 }
@@ -50,6 +53,10 @@ class JdbcPhoneStore(
             .param("installationId", installationId)
             .param("adminEmail", adminEmail)
             .update()
+    }
+
+    override fun forget(installationId: String) {
+        jdbcClient.sql("DELETE FROM admin_phone WHERE installation_id = :id").param("id", installationId).update()
     }
 
     override fun removeAllOf(adminEmail: String) {

@@ -52,7 +52,8 @@ tags:
   - name: phones
     description: >-
       The phones of the administrators, registered by the Android app, that the instance tells about each new callback or
-      appointment request.
+      appointment request, through Firebase Cloud Messaging. The message only has data, for the app to write the
+      notification: `kind`, which is `callback-request` or `appointment-request`.
   - name: customers
     description: The customers of the chimney-sweeping service and their contact details.
   - name: customer-pages

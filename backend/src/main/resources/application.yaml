@@ -62,6 +62,8 @@ ramonage:
     # Only logged unless the deployment sets RAMONAGE_EMAIL_SEND=true, or config/application-local.yaml its equivalent.
     # Outside production, only the administrators are ever written to.
     send: false
+  # The administrators' phones are told of the new requests through Firebase Cloud Messaging once the deployment sets
+  # RAMONAGE_PHONES_FIREBASE_PROJECT, the Firebase project of the instance; until then, it is only logged.
   address:
     # Address suggestions: the IGN Géoplateforme geocoding service, which replaced api-adresse.data.gouv.fr in 2026.
     search-url: https://data.geopf.fr/geocodage/search
