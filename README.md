@@ -183,10 +183,11 @@ instance is refused.
 | ![Sign-in screen with the button to sign in with Google](docs/images/sign-in.png) | ![Sign-in screen with the "Accès refusé" alert](docs/images/sign-in-access-denied.png) |
 
 Once signed in, the app opens on the customers. The sidebar shows the pages and your account. On every page, the orange
-badge beside **Demandes de rappel** gives the number of [callback requests](#callback-requests) to handle; without any,
-there is no badge. **Se déconnecter** ends the session.
+badges beside **Demandes de RDV** and **Demandes de rappel** give the number of [appointment
+requests](#appointment-requests) that wait for an answer and of [callback requests](#callback-requests) to handle;
+without any, there is no badge. **Se déconnecter** ends the session.
 
-![The app after signing in: the sidebar, with the number of callback requests to handle, and the list of customers](docs/images/app-shell.png)
+![The app after signing in: the sidebar, with the number of appointment and of callback requests that wait, and the list of customers](docs/images/app-shell.png)
 
 ### Customers
 
@@ -316,6 +317,23 @@ the same form with that customer already chosen. An appointment is deleted with 
 ![The appointment form: the services, two free slots proposed, the availability calendar colored by
 proximity, and the chosen day with its free slots, near or not, a training absence grayed, its appointments with the
 road to the next one and, next to a free slot, to the customer](docs/images/appointment-form.png)
+
+### Appointment requests
+
+**Demandes de RDV**, in the sidebar, lists the appointments asked for in the [customer space](#customer-space), the
+oldest request first: the services, the customer with their phone number and address, when the request was sent, their
+message if any, and one to three slots in order of preference. A slot that another appointment has taken since says
+**Déjà pris**, and one that has gone by **Passé**: neither can be chosen any more. The count beside the title gives how
+many requests wait.
+
+![The appointment requests: three cards, each with the customer, the message if any, the slots in order of preference, one of them already taken, and the button to see them in the calendar](docs/images/appointment-requests.png)
+
+**Voir dans le calendrier** opens the agenda on the week of the slot chosen, which is filled; the other slots of the
+request are dashed. The appointments just before and after it stand out, with the road from one to the slot and from the
+slot to the other, as a distance or a driving time like in the agenda. Clicking another slot, in the calendar or in the
+panel on the right, goes to it, and the arrows ‹ and › show the other weeks. On a phone, only the day of the slot shows.
+
+![The agenda of an appointment request: the slot chosen filled, below the appointment before it with the road between them, and the panel with the customer and the slots](docs/images/request-calendar.png)
 
 ### Callback requests
 

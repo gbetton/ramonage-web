@@ -298,6 +298,10 @@ single transaction.
 - A request holds one to three slots, in order of preference, as decided by the owner (#182), and a message if the
   customer adds one, as long as the notes of an appointment (#183). Only the starts are kept: the end shown follows the
   durations of the services, like the appointment that accepting the request would make.
+- The administrators read the waiting requests, the oldest first, from `GET /api/appointment-requests`, each slot free,
+  taken by an appointment since, or past. A slot in an absence stays free, as they can book it. The app shows them on a
+  page of their own, apart from the callback requests, and each one in the agenda (#186). `GET /api/waiting-counts`
+  gives the two numbers shown in the menu, without loading the lists (#191).
 - A customer cancels the request while it waits, with a single `UPDATE` on that state: nothing changes once an
   administrator has answered, the API then says so with 409, and the customer sees the answer (#185).
 - An appointment for both services lasts the sum of the two durations, as decided by the owner (#179): 1 hour for a
