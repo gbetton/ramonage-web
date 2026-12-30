@@ -11,8 +11,7 @@ readonly BACKUP_SECRET=ramonage-backup
 readonly INSTANCE_REGION=europe-west1
 # Every value of an instance, by the name that the scripts and the documentation give it.
 readonly SECRET_VALUES="datasource-url datasource-username datasource-password default-admin-email google-client-id \
-google-client-secret google-contacts-token-key backup-public-key backup-drive-client-id backup-drive-client-secret \
-backup-drive-token"
+google-client-secret google-contacts-token-key backup-public-key"
 
 # secret_key <secret> <name>: the key of a value in a secret, or nothing when the secret does not hold it. The back
 # end's are Spring properties (SPRING_APPLICATION_JSON), the backup's the variables of backup/backup.sh.
@@ -29,9 +28,6 @@ secret_key() {
     "$BACKUP_SECRET datasource-username") echo DATABASE_USERNAME ;;
     "$BACKUP_SECRET datasource-password") echo DATABASE_PASSWORD ;;
     "$BACKUP_SECRET backup-public-key") echo BACKUP_PUBLIC_KEY ;;
-    "$BACKUP_SECRET backup-drive-client-id") echo RCLONE_CONFIG_DRIVE_CLIENT_ID ;;
-    "$BACKUP_SECRET backup-drive-client-secret") echo RCLONE_CONFIG_DRIVE_CLIENT_SECRET ;;
-    "$BACKUP_SECRET backup-drive-token") echo RCLONE_CONFIG_DRIVE_TOKEN ;;
   esac
 }
 
@@ -53,8 +49,6 @@ valid_value() {
   case $1 in
     # A classic key: a post-quantum one (age1pq1...) is longer than a line typed in the macOS terminal.
     backup-public-key) pattern='^age1[0-9a-z]{58}$' ;;
-    backup-drive-client-id) pattern='^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$' ;;
-    backup-drive-client-secret) pattern='^GOCSPX-[A-Za-z0-9_-]+$' ;;
   esac
   [[ $2 =~ $pattern ]]
 }
@@ -101,15 +95,6 @@ write_secret() {
       secret_gcloud versions destroy "$version" --secret "$1" >/dev/null || return
     fi
   done
-}
-
-# get_value <name>: a value, from the first secret that holds it. Fails when it is not set.
-get_value() {
-  local secret content
-  secret=$(secrets_of "$1") || return
-  secret=${secret%%$'\n'*}
-  content=$(read_secret "$secret") || return
-  jq -er --arg key "$(secret_key "$secret" "$1")" '.[$key] // empty' <<<"$content"
 }
 
 # has_value <name>: whether every secret that holds this value has the same one, in the expected form.
