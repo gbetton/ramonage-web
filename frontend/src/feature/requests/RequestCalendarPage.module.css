@@ -1,0 +1,49 @@
+.message {
+  margin: 0;
+  font-size: 15px;
+}
+
+.week {
+  padding: 0 8px;
+  font-size: 14px;
+}
+
+.columns {
+  composes: columns from '../appointment/AppointmentsPage.module.css';
+}
+
+.agenda {
+  composes: agenda from '../appointment/AppointmentsPage.module.css';
+}
+
+.agendaMessage {
+  composes: message from '../appointment/AppointmentsPage.module.css';
+}
+
+.panel {
+  flex: 1 1 290px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #ffffff;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 14px;
+}
+
+.services {
+  composes: services from './AppointmentRequestsPage.module.css';
+}
+
+.contact {
+  composes: contact from './AppointmentRequestsPage.module.css';
+}
+
+/* As the grid then shows a single day: the request first, above it. */
+@media (max-width: 779px) {
+  .panel {
+    order: -1;
+  }
+}
