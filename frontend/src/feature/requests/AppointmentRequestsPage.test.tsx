@@ -153,6 +153,21 @@ describe('AppointmentRequestsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("La demande de Hugo Roux n'attend plus de réponse");
   });
 
+  it('goes up to what came of each answer, as the request may be far below', async () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+    renderPage(() => Response.json([hugoRequest]));
+
+    // The page has no other answer than a 404 for it.
+    await userEvent.click(await screen.findByRole('button', { name: /^Refuser/ }));
+    const notice = await screen.findByRole('alert');
+    expect(scroll.mock.contexts).toEqual([notice]);
+
+    await userEvent.click(screen.getByRole('button', { name: /^Valider/ }));
+    await vi.waitFor(() => {
+      expect(scroll).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('says that the answer failed when the server cannot be reached', async () => {
     renderPage(() => Response.json([hugoRequest]), {
       [`POST /appointment-requests/${hugoRequest.id}/acceptance`]: () => Promise.reject(new TypeError('Failed')),
