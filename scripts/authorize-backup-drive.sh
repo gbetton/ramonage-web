@@ -7,6 +7,7 @@
 # Usage: scripts/authorize-backup-drive.sh <project>
 #   scripts/authorize-backup-drive.sh ramonage-betton-test
 set -euo pipefail
+source "$(dirname "$0")/instance-secrets.sh"
 
 if [[ $# -ne 1 ]]; then
   echo "Usage: $0 <project>" >&2
@@ -14,17 +15,15 @@ if [[ $# -ne 1 ]]; then
 fi
 project=$1
 
-secret() { gcloud --project "$project" secrets versions access latest --secret "$1"; }
-
 umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 # In a temporary file: the rclone configuration of this computer stays as it is.
 export RCLONE_CONFIG="$work/rclone.conf"
 # Assigned before the export, so that a secret that cannot be read stops the script.
-client_id=$(secret backup-drive-client-id)
-client_secret=$(secret backup-drive-client-secret)
-account=$(secret default-admin-email | tr "[:upper:]" "[:lower:]")
+client_id=$(get_value backup-drive-client-id)
+client_secret=$(get_value backup-drive-client-secret)
+account=$(get_value default-admin-email | tr "[:upper:]" "[:lower:]")
 # Through the environment rather than the arguments, which every user of the computer can list.
 export RCLONE_DRIVE_CLIENT_ID=$client_id RCLONE_DRIVE_CLIENT_SECRET=$client_secret
 
@@ -43,6 +42,4 @@ if [[ $signed_in != "$account" ]]; then
   echo "$signed_in was used, but this instance uses $account: nothing was changed. Run the script again." >&2
   exit 1
 fi
-printf '%s' "$token" | gcloud --project "$project" --quiet secrets versions add backup-drive-token --data-file - \
-  >/dev/null
-echo "backup-drive-token: set"
+set_value backup-drive-token "$token"

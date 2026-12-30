@@ -11,7 +11,7 @@ within the free quotas:
 | Database | Neon PostgreSQL 18, `aws-eu-central-1` (Frankfurt) | its own Neon project | its own Neon project |
 | Daily work of the back end | asked for by the backup job, before the backup | | |
 | Database backup | Cloud Run job `ramonage-backup`, started every night by Cloud Scheduler, same region; encrypted files in Google Drive | folder `ramonage-backups-test` | folder `ramonage-backups-production` |
-| Secrets | Secret Manager, same region | | |
+| Secrets | Secret Manager, same region, secrets `ramonage-backend` and `ramonage-backup` | | |
 
 Firebase Hosting serves the front end and forwards `/api`, `/oauth2` and `/login/oauth2` to the back end
 ([`firebase.json`](../firebase.json)). The [Deploy workflow](../.github/workflows/deploy.yml) deploys the test
@@ -99,10 +99,14 @@ scripts/gcp-setup.sh ramonage-betton-test gbetton/ramonage-web test
 
 The script enables the APIs, creates the image registry, the service accounts and their roles, the Cloud Tasks queue,
 the nightly start of the backup, and GitHub's access, which only this repository's jobs in the instance's GitHub
-environment can use. It then asks for each secret, without showing what you type: the Neon JDBC URL, user and
+environment can use. It then asks for each value, without showing the secret ones: the Neon JDBC URL, user and
 password, the primary administrator's Google account, the OAuth client ID and secret, and a new key for the Google
 Contacts access (`openssl rand -hex 32`, one per instance), then the public key and the OAuth client of the backups,
 and the e-mail address to warn when a backup fails. It can be run again: it adds only what is missing.
+
+It keeps the values in two secrets, each a JSON object that only its own service account can read: `ramonage-backend`,
+which the back end receives as `SPRING_APPLICATION_JSON`, and `ramonage-backup`, which the backup job receives as
+`BACKUP_SECRETS`. The database's are in both.
 
 Then give the backups their access to Google Drive, signing in with the primary administrator's account, the one of
 Google Contacts and Google Calendar; the script refuses any other:
@@ -111,8 +115,9 @@ Google Contacts and Google Calendar; the script refuses any other:
 scripts/authorize-backup-drive.sh ramonage-betton-test
 ```
 
-Both scripts come before the deployment, which needs all these secrets. On an instance already deployed, run them
-again before merging a change that adds a secret.
+Both scripts come before the deployment, which needs both secrets. On an instance already deployed, run them again
+before merging a change that adds a value. Add a value to one of the two secrets (`scripts/instance-secrets.sh`), never
+in a secret of its own, which would use up the free quota.
 
 At the end, it prints the four GitHub variables of the instance.
 
@@ -217,7 +222,7 @@ files hold customers' data: do not share the folder.
    ```
 
 4. Compare a few tables with what you expect, for example the number of customers.
-5. To use it for the instance, change the three `datasource-...` secrets, then deploy again (see "Later").
+5. To use it for the instance, change the three `datasource-...` values, then deploy again (see "Later").
 
 **Access to Google Drive lost** (the log says `invalid_grant`): run `scripts/authorize-backup-drive.sh` again. While
 the app is in "Testing", Google ends the access after 7 days: run it every week, or the backups fail, with an e-mail
@@ -235,8 +240,44 @@ parts that belong to Google Cloud.
   back end refuses the routes of the public site and of the customers. The customer account is only open while the public
   site is too: closing the site also closes it, signs out the customers at their next request, and keeps its switch for
   when the site opens again.
-- **Change a secret:** `gcloud secrets versions add <name> --data-file -`, type the value, end with Ctrl-D, then
-  deploy again: the back end reads its secrets at start. The backup job reads them at each run.
+- **Change a secret value:** `scripts/set-secret.sh ramonage-betton-test <name>`, then type the value; without a name,
+  the script lists them. Then deploy again: the back end reads its values at start. The backup job reads them at each
+  run. Never change a secret with `gcloud secrets versions add` or in the console: that replaces all its values, and
+  keeps the previous version, which is billed. The script destroys it, once the new one is read back: a destroyed
+  value cannot be recovered, so keep in a password manager the ones that you cannot create again.
 - **Roll back:** in "Cloud Run", `ramonage-backend`, "Revisions", send all the traffic to an earlier revision; the
   registry keeps the 5 latest images. The database is never rolled back: a migration must work with the previous
   version of the back end.
+
+## Move an instance to the two secrets
+
+Only for an instance set up before #304, with one secret per value (`datasource-url`, `backup-drive-token`...) and a
+back end whose account could read every secret of the project. In practice the test instance, once: then remove this
+section.
+
+1. If its billing was unlinked, link it again, and keep the Deploy workflow disabled for now.
+2. From the root of the repository, copy the values, without typing them again, then set up the rest. If Google has
+   deleted the old secrets, skip the loop: `gcp-setup.sh` asks for the values.
+
+   ```sh
+   project=ramonage-betton-test
+   names=(datasource-url datasource-username datasource-password default-admin-email google-client-id
+     google-client-secret google-contacts-token-key backup-public-key backup-drive-client-id
+     backup-drive-client-secret backup-drive-token)
+   for name in "${names[@]}"; do
+     gcloud --project "$project" secrets versions access latest --secret "$name" | scripts/set-secret.sh "$project" "$name"
+   done
+   scripts/gcp-setup.sh "$project" gbetton/ramonage-web test
+   scripts/authorize-backup-drive.sh "$project"
+   ```
+
+3. Enable the Deploy workflow (`gh workflow enable Deploy`), deploy, then sign in and run the backup job
+   ([Check](#7-check)).
+4. Only once both work, in the same terminal, delete the old secrets, which are billed, and the old access. Not before:
+   the previous revision of the back end needs both to start, and can no longer be rolled back to afterwards.
+
+   ```sh
+   for name in "${names[@]}"; do gcloud --project "$project" secrets delete "$name" --quiet; done
+   gcloud projects remove-iam-policy-binding "$project" --condition None --role roles/secretmanager.secretAccessor \
+     --member "serviceAccount:ramonage-backend@$project.iam.gserviceaccount.com"
+   ```

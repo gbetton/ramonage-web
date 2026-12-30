@@ -139,7 +139,7 @@ jobs:
 
       # Public, as Firebase Hosting calls it for everyone; the requests are checked by the back end. A task may last
       # up to 30 minutes (docs/CONVENTIONS.md, Background work). At most two instances, to keep within the free
-      # quotas and the database's connections.
+      # quotas and the database's connections. Its secrets are one JSON object, which Spring Boot reads by itself.
       - name: Deploy the back end on Cloud Run
         env:
           IMAGE: ${{ steps.image.outputs.image }}
@@ -158,21 +158,12 @@ jobs:
             "RAMONAGE_EMAIL_SITE_URL=https://$PROJECT.web.app"
           )
           if [[ -n $EMAIL_SENDER ]]; then env_vars+=("EMAIL_SENDER=$EMAIL_SENDER"); fi
-          secrets=(
-            SPRING_DATASOURCE_URL=datasource-url:latest
-            SPRING_DATASOURCE_USERNAME=datasource-username:latest
-            SPRING_DATASOURCE_PASSWORD=datasource-password:latest
-            DEFAULT_ADMIN_EMAIL=default-admin-email:latest
-            GOOGLE_CLIENT_ID=google-client-id:latest
-            GOOGLE_CLIENT_SECRET=google-client-secret:latest
-            GOOGLE_CONTACTS_TOKEN_KEY=google-contacts-token-key:latest
-          )
           gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$IMAGE" --quiet \
             --service-account "ramonage-backend@$PROJECT.iam.gserviceaccount.com" \
             --allow-unauthenticated --timeout 1800 --memory 1Gi --cpu 1 --cpu-boost \
             --min-instances 0 --max-instances 2 \
             --set-env-vars "$(IFS=,; echo "${env_vars[*]}")" \
-            --set-secrets "$(IFS=,; echo "${secrets[*]}")"
+            --set-secrets SPRING_APPLICATION_JSON=ramonage-backend:latest
 
       # Started every night by Cloud Scheduler (scripts/gcp-setup.sh). Its files stay in memory: 1 GiB for the export
       # and its encrypted copy. It first asks the back end for its daily work, with an ID token of its own account that
@@ -192,20 +183,11 @@ jobs:
             # Only the files created by the backup itself.
             RCLONE_CONFIG_DRIVE_SCOPE=drive.file
           )
-          secrets=(
-            DATABASE_URL=datasource-url:latest
-            DATABASE_USERNAME=datasource-username:latest
-            DATABASE_PASSWORD=datasource-password:latest
-            BACKUP_PUBLIC_KEY=backup-public-key:latest
-            RCLONE_CONFIG_DRIVE_CLIENT_ID=backup-drive-client-id:latest
-            RCLONE_CONFIG_DRIVE_CLIENT_SECRET=backup-drive-client-secret:latest
-            RCLONE_CONFIG_DRIVE_TOKEN=backup-drive-token:latest
-          )
           gcloud run jobs deploy ramonage-backup --project "$PROJECT" --region "$REGION" --image "$IMAGE" --quiet \
             --service-account "ramonage-backup@$PROJECT.iam.gserviceaccount.com" \
             --tasks 1 --max-retries 1 --task-timeout 30m --memory 1Gi --cpu 1 \
             --set-env-vars "$(IFS=,; echo "${env_vars[*]}")" \
-            --set-secrets "$(IFS=,; echo "${secrets[*]}")"
+            --set-secrets BACKUP_SECRETS=ramonage-backup:latest
           # Cloud Scheduler starts the job as the job's own account, which may start nothing else.
           gcloud run jobs add-iam-policy-binding ramonage-backup --project "$PROJECT" --region "$REGION" --quiet \
             --member "serviceAccount:ramonage-backup@$PROJECT.iam.gserviceaccount.com" --role roles/run.invoker
