@@ -71,6 +71,7 @@ class JdbcCallbackRequestStoreTest(
         store.insert(handled)
 
         assertEquals(listOf(toHandle, handled), store.findAll())
+        assertEquals(1, store.countToHandle())
         customers.delete(customer.id, Author.Admin("admin@example.com"))
     }
 

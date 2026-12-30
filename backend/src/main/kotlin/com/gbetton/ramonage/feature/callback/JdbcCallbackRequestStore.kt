@@ -81,6 +81,12 @@ class JdbcCallbackRequestStore(
             .single()
     }
 
+    override fun countToHandle(): Int =
+        jdbcClient
+            .sql("SELECT count(*) FROM callback_request WHERE handled_at IS NULL")
+            .query(Int::class.java)
+            .single()
+
     override fun find(id: UUID): StoredCallbackRequest? =
         jdbcClient
             .sql("$SELECT WHERE id = :id")

@@ -27,6 +27,8 @@ tags:
   - name: appointment-requests
     description: >-
       The appointments that the customers ask for, read by the administrators, who answer them.
+  - name: waiting
+    description: How many requests wait for the administrators, for the menu of the app.
   - name: customer-sign-in
     description: >-
       The account of a customer already recorded: a link received by email proves that the address is theirs, and lets
@@ -626,6 +628,22 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/WaitingAppointmentRequest'
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: A customer is signed in, not an administrator.
+  /waiting-counts:
+    get:
+      tags: [waiting]
+      operationId: getWaitingCounts
+      summary: Count the requests that wait for the administrators
+      responses:
+        '200':
+          description: How many requests of each kind wait.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingCounts'
         '401':
           description: Nobody is signed in.
         '403':
@@ -2397,6 +2415,22 @@ components:
         handled:
           type: boolean
           description: Whether the request is handled.
+    WaitingCounts:
+      type: object
+      required: [callbackRequests, appointmentRequests]
+      properties:
+        callbackRequests:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The callback requests to handle.
+          example: 1
+        appointmentRequests:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The appointment requests to answer.
+          example: 3
     WaitingAppointmentRequest:
       type: object
       required: [id, customer, services, slots, sentAt]
