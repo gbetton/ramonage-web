@@ -20,6 +20,7 @@ import { usePlanningSettings } from '../planning/usePlanningSettings';
 import { useAppointments, useDeleteAppointment, useTravelsToNext, type Appointment } from './useAppointments';
 import { fromMinutes } from '../workinghours/workingHours';
 import { addDays, minutesOfDay, mondayOf, parseIsoDate, sameDay, toIsoDate } from '../../common/week';
+import { WeekArrow } from './WeekArrow';
 import { WeekGrid } from './WeekGrid';
 import { WeekPicker } from './WeekPicker';
 
@@ -80,16 +81,12 @@ export function AppointmentsPage() {
       <div className={pageHeader.bar}>
         <h1 className={pageHeader.title}>{t('appointments.title')}</h1>
         <div className={pageHeader.tools}>
-          <button
-            type="button"
-            className={styles.arrow}
-            aria-label={t('appointments.previousWeek')}
+          <WeekArrow
+            to="previous"
             onClick={() => {
               showWeek(addDays(monday, -7));
             }}
-          >
-            <span aria-hidden="true">{t('appointments.previousSymbol')}</span>
-          </button>
+          />
           <WeekPicker
             monday={monday}
             today={today}
@@ -99,16 +96,12 @@ export function AppointmentsPage() {
               void navigate(appointmentsPath({ week: toIsoDate(mondayOf(picked)), day: toIsoDate(picked) }));
             }}
           />
-          <button
-            type="button"
-            className={styles.arrow}
-            aria-label={t('appointments.nextWeek')}
+          <WeekArrow
+            to="next"
             onClick={() => {
               showWeek(addDays(monday, 7));
             }}
-          >
-            <span aria-hidden="true">{t('appointments.nextSymbol')}</span>
-          </button>
+          />
           <button
             type="button"
             className={buttons.secondary}

@@ -11,7 +11,7 @@ import { routePath } from '../route/routePaths';
 import type { WorkingHours } from '../workinghours/useWorkingHours';
 import { toMinutes } from '../workinghours/workingHours';
 import { AppointmentBlock } from './AppointmentBlock';
-import { freeHalfHours, HALF_HOUR, layOut } from './agendaLayout';
+import { freeHalfHours, HALF_HOUR, layOut, type Placeable } from './agendaLayout';
 import { hoursText, longDateText, shortWeekday, timeText } from '../../common/dateText';
 import { townOf } from './appointmentText';
 import styles from './AppointmentsPage.module.css';
@@ -23,6 +23,16 @@ const HOUR_HEIGHT = 104;
 
 /** The outlines shown while the appointments load: for each day from Monday, hours after the first one of the grid. */
 const LOADING_BLOCKS: readonly (readonly number[])[] = [[1, 5], [3], [0, 5], [2], [4], []];
+
+/** A slot that a customer asks for, shown among the appointments. */
+export interface AskedSlot extends Placeable {
+  /** The customer, as the agenda shows them. */
+  name: string;
+  /** What shows under the name. */
+  text: string;
+  /** Whether it is the one chosen by the administrator. */
+  chosen: boolean;
+}
 
 interface WeekGridProps {
   monday: Date;
@@ -38,10 +48,28 @@ interface WeekGridProps {
   workingHours: WorkingHours | undefined;
   /** The distance or driving time from each appointment to the next one of its day, by appointment id, when known. */
   travels: ReadonlyMap<string, string>;
-  selectedId: string | undefined;
-  onSelect: (appointment: Appointment) => void;
-  /** Free half hours chosen, one or several in a row, to add an appointment over them. */
-  onPickSlot: (start: Date, end: Date) => void;
+  selectedId?: string | undefined;
+  /** Without it, the appointments are only shown. */
+  onSelect?: (appointment: Appointment) => void;
+  /**
+   * Free half hours chosen, one or several in a row, to add an appointment over them. Without it, the grid only shows
+   * the week: nothing can be added, and the days do not lead to their routes.
+   */
+  onPickSlot?: (start: Date, end: Date) => void;
+  /** The slots of a request to answer, with the appointments just before and after the one chosen. */
+  request?: {
+    slots: readonly AskedSlot[];
+    near: ReadonlySet<string>;
+    onChoose: (slotId: string) => void;
+    /** The only day of the week shown on a phone, from 0 for Monday. */
+    phoneDay: number;
+  };
+}
+
+const NO_SLOTS: readonly AskedSlot[] = [];
+
+function isAsked(item: Appointment | AskedSlot): item is AskedSlot {
+  return 'chosen' in item;
 }
 
 /** The half hours being chosen, while the pointer is held: in minutes of the day, from the first one pressed. */
@@ -56,7 +84,8 @@ interface Selection {
  * The week as a grid: a column per day, an hour per row, each appointment as a block on its time slot. Each free half
  * hour, lit when pointed at, adds an appointment of 30 minutes there when clicked; holding the pointer down and moving
  * it over the next free half hours of the day makes it longer. Each absence is a gray band over its time, with its
- * text, the whole column for a whole day; its half hours stay free.
+ * text, the whole column for a whole day; its half hours stay free. The slots of a request, if given, are blocks among
+ * the appointments: the chosen one filled, the others dashed.
  */
 export function WeekGrid({
   monday,
@@ -70,9 +99,14 @@ export function WeekGrid({
   selectedId,
   onSelect,
   onPickSlot,
+  request,
 }: WeekGridProps) {
   const { t } = useTranslation();
-  const { days, columns, firstHour, lastHour, pause } = layOut(monday, appointments, workingHours);
+  const { days, columns, firstHour, lastHour, pause } = layOut<Appointment | AskedSlot>(
+    monday,
+    [...appointments, ...(request?.slots ?? NO_SLOTS)],
+    workingHours,
+  );
   const top = (minutes: number) => ((minutes - firstHour * 60) / 60) * HOUR_HEIGHT;
   const hours = Array.from({ length: lastHour - firstHour }, (_, index) => firstHour + index);
   const gridStyle = { '--day-count': days.length, '--hour-height': `${String(HOUR_HEIGHT)}px` } as CSSProperties;
@@ -90,7 +124,7 @@ export function WeekGrid({
     const { day, anchor, current } = selection;
     function release() {
       setSelection(null);
-      onPickSlot(addMinutes(day, Math.min(anchor, current)), addMinutes(day, Math.max(anchor, current) + HALF_HOUR));
+      onPickSlot?.(addMinutes(day, Math.min(anchor, current)), addMinutes(day, Math.max(anchor, current) + HALF_HOUR));
     }
     // A gesture the browser takes over, such as a touch that scrolls the page, chooses nothing.
     function cancel() {
@@ -119,20 +153,22 @@ export function WeekGrid({
   }
 
   return (
-    <div style={gridStyle}>
+    <div style={gridStyle} className={request && styles.requestGrid}>
       <div className={styles.days}>
         <div />
-        {days.map((day) => {
+        {days.map((day, dayIndex) => {
           const isToday = sameDay(day, today);
           const isActive = activeDay !== undefined && sameDay(day, activeDay);
           // Today stays filled when it is also the day chosen.
           const numberClass = isToday ? styles.todayNumber : isActive ? styles.activeNumber : styles.dayNumber;
-          const busy = columns.some((column) => sameDay(column.day, day) && column.placed.length > 0);
+          const busy =
+            onPickSlot !== undefined && columns.some((column) => sameDay(column.day, day) && column.placed.length > 0);
           return (
             <div
               key={day.getTime()}
               className={isToday || isActive ? styles.today : styles.day}
               aria-current={isToday ? 'date' : undefined}
+              data-phone-day={dayIndex === request?.phoneDay || undefined}
             >
               {shortWeekday(day)} <span className={numberClass}>{day.getDate()}</span>
               {busy && (
@@ -158,7 +194,11 @@ export function WeekGrid({
           ))}
         </div>
         {columns.map(({ day, placed }, dayIndex) => (
-          <div key={day.getTime()} className={styles.column}>
+          <div
+            key={day.getTime()}
+            className={styles.column}
+            data-phone-day={dayIndex === request?.phoneDay || undefined}
+          >
             {hours.map((hour) => (
               <div key={hour} className={styles.slot} />
             ))}
@@ -186,7 +226,7 @@ export function WeekGrid({
                 )
               );
             })}
-            {freeHalfHours(placed, firstHour, lastHour).map((start, _, free) => (
+            {(onPickSlot === undefined ? [] : freeHalfHours(placed, firstHour, lastHour)).map((start, _, free) => (
               <button
                 key={start}
                 type="button"
@@ -215,7 +255,7 @@ export function WeekGrid({
                 onClick={(event) => {
                   // A click without a pointer, from assistive technologies: the pointer has already chosen otherwise.
                   if (event.detail === 0) {
-                    onPickSlot(addMinutes(day, start), addMinutes(day, start + HALF_HOUR));
+                    onPickSlot?.(addMinutes(day, start), addMinutes(day, start + HALF_HOUR));
                   }
                 }}
               />
@@ -237,32 +277,49 @@ export function WeekGrid({
                   style={{ top: hour * HOUR_HEIGHT + 2, height: HOUR_HEIGHT - 4 }}
                 />
               ))}
-            {placed.map(({ appointment, start, end, lane, lanes }) => {
-              const startsAt = inFrance(appointment.startsAt);
-              const isSelected = appointment.id === selectedId;
-              const time = t('appointments.timeRange', {
-                start: timeText(t, startsAt),
-                end: timeText(t, addMinutes(startsAt, appointment.durationMinutes)),
-              });
+            {placed.map(({ appointment: item, start, end, lane, lanes }) => {
+              const startsAt = inFrance(item.startsAt);
               const width = 100 / lanes;
-              return (
+              const block = {
+                time: t('appointments.timeRange', {
+                  start: timeText(t, startsAt),
+                  end: timeText(t, addMinutes(startsAt, item.durationMinutes)),
+                }),
+                travel: travels.get(item.id),
+                tall: end - start >= 60,
+                style: {
+                  top: top(start),
+                  height: Math.max(((end - start) / 60) * HOUR_HEIGHT, 0),
+                  left: `calc(${String(width * lane)}% + 3px)`,
+                  width: `calc(${String(width)}% - 6px)`,
+                },
+              };
+              return isAsked(item) ? (
                 <AppointmentBlock
-                  key={appointment.id}
-                  time={time}
-                  name={sortName(appointment.customer)}
-                  town={townOf(appointment.customer.address)}
-                  travel={travels.get(appointment.id)}
-                  tall={end - start >= 60}
-                  selected={isSelected}
-                  style={{
-                    top: top(start),
-                    height: Math.max(((end - start) / 60) * HOUR_HEIGHT, 0),
-                    left: `calc(${String(width * lane)}% + 3px)`,
-                    width: `calc(${String(width)}% - 6px)`,
-                  }}
+                  key={item.id}
+                  {...block}
+                  name={item.name}
+                  town={item.text}
+                  selected={item.chosen}
+                  look="asked"
                   onClick={() => {
-                    onSelect(appointment);
+                    request?.onChoose(item.id);
                   }}
+                />
+              ) : (
+                <AppointmentBlock
+                  key={item.id}
+                  {...block}
+                  name={sortName(item.customer)}
+                  town={townOf(item.customer.address)}
+                  selected={item.id === selectedId}
+                  look={request?.near.has(item.id) === true ? 'near' : undefined}
+                  onClick={
+                    onSelect &&
+                    (() => {
+                      onSelect(item);
+                    })
+                  }
                 />
               );
             })}

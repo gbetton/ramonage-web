@@ -13,25 +13,38 @@ interface AppointmentBlockProps {
   /** Whether the block is an hour high or more: its name may then take a second line. */
   tall: boolean;
   selected: boolean;
+  /**
+   * How it stands out while it is not selected: "near", beside the slot chosen for a request; "asked", a slot asked for,
+   * which takes nothing in the agenda.
+   */
+  look?: 'near' | 'asked' | undefined;
   /** Where the block is in its column. */
   style: CSSProperties;
-  onClick: () => void;
+  /** Selects it; without it, the block is only shown. */
+  onClick?: (() => void) | undefined;
 }
+
+const LOOKS = { near: styles.nearBlock, asked: styles.askedBlock };
 
 /**
  * An appointment in the agenda: its customer and the town, always in the same text size. The block keeps the height of
  * its time slot; a text too long for it ends with "…", and the details of the appointment show it in full.
  */
-export function AppointmentBlock({ time, name, town, travel, tall, selected, style, onClick }: AppointmentBlockProps) {
+export function AppointmentBlock({
+  time,
+  name,
+  town,
+  travel,
+  tall,
+  selected,
+  look,
+  style,
+  onClick,
+}: AppointmentBlockProps) {
   const { t } = useTranslation();
-  return (
-    <button
-      type="button"
-      className={selected ? styles.selectedBlock : styles.block}
-      aria-pressed={selected}
-      style={style}
-      onClick={onClick}
-    >
+  const className = selected ? styles.selectedBlock : look === undefined ? styles.block : LOOKS[look];
+  const content = (
+    <>
       <span className={hidden.visuallyHidden}>{time}</span>{' '}
       <span className={tall ? styles.tallBlockName : styles.blockName}>{name}</span>{' '}
       <span className={styles.blockPlace}>
@@ -47,6 +60,15 @@ export function AppointmentBlock({ time, name, town, travel, tall, selected, sty
           </>
         )}
       </span>
+    </>
+  );
+  return onClick === undefined ? (
+    <div className={className} style={style}>
+      {content}
+    </div>
+  ) : (
+    <button type="button" className={className} aria-pressed={selected} style={style} onClick={onClick}>
+      {content}
     </button>
   );
 }
