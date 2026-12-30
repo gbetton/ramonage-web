@@ -1,10 +1,13 @@
 package com.gbetton.ramonage.feature.appointmentrequest
 
+import com.gbetton.ramonage.feature.appointment.AppointmentCustomer
 import com.gbetton.ramonage.feature.services.getServices
 import com.gbetton.ramonage.feature.services.stored
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
+import java.sql.ResultSet
+import java.sql.Timestamp
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -88,6 +91,41 @@ class JdbcAppointmentRequestStore(
             }.optional()
             .orElse(null)
 
+    // The slots come with their request, so that the number of queries does not grow with the number of requests.
+    override fun findWaiting(): List<WaitingAppointmentRequest> =
+        jdbcClient
+            .sql(
+                """
+                SELECT r.id, r.customer_id, r.services, r.message, r.sent_at,
+                    c.first_name, c.last_name, c.phone, c.address,
+                    ARRAY(
+                        SELECT s.starts_at FROM appointment_request_slot s
+                        WHERE s.request_id = r.id ORDER BY s.position
+                    ) AS slots
+                FROM appointment_request r JOIN customer c ON c.id = r.customer_id
+                WHERE r.state = 'waiting' ORDER BY r.sent_at, r.id
+                """.trimIndent(),
+            ).query { rs, _ ->
+                WaitingAppointmentRequest(
+                    id = rs.getObject("id", UUID::class.java),
+                    customer =
+                        AppointmentCustomer(
+                            id = rs.getObject("customer_id", UUID::class.java),
+                            firstName = rs.getString("first_name"),
+                            lastName = rs.getString("last_name"),
+                            phone = rs.getString("phone"),
+                            address = rs.getString("address"),
+                        ),
+                    request =
+                        AppointmentRequest(
+                            services = rs.getServices("services"),
+                            slots = rs.getInstants("slots"),
+                            message = rs.getString("message"),
+                        ),
+                    sentAt = rs.getObject("sent_at", OffsetDateTime::class.java).toInstant(),
+                )
+            }.list()
+
     private fun slotsOf(requestId: UUID): List<Instant> =
         jdbcClient
             .sql("SELECT starts_at FROM appointment_request_slot WHERE request_id = :requestId ORDER BY position")
@@ -95,3 +133,6 @@ class JdbcAppointmentRequestStore(
             .query { rs, _ -> rs.getObject("starts_at", OffsetDateTime::class.java).toInstant() }
             .list()
 }
+
+private fun ResultSet.getInstants(column: String): List<Instant> =
+    (getArray(column).array as Array<*>).map { (it as Timestamp).toInstant() }

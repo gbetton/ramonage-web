@@ -24,6 +24,9 @@ tags:
     description: >-
       The requests of the visitors who are not customers yet, to be called back: sent from the public site, read by the
       administrators, and deleted 6 months after they are sent, handled or not.
+  - name: appointment-requests
+    description: >-
+      The appointments that the customers ask for, read by the administrators, who answer them.
   - name: customer-sign-in
     description: >-
       The account of a customer already recorded: a link received by email proves that the address is theirs, and lets
@@ -608,6 +611,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CustomerConflict'
+  /appointment-requests:
+    get:
+      tags: [appointment-requests]
+      operationId: listAppointmentRequests
+      summary: List the appointment requests that wait for an answer
+      description: Every waiting request, the oldest first.
+      responses:
+        '200':
+          description: The waiting requests; empty without any.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WaitingAppointmentRequest'
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: A customer is signed in, not an administrator.
   /site-opening:
     get:
       tags: [opening]
@@ -2375,6 +2397,55 @@ components:
         handled:
           type: boolean
           description: Whether the request is handled.
+    WaitingAppointmentRequest:
+      type: object
+      required: [id, customer, services, slots, sentAt]
+      description: An appointment that a customer asks for, as the administrators read it.
+      properties:
+        id:
+          type: string
+          format: uuid
+        customer:
+          $ref: '#/components/schemas/AppointmentCustomer'
+        services:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ServiceKind'
+          description: What the customer needs, at least one service, in the order of the enumeration.
+          example: [chimney-sweeping]
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestedSlot'
+          description: The slots asked for, one to three, in order of preference.
+        message:
+          type: string
+          description: What the customer added, as plain text. Absent without any.
+          example: Le portail est au fond de la cour.
+        sentAt:
+          type: string
+          format: date-time
+          description: When the customer sent the request.
+    RequestedSlot:
+      type: object
+      required: [startsAt, durationMinutes, state]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          example: '2027-01-19T10:00:00+01:00'
+        durationMinutes:
+          type: integer
+          format: int32
+          description: How long the services of the request take now, all together.
+          example: 60
+        state:
+          type: string
+          enum: [free, taken, past]
+          description: >-
+            Whether the slot can still be given to the customer. taken: an appointment is now over it, even in part.
+            past: it has already started.
     ServiceKind:
       type: string
       enum: [chimney-sweeping, roof-cleaning]

@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.appointmentrequest
 
+import com.gbetton.ramonage.feature.appointment.AppointmentCustomer
 import com.gbetton.ramonage.feature.services.ServiceKind
 import java.time.Instant
 import java.util.UUID
@@ -27,6 +28,14 @@ data class StoredAppointmentRequest(
     val state: RequestState,
 )
 
+/** A request that waits for an answer, with the customer who sent it. */
+data class WaitingAppointmentRequest(
+    val id: UUID,
+    val customer: AppointmentCustomer,
+    val request: AppointmentRequest,
+    val sentAt: Instant,
+)
+
 /** Where the appointment requests are kept. */
 interface AppointmentRequestStore {
     /** Adds a waiting request of the customer, and tells whether it did: not when another one already waits. */
@@ -40,4 +49,7 @@ interface AppointmentRequestStore {
 
     /** The last request that the customer sent, whatever became of it. */
     fun findLatest(customerId: UUID): StoredAppointmentRequest?
+
+    /** The requests that wait for an answer, the oldest first. */
+    fun findWaiting(): List<WaitingAppointmentRequest>
 }

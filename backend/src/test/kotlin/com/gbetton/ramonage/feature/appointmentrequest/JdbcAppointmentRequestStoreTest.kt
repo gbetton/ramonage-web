@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.appointmentrequest
 
+import com.gbetton.ramonage.feature.appointment.AppointmentCustomer
 import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
 import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.services.ServiceKind
@@ -94,6 +95,28 @@ class JdbcAppointmentRequestStoreTest(
         customers.delete(customerId)
 
         assertEquals(listOf(1, 2), listOf(count("appointment_request"), count("appointment_request_slot")))
+    }
+
+    @Test
+    fun `finds the waiting requests only, the oldest first, with their customers`() {
+        val martin = customers.insert(camilleFields.copy(lastName = "Martin", email = null), by = "a@b.fr").id
+        val answered = customers.insert(camilleFields.copy(lastName = "Petit", email = null), by = "a@b.fr").id
+        store.insert(answered, request)
+        answer(RequestState.REFUSED)
+        store.insert(customerId, request)
+        store.insert(martin, request.copy(message = null))
+        jdbcClient
+            .sql("UPDATE appointment_request SET sent_at = '2020-01-01T00:00:00Z' WHERE customer_id = :martin")
+            .param("martin", martin)
+            .update()
+
+        val waiting = store.findWaiting()
+
+        val camille =
+            camilleFields.run { AppointmentCustomer(customerId, firstName, lastName, checkNotNull(phone), address) }
+        assertEquals(listOf(camille.copy(id = martin, lastName = "Martin"), camille), waiting.map { it.customer })
+        assertEquals(listOf(request.copy(message = null), request), waiting.map { it.request })
+        assertEquals(Instant.parse("2020-01-01T00:00:00Z"), waiting.first().sentAt)
     }
 
     companion object {
