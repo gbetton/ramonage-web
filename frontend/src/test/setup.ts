@@ -12,3 +12,6 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
 // jsdom does not implement pointer capture: no element ever holds the pointer.
 Element.prototype.hasPointerCapture = () => false;
 Element.prototype.releasePointerCapture = () => undefined;
+
+// jsdom has no layout: nothing to scroll.
+Element.prototype.scrollIntoView = () => undefined;
