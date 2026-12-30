@@ -4,10 +4,12 @@ import { isToHandle, type ReceivedCallbackRequest } from './useCallbackRequests'
 
 /**
  * The reads of a back end whose requests are [current] at each request, in the order of the list: the pages of ten,
- * those to handle first, searched as the back end does.
+ * those to handle first, searched as the back end does. The menu also counts [appointmentRequests].
  */
-export function callbackRequestReads(current: () => ReceivedCallbackRequest[]): ApiResponses {
+export function callbackRequestReads(current: () => ReceivedCallbackRequest[], appointmentRequests = 0): ApiResponses {
   return {
+    'GET /waiting-counts': () =>
+      Response.json({ callbackRequests: current().filter(isToHandle).length, appointmentRequests }),
     'GET /callback-requests/page': (request) => {
       const query = new URL(request.url).searchParams;
       const page = Number(query.get('page') ?? '1');

@@ -6,7 +6,7 @@ import { HISTORY_PATH } from '../contacts/contactSyncPaths';
 import { useInstance } from '../instance/useInstance';
 import { APPOINTMENT_REQUESTS_PATH } from '../requests/appointmentRequestPaths';
 import { CALLBACK_REQUESTS_PATH } from '../requests/callbackRequestPaths';
-import { useToHandleCount } from '../requests/useCallbackRequests';
+import { useWaitingCounts } from '../requests/useWaitingCounts';
 import { SAMPLE_DATA_PATH } from '../sample/samplePaths';
 import { CUSTOMERS_PATH } from '../customer/customerPaths';
 import { useCurrentAdmin } from '../auth/useCurrentAdmin';
@@ -20,7 +20,7 @@ export function AppShell() {
   const { data: admin } = useCurrentAdmin();
   const signOut = useSignOut();
   const { data: instance } = useInstance();
-  const toHandle = useToHandleCount();
+  const { appointmentRequests, callbackRequests } = useWaitingCounts();
 
   return (
     <div className={styles.shell}>
@@ -39,16 +39,24 @@ export function AppShell() {
           <NavLink
             to={APPOINTMENT_REQUESTS_PATH}
             className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}
+            aria-label={
+              appointmentRequests > 0
+                ? t('shell.appointmentRequestsToHandle', { number: appointmentRequests })
+                : undefined
+            }
           >
             {t('shell.links.appointmentRequests')}
+            {appointmentRequests > 0 && <span className={styles.badge}>{appointmentRequests}</span>}
           </NavLink>
           <NavLink
             to={CALLBACK_REQUESTS_PATH}
             className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}
-            aria-label={toHandle > 0 ? t('shell.callbackRequestsToHandle', { number: toHandle }) : undefined}
+            aria-label={
+              callbackRequests > 0 ? t('shell.callbackRequestsToHandle', { number: callbackRequests }) : undefined
+            }
           >
             {t('shell.links.callbackRequests')}
-            {toHandle > 0 && <span className={styles.badge}>{toHandle}</span>}
+            {callbackRequests > 0 && <span className={styles.badge}>{callbackRequests}</span>}
           </NavLink>
           <NavLink to={HISTORY_PATH} className={({ isActive }) => (isActive ? styles.activeLink : styles.link)}>
             {t('shell.links.history')}

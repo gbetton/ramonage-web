@@ -1,7 +1,8 @@
-import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 import { CUSTOMERS_QUERY_KEY, throwIfEmailUsed, type CustomerDetails } from '../customer/useCustomers';
+import { WAITING_COUNTS_QUERY_KEY } from './useWaitingCounts';
 
 export type ReceivedCallbackRequest = components['schemas']['ReceivedCallbackRequest'];
 
@@ -12,10 +13,14 @@ export function isToHandle(request: ReceivedCallbackRequest) {
   return request.handledAt === undefined;
 }
 
-/** The page [page] of the requests that match [search], with how many there are in all and to handle. */
-function callbackRequestPageQuery(page: number, search: string) {
+/**
+ * The page [page], from 1, of the callback requests that match [search], with how many there are in all and to handle:
+ * those to handle, the oldest first, then the handled ones, the latest handled first. The previous page stays shown
+ * while the next one loads.
+ */
+export function useCallbackRequestPage(page: number, search: string) {
   const wanted = search.trim();
-  return queryOptions({
+  return useQuery({
     queryKey: [...CALLBACK_REQUESTS_QUERY_KEY, page, wanted],
     queryFn: async () => {
       const { data, response } = await apiClient.GET('/callback-requests/page', {
@@ -26,22 +31,16 @@ function callbackRequestPageQuery(page: number, search: string) {
       }
       return data;
     },
+    placeholderData: keepPreviousData,
   });
 }
 
-/**
- * The page [page], from 1, of the callback requests that match [search]: those to handle, the oldest first, then the
- * handled ones, the latest handled first. The previous page stays shown while the next one loads.
- */
-export function useCallbackRequestPage(page: number, search: string) {
-  return useQuery({ ...callbackRequestPageQuery(page, search), placeholderData: keepPreviousData });
-}
-
-/** The number of requests to handle, or 0 while it is not known: before the first answer, or after a failure. */
-export function useToHandleCount() {
-  // Given with any page: the first one is also the one that the page of the requests opens on.
-  const { data, isError } = useQuery(callbackRequestPageQuery(1, ''));
-  return isError || data === undefined ? 0 : data.toHandle;
+/** The lists, and the number in the menu: asked again after a change. */
+function refreshCallbackRequests(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: CALLBACK_REQUESTS_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: WAITING_COUNTS_QUERY_KEY }),
+  ]);
 }
 
 /** Marks a request as handled, or puts it back among the ones to handle; it ends once the lists are up to date. */
@@ -57,7 +56,7 @@ export function useChangeCallbackRequest() {
         throw new Error(`Changing a callback request failed with HTTP ${String(response.status)}`);
       }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: CALLBACK_REQUESTS_QUERY_KEY }),
+    onSettled: () => refreshCallbackRequests(queryClient),
   });
 }
 
@@ -79,7 +78,7 @@ export function useCreateCustomer(id: string) {
     // After a failure too: another administrator may have created the customer meanwhile.
     onSettled: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: CALLBACK_REQUESTS_QUERY_KEY }),
+        refreshCallbackRequests(queryClient),
         queryClient.invalidateQueries({ queryKey: CUSTOMERS_QUERY_KEY }),
       ]),
   });

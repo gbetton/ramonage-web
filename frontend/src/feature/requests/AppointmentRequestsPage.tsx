@@ -11,12 +11,15 @@ import pageHeader from '../../ui/PageHeader.module.css';
 import styles from './AppointmentRequestsPage.module.css';
 import { requestCalendarPath } from './appointmentRequestPaths';
 import { SlotChoice } from './SlotChoice';
+import { useWaitingCounts } from './useWaitingCounts';
 import { firstFreeSlot, useAppointmentRequests, type WaitingAppointmentRequest } from './useAppointmentRequests';
 
 /** The appointments that customers ask for, those who have waited the longest first. */
 export function AppointmentRequestsPage() {
   const { t } = useTranslation();
   const requests = useAppointmentRequests();
+  // Counted again when the page opens, so that the number in the menu agrees with the list just loaded.
+  useWaitingCounts();
   const waiting = requests.data ?? [];
   return (
     <>

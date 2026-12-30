@@ -333,6 +333,7 @@
   "shell": {
     "navigation": "Navigation principale",
     "signOut": "Se déconnecter",
+    "appointmentRequestsToHandle": "Demandes de RDV, {{number}} à traiter",
     "callbackRequestsToHandle": "Demandes de rappel, {{number}} à traiter",
     "links": {
       "customers": "Clients",
