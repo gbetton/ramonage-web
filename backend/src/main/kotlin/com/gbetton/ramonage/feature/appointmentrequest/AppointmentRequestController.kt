@@ -37,6 +37,11 @@ class AppointmentRequestController(
         return ResponseEntity.status(HttpStatus.CREATED).body(appointment.toApi())
     }
 
+    override fun refuseAppointmentRequest(id: UUID): ResponseEntity<Unit> {
+        answers.refuse(id, currentEmail())
+        return ResponseEntity.noContent().build()
+    }
+
     @ExceptionHandler(SlotNotAskedException::class, InvalidAppointmentException::class)
     fun invalid(): ResponseEntity<Unit> = ResponseEntity.badRequest().build()
 

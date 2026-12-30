@@ -124,6 +124,35 @@ describe('AppointmentRequestsPage', () => {
     });
   });
 
+  it('refuses a request at once, says so in green, and takes it off the list', async () => {
+    let waiting = [hugoRequest, louisRequest];
+    renderPage(() => Response.json(waiting), {
+      [`POST /appointment-requests/${hugoRequest.id}/refusal`]: () => {
+        waiting = [louisRequest];
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Refuser la demande de Hugo Roux' }));
+
+    expect(await screen.findByText('La demande de Hugo Roux est refusée.')).toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'Hugo Roux' })).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('says above the requests that a refused one no longer waited', async () => {
+    renderPage(() => Response.json([hugoRequest]), {
+      [`POST /appointment-requests/${hugoRequest.id}/refusal`]: () =>
+        Response.json({ code: 'not_waiting' }, { status: 409 }),
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Refuser/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("La demande de Hugo Roux n'attend plus de réponse");
+  });
+
   it('says that the answer failed when the server cannot be reached', async () => {
     renderPage(() => Response.json([hugoRequest]), {
       [`POST /appointment-requests/${hugoRequest.id}/acceptance`]: () => Promise.reject(new TypeError('Failed')),
@@ -139,6 +168,7 @@ describe('AppointmentRequestsPage', () => {
     renderPage(() => Response.json([taken]));
 
     expect(await screen.findByRole('button', { name: /^Valider/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Refuser/ })).toBeEnabled();
   });
 
   it('counts the requests again when it opens, for the number in the menu', async () => {

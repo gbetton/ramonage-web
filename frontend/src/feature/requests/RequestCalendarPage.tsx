@@ -92,7 +92,7 @@ function RequestCalendar({ request }: { request: WaitingAppointmentRequest }) {
   const { customer, slots } = request;
   const [failure, setFailure] = useState<AnswerOutcome>();
   const answer = useAnswerRequest((outcome) => {
-    if (outcome.kind === 'accepted') {
+    if (outcome.kind === 'accepted' || outcome.kind === 'refused') {
       void navigate(APPOINTMENT_REQUESTS_PATH, { state: { outcome } satisfies RequestsState });
     } else {
       setFailure(outcome);

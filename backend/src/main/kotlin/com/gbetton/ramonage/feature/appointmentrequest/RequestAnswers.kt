@@ -40,6 +40,16 @@ class RequestAnswers(
         return appointment
     }
 
+    /** Closes the request without an appointment, on behalf of the signed-in administrator [by]. */
+    @Transactional
+    fun refuse(
+        id: UUID,
+        by: String,
+    ) {
+        lockWaiting(id)
+        store.answer(id, RequestAnswer(RequestState.REFUSED, by))
+    }
+
     private fun lockWaiting(id: UUID): OwnedAppointmentRequest {
         val request = store.lock(id) ?: throw UnknownRequestException(id)
         if (request.stored.state != RequestState.WAITING) throw RequestNotWaitingException()

@@ -161,6 +161,17 @@ describe('RequestCalendarPage', () => {
     expect(router.state.location.state).toBeNull();
   });
 
+  it('refuses the request, then says so on the page of the requests', async () => {
+    renderPage(undefined, {
+      [`POST /appointment-requests/${hugoRequest.id}/refusal`]: () => new Response(null, { status: 204 }),
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Refuser la demande de Hugo Roux' }));
+
+    expect(await screen.findByRole('heading', { name: /^Demandes de rendez-vous/ })).toBeInTheDocument();
+    expect(screen.getByText('La demande de Hugo Roux est refusée.')).toBeInTheDocument();
+  });
+
   it('says at the top of the page that the slot is no longer free, and stays there', async () => {
     renderPage(undefined, {
       [`POST /appointment-requests/${hugoRequest.id}/acceptance`]: () =>

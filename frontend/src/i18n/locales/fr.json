@@ -656,9 +656,12 @@
     "notWaiting": "Cette demande n'attend plus de réponse.",
     "accept": "Valider",
     "acceptOf": "Valider le créneau choisi pour {{name}}",
+    "refuse": "Refuser",
+    "refuseOf": "Refuser la demande de {{name}}",
     "answer": {
       "accepted": "Le rendez-vous de {{name}} est créé : {{date}} à {{time}}.",
       "showAppointment": "Voir le rendez-vous",
+      "refused": "La demande de {{name}} est refusée.",
       "slotTaken": "Le créneau choisi pour {{name}} n'est plus libre : aucun rendez-vous n'a été créé.",
       "notWaiting": "La demande de {{name}} n'attend plus de réponse : elle a été traitée ou annulée entre-temps.",
       "failed": "La réponse à la demande de {{name}} n'a pas pu être enregistrée. Réessayez."

@@ -10,6 +10,8 @@ import com.gbetton.ramonage.feature.availability.OfferedSlot
 import com.gbetton.ramonage.feature.services.ServiceKind
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
+import io.mockk.just
+import io.mockk.runs
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
@@ -131,17 +133,39 @@ class AppointmentRequestControllerTest(
     }
 
     @Test
+    fun `refuses a request on behalf of the administrator, unless it no longer waits`() {
+        val refuse = {
+            mockMvc.post("$PATH/$REQUEST_ID/refusal") {
+                with(admin)
+                with(csrf())
+            }
+        }
+        every { answers.refuse(REQUEST_ID, "admin@example.com") } just runs
+        refuse().andExpect { status { isNoContent() } }
+
+        every { answers.refuse(any(), any()) } throws RequestNotWaitingException()
+        refuse().andExpect {
+            status { isConflict() }
+            jsonPath("$.code") { value("not_waiting") }
+        }
+        every { answers.refuse(any(), any()) } throws UnknownRequestException(REQUEST_ID)
+        refuse().andExpect { status { isNotFound() } }
+    }
+
+    @Test
     fun `is only for the administrators`() {
         val customer = SignedInCustomer(UUID.randomUUID())
         val signedIn = authentication(UsernamePasswordAuthenticationToken.authenticated(customer, null, emptyList()))
 
         mockMvc.get(PATH).andExpect { status { isUnauthorized() } }
         mockMvc.get(PATH) { with(signedIn) }.andExpect { status { isForbidden() } }
-        mockMvc
-            .post("$PATH/$REQUEST_ID/acceptance") {
-                with(signedIn)
-                with(csrf())
-            }.andExpect { status { isForbidden() } }
+        for (answer in listOf("acceptance", "refusal")) {
+            mockMvc
+                .post("$PATH/$REQUEST_ID/$answer") {
+                    with(signedIn)
+                    with(csrf())
+                }.andExpect { status { isForbidden() } }
+        }
     }
 
     private companion object {
