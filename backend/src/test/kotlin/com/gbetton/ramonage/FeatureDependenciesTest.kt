@@ -138,6 +138,7 @@ class FeatureDependenciesTest {
                     ),
                 "services" to setOf("auth"),
                 "status" to emptySet(),
+                "waiting" to setOf("appointmentrequest", "callback"),
                 "workinghours" to setOf("auth"),
             )
     }

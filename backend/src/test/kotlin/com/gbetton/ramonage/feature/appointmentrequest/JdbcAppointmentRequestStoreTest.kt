@@ -117,6 +117,7 @@ class JdbcAppointmentRequestStoreTest(
         assertEquals(listOf(camille.copy(id = martin, lastName = "Martin"), camille), waiting.map { it.customer })
         assertEquals(listOf(request.copy(message = null), request), waiting.map { it.request })
         assertEquals(Instant.parse("2020-01-01T00:00:00Z"), waiting.first().sentAt)
+        assertEquals(2, store.countWaiting())
     }
 
     companion object {

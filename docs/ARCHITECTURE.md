@@ -100,6 +100,7 @@ flowchart TD
   notice --> customer & appointment
   invoice --> customer
   callback --> customer & services
+  waiting --> appointmentrequest & callback
   sample --> callback & services
   appointment --> services
   email --> background & contacts & admin
@@ -117,6 +118,7 @@ flowchart TD
 | `customerspace` | The routes of `/api/customer-space/`, and nothing else: no table, no rule of its own |
 | `availability` | The free slots |
 | `appointmentrequest` | The appointment requests and their answers |
+| `waiting` | How many callback and appointment requests wait for the administrators, for the menu of the app: no table |
 | `email` | The queue of the emails, and their sending through the connection of `contacts` to Google; `admin` tells whom a test may write to |
 | `invoice` | The link between a customer and the invoicing tool, and what is read from it |
 | `notice` | What the administrators are told until they dismiss it |

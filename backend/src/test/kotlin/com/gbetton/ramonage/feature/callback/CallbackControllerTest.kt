@@ -93,6 +93,8 @@ class CallbackControllerTest(
             return index >= 0
         }
 
+        override fun countToHandle() = stored.count { it.handledAt == null }
+
         override fun find(id: UUID) = stored.find { it.id == id }
 
         override fun setCustomer(

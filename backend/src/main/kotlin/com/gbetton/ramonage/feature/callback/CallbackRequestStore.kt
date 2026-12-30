@@ -58,6 +58,8 @@ interface CallbackRequestStore {
         limit: Int,
     ): StoredCallbackPage
 
+    fun countToHandle(): Int
+
     fun find(id: UUID): StoredCallbackRequest?
 
     /**

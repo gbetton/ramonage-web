@@ -52,4 +52,6 @@ interface AppointmentRequestStore {
 
     /** The requests that wait for an answer, the oldest first. */
     fun findWaiting(): List<WaitingAppointmentRequest>
+
+    fun countWaiting(): Int
 }

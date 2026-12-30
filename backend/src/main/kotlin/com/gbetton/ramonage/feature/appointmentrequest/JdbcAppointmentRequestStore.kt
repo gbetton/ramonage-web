@@ -126,6 +126,12 @@ class JdbcAppointmentRequestStore(
                 )
             }.list()
 
+    override fun countWaiting(): Int =
+        jdbcClient
+            .sql("SELECT count(*) FROM appointment_request WHERE state = 'waiting'")
+            .query(Int::class.java)
+            .single()
+
     private fun slotsOf(requestId: UUID): List<Instant> =
         jdbcClient
             .sql("SELECT starts_at FROM appointment_request_slot WHERE request_id = :requestId ORDER BY position")
