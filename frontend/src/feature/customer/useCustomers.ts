@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
+import { APPOINTMENTS_QUERY_KEY } from '../appointment/useAppointments';
 
 export type Customer = components['schemas']['Customer'];
 export type CustomerDetails = components['schemas']['CustomerDetails'];
@@ -83,13 +84,24 @@ export class PhoneUsedError extends Error {
   }
 }
 
-/** Throws when the back end refused a customer for what another one already has, from the [error] it answered with. */
-export function throwIfUsed(error: CustomerConflict | undefined) {
+/** The address cannot be changed: the customer has an appointment planned. */
+export class AppointmentPlannedError extends Error {
+  constructor() {
+    super('The address cannot be changed while an appointment is planned');
+    this.name = 'AppointmentPlannedError';
+  }
+}
+
+/** Throws when the back end refused a customer for what is already stored, from the [error] it answered with. */
+export function throwIfRefused(error: CustomerConflict | undefined) {
   if (error?.code === 'phone_used' && error.customer !== undefined) {
     throw new PhoneUsedError(error.customer);
   }
   if (error?.code === 'email_used') {
     throw new EmailUsedError();
+  }
+  if (error?.code === 'appointment_planned') {
+    throw new AppointmentPlannedError();
   }
 }
 
@@ -102,7 +114,7 @@ export function useSaveCustomer(id: string | undefined) {
         id === undefined
           ? await apiClient.POST('/customers', { body: details })
           : await apiClient.PUT('/customers/{id}', { params: { path: { id } }, body: details });
-      throwIfUsed(error);
+      throwIfRefused(error);
       if (!response.ok || data === undefined) {
         throw new Error(`Saving a customer failed with HTTP ${String(response.status)}`);
       }
@@ -110,6 +122,11 @@ export function useSaveCustomer(id: string | undefined) {
     },
     // Waits for the new list, so that the customer is there once the form closes.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CUSTOMERS_QUERY_KEY }),
+    // An appointment planned meanwhile: waits for it, so that the form tells which one.
+    onError: (error) =>
+      error instanceof AppointmentPlannedError
+        ? queryClient.invalidateQueries({ queryKey: APPOINTMENTS_QUERY_KEY })
+        : undefined,
   });
 }
 
