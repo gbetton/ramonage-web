@@ -311,7 +311,9 @@ paths:
       tags: [customer-space]
       operationId: updateSpaceContactDetails
       summary: Change how to reach the signed-in customer
-      description: The rest of their record stays as it is.
+      description: >-
+        The rest of their record stays as it is. The address can only be changed when the customer has no appointment
+        planned: neither to come nor in progress.
       requestBody:
         required: true
         content:
@@ -333,8 +335,13 @@ paths:
           description: An administrator is signed in, not a customer.
         '409':
           description: >-
-            The phone number, in either form, is already the one of another customer, without telling whose. Nothing is
+            The phone number, in either form, is already the one of another customer (code phone_used), without telling
+            whose, or the address is another one while an appointment is planned (code appointment_planned). Nothing is
             changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceContactDetailsConflict'
   /customer-space/installation:
     put:
       tags: [customer-space]
@@ -1124,7 +1131,8 @@ paths:
       description: >-
         Replaces every field; an empty optional field is removed. The phone number must be no other customer's. Only a
         new e-mail address is checked against the other customers: one that already shares its address can still be
-        changed.
+        changed. The postal address can only be changed when the customer has no appointment planned: neither to come
+        nor in progress.
       requestBody:
         required: true
         content:
@@ -1145,7 +1153,14 @@ paths:
         '404':
           description: There is no such customer.
         '409':
-          $ref: '#/components/responses/CustomerNotUnique'
+          description: >-
+            The phone number, in either form, or the e-mail address is already the one of another customer: the answer
+            gives the code phone_used, with that customer, or email_used. Or the postal address is another one while an
+            appointment is planned: the code is appointment_planned. Nothing is changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerConflict'
     delete:
       tags: [customers]
       operationId: deleteCustomer
@@ -1485,7 +1500,7 @@ paths:
       summary: The next and the most recent appointment of a customer
       description: >-
         The next appointment is the first that starts from now on; the most recent is the last that started before
-        now, including one in progress.
+        now, including one in progress. The planned one keeps the address of the customer from being changed.
       responses:
         '200':
           description: The appointments, each missing when there is none.
@@ -2247,6 +2262,10 @@ components:
           $ref: '#/components/schemas/AppointmentDate'
         last:
           $ref: '#/components/schemas/AppointmentDate'
+        planned:
+          description: The first one that is not over, whether in progress or to come.
+          allOf:
+            - $ref: '#/components/schemas/AppointmentDate'
     NextAppointment:
       type: object
       required: [customerId, appointment]
@@ -2735,6 +2754,16 @@ components:
           maxLength: 300
           description: The postal address on one line, usually picked from the address suggestions.
           example: 12 Rue des Lilas 74000 Annecy
+    SpaceContactDetailsConflict:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [phone_used, appointment_planned]
+          description: >-
+            Why the contact details were not saved. phone_used: the phone number is already the one of another
+            customer. appointment_planned: the address cannot be changed while an appointment is planned.
     SpaceInstallation:
       type: object
       description: What the signed-in customer heats with, as they change it.
@@ -2960,11 +2989,12 @@ components:
       properties:
         code:
           type: string
-          enum: [phone_used, email_used, customer_exists]
+          enum: [phone_used, email_used, customer_exists, appointment_planned]
           description: >-
             Why the customer was not saved. phone_used: the phone number is already the one of another customer.
             email_used: the e-mail address is already the one of another customer. customer_exists: a customer was
-            already created from the callback request.
+            already created from the callback request. appointment_planned: the address cannot be changed while the
+            customer has an appointment planned.
         customer:
           $ref: '#/components/schemas/CustomerName'
     CustomerName:

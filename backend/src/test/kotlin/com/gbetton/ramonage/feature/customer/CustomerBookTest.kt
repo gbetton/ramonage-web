@@ -12,17 +12,22 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.UUID
 
 class CustomerBookTest {
     private val changes = mutableListOf<CustomerChanged>()
     private val history = InMemoryChangeLog()
     private val store = InMemoryCustomerStore()
+    private val appointments = noAppointments()
 
     // The customers still stored when each deletion is announced.
     private val storedAtDeleting = mutableListOf<List<StoredCustomer>>()
+    private val conflicts = CustomerConflicts(store, appointments)
     private val customers =
-        CustomerBook(store, CustomerConflicts(store), history) {
+        CustomerBook(store, conflicts, history) {
             when (it) {
                 is CustomerChanged -> changes += it
                 is CustomerDeleting -> storedAtDeleting += store.findAll()
@@ -257,6 +262,49 @@ class CustomerBookTest {
             ),
             history.changes.last(),
         )
+    }
+
+    @Test
+    fun `keeps the address while an appointment is planned, whoever changes it, and tells no change`() {
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
+        val end = Instant.parse("2027-01-14T09:00:00Z")
+        appointments.plan(stored.id, end)
+        conflicts.clock = Clock.fixed(end.minusSeconds(1), ZoneOffset.UTC)
+        changes.clear()
+
+        listOf<() -> Unit>(
+            { customers.update(stored.id, camille.copy(address = "Thônes"), Author.Admin("admin@example.com")) },
+            { customers.updateContactDetails(stored.id, camille.phone, "Thônes", Author.Customer) },
+        ).forEach { move -> assertThrows<CustomerAppointmentPlannedException> { move() } }
+
+        assertEquals(stored, customers.find(stored.id))
+        assertTrue(changes.isEmpty())
+
+        // Once it is over.
+        conflicts.clock = Clock.fixed(end, ZoneOffset.UTC)
+        val moved = customers.updateContactDetails(stored.id, camille.phone, "Thônes", Author.Customer)
+        assertEquals("Thônes", moved.fields.address)
+    }
+
+    @Test
+    fun `changes the rest of a customer whose appointment is planned`() {
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
+        appointments.plan(stored.id, Instant.MAX)
+
+        customers.update(stored.id, camille.copy(notes = "Portail."), Author.Admin("admin@example.com"))
+        customers.updateInstallation(stored.id, emptySet(), false, emptySet(), Author.Customer)
+        val updated =
+            customers.updateContactDetails(stored.id, "04 50 11 22 33", " ${camilleFields.address} ", Author.Customer)
+
+        val expected =
+            camilleFields.copy(
+                phone = "04 50 11 22 33",
+                notes = "Portail.",
+                inserts = emptySet(),
+                fluePipe = false,
+                heatingSystems = emptySet(),
+            )
+        assertEquals(expected, updated.fields)
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.customer
 
 import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.common.Insert
+import com.gbetton.ramonage.feature.appointment.AppointmentStore
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.history.InMemoryChangeLogConfig
 import com.gbetton.ramonage.testing.json
@@ -24,6 +25,7 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
+import java.time.Instant
 import java.util.UUID
 
 // Each test starts from an empty list of customers: the in-memory store is part of the context.
@@ -39,11 +41,15 @@ import java.util.UUID
 class CustomerControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val customers: CustomerBook,
+    @Autowired private val appointments: AppointmentStore,
 ) {
     @TestConfiguration
     class InMemoryCustomerStoreConfig {
         @Bean
         fun customerStore(): CustomerStore = InMemoryCustomerStore()
+
+        @Bean
+        fun appointmentStore(): AppointmentStore = noAppointments()
     }
 
     // The primary administrator: see WithAppSecurity.
@@ -227,6 +233,20 @@ class CustomerControllerTest(
             }
         }
         check(customers.list().map { it.fields.phone } == listOf("06 12 34 56 78", "06 98 76 54 32"))
+    }
+
+    @Test
+    fun `refuses another address while an appointment is planned, and says why`() {
+        val stored = customers.create(camille, Author.Admin("admin@example.com"))
+        appointments.plan(stored.id, Instant.MAX)
+
+        val moved = """{"lastName": "Durand", "phone": "06 12 34 56 78", "address": "Thônes", $appliances}"""
+        mockMvc.put("/api/customers/{id}", stored.id) { json(mockMvc, admin, moved) }.andExpect {
+            status { isConflict() }
+            jsonPath("$.code") { value("appointment_planned") }
+            jsonPath("$") { value(not(hasKey("customer"))) }
+        }
+        check(customers.find(stored.id) == stored)
     }
 
     @Test

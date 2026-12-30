@@ -29,7 +29,7 @@ class AppointmentBook(
     // Replaced by the tests, to fix the time.
     internal var clock: Clock = Clock.systemUTC()
 
-    /** The next appointment of the customer and its most recent one, the one in progress included. */
+    /** The next appointment of the customer, its most recent one, the one in progress included, and the planned one. */
     fun datesOf(customerId: UUID): AppointmentDates {
         if (!store.customerExists(customerId)) throw UnknownCustomerException(customerId)
         return store.datesOf(customerId, clock.instant())

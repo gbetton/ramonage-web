@@ -21,6 +21,9 @@ class CustomerErrorHandler {
 
     @ExceptionHandler(CustomerEmailUsedException::class)
     fun emailUsed(): ResponseEntity<CustomerConflict> = conflict(CustomerConflict.Code.EMAIL_USED)
+
+    @ExceptionHandler(CustomerAppointmentPlannedException::class)
+    fun appointmentPlanned(): ResponseEntity<CustomerConflict> = conflict(CustomerConflict.Code.APPOINTMENT_PLANNED)
 }
 
 /** The answer when a customer cannot be saved because of what is already stored. */

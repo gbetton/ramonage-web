@@ -140,6 +140,7 @@ class AppointmentControllerTest(
             jsonPath("$.next.startsAt") { value("2099-01-05T08:00:00Z") }
             jsonPath("$.last.id") { value(last.id.toString()) }
             jsonPath("$.last.startsAt") { value("2020-01-06T08:00:00Z") }
+            jsonPath("$.planned.id") { value(next.id.toString()) }
         }
     }
 

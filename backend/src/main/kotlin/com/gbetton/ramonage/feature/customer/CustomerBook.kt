@@ -73,7 +73,8 @@ class CustomerBook(
 
     /**
      * Replaces the details of a customer, on behalf of [by]. Their phone must be no other customer's, and neither must
-     * a new e-mail; one shared since before this rule does not keep the rest from being changed.
+     * a new e-mail; one shared since before this rule does not keep the rest from being changed. The address stays the
+     * same while an appointment is planned.
      */
     @Transactional
     fun update(
@@ -88,6 +89,7 @@ class CustomerBook(
         conflicts.checkPhone(fields.phone, except = id)
         val emailChanged = fields.email != previous.fields.email
         if (emailChanged) conflicts.checkEmail(fields.email, except = id)
+        conflicts.checkAddress(fields.address, previous)
         val updated = store.update(id, fields, by.recorded) ?: throw UnknownCustomerException(id)
         if (emailChanged) events.publishEvent(CustomerEmailChanged(id))
         published(updated, CustomerChanged.Change.UPDATED, fields.changedFrom(previous.fields), by)
@@ -96,7 +98,8 @@ class CustomerBook(
 
     /**
      * Changes how to reach a customer, on behalf of [by], and nothing else: only the [phone] and the [address] are
-     * checked, since the rest may have been stored before its rules. The phone must be no other customer's.
+     * checked, since the rest may have been stored before its rules. The phone must be no other customer's, and the
+     * address stays the same while an appointment is planned.
      */
     @Transactional
     fun updateContactDetails(
@@ -133,6 +136,7 @@ class CustomerBook(
         val previous = store.findToChange(id) ?: throw UnknownCustomerException(id)
         val fields = changed(previous.fields)
         if (fields == previous.fields) return previous
+        conflicts.checkAddress(fields.address, previous)
         val updated = store.update(id, fields, by.recorded) ?: throw UnknownCustomerException(id)
         published(updated, CustomerChanged.Change.UPDATED, fields.changedFrom(previous.fields), by)
         return updated

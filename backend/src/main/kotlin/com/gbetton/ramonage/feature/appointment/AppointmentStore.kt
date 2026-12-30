@@ -42,6 +42,8 @@ data class AppointmentDate(
 data class AppointmentDates(
     val next: AppointmentDate?,
     val last: AppointmentDate?,
+    /** The first one that is not over, in progress or to come: the address of the customer cannot change until then. */
+    val planned: AppointmentDate?,
 )
 
 /** The appointments that a customer is told about, null when there is none: one is past only once it has ended. */
@@ -63,7 +65,10 @@ interface AppointmentStore {
     /** The appointments of the customer, the most recent first. */
     fun findByCustomer(customerId: UUID): List<StoredAppointment>
 
-    /** The first appointment of the customer that starts from [at] on, and the last that started before. */
+    /**
+     * The first appointment of the customer that starts from [at] on, the last that started before, and the first that
+     * ends after.
+     */
     fun datesOf(
         customerId: UUID,
         at: Instant,

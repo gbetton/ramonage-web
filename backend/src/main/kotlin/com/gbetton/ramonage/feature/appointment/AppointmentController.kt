@@ -36,7 +36,13 @@ class AppointmentController(
 
     override fun getCustomerAppointmentDates(id: UUID): ResponseEntity<CustomerAppointmentDates> {
         val dates = appointments.datesOf(id)
-        return ResponseEntity.ok(CustomerAppointmentDates(next = dates.next?.toApi(), last = dates.last?.toApi()))
+        return ResponseEntity.ok(
+            CustomerAppointmentDates(
+                next = dates.next?.toApi(),
+                last = dates.last?.toApi(),
+                planned = dates.planned?.toApi(),
+            ),
+        )
     }
 
     override fun createAppointment(appointmentDetails: AppointmentDetails): ResponseEntity<Appointment> =

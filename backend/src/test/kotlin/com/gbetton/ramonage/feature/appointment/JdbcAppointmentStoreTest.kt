@@ -134,21 +134,27 @@ class JdbcAppointmentStoreTest(
     }
 
     @Test
-    fun `finds the next and the most recent appointment of a customer`() {
+    fun `finds the next, the most recent and the planned appointment of a customer`() {
         val before = store.insert(visit(monday.minus(Duration.ofDays(7))), by = "admin@example.com")
         val last = store.insert(visit(monday.minusSeconds(3600)), by = "admin@example.com")
         val next = store.insert(visit(monday), by = "admin@example.com")
         store.insert(visit(monday.plus(Duration.ofDays(7))), by = "admin@example.com")
 
+        fun StoredAppointment.date() = AppointmentDate(id, fields.startsAt)
         assertEquals(
-            AppointmentDates(AppointmentDate(next.id, monday), AppointmentDate(last.id, last.fields.startsAt)),
-            store.datesOf(customerId, at = monday),
+            AppointmentDates(next = next.date(), last = last.date(), planned = next.date()),
+            store.datesOf(customerId, at = last.fields.endsAt),
+        )
+        // In progress until its very end.
+        assertEquals(
+            AppointmentDates(next = next.date(), last = last.date(), planned = last.date()),
+            store.datesOf(customerId, at = last.fields.endsAt.minusSeconds(1)),
         )
         assertEquals(
-            AppointmentDates(AppointmentDate(before.id, before.fields.startsAt), null),
+            AppointmentDates(next = before.date(), last = null, planned = before.date()),
             store.datesOf(customerId, at = before.fields.startsAt),
         )
-        assertEquals(AppointmentDates(null, null), store.datesOf(UUID.randomUUID(), at = monday))
+        assertEquals(AppointmentDates(null, null, null), store.datesOf(UUID.randomUUID(), at = monday))
     }
 
     @Test

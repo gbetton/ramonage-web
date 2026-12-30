@@ -59,6 +59,7 @@ class JdbcAppointmentStore(
         return AppointmentDates(
             next = first("starts_at >= :at ORDER BY starts_at"),
             last = first("starts_at < :at ORDER BY starts_at DESC"),
+            planned = first("starts_at + duration_minutes * INTERVAL '1 minute' > :at ORDER BY starts_at"),
         )
     }
 
