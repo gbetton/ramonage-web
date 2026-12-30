@@ -23,14 +23,12 @@ class GoogleAccessTokens(
 
     /** A valid access token, or a [SyncFailure] when there is no account or Google does not give one. */
     fun current(): String {
-        val account =
-            accounts.find()?.takeIf { it.email == properties.account.lowercase() }
-                ?: throw SyncFailure(SyncFailureReason.NOT_CONNECTED)
+        val account = connectedAccount()
         val token =
             cached
                 ?.takeIf { (refreshToken, token) ->
                     refreshToken == account.refreshToken && token.expiresAt > clock.instant().plus(MARGIN)
-                }?.second ?: refreshed(account)
+                }?.second ?: fromGoogle(account).also { cached = account.refreshToken to it }
         return token.value
     }
 
@@ -46,14 +44,31 @@ class GoogleAccessTokens(
         return current()
     }
 
+    /**
+     * An access token for the nightly backup job, which only reaches the files of the app in Google Drive: neither the
+     * contacts, nor the calendar, nor the emails. A new one each time, good for the whole backup.
+     */
+    fun forBackups(): GoogleAccessToken {
+        val account = connectedAccount()
+        if (!account.driveGranted) throw SyncFailure(SyncFailureReason.NOT_CONNECTED)
+        return fromGoogle(account, SpringGoogleOAuth.DRIVE_SCOPE)
+    }
+
     /** Forgets the access token, which Google refused: the next call asks for a new one. */
     fun forget() {
         cached = null
     }
 
-    private fun refreshed(account: ConnectedAccount): GoogleAccessToken =
+    private fun connectedAccount(): ConnectedAccount =
+        accounts.find()?.takeIf { it.email == properties.account.lowercase() }
+            ?: throw SyncFailure(SyncFailureReason.NOT_CONNECTED)
+
+    private fun fromGoogle(
+        account: ConnectedAccount,
+        scope: String? = null,
+    ): GoogleAccessToken =
         try {
-            google.refresh(account.refreshToken).also { cached = account.refreshToken to it }
+            google.refresh(account.refreshToken, scope)
         } catch (error: GoogleAccessRevokedException) {
             // The refresh token will never work again: the account shows as not connected, to connect again. Not a
             // connection made meanwhile, though, which brought a new refresh token.

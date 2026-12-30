@@ -62,6 +62,31 @@ class GoogleAccessTokensTest {
     }
 
     @Test
+    fun `gives the backups a new access of their own, for Google Drive only`() {
+        every { google.refresh("1//refresh-token") } returns GoogleAccessToken("ya29.all", now.plusSeconds(3600))
+        every { google.refresh("1//refresh-token", "https://www.googleapis.com/auth/drive.file") } returnsMany
+            listOf("ya29.drive-1", "ya29.drive-2").map { GoogleAccessToken(it, now.plusSeconds(3600)) }
+        connect()
+
+        assertEquals("ya29.all", tokens.current())
+        assertEquals("ya29.drive-1", tokens.forBackups().value)
+        assertEquals("ya29.drive-2", tokens.forBackups().value)
+        assertEquals("ya29.all", tokens.current())
+    }
+
+    @Test
+    fun `gives the backups no access without the permission, nor once it was withdrawn`() {
+        connect()
+        accounts.account = accounts.account?.copy(driveGranted = false)
+        assertEquals(SyncFailureReason.NOT_CONNECTED, failure { tokens.forBackups() })
+
+        connect()
+        every { google.refresh(any(), any()) } throws GoogleAccessRevokedException()
+        assertEquals(SyncFailureReason.ACCESS_REVOKED, failure { tokens.forBackups() })
+        assertNull(accounts.find())
+    }
+
+    @Test
     fun `keeps an access token until shortly before it expires`() {
         connect()
         every { google.refresh("1//refresh-token") } returnsMany

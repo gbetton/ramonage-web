@@ -106,6 +106,18 @@ class SpringGoogleOAuthTest {
         assertTrue(sent.contains("grant_type=refresh_token"), sent)
         assertTrue(sent.contains("refresh_token=1%2F%2Frefresh-token"), sent)
         assertTrue(sent.contains("client_id=test-client-id"), sent)
+        // Everything the account granted.
+        assertFalse(sent.contains("scope="), sent)
+    }
+
+    @Test
+    fun `gets an access token for one permission only`() {
+        google.answer("/token", """{"access_token": "ya29.new", "token_type": "Bearer", "expires_in": 3599}""")
+
+        oauth.refresh("1//refresh-token", SpringGoogleOAuth.DRIVE_SCOPE)
+
+        val sent = google.received.getValue("/token").single()
+        assertTrue(sent.contains("scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive.file"), sent)
     }
 
     @Test
