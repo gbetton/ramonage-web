@@ -45,7 +45,7 @@ data class GoogleAccessToken(
 /** Google will not give an access token anymore: the account withdrew the access, or it expired. */
 class GoogleAccessRevokedException : RuntimeException("Google withdrew the access to the account")
 
-/** The OAuth exchanges with Google that connect an account: its contacts, its calendar and its emails. */
+/** The OAuth exchanges with Google that connect an account: its contacts, its calendar, its emails and the backups. */
 interface GoogleOAuth {
     /** Where to send the browser for the consent, with the state to check when it comes back. */
     fun authorizationRequest(request: HttpServletRequest): OAuth2AuthorizationRequest
@@ -62,8 +62,8 @@ interface GoogleOAuth {
 
 /**
  * The OAuth exchanges with Google, through Spring Security. They use the OAuth client of the sign-in, with other
- * permissions (the contacts, a calendar of the app's own, and sending emails) and another return address, so that the
- * sign-in never sees them.
+ * permissions (the contacts, a calendar of the app's own, sending emails, and the files of the app's own in Google
+ * Drive) and another return address, so that the sign-in never sees them.
  */
 @Component
 class SpringGoogleOAuth(
@@ -74,7 +74,7 @@ class SpringGoogleOAuth(
         ClientRegistration
             .withClientRegistration(checkNotNull(registrations.findByRegistrationId("google")))
             .registrationId(REGISTRATION_ID)
-            .scope("email", CONTACTS_SCOPE, CALENDAR_SCOPE, EMAIL_SCOPE)
+            .scope("email", CONTACTS_SCOPE, CALENDAR_SCOPE, EMAIL_SCOPE, DRIVE_SCOPE)
             .redirectUri("{baseUrl}${GoogleContactsConnectionController.CALLBACK_PATH}")
             .build()
 
@@ -137,7 +137,7 @@ class SpringGoogleOAuth(
             refreshToken = token.refreshToken?.tokenValue,
             everythingGranted =
                 token.accessToken.scopes.containsAll(
-                    setOf(CONTACTS_SCOPE, CALENDAR_SCOPE, EMAIL_SCOPE),
+                    setOf(CONTACTS_SCOPE, CALENDAR_SCOPE, EMAIL_SCOPE, DRIVE_SCOPE),
                 ),
         )
     }
@@ -182,5 +182,8 @@ class SpringGoogleOAuth(
 
         /** Sending emails, without reading nor changing anything in the mailbox. */
         const val EMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.send"
+
+        /** The files that the app creates in Google Drive, its backups, and no other file of the account. */
+        const val DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"
     }
 }
