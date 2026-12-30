@@ -61,6 +61,8 @@ object RouteAccess {
             "/api/me",
             "/api/admins",
             "/api/admins/{email}",
+            "/api/phones",
+            "/api/phones/removal",
             "/api/customers",
             "/api/customers/page",
             "/api/customers/{id}",
