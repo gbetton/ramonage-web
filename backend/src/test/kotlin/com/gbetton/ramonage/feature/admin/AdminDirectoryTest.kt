@@ -13,7 +13,9 @@ import org.junit.jupiter.params.provider.ValueSource
 
 class AdminDirectoryTest {
     private val store = InMemoryAdminStore()
-    private val admins = AdminDirectory(InstanceProperties(InstanceId.TEST, "Principal@Example.com"), store)
+    private val events = mutableListOf<Any>()
+    private val admins =
+        AdminDirectory(InstanceProperties(InstanceId.TEST, "Principal@Example.com"), store) { events += it }
 
     @Test
     fun `knows the primary administrator, in any case`() {
@@ -114,6 +116,7 @@ class AdminDirectoryTest {
         admins.remove("Secretariat@Example.com", removedBy = "principal@example.com")
 
         assertFalse(admins.isAdmin("secretariat@example.com"))
+        assertEquals(listOf<Any>(AdminRemoved("secretariat@example.com")), events)
     }
 
     @Test
@@ -136,5 +139,6 @@ class AdminDirectoryTest {
     @Test
     fun `tells when the account is not an administrator`() {
         assertThrows<UnknownAdminException> { admins.remove("guest@example.com", removedBy = "principal@example.com") }
+        assertEquals(emptyList<Any>(), events)
     }
 }

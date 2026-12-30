@@ -49,6 +49,10 @@ tags:
     description: >-
       The Google accounts allowed to sign in: the primary administrator of the instance's configuration, and the
       administrators added in the app. Every administrator can add and remove the others.
+  - name: phones
+    description: >-
+      The phones of the administrators, registered by the Android app, that the instance tells about each new callback or
+      appointment request.
   - name: customers
     description: The customers of the chimney-sweeping service and their contact details.
   - name: customer-pages
@@ -967,6 +971,52 @@ paths:
           description: The account is not an administrator.
         '409':
           description: The primary administrator and the signed-in administrator cannot be removed.
+  /phones:
+    post:
+      tags: [phones]
+      operationId: registerPhone
+      summary: Register the phone of the signed-in administrator
+      description: >-
+        For the Android app, each time Firebase gives it the installation ID of the phone (onRegistered), even the same
+        one again. A phone is registered once: when another administrator signs in on it, it becomes theirs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Phone'
+      responses:
+        '204':
+          description: The phone is registered, or already was.
+        '400':
+          description: The installation ID is missing or not valid. Nothing is stored.
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: A customer is signed in, not an administrator.
+  /phones/removal:
+    post:
+      tags: [phones]
+      operationId: removePhone
+      summary: Remove the phone of the signed-in administrator
+      description: >-
+        For the Android app, before it signs out: the phone is not told anything any more. The installation ID is in the
+        body, not in the address, which is logged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Phone'
+      responses:
+        '204':
+          description: The phone is not registered for this administrator, or was not. The one of another stays.
+        '400':
+          description: The installation ID is missing.
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: A customer is signed in, not an administrator.
   /customers:
     post:
       tags: [customers]
@@ -2876,6 +2926,15 @@ components:
           type: string
           minLength: 1
           description: The one-time server code Google gave to the app. Never logged nor sent back.
+    Phone:
+      type: object
+      required: [installationId]
+      properties:
+        installationId:
+          type: string
+          description: >-
+            The Firebase installation ID (FID) of the Android app on the phone: letters, digits, "-" and "_", 100 at most.
+            Never logged nor sent back.
     SignInRefusal:
       type: object
       required: [code]

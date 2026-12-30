@@ -2,7 +2,9 @@ package com.gbetton.ramonage.feature.admin
 
 import com.gbetton.ramonage.common.EmailAddress
 import com.gbetton.ramonage.feature.instance.InstanceProperties
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
 /** An administrator of the instance, as the app shows it. */
@@ -16,6 +18,12 @@ data class Administrator(
     val addedAt: Instant?,
 )
 
+/** Published once an administrator is removed, in the same transaction, for what was only granted to them. */
+data class AdminRemoved(
+    /** In lower case. */
+    val email: String,
+)
+
 /**
  * Tells which Google accounts are administrators of this instance, and manages them: the primary administrator of
  * the instance's configuration, and the administrators added in the app.
@@ -24,6 +32,7 @@ data class Administrator(
 class AdminDirectory(
     private val instance: InstanceProperties,
     private val store: AdminStore,
+    private val events: ApplicationEventPublisher,
 ) {
     private val primaryEmail = normalize(instance.defaultAdminEmail)
 
@@ -66,6 +75,7 @@ class AdminDirectory(
     }
 
     /** Removes an administrator, on behalf of the signed-in administrator [removedBy]. */
+    @Transactional
     fun remove(
         email: String,
         removedBy: String,
@@ -77,6 +87,7 @@ class AdminDirectory(
         if (!store.delete(address)) {
             throw UnknownAdminException(address)
         }
+        events.publishEvent(AdminRemoved(address))
     }
 
     private fun validate(

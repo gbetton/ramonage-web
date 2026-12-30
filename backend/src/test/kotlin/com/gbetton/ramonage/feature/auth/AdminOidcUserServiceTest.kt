@@ -4,6 +4,7 @@ import com.gbetton.ramonage.feature.admin.AdminDirectory
 import com.gbetton.ramonage.feature.admin.InMemoryAdminStore
 import com.gbetton.ramonage.feature.instance.InstanceId
 import com.gbetton.ramonage.feature.instance.InstanceProperties
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -15,7 +16,8 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser
 import java.time.Instant
 
 class AdminOidcUserServiceTest {
-    private val admins = AdminDirectory(InstanceProperties(InstanceId.TEST, "admin@example.com"), InMemoryAdminStore())
+    private val admins =
+        AdminDirectory(InstanceProperties(InstanceId.TEST, "admin@example.com"), InMemoryAdminStore(), mockk())
     private val service = AdminOidcUserService(admins)
 
     @Test
