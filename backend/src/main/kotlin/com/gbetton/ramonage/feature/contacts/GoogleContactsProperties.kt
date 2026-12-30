@@ -25,6 +25,11 @@ data class GoogleContactsProperties(
     val calendarUrl: URI = URI.create("https://www.googleapis.com"),
     /** How long to wait for Google: the sending happens in the background, nobody waits for it. */
     val timeout: Duration = DEFAULT_TIMEOUT,
+    /**
+     * Whether to ask for the consent again before Google ends the access, 7 days after the consent, as it does while
+     * the OAuth app is in "Testing". To turn off for an instance whose OAuth app is published: its access does not end.
+     */
+    val renewConsent: Boolean = true,
 ) {
     private companion object {
         val DEFAULT_TIMEOUT: Duration = Duration.ofSeconds(10)

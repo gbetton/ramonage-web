@@ -55,6 +55,9 @@ ramonage:
     # Encrypts the access to the contacts kept in the database: 64 hexadecimal characters (openssl rand -hex 32),
     # one per instance, with no default.
     token-key: ${GOOGLE_CONTACTS_TOKEN_KEY}
+    # Asks that account for its consent again at its first sign-in from 5 days after the last one, as Google ends the
+    # access after 7 days while the OAuth app is in "Testing". Set it to false once the OAuth app is published.
+    renew-consent: ${GOOGLE_CONSENT_RENEWAL:true}
   email:
     # The address the emails come from. By default the connected account's; another one must first be declared in the
     # Gmail settings of that account ("Send mail as").

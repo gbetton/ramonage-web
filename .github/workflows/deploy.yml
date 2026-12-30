@@ -145,6 +145,8 @@ jobs:
           IMAGE: ${{ steps.image.outputs.image }}
           # Optional: the address the emails come from, when it is not the connected account's.
           EMAIL_SENDER: ${{ vars.EMAIL_SENDER }}
+          # Optional: "false" once the OAuth app of the instance is published, as its access to Google no longer ends.
+          GOOGLE_CONSENT_RENEWAL: ${{ vars.GOOGLE_CONSENT_RENEWAL }}
         run: |
           # Each flag once, with its values separated by commas.
           env_vars=(
@@ -160,6 +162,7 @@ jobs:
             "RAMONAGE_PHONES_FIREBASE_PROJECT=$PROJECT"
           )
           if [[ -n $EMAIL_SENDER ]]; then env_vars+=("EMAIL_SENDER=$EMAIL_SENDER"); fi
+          if [[ -n $GOOGLE_CONSENT_RENEWAL ]]; then env_vars+=("GOOGLE_CONSENT_RENEWAL=$GOOGLE_CONSENT_RENEWAL"); fi
           gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$IMAGE" --quiet \
             --service-account "ramonage-backend@$PROJECT.iam.gserviceaccount.com" \
             --allow-unauthenticated --timeout 1800 --memory 1Gi --cpu 1 --cpu-boost \
