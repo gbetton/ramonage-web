@@ -119,26 +119,17 @@ describe('AppShell', () => {
     expect(router.state.location.pathname).toBe('/demandes-de-rappel');
   });
 
-  it('counts the callback requests to handle in the menu, without the handled ones', async () => {
+  it('counts the appointment and the callback requests that wait, each beside its page, without the handled ones', async () => {
     stubApi({
       'GET /me': () => Response.json(signedInAdmin),
-      ...callbackRequestReads(() => [perrin, faure, handled({ ...perrin, id: 'handled' })]),
+      ...callbackRequestReads(() => [perrin, faure, handled({ ...perrin, id: 'handled' })], 3),
     });
     renderShell();
 
-    const link = await screen.findByRole('link', { name: 'Demandes de rappel, 2 à traiter' });
-    expect(within(link).getByText('2')).toBeInTheDocument();
-  });
-
-  it('counts every request to handle, not only those of a page, and never loads the whole list', async () => {
-    const fetchMock = stubApi({
-      'GET /me': () => Response.json(signedInAdmin),
-      ...callbackRequestReads(() => Array.from({ length: 23 }, (_, index) => ({ ...perrin, id: String(index) }))),
-    });
-    renderShell();
-
-    expect(await screen.findByRole('link', { name: 'Demandes de rappel, 23 à traiter' })).toBeInTheDocument();
-    expect(fetchMock.mock.calls.some(([request]) => request.url.endsWith('/api/callback-requests'))).toBe(false);
+    const appointments = await screen.findByRole('link', { name: 'Demandes de RDV, 3 à traiter' });
+    expect(within(appointments).getByText('3')).toBeInTheDocument();
+    const callbacks = screen.getByRole('link', { name: 'Demandes de rappel, 2 à traiter' });
+    expect(within(callbacks).getByText('2')).toBeInTheDocument();
   });
 
   it('updates the number once a request is handled or put back', async () => {
@@ -183,11 +174,8 @@ describe('AppShell', () => {
   });
 
   it.each([
-    ['without a request to handle', callbackRequestReads(() => [handled(perrin)])],
-    [
-      'when the requests cannot be loaded',
-      { 'GET /callback-requests/page': () => new Response(null, { status: 500 }) },
-    ],
+    ['without a request that waits', callbackRequestReads(() => [handled(perrin)])],
+    ['when the requests cannot be counted', { 'GET /waiting-counts': () => new Response(null, { status: 500 }) }],
   ])('shows no number %s', async (_, reads) => {
     const fetchMock = stubApi({
       'GET /me': () => Response.json(signedInAdmin),
@@ -195,13 +183,15 @@ describe('AppShell', () => {
     });
     renderShell();
 
-    const link = await screen.findByRole('link', { name: 'Demandes de rappel' });
+    const callbacks = await screen.findByRole('link', { name: 'Demandes de rappel' });
     await vi.waitFor(() => {
-      expect(fetchMock.mock.calls.some(([request]) => request.url.includes('/api/callback-requests/page'))).toBe(true);
+      expect(fetchMock.mock.calls.some(([request]) => request.url.includes('/api/waiting-counts'))).toBe(true);
     });
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-    expect(link).toHaveAccessibleName('Demandes de rappel');
-    expect(link).toHaveTextContent(/^Demandes de rappel$/);
+    expect(callbacks).toHaveAccessibleName('Demandes de rappel');
+    expect(callbacks).toHaveTextContent(/^Demandes de rappel$/);
+    const appointments = screen.getByRole('link', { name: 'Demandes de RDV' });
+    expect(appointments).toHaveTextContent(/^Demandes de RDV$/);
   });
 
   it('leads to the history page', async () => {

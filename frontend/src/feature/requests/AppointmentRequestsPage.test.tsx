@@ -68,6 +68,15 @@ describe('AppointmentRequestsPage', () => {
     expect(router.state.location.search).toBe('?creneau=3');
   });
 
+  it('counts the requests again when it opens, for the number in the menu', async () => {
+    const counts = vi.fn(() => Response.json({ callbackRequests: 0, appointmentRequests: 1 }));
+    renderPage(() => Response.json([hugoRequest]), { 'GET /waiting-counts': counts });
+
+    await vi.waitFor(() => {
+      expect(counts).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('says that there is no request', async () => {
     renderPage(() => Response.json([]));
 
