@@ -75,10 +75,11 @@ the app. In the Google Cloud project of the instance's OAuth client:
    [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) and the
    [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com);
 2. in "Google Auth Platform", "Data access", add the scopes `https://www.googleapis.com/auth/contacts`,
-   `https://www.googleapis.com/auth/calendar.app.created` and `https://www.googleapis.com/auth/gmail.send`;
+   `https://www.googleapis.com/auth/calendar.app.created`, `https://www.googleapis.com/auth/gmail.send` and
+   `https://www.googleapis.com/auth/drive.file`, for the backups of the deployed instances;
 3. while the app is in "Testing", as locally, add the instance's account to the test users in "Audience": Google then
-   ends the connection after 7 days, and the next sign-in of the account asks for it again. The deployed instances
-   are published "In production", which keeps the connection (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md));
+   ends the connection after 7 days, and the first sign-in of the account from the 5th day asks for it again. An app
+   published "In production" keeps the connection (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md));
 4. add the authorized redirect URI `<address of the app>/oauth2/google-contacts/callback` to the OAuth client:
    `http://localhost:5173/oauth2/google-contacts/callback` locally.
 
@@ -385,9 +386,10 @@ A request is deleted 6 months after it was sent, handled or not; the customer cr
 
 Each customer added, changed or deleted is copied a few seconds later to the contacts of the instance's Google account.
 That account connects when it signs in to the app: Google then asks it for access to its contacts and to a calendar of
-the app, and to send emails, once, and the app opens, while the customers already in the app are copied too, one every
-few seconds. Until it grants every permission asked, that account cannot get into the app: the sign-in screen says so
-("Autorisations manquantes"). If the access is withdrawn, the next sign-in of the account asks again. A contact with the
+the app, to send emails, and to keep the backups of the app in its Google Drive, and the app opens, while the customers
+already in the app are copied too, one every few seconds. Until it grants every permission asked, that account cannot
+get into the app: the sign-in screen says so ("Autorisations manquantes"). If the access is withdrawn, the next sign-in
+of the account asks again; while Google only gives it for 7 days, so does a sign-in from the 5th day. A contact with the
 same e-mail or phone is updated instead of duplicated, unless it is already the contact of another customer.
 
 Each appointment is copied the same way to a **Ramonage** calendar, which the app creates in that Google account: the
