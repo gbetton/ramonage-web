@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -241,13 +242,11 @@ function RunList({ runs }: { runs: SampleDataRun[] }) {
   );
 }
 
-type Translate = ReturnType<typeof useTranslation>['t'];
-
 const callbackRequestsAsked = (request: SampleDataRequest) =>
   request.callbackRequestsToHandle + request.callbackRequestsHandled;
 
 /** What a generation was asked for, without the callback requests when there were none to add. */
-function runRequest(run: SampleDataRun, t: Translate) {
+function runRequest(run: SampleDataRun, t: TFunction) {
   const callbackRequests = callbackRequestsAsked(run);
   return [
     ...(run.customerCount > 0 || run.withAppointments ? [customersAndAppointments(run, t)] : []),
@@ -256,7 +255,7 @@ function runRequest(run: SampleDataRun, t: Translate) {
 }
 
 /** What a generation added so far, without the callback requests when there were none to add. */
-function runAdded(run: SampleDataRun, t: Translate) {
+function runAdded(run: SampleDataRun, t: TFunction) {
   return [
     t('sampleData.runs.addedCustomers', { count: run.customersAdded }),
     t('sampleData.runs.addedAppointments', { count: run.appointmentsAdded }),
@@ -266,7 +265,7 @@ function runAdded(run: SampleDataRun, t: Translate) {
   ].join(', ');
 }
 
-function customersAndAppointments(run: SampleDataRun, t: Translate) {
+function customersAndAppointments(run: SampleDataRun, t: TFunction) {
   if (run.customerCount === 0) {
     return t('sampleData.runs.existing', { days: run.days });
   }
