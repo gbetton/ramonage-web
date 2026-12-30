@@ -111,6 +111,7 @@ class RouteAccessTest(
                 "/api/sign-in/google",
                 "/api/sign-in/google/code",
                 "/tasks/{work}",
+                "/tasks/backup-access",
                 "/error",
             ),
             openToVisitors(),

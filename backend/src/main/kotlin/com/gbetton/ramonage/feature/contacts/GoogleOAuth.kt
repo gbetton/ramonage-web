@@ -56,8 +56,14 @@ interface GoogleOAuth {
         code: String,
     ): GoogleGrant
 
-    /** A new access token from the refresh token kept at the connection. */
-    fun refresh(refreshToken: String): GoogleAccessToken
+    /**
+     * A new access token from the refresh token kept at the connection: for everything the account granted, or only for
+     * [scope], one of its permissions.
+     */
+    fun refresh(
+        refreshToken: String,
+        scope: String? = null,
+    ): GoogleAccessToken
 }
 
 /**
@@ -142,13 +148,17 @@ class SpringGoogleOAuth(
         )
     }
 
-    override fun refresh(refreshToken: String): GoogleAccessToken {
+    override fun refresh(
+        refreshToken: String,
+        scope: String?,
+    ): GoogleAccessToken {
         val form =
             LinkedMultiValueMap<String, String>().apply {
                 add("grant_type", "refresh_token")
                 add("refresh_token", refreshToken)
                 add("client_id", registration.clientId)
                 add("client_secret", registration.clientSecret)
+                scope?.let { add("scope", it) }
             }
         val token =
             try {
