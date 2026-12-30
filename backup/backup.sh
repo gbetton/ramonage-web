@@ -18,7 +18,24 @@
 #   DAILY_WORK_URL        address of the daily work of the back end, https://<back end>/tasks/daily; none: not asked for
 #   DAILY_WORK_TOKEN_URL  address that gives the ID token of that call: the metadata server on Google Cloud
 #   DAILY_WORK_RETRY_SECONDS  wait before each of the 3 new attempts, 30 by default
+#   BACKUP_SECRETS      any of the variables above, as one JSON object, {"DATABASE_PASSWORD": "..."}: a single secret
+#                       then holds them all. They replace the variables of the same name.
 set -euo pipefail
+
+if [[ -n ${BACKUP_SECRETS:-} ]]; then
+  # Only the names above: another one, such as PATH, would change how this script runs. In base64, which keeps any
+  # character of a value on its line. Without jq's own message, which can quote a value.
+  if ! entries=$(jq -er 'to_entries | map(
+      if (.key | test("^(DATABASE|BACKUP|RCLONE_CONFIG_DRIVE|DAILY_WORK)_[A-Z_]+$")) and (.value | type == "string")
+      then "\(.key) \(.value | @base64)" else error("") end) | join("\n")' <<<"$BACKUP_SECRETS" 2>/dev/null); then
+    echo "BACKUP_SECRETS must be a JSON object of the variables of this script, each with a text." >&2
+    exit 2
+  fi
+  unset BACKUP_SECRETS
+  while read -r name value; do
+    [[ -z $name ]] || export "$name=$(base64 -d <<<"$value")"
+  done <<<"$entries"
+fi
 
 : "${DATABASE_URL:?}" "${DATABASE_USERNAME:?}" "${DATABASE_PASSWORD:?}"
 : "${BACKUP_INSTANCE:?}" "${BACKUP_PUBLIC_KEY:?}" "${BACKUP_DESTINATION:?}"

@@ -91,7 +91,18 @@ done
 rm -r "$results"
 check "deletes and adds nothing after a failure" "$before" "$(files)"
 
-output=$(backup) || { echo "$output"; exit 1; }
+# The values in one JSON object, as on Google Cloud: they replace the wrong ones given beside it.
+secrets() {
+  shell "jq -nc --arg url 'jdbc:postgresql://$id/source?sslmode=disable' --arg key '$public_key' '$1'"
+}
+as_json=(--env DATABASE_URL=wrong --env DATABASE_USERNAME=wrong --env DATABASE_PASSWORD=wrong --env BACKUP_PUBLIC_KEY=wrong)
+values='{DATABASE_URL: $url, DATABASE_USERNAME: "postgres", DATABASE_PASSWORD: env.PGPASSWORD, BACKUP_PUBLIC_KEY: $key}'
+check "fails with secrets that are not JSON" 1 "$(fails --env BACKUP_SECRETS="$PASSWORD")"
+check "fails with a secret of another name" 1 "$(fails --env BACKUP_SECRETS="$(secrets "$values + {PATH: \"/tmp\"}")")"
+check "does not print secrets that it cannot read" 0 \
+  "$(backup --env BACKUP_SECRETS="\"$PASSWORD\"" | grep -c "$PASSWORD" || true)"
+
+output=$(backup "${as_json[@]}" --env BACKUP_SECRETS="$(secrets "$values")") || { echo "$output"; exit 1; }
 check "never prints the password" 0 "$(grep -c "$PASSWORD" <<<"$output" || true)"
 new=$(files | grep -E '^ramonage-test-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}Z\.dump\.age$' || true)
 check "adds one backup, and deletes only the old one of the instance" \
