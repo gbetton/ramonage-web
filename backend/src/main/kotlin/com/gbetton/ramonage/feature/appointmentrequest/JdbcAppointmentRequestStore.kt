@@ -24,12 +24,14 @@ class JdbcAppointmentRequestStore(
             jdbcClient
                 .sql(
                     """
-                    INSERT INTO appointment_request (id, customer_id, services) VALUES (:id, :customerId, :services)
+                    INSERT INTO appointment_request (id, customer_id, services, message)
+                    VALUES (:id, :customerId, :services, :message)
                     ON CONFLICT (customer_id) WHERE state = 'waiting' DO NOTHING
                     """.trimIndent(),
                 ).param("id", id)
                 .param("customerId", customerId)
                 .param("services", request.services.stored())
+                .param("message", request.message)
                 .update() > 0
         if (added) {
             request.slots.forEachIndexed { index, startsAt -> insertSlot(id, position = index + 1, startsAt) }
@@ -58,14 +60,18 @@ class JdbcAppointmentRequestStore(
         jdbcClient
             .sql(
                 """
-                SELECT id, services, state FROM appointment_request
+                SELECT id, services, message, state FROM appointment_request
                 WHERE customer_id = :customerId ORDER BY sent_at DESC, id LIMIT 1
                 """.trimIndent(),
             ).param("customerId", customerId)
             .query { rs, _ ->
                 val state = rs.getString("state")
                 StoredAppointmentRequest(
-                    AppointmentRequest(rs.getServices("services"), slotsOf(rs.getObject("id", UUID::class.java))),
+                    AppointmentRequest(
+                        services = rs.getServices("services"),
+                        slots = slotsOf(rs.getObject("id", UUID::class.java)),
+                        message = rs.getString("message"),
+                    ),
                     RequestState.entries.single { it.value == state },
                 )
             }.optional()

@@ -70,6 +70,23 @@
   outline-offset: 2px;
 }
 
+.message {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--color-stone-300);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+
+.message:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+}
+
 .text,
 .errorText {
   margin: 0;

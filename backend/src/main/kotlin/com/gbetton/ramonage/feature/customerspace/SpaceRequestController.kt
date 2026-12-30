@@ -45,6 +45,7 @@ class SpaceRequestController(
             AppointmentRequest(
                 services = spaceNewAppointmentRequest.services.toServices(),
                 slots = spaceNewAppointmentRequest.slots.map { it.toInstant() }.distinct(),
+                message = spaceNewAppointmentRequest.message,
             ),
         )
         return ResponseEntity.status(HttpStatus.CREATED).body(space.of(customers.find(customerId)))

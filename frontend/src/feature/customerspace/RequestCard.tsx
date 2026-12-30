@@ -24,6 +24,11 @@ export function RequestCard({ request }: { request: NonNullable<SpaceCustomer['a
         <SpaceField label={t('customerSpace.request.slot', { count: request.slots.length })}>
           <SlotList slots={request.slots} />
         </SpaceField>
+        {request.message !== undefined && (
+          <SpaceField label={t('customerSpace.request.yourMessage')}>
+            <span className={styles.message}>{request.message}</span>
+          </SpaceField>
+        )}
       </SpaceFields>
       <p className={styles.text}>{t(`customerSpace.request.text.${request.state}`, { count: request.slots.length })}</p>
       {isRefused && (

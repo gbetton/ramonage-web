@@ -2564,6 +2564,11 @@ components:
             The starts chosen, in order of preference, among the free slots given for these services. The
             administrators accept one of them at most.
           example: ['2026-12-10T09:00:00+01:00', '2026-12-14T14:00:00+01:00']
+        message:
+          type: string
+          maxLength: 2000
+          description: What the customer adds for the visit, as plain text; empty, it counts as absent.
+          example: Le portail est au fond de la cour.
     SpaceAppointmentRequest:
       type: object
       required: [state, services, slots]
@@ -2583,6 +2588,10 @@ components:
           items:
             $ref: '#/components/schemas/SpaceSlot'
           description: The slots asked for, one to three, in order of preference.
+        message:
+          type: string
+          description: What the customer added, as plain text. Absent without any.
+          example: Le portail est au fond de la cour.
     SpaceRequestConflict:
       type: object
       required: [code]
