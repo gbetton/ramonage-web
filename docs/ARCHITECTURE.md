@@ -36,9 +36,12 @@ flowchart LR
   tasks -->|/tasks/...| backend
   backend --> mail[Email provider]
   backend --> google[Google Contacts and Calendar]
+  backend --> firebase[Firebase Cloud Messaging]
+  firebase --> android
 ```
 
-New: the public site, the customer space, the daily work, the email provider and the invoicing tool.
+New: the public site, the customer space, the daily work, the email provider, the invoicing tool and the messages to the
+administrators' phones.
 
 ## Choices
 
@@ -56,6 +59,7 @@ New: the public site, the customer space, the daily work, the email provider and
 | 10 | Invoices | Read from a third-party invoicing tool through its API when they are asked for; the app stores none, only the link between a customer and the tool | Decided by the owner (#219). The tool stays replaceable, and keeps the invoices for the legal period. Files stored by the app would need a storage, its deletion on time, and an exception to the erasure of names |
 | 11 | Delivery | Each finished part goes to `main`, closed to the visitors by a feature flag (#249, #250) until it is opened | Decided by the owner, in place of a branch kept until the epic is finished: small merges, few conflicts, and each part can be tried on the test instance |
 | 12 | Opening | A switch per part, kept in the database of each instance and changed in the app by the primary administrator only: the public site first (#249), then the customer account (#250). Closed until it is used | Opens each part on its own, on each instance, without a deployment. A setting of the deployment needs one at each change |
+| 13 | New requests on the phones | The back end tells the Android app through Firebase Cloud Messaging, by the Firebase installation ID (FID) of each phone; the message only gives the kind of request | Decided by the owner (#307). A regular check by the app is often 15 minutes late or more. Google has deprecated the registration tokens in favor of the FID. The app writes the text, so that it changes without a deployment, and nothing about the customer leaves |
 
 ## Front end
 
@@ -101,6 +105,7 @@ flowchart TD
   invoice --> customer
   callback --> customer & services
   waiting --> appointmentrequest & callback
+  phone --> appointmentrequest & callback & background & admin
   sample --> callback & services
   appointment --> services
   email --> background & contacts & admin
@@ -119,6 +124,7 @@ flowchart TD
 | `availability` | The free slots |
 | `appointmentrequest` | The appointment requests and their answers |
 | `waiting` | How many callback and appointment requests wait for the administrators, for the menu of the app: no table |
+| `phone` | The phones of the administrators, and the messages that tell them about a new callback or appointment request |
 | `email` | The queue of the emails, and their sending through the connection of `contacts` to Google; `admin` tells whom a test may write to |
 | `invoice` | The link between a customer and the invoicing tool, and what is read from it |
 | `notice` | What the administrators are told until they dismiss it |
@@ -126,7 +132,8 @@ flowchart TD
 
 - **Dependencies (tested):** `FeatureDependenciesTest` lists which features each feature may import. A new feature, or
   a new dependency, is added there and here. Nothing depends on `customerspace`. To be told of a change, listen to its
-  event (`CustomerChanged`, `CustomerDeleting`, `AppointmentChanged`) rather than have the feature call you.
+  event (`CustomerChanged`, `CustomerDeleting`, `AppointmentChanged`, `CallbackRequested`, `AppointmentRequested`,
+  `AdminRemoved`) rather than have the feature call you.
 - **Customer routes (tested):** `customerspace` never imports an answer of the administrators, only the `Space...`
   models of the contract. The customer comes from the session (`signedInCustomer()`), and anything that is not theirs
   answers 404.
@@ -160,7 +167,7 @@ at once on the instance of the back end that receives it, and within 10 seconds 
 | Everyone | `GET /api/session` |
 | Everyone, while the customer account is open | `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
 | Customers, while the customer account is open | `/api/customer-space/...`: `me`, `contact-details`, `installation`, `addresses`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
-| Administrators | `/api/company-settings`, `/api/site-opening` (changed by the primary one only), `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
+| Administrators | `/api/company-settings`, `/api/site-opening` (changed by the primary one only), `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/phones`, `/api/phones/removal`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
 
 ## Data
 
@@ -176,6 +183,7 @@ erDiagram
   customer |o--o| callback_request : "created from"
   admin_notice
   email_queue
+  admin_phone ||--o{ phone_message_queue : "is told by"
   customer_link_request
   service_duration
   company_settings
@@ -194,6 +202,8 @@ erDiagram
 | `callback_request` | What the visitor gave, when it was sent and handled, and the customer created from it, at most one | Deleted with the customer created from it (cascade), or at the end of its own period, whichever comes first |
 | `admin_notice` | What happened, and when it was dismissed | Deleted if it is about them (cascade); the one that tells of the deletion only holds the date and time freed |
 | `email_queue` | The kind of email and the customer, never the address nor the text | Deleted (cascade) |
+| `admin_phone` | The Firebase installation ID of a phone, and the administrator who signed in on it | Does not apply |
+| `phone_message_queue` | The kind of request and the phone to tell, nothing about the customer | Does not apply: emptied once sent |
 | `change_log`, `contact_sync`, `calendar_sync` | The identifier of the customer, new in `change_log` and `calendar_sync`, without a foreign key | Kept without the name, which is erased by that identifier (#205) |
 | `company_settings` | A single row: the phone number and the contact address of the company | Does not apply |
 | `site_opening` | A single row: whether the public site and the customer account are open, and who last changed them | Does not apply |
@@ -314,11 +324,16 @@ single transaction.
 ## Background and daily work
 
 - What is new follows the existing way: the work waits in a table, written in the same transaction as its cause, and a
-  `BackgroundWorker` does it all. Three kinds are added to `BackgroundWork`: `EMAILS`, `CUSTOMER_LINKS` and `DAILY`.
+  `BackgroundWorker` does it all. Four kinds are added to `BackgroundWork`: `EMAILS`, `CUSTOMER_LINKS`,
+  `PHONE_MESSAGES` and `DAILY`.
 - **Emails:** `email_queue` keeps the kind and the customer, and the text is written when it is sent, by the feature
   that asked for it: its `EmailWriter`. A failure is tried again, up to 10 times in all, then logged without the address
   or the text. Except in production, an email only goes to the address of an administrator; locally, it is only
   logged, unless the developer has it sent.
+- **Phones:** a new request adds to `phone_message_queue` one message for each phone, so that only those that failed are
+  tried again, up to 10 times in all, then logged without the identifier of the phone. A phone that Firebase no longer
+  knows is removed, and so are those of an administrator who loses their access, which is checked again at each sending.
+  Without a Firebase project, as locally by default, the messages are only logged.
 - **Every day,** each feature removes what is too old, in a worker of its own for `DAILY`: the history (#206), the
   callback requests (#203), the expired links, the inactive customers
   (#204). One that fails does not stop the others. Locally, it runs when the back end starts.

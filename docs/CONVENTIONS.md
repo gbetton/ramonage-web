@@ -26,6 +26,7 @@ static analysis and tests catch most mistakes instead of a human reviewer.
 | Google Contacts | Google People API, called by the back end with Spring's `RestClient`; access granted in the app by the instance's Google account, its refresh token stored in the database, encrypted (AES-GCM) with a key from the configuration; changes sent in the background | No extra library; the token never reaches the browser; saving a customer never waits for Google |
 | Google Calendar | Google Calendar API, called with Spring's `RestClient` like Google Contacts, with the same consent and the same background work; a separate calendar created by the app, with the scope `calendar.app.created` | No access to the other calendars of the account; the owner can hide it or change its color; nothing more to install |
 | Emails | Gmail API, called with Spring's `RestClient` like Google Contacts, with the same consent and the same background work; scope `gmail.send`; from the address of the connected account, a Google Workspace one in production, or from another one set per instance (`EMAIL_SENDER`) | No price beyond the Workspace subscription, no new secret, and no reading of the mailbox, unlike SMTP with an app password; works with the free account of the test instance, unlike the SMTP relay of Workspace; no library, the message being plain text |
+| Messages to the administrators' phones | Firebase Cloud Messaging, through its HTTP v1 API called with Spring's `RestClient`, as the service account of the back end; each phone known by its Firebase installation ID (FID); messages with data only, in the background | Tells a phone at once, even asleep, at no cost; no new library or secret, unlike the Firebase Admin SDK; the registration tokens are deprecated; the app writes the text of the notifications |
 | Agenda | A weekly grid written for the app (CSS grid), no calendar library | One view, the week; no dependency; same style as the other pages |
 | Dates (front end) | Native `Date` and `Intl.DateTimeFormat`, no date library | Enough for weeks and times; nothing to install |
 | Appointment times | Start stored as `TIMESTAMPTZ` with a duration in minutes; ISO 8601 date-times with an offset in the API; shown in the time of France, whatever the time zone of the browser (`common/franceTime.ts`) | One unambiguous instant, even at the clock changes; the end always follows the start; the visits take place in France |
@@ -142,8 +143,9 @@ Details:
   `api-adresse.data.gouv.fr` in January 2026) for at most five addresses, and gives up after three seconds: the
   address can always be typed in full. The front end waits for a pause in the typing before asking.
 - **Background work:** what there is to do waits in the database, and each run does all of it: the addresses not located
-  yet, and the `contact_sync_queue`, `calendar_sync_queue` and `email_queue` tables for Google Contacts, Google Calendar
-  and the emails, written in the same transaction as the customer or the appointment, and `customer_link_request` for
+  yet, and the `contact_sync_queue`, `calendar_sync_queue`, `email_queue` and `phone_message_queue` tables for Google
+  Contacts, Google Calendar, the emails and the messages to the phones, written in the same transaction as the customer,
+  the appointment or the request, and `customer_link_request` for
   the addresses that asked for a link. Locally, the work runs in the back
   end itself, on one thread per kind of work. On Cloud Run, which barely runs the back end once a response is sent, a
   queue set by `ramonage.background.cloud-tasks.*` has it done: each change creates a Cloud Tasks task (through its REST
@@ -200,6 +202,13 @@ Details:
   tried again by Cloud Tasks, up to 10 times in all, and logged without the address or the text. Gmail keeps a copy of
   each email in the "Sent" folder of the account, and replaces a sender address that the account does not declare by its
   own.
+- **Messages to the phones:** the Android app gives the FID of the phone to `POST /api/phones` each time Firebase
+  registers it, and to `POST /api/phones/removal` before it signs out: in the body, as the addresses are logged. A new
+  request publishes an event, which queues one message per phone, in the same transaction. The message holds
+  `data.kind`, `callback-request` or `appointment-request`, has the high priority, which wakes the phone up, and is
+  dropped if the phone stays off for a day. `RAMONAGE_PHONES_FIREBASE_PROJECT`, set by the deployment, names the Firebase
+  project; without it, the messages are only logged. If the answer of Firebase is lost, a phone may be told twice, rather
+  than never.
 - **Appointments:** the agenda shows a week, Monday to Saturday from 8 h to 19 h, widened to Sunday and to the hours
   of any appointment outside them. An appointment fills slots of 30 minutes, on the hour or the half hour, ends on the
   day it starts (in the time of France, as the agenda shows it), and never overlaps another: the back end checks it after locking the `appointment` table for writing (`LOCK TABLE ... IN SHARE
