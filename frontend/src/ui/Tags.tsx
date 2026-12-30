@@ -3,8 +3,8 @@ import styles from './Tags.module.css';
 
 interface TagsProps {
   labels: string[];
-  /** Ember for what matters most in a list, stone for the rest. */
-  tone: 'ember' | 'stone';
+  /** Ember for what matters most in a list, stone for the rest, dark on a dark band. */
+  tone: 'ember' | 'stone' | 'dark';
 }
 
 /** Short values next to each other, or a dash when there is none, such as for a customer added before they existed. */

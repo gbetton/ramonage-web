@@ -92,12 +92,14 @@ class CustomerSpaceControllerTest(
 
     private fun stored(fields: CustomerFields) = StoredCustomer(camille, fields, Instant.EPOCH, Instant.EPOCH)
 
-    private fun appointmentAt(startsAt: String) =
-        StoredAppointment(
-            id = UUID.randomUUID(),
-            fields = AppointmentFields(camille, Instant.parse(startsAt), 60, notes = "Prévoir l'échelle"),
-            customer = AppointmentCustomer(camille, "Camille", "Durand", "06 39 98 45 67", "Annecy"),
-        )
+    private fun appointmentAt(
+        startsAt: String,
+        services: Set<ServiceKind>,
+    ) = StoredAppointment(
+        id = UUID.randomUUID(),
+        fields = AppointmentFields(camille, Instant.parse(startsAt), 60, "Prévoir l'échelle", services),
+        customer = AppointmentCustomer(camille, "Camille", "Durand", "06 39 98 45 67", "Annecy"),
+    )
 
     private fun assertAnswers(expected: String) {
         mockMvc.get("/api/customer-space/me") { with(signedIn) }.andExpect {
@@ -117,16 +119,18 @@ class CustomerSpaceControllerTest(
         every { customers.find(camille) } returns stored(equipped)
         every { appointments.visitsOf(camille) } returns
             CustomerVisits(
-                next = appointmentAt("2027-01-14T08:00:00Z"),
-                last = appointmentAt("2026-01-13T13:00:00Z"),
+                next = appointmentAt("2027-01-14T08:00:00Z", ServiceKind.entries.reversed().toSet()),
+                last = appointmentAt("2026-01-13T13:00:00Z", setOf(ServiceKind.CHIMNEY_SWEEPING)),
             )
         assertAnswers(
             """
             {
               "firstName": "Camille", "lastName": "Durand", "phone": "06 39 98 45 67", "address": "Annecy",
               "inserts": ["wood", "oil"], "fluePipe": true, "heatingSystems": ["wood-stove", "open-fireplace"],
-              "nextAppointment": {"startsAt": "2027-01-14T08:00:00Z"},
-              "lastAppointment": {"startsAt": "2026-01-13T13:00:00Z"}
+              "nextAppointment": {
+                "startsAt": "2027-01-14T08:00:00Z", "services": ["chimney-sweeping", "roof-cleaning"]
+              },
+              "lastAppointment": {"startsAt": "2026-01-13T13:00:00Z", "services": ["chimney-sweeping"]}
             }
             """,
         )

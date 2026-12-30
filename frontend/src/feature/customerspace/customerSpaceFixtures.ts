@@ -9,8 +9,8 @@ export const spaceCustomer: SpaceCustomer = {
   inserts: ['wood'],
   fluePipe: true,
   heatingSystems: ['wood-stove', 'open-fireplace'],
-  nextAppointment: { startsAt: '2027-01-14T08:00:00Z' },
-  lastAppointment: { startsAt: '2026-01-13T13:00:00Z' },
+  nextAppointment: { startsAt: '2027-01-14T08:00:00Z', services: ['chimney-sweeping', 'roof-cleaning'] },
+  lastAppointment: { startsAt: '2026-01-13T13:00:00Z', services: ['chimney-sweeping'] },
 };
 
 export const waitingRequest: NonNullable<SpaceCustomer['appointmentRequest']> = {

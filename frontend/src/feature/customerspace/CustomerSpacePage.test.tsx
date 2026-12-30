@@ -59,12 +59,17 @@ describe('CustomerSpacePage', () => {
     expect(await screen.findByRole('heading', { name: 'Bonjour Durand' })).toBeInTheDocument();
   });
 
-  it('shows when and where the next appointment takes place', async () => {
+  it('shows when and where the next appointment takes place, and what for', async () => {
     renderPage(['customer']);
 
     const next = await screen.findByRole('region', { name: 'Prochain rendez-vous' });
     expect(within(next).getByText('Jeudi 14 janvier 2027 à 9 h')).toBeInTheDocument();
     expect(within(next).getByText('12 Rue des Lilas 74000 Annecy')).toBeInTheDocument();
+    expect(
+      within(next)
+        .getAllByRole('listitem')
+        .map((tag) => tag.textContent),
+    ).toEqual(['Ramonage', 'Nettoyage de toit']);
   });
 
   it('says that no appointment is planned', async () => {
@@ -110,11 +115,11 @@ describe('CustomerSpacePage', () => {
     );
   });
 
-  it('shows when the last appointment took place', async () => {
+  it('shows when the last appointment took place, and what for', async () => {
     renderPage(['customer']);
 
     const label = await screen.findByText('Dernier rendez-vous :');
-    expect(label.parentElement).toHaveTextContent('Dernier rendez-vous : Mardi 13 janvier 2026 à 14 h');
+    expect(label.parentElement).toHaveTextContent('Dernier rendez-vous : Mardi 13 janvier 2026 à 14 h Ramonage');
   });
 
   it('says that there was no appointment yet', async () => {

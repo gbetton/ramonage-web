@@ -38,7 +38,8 @@ class SpaceCustomers(
     }
 }
 
-private fun StoredAppointment.toSpace() = SpaceAppointment(startsAt = fields.startsAt.atOffset(ZoneOffset.UTC))
+private fun StoredAppointment.toSpace() =
+    SpaceAppointment(startsAt = fields.startsAt.atOffset(ZoneOffset.UTC), services = fields.services.toApi())
 
 private fun StoredAppointmentRequest.toSpace() =
     SpaceAppointmentRequest(
