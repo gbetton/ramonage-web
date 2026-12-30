@@ -46,8 +46,16 @@
   cursor: pointer;
 }
 
-.time:hover {
+.time:hover:not(:disabled) {
   border-color: var(--color-stone-400);
+}
+
+/* Three are chosen already. */
+.time:disabled {
+  border-color: var(--color-stone-200);
+  background: var(--color-stone-100);
+  color: var(--color-stone-500);
+  cursor: default;
 }
 
 /* Highlighted in ember, with a thicker border and the same size. */

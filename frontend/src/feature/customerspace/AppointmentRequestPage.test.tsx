@@ -8,12 +8,20 @@ import { spaceCustomer, waitingRequest } from './customerSpaceFixtures';
 import { CustomerSpacePage } from './CustomerSpacePage';
 
 /** From Friday 29 January to Tuesday 2 February 2027: only Saturday 30 and Monday 1 have free slots. */
+const saturday = [
+  { startsAt: '2027-01-30T07:00:00Z', endsAt: '2027-01-30T08:00:00Z' },
+  { startsAt: '2027-01-30T07:30:00Z', endsAt: '2027-01-30T08:30:00Z' },
+];
+const monday = [
+  { startsAt: '2027-02-01T13:00:00Z', endsAt: '2027-02-01T14:00:00Z' },
+  { startsAt: '2027-02-01T13:30:00Z', endsAt: '2027-02-01T14:30:00Z' },
+];
 const days = [
-  { date: '2027-01-29', starts: [] },
-  { date: '2027-01-30', starts: ['2027-01-30T07:00:00Z', '2027-01-30T07:30:00Z'] },
-  { date: '2027-01-31', starts: [] },
-  { date: '2027-02-01', starts: ['2027-02-01T13:00:00Z'] },
-  { date: '2027-02-02', starts: [] },
+  { date: '2027-01-29', slots: [] },
+  { date: '2027-01-30', slots: saturday },
+  { date: '2027-01-31', slots: [] },
+  { date: '2027-02-01', slots: monday },
+  { date: '2027-02-02', slots: [] },
 ];
 
 function renderPage(responses: ApiResponses = {}) {
@@ -81,7 +89,7 @@ describe('AppointmentRequestPage', () => {
 
     await pick('8 h 30');
 
-    expect(screen.getByText('Samedi 30 janvier 2027 à 8 h 30')).toBeInTheDocument();
+    expect(screen.getByText('Samedi 30 janvier 2027 de 8 h 30 à 9 h 30')).toBeInTheDocument();
   });
 
   it('says that a day has no free slot, and keeps to the months that can be asked for', async () => {
@@ -106,18 +114,23 @@ describe('AppointmentRequestPage', () => {
 
   it('sums the request up, sends it, and comes back to the space, which says that it is sent', async () => {
     let sent: unknown;
+    const withRequest = { ...spaceCustomer, appointmentRequest: waitingRequest };
     const { router } = renderPage({
+      // The space reads the customer again when it opens: the request is there once sent.
+      'GET /customer-space/me': () => Response.json(sent === undefined ? spaceCustomer : withRequest),
       'POST /customer-space/appointment-request': async (request) => {
         sent = await request.json();
-        return Response.json({ ...spaceCustomer, appointmentRequest: waitingRequest }, { status: 201 });
+        return Response.json(withRequest, { status: 201 });
       },
     });
     await choose('Ramonage');
     const summary = await screen.findByRole('region', { name: 'Votre demande' });
-    expect(summary).toHaveTextContent('PrestationRamonageCréneauÀ choisir ci-dessus');
+    expect(summary).toHaveTextContent(
+      'PrestationRamonageCréneaux, par ordre de préférence (3 au plus)À choisir ci-dessus',
+    );
 
     await pick('8 h 30');
-    expect(summary).toHaveTextContent('CréneauSamedi 30 janvier 2027 à 8 h 30');
+    expect(summary).toHaveTextContent('(3 au plus)Samedi 30 janvier 2027 de 8 h 30 à 9 h 30');
     expect(summary).toHaveTextContent('Le ramoneur doit encore confirmer ce rendez-vous.');
     await userEvent.click(send());
 
@@ -128,16 +141,90 @@ describe('AppointmentRequestPage', () => {
     expect(sent).toEqual({ services: ['chimney-sweeping'], slots: ['2027-01-30T07:30:00Z'] });
   });
 
-  it('says that the slot was taken meanwhile, with the slots up to date', async () => {
+  it('sends up to three slots, in the order they are chosen, whatever the days', async () => {
+    let sent: unknown;
+    renderPage({
+      'POST /customer-space/appointment-request': async (request) => {
+        sent = await request.json();
+        return Response.json({ ...spaceCustomer, appointmentRequest: waitingRequest }, { status: 201 });
+      },
+    });
+    await choose('Ramonage');
+    const calendar = await screen.findByRole('group', { name: 'Quel jour ?' });
+    const day = async (name: string) => userEvent.click(within(calendar).getByRole('button', { name }));
+    await day('Mois suivant');
+    await day('lundi 1 février 2027');
+    const hint = screen.getByRole('status');
+    expect(hint).toHaveTextContent("Choisissez jusqu'à trois créneaux, par ordre de préférence.");
+    await pick('14 h 30');
+    expect(hint).toHaveTextContent('1 créneau choisi, vous pouvez en ajouter 2.');
+    await day('Mois précédent');
+    await day('samedi 30 janvier 2027');
+    await pick('8 h');
+    expect(hint).toHaveTextContent('2 créneaux choisis, vous pouvez en ajouter 1.');
+    await pick('8 h 30');
+
+    const summary = screen.getByRole('region', { name: 'Votre demande' });
+    const listed = () =>
+      within(summary)
+        .getAllByRole('listitem')
+        .map((slot) => slot.textContent.replaceAll('\u00a0', ' '));
+    expect(listed()).toEqual([
+      '1Lundi 1 février 2027 de 14 h 30 à 15 h 30',
+      '2Samedi 30 janvier 2027 de 8 h à 9 h',
+      '3Samedi 30 janvier 2027 de 8 h 30 à 9 h 30',
+    ]);
+    expect(summary).toHaveTextContent('Le ramoneur retiendra un de ces créneaux.');
+
+    // No fourth one, until one is removed: from the list, or by its time.
+    await day('Mois suivant');
+    await day('lundi 1 février 2027');
+    expect(screen.getByRole('button', { name: '14 h' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '14 h 30', pressed: true })).toBeEnabled();
+    expect(hint).toHaveTextContent('Vous avez choisi trois créneaux. Retirez-en un pour en choisir un autre.');
+    await userEvent.click(within(summary).getByRole('button', { name: /^Retirer Samedi 30 janvier 2027 de 8\sh à/ }));
+    expect(within(summary).getByRole('list')).toHaveFocus();
+    await pick('14 h 30');
+    expect(listed()).toEqual(['Samedi 30 janvier 2027 de 8 h 30 à 9 h 30']);
+    await pick('14 h');
+    await userEvent.click(send());
+
+    await vi.waitFor(() => {
+      expect(sent).toEqual({
+        services: ['chimney-sweeping'],
+        slots: ['2027-01-30T07:30:00Z', '2027-02-01T13:00:00Z'],
+      });
+    });
+  });
+
+  /** The first slot of the Saturday is the only one left once a request is sent. */
+  function renderTakenMeanwhile() {
     let taken = false;
     renderPage({
       'GET /customer-space/free-slots': () =>
-        Response.json(taken ? [{ date: '2027-01-30', starts: ['2027-01-30T07:00:00Z'] }] : days),
+        Response.json(taken ? [{ date: '2027-01-30', slots: saturday.slice(0, 1) }] : days),
       'POST /customer-space/appointment-request': () => {
         taken = true;
         return Response.json({ code: 'slot_taken' }, { status: 409 });
       },
     });
+  }
+
+  it('keeps the other slots when one of them was taken meanwhile', async () => {
+    renderTakenMeanwhile();
+    await choose('Ramonage');
+    await pick('8 h 30');
+    await pick('8 h');
+    await userEvent.click(send());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Un de vos créneaux vient d'être pris.");
+    const summary = screen.getByRole('region', { name: 'Votre demande' });
+    expect(within(summary).getByRole('listitem')).toHaveTextContent('Samedi 30 janvier 2027 de 8 h à 9 h');
+    expect(send()).toBeEnabled();
+  });
+
+  it('says that the slot was taken meanwhile, with the slots up to date', async () => {
+    renderTakenMeanwhile();
     await choose('Ramonage');
     await pick('8 h 30');
     await userEvent.click(send());

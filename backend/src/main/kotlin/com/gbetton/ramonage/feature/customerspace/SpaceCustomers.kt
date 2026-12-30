@@ -3,10 +3,12 @@ package com.gbetton.ramonage.feature.customerspace
 import com.gbetton.ramonage.api.model.SpaceAppointment
 import com.gbetton.ramonage.api.model.SpaceAppointmentRequest
 import com.gbetton.ramonage.api.model.SpaceCustomer
+import com.gbetton.ramonage.api.model.SpaceSlot
 import com.gbetton.ramonage.feature.appointment.AppointmentBook
 import com.gbetton.ramonage.feature.appointment.StoredAppointment
 import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequests
-import com.gbetton.ramonage.feature.appointmentrequest.StoredAppointmentRequest
+import com.gbetton.ramonage.feature.appointmentrequest.ShownRequest
+import com.gbetton.ramonage.feature.availability.OfferedSlot
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.toHeatingSystemTypes
 import com.gbetton.ramonage.feature.customer.toInsertTypes
@@ -41,9 +43,13 @@ class SpaceCustomers(
 private fun StoredAppointment.toSpace() =
     SpaceAppointment(startsAt = fields.startsAt.atOffset(ZoneOffset.UTC), services = fields.services.toApi())
 
-private fun StoredAppointmentRequest.toSpace() =
+private fun ShownRequest.toSpace() =
     SpaceAppointmentRequest(
         state = SpaceAppointmentRequest.State.forValue(state.value),
-        services = request.services.toApi(),
-        slots = request.slots.map { it.atOffset(ZoneOffset.UTC) },
+        services = services.toApi(),
+        slots = slots.map { it.toSpace() },
     )
+
+/** The slot, and nothing of what takes the others. */
+internal fun OfferedSlot.toSpace() =
+    SpaceSlot(startsAt = startsAt.atOffset(ZoneOffset.UTC), endsAt = endsAt.atOffset(ZoneOffset.UTC))

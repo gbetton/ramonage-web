@@ -12,11 +12,14 @@ import styles from './AppointmentRequestPage.module.css';
 import type { SpaceState } from './CustomerSpacePage';
 import { CUSTOMER_SPACE_PATH } from './customerSpacePaths';
 import { SlotCalendar } from './SlotCalendar';
+import { SlotList } from './SlotList';
 import { SpaceCard, SpaceField, SpaceFields } from './SpaceCard';
 import { SpaceScreen } from './SpaceScreen';
 import { SlotTakenError, useSendAppointmentRequest, useSpaceFreeSlots } from './useAppointmentRequest';
 import type { SpaceCustomer } from './useSpaceCustomer';
-import { visitText } from './visitText';
+
+/** How many slots a request can hold, as in the API. */
+const MAX_SLOTS = 3;
 
 /** Where the signed-in customer asks for an appointment. */
 export function AppointmentRequestPage() {
@@ -48,7 +51,8 @@ function RequestForm({ customer }: { customer: SpaceCustomer }) {
   // A customer who was refused only has another slot to choose.
   const [services, setServices] = useState<readonly ServiceKind[]>(customer.appointmentRequest?.services ?? []);
   const [chosenDate, setChosenDate] = useState<string>();
-  const [chosenStart, setChosenStart] = useState<string>();
+  // The starts chosen, in order of preference.
+  const [chosenStarts, setChosenStarts] = useState<readonly string[]>([]);
   const freeSlots = useSpaceFreeSlots(services);
   const send = useSendAppointmentRequest();
 
@@ -59,16 +63,24 @@ function RequestForm({ customer }: { customer: SpaceCustomer }) {
 
   const days = freeSlots.data;
   // The first day with a free slot, until one is chosen.
-  const day = days?.find(({ date }) => date === chosenDate) ?? days?.find(({ starts }) => starts.length > 0);
-  // Not kept when it is no longer free, nor for services that take longer.
-  const start = day?.starts.find((time) => time === chosenStart);
+  const day = days?.find(({ date }) => date === chosenDate) ?? days?.find(({ slots }) => slots.length > 0);
+  // A slot is not kept when it is no longer free, nor for services that take longer.
+  const freeByStart = new Map(days?.flatMap(({ slots }) => slots).map((slot) => [slot.startsAt, slot]));
+  const chosen = chosenStarts.flatMap((start) => freeByStart.get(start) ?? []);
+  const isFull = chosen.length === MAX_SLOTS;
   const taken = send.error instanceof SlotTakenError;
 
+  function toggle(start: string) {
+    const starts = chosen.map(({ startsAt }) => startsAt);
+    setChosenStarts(starts.includes(start) ? starts.filter((other) => other !== start) : [...starts, start]);
+    send.reset();
+  }
+
   function submit() {
-    if (start !== undefined) {
+    if (chosen.length > 0) {
       const sent: SpaceState = { requestSent: true };
       send.mutate(
-        { services: [...services], slots: [start] },
+        { services: [...services], slots: chosen.map(({ startsAt }) => startsAt) },
         {
           onSuccess: () => {
             void navigate(CUSTOMER_SPACE_PATH, { replace: true, state: sent });
@@ -109,42 +121,43 @@ function RequestForm({ customer }: { customer: SpaceCustomer }) {
       {days !== undefined && day !== undefined && (
         <>
           <div className={styles.slots}>
-            <SlotCalendar
-              days={days}
-              value={day.date}
-              onChange={(date) => {
-                setChosenDate(date);
-                setChosenStart(undefined);
-              }}
-            />
+            <SlotCalendar days={days} value={day.date} onChange={setChosenDate} />
             <section className={styles.day} aria-labelledby="request-day">
               <h2 id="request-day" className={styles.dayTitle}>
                 {dayTitle(parseIsoDate(day.date) ?? new Date())}
               </h2>
+              <p role="status" className={styles.text}>
+                {isFull
+                  ? t('customerSpace.request.enoughSlots')
+                  : t('customerSpace.request.chosenSlots', { count: chosen.length, left: MAX_SLOTS - chosen.length })}
+              </p>
               {taken && (
                 <p role="alert" className={styles.taken}>
-                  {t('customerSpace.request.slotTaken')}
+                  {t('customerSpace.request.slotTaken', { count: send.variables?.slots.length ?? 1 })}
                 </p>
               )}
-              {day.starts.length === 0 ? (
+              {day.slots.length === 0 ? (
                 <p className={styles.text}>{t('customerSpace.request.noSlotOnDay')}</p>
               ) : (
                 <div className={styles.times}>
-                  {day.starts.map((time) => (
-                    <button
-                      key={time}
-                      type="button"
-                      className={styles.time}
-                      aria-pressed={time === start}
-                      onClick={() => {
-                        setChosenDate(day.date);
-                        setChosenStart(time);
-                        send.reset();
-                      }}
-                    >
-                      {timeText(t, inFrance(time))}
-                    </button>
-                  ))}
+                  {day.slots.map((slot) => {
+                    const isChosen = chosen.includes(slot);
+                    return (
+                      <button
+                        key={slot.startsAt}
+                        type="button"
+                        className={styles.time}
+                        aria-pressed={isChosen}
+                        disabled={isFull && !isChosen}
+                        onClick={() => {
+                          setChosenDate(day.date);
+                          toggle(slot.startsAt);
+                        }}
+                      >
+                        {timeText(t, inFrance(slot.startsAt))}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -154,12 +167,21 @@ function RequestForm({ customer }: { customer: SpaceCustomer }) {
               <SpaceField label={t('customerSpace.request.services', { count: services.length })}>
                 {services.map((kind) => t(`services.${kind}.name`)).join(', ')}
               </SpaceField>
-              <SpaceField label={t('customerSpace.request.slot')}>
-                {start === undefined ? t('customerSpace.request.noStart') : visitText(t, new Date(start))}
+              <SpaceField label={t('customerSpace.request.slots')}>
+                {chosen.length === 0 ? (
+                  t('customerSpace.request.noStart')
+                ) : (
+                  <SlotList
+                    slots={chosen}
+                    onRemove={({ startsAt }) => {
+                      toggle(startsAt);
+                    }}
+                  />
+                )}
               </SpaceField>
               <SpaceField label={t('customers.field.address')}>{customer.address}</SpaceField>
             </SpaceFields>
-            <p className={styles.text}>{t('customerSpace.request.text.waiting')}</p>
+            <p className={styles.text}>{t('customerSpace.request.text.waiting', { count: chosen.length })}</p>
             {send.isError && !taken && (
               <p role="alert" className={styles.taken}>
                 {t('customerSpace.request.sendError')}
@@ -168,7 +190,7 @@ function RequestForm({ customer }: { customer: SpaceCustomer }) {
             <button
               type="button"
               className={buttons.primaryLarge}
-              disabled={start === undefined || send.isPending}
+              disabled={chosen.length === 0 || send.isPending}
               onClick={submit}
             >
               {t('customerSpace.request.send')}

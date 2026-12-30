@@ -16,5 +16,5 @@ export const spaceCustomer: SpaceCustomer = {
 export const waitingRequest: NonNullable<SpaceCustomer['appointmentRequest']> = {
   state: 'waiting',
   services: ['chimney-sweeping', 'roof-cleaning'],
-  slots: ['2027-01-20T13:30:00Z'],
+  slots: [{ startsAt: '2027-01-20T13:30:00Z', endsAt: '2027-01-20T16:30:00Z' }],
 };

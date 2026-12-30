@@ -3,9 +3,9 @@ import { Link } from 'react-router';
 import { Tags } from '../../ui/Tags';
 import { APPOINTMENT_REQUEST_PATH } from './customerSpacePaths';
 import styles from './RequestCard.module.css';
+import { SlotList } from './SlotList';
 import { SpaceField, SpaceFields } from './SpaceCard';
 import type { SpaceCustomer } from './useSpaceCustomer';
-import { visitText } from './visitText';
 
 /** The last request of the customer: waiting for an answer, or refused, with a link to choose another slot. */
 export function RequestCard({ request }: { request: NonNullable<SpaceCustomer['appointmentRequest']> }) {
@@ -21,11 +21,11 @@ export function RequestCard({ request }: { request: NonNullable<SpaceCustomer['a
         <SpaceField label={t('customerSpace.request.services', { count: request.services.length })}>
           {request.services.map((kind) => t(`services.${kind}.name`)).join(', ')}
         </SpaceField>
-        <SpaceField label={t('customerSpace.request.slot')}>
-          {request.slots.map((slot) => visitText(t, new Date(slot))).join(', ')}
+        <SpaceField label={t('customerSpace.request.slot', { count: request.slots.length })}>
+          <SlotList slots={request.slots} />
         </SpaceField>
       </SpaceFields>
-      <p className={styles.text}>{t(`customerSpace.request.text.${request.state}`)}</p>
+      <p className={styles.text}>{t(`customerSpace.request.text.${request.state}`, { count: request.slots.length })}</p>
       {isRefused && (
         <Link to={APPOINTMENT_REQUEST_PATH} className={styles.link}>
           {t('customerSpace.request.askAgain')}
