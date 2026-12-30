@@ -8,6 +8,7 @@ stay within the free quotas, but nothing stops it from going over them: see [Fre
 | Front end | Firebase Hosting | <https://ramonage-betton-test.web.app> | <https://ramonage-betton.web.app> |
 | Back end | Cloud Run, `europe-west1` (Belgium), service `ramonage-backend` | project `ramonage-betton-test` | project `ramonage-betton` |
 | Background work | Cloud Tasks, queue `background`, same region | | |
+| Messages to the administrators' phones | Firebase Cloud Messaging, in the same project | | |
 | Database | Neon PostgreSQL 18, `aws-eu-central-1` (Frankfurt) | its own Neon project | its own Neon project |
 | Daily work of the back end | asked for by the backup job, before the backup | | |
 | Database backup | Cloud Run job `ramonage-backup`, started every night by Cloud Scheduler, same region; encrypted files in Google Drive | folder `ramonage-backups-test` | folder `ramonage-backups-production` |
@@ -36,6 +37,7 @@ Beyond its free quota, each service is billed, to the cent. The quotas are those
 | [Artifact Registry](https://cloud.google.com/artifact-registry/pricing) | 0.5 GiB, per billing account | about $0.10 per GiB | 0.34 GB for the test instance alone: **two instances go over it**, by about $0.02 a month |
 | [Cloud Scheduler](https://cloud.google.com/scheduler/pricing) | 3 jobs, even paused, per billing account | $0.10 per job | 2 jobs |
 | [Cloud Tasks](https://cloud.google.com/tasks/pricing) | 1 million operations, per billing account | $0.40 per million | A few for each change to a customer or an appointment |
+| [Firebase Cloud Messaging](https://firebase.google.com/pricing) | Everything: Firebase lists it as "no-cost" | Nothing | A message to each phone for each new request |
 | [Firebase Hosting](https://firebase.google.com/pricing) | 10 GB stored, and 360 MB sent **per day**, per project | $0.026 per GB stored, $0.15 per GB sent | The front end |
 | [Cloud Logging](https://cloud.google.com/stackdriver/pricing) | 50 GiB, per project | $0.50 per GiB | The logs of the back end and of the backups |
 | [Cloud Monitoring](https://cloud.google.com/stackdriver/pricing), alerts | Free until September 2027 at least | Then $0.35 for each metric of an alert | One alert per instance, on the logs, without a metric |
@@ -129,8 +131,8 @@ gcloud config set project ramonage-betton-test
 scripts/gcp-setup.sh ramonage-betton-test gbetton/ramonage-web test
 ```
 
-The script enables the APIs, creates the image registry, the service accounts and their roles, the Cloud Tasks queue,
-the nightly start of the backup, and GitHub's access, which only this repository's jobs in the instance's GitHub
+The script enables the APIs, creates the image registry, the service accounts and their roles, among them the right of
+the back end to send messages through Firebase Cloud Messaging, the Cloud Tasks queue, the nightly start of the backup, and GitHub's access, which only this repository's jobs in the instance's GitHub
 environment can use. It then asks for each value, without showing the secret ones: the Neon JDBC URL, user and
 password, the primary administrator's Google account, the OAuth client ID and secret, and a new key for the Google
 Contacts access (`openssl rand -hex 32`, one per instance), then the public key and the OAuth client of the backups,
@@ -148,7 +150,7 @@ scripts/authorize-backup-drive.sh ramonage-betton-test
 ```
 
 Both scripts come before the deployment, which needs both secrets. On an instance already deployed, run them again
-before merging a change that adds a value. Add a value to one of the two secrets (`scripts/instance-secrets.sh`), never
+before merging a change that adds a value, and `gcp-setup.sh` before one that adds an API or a role. Add a value to one of the two secrets (`scripts/instance-secrets.sh`), never
 in a secret of its own, which would use up the free quota.
 
 At the end, it prints the four GitHub variables of the instance.
@@ -213,6 +215,11 @@ Then set its four variables as above, with `--env production`.
 
 The first deployment of an instance creates its Cloud Run service; its database is set up by the back end at its
 first start.
+
+**Messages to the phones:** the deployment tells the back end the Firebase project of the instance
+(`RAMONAGE_PHONES_FIREBASE_PROJECT`), with no key nor secret: it sends as its own service account. The Android app of
+the instance must be registered in the same Firebase project, as Firebase refuses to send to a phone of another one.
+Without that variable, as locally, the back end only logs that a phone was not told; everything else works.
 
 ### 7. Check
 

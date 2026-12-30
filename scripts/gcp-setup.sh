@@ -34,7 +34,7 @@ gc services enable run.googleapis.com artifactregistry.googleapis.com cloudtasks
   secretmanager.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
   cloudresourcemanager.googleapis.com firebasehosting.googleapis.com people.googleapis.com \
   calendar-json.googleapis.com gmail.googleapis.com drive.googleapis.com cloudscheduler.googleapis.com \
-  monitoring.googleapis.com logging.googleapis.com
+  monitoring.googleapis.com logging.googleapis.com fcm.googleapis.com
 
 step "Image registry (keeps the 5 latest images)"
 if ! exists artifacts repositories describe ramonage --location "$region"; then
@@ -66,6 +66,8 @@ role() { gc projects add-iam-policy-binding "$project" --member "serviceAccount:
 role "$backend" roles/cloudtasks.enqueuer
 gc iam service-accounts add-iam-policy-binding "$tasks" --member "serviceAccount:$backend" \
   --role roles/iam.serviceAccountUser >/dev/null
+# It also tells the administrators' phones about the new requests.
+role "$backend" roles/firebasecloudmessaging.admin
 # GitHub Actions pushes the image, deploys the back end as its account, and deploys the front end.
 role "$deployer" roles/run.admin
 role "$deployer" roles/artifactregistry.writer
