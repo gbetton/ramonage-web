@@ -177,6 +177,7 @@
     "signOutFailed": "La déconnexion n'a pas abouti. Réessayez.",
     "greeting": "Bonjour {{name}}",
     "visit": "{{date}} à {{time}}",
+    "slot": "{{date}} de {{start}} à {{end}}",
     "noNextAppointment": "Aucun rendez-vous prévu.",
     "lastAppointment": "Dernier rendez-vous :",
     "request": {
@@ -191,12 +192,21 @@
         "refused": "Refusée"
       },
       "text": {
-        "waiting": "Le ramoneur doit encore confirmer ce rendez-vous.",
-        "refused": "Le ramoneur n'est pas disponible à ce moment. Vous pouvez choisir un autre créneau."
+        "waiting_one": "Le ramoneur doit encore confirmer ce rendez-vous.",
+        "waiting_other": "Le ramoneur retiendra un de ces créneaux.",
+        "refused_one": "Le ramoneur n'est pas disponible à ce moment. Vous pouvez choisir un autre créneau.",
+        "refused_other": "Le ramoneur n'est disponible à aucun de ces moments. Vous pouvez choisir un autre créneau."
       },
       "services_one": "Prestation",
       "services_other": "Prestations",
-      "slot": "Créneau",
+      "slot_one": "Créneau",
+      "slot_other": "Créneaux, par ordre de préférence",
+      "slots": "Créneaux, par ordre de préférence (3 au plus)",
+      "removeSlot": "Retirer {{slot}}",
+      "chosenSlots_zero": "Choisissez jusqu'à trois créneaux, par ordre de préférence.",
+      "chosenSlots_one": "1 créneau choisi, vous pouvez en ajouter {{left}}.",
+      "chosenSlots_other": "{{count}} créneaux choisis, vous pouvez en ajouter {{left}}.",
+      "enoughSlots": "Vous avez choisi trois créneaux. Retirez-en un pour en choisir un autre.",
       "servicesQuestion": "Que faut-il faire ?",
       "servicesHint": "Une ou plusieurs réponses, pour voir les créneaux libres.",
       "dayQuestion": "Quel jour ?",
@@ -206,7 +216,8 @@
       "noSlotOnDay": "Aucun créneau libre ce jour-là.",
       "noStart": "À choisir ci-dessus",
       "send": "Envoyer la demande",
-      "slotTaken": "Ce créneau vient d'être pris. Choisissez-en un autre : les heures ci-dessous sont à jour.",
+      "slotTaken_one": "Ce créneau vient d'être pris. Choisissez-en un autre : les heures ci-dessous sont à jour.",
+      "slotTaken_other": "Un de vos créneaux vient d'être pris. Vous pouvez en choisir un autre : les heures ci-dessous sont à jour.",
       "loadError": "Les créneaux libres n'ont pas pu être chargés.",
       "retry": "Réessayer",
       "sendError": "La demande n'a pas pu être envoyée. Réessayez."

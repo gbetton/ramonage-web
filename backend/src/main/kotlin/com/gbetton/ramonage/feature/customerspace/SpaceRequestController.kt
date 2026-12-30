@@ -19,7 +19,6 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import java.time.ZoneOffset
 
 /** The appointments that the signed-in customer asks for: see [CustomerSpaceController]. */
 @RestController
@@ -32,7 +31,7 @@ class SpaceRequestController(
     override fun listSpaceFreeSlots(services: List<String>): ResponseEntity<List<SpaceFreeDay>> =
         ResponseEntity.ok(
             requests.offeredFor(services.mapTo(mutableSetOf(), ServiceKind::of)).map { day ->
-                SpaceFreeDay(date = day.date, starts = day.starts.map { it.atOffset(ZoneOffset.UTC) })
+                SpaceFreeDay(date = day.date, slots = day.slots.map { it.toSpace() })
             },
         )
 
@@ -45,7 +44,7 @@ class SpaceRequestController(
             customerId,
             AppointmentRequest(
                 services = spaceNewAppointmentRequest.services.toServices(),
-                slots = spaceNewAppointmentRequest.slots.map { it.toInstant() },
+                slots = spaceNewAppointmentRequest.slots.map { it.toInstant() }.distinct(),
             ),
         )
         return ResponseEntity.status(HttpStatus.CREATED).body(space.of(customers.find(customerId)))

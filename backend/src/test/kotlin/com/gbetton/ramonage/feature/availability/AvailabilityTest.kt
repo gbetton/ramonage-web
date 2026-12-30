@@ -102,12 +102,20 @@ class AvailabilityTest {
         // From 8 h to 11 h, before the appointment of 11 h; then from 13 h, the last one at 15 h.
         assertEquals(
             listOf("07:00", "12:00", "12:30", "13:00", "13:30", "14:00").map { Instant.parse("2026-11-27T$it:00Z") },
-            days.first().starts,
+            days.first().slots.map { it.startsAt },
+        )
+        assertEquals(
+            Instant.parse("2026-11-27T10:00:00Z"),
+            days
+                .first()
+                .slots
+                .first()
+                .endsAt,
         )
         // The absence, then the Sunday.
-        assertTrue(days[1].starts.isEmpty())
-        assertTrue(days[2].starts.isEmpty())
-        assertEquals(8, days[3].starts.size)
+        assertTrue(days[1].slots.isEmpty())
+        assertTrue(days[2].slots.isEmpty())
+        assertEquals(8, days[3].slots.size)
     }
 
     @Test

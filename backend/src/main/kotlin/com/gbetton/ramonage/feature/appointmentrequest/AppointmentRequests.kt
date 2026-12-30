@@ -2,10 +2,18 @@ package com.gbetton.ramonage.feature.appointmentrequest
 
 import com.gbetton.ramonage.feature.availability.Availability
 import com.gbetton.ramonage.feature.availability.OfferedDay
+import com.gbetton.ramonage.feature.availability.OfferedSlot
 import com.gbetton.ramonage.feature.services.ServiceDurationSettings
 import com.gbetton.ramonage.feature.services.ServiceKind
 import org.springframework.stereotype.Component
 import java.util.UUID
+
+/** A request as its customer sees it, its slots in order of preference. */
+data class ShownRequest(
+    val state: RequestState,
+    val services: Set<ServiceKind>,
+    val slots: List<OfferedSlot>,
+)
 
 /** The appointments that the customers ask for. A request takes nothing in the agenda. */
 @Component
@@ -22,16 +30,25 @@ class AppointmentRequests(
         customerId: UUID,
         request: AppointmentRequest,
     ) {
-        val offered = offeredFor(request.services).flatMapTo(mutableSetOf()) { it.starts }
+        val offered = offeredFor(request.services).flatMap { it.slots }.mapTo(mutableSetOf()) { it.startsAt }
         if (!offered.containsAll(request.slots)) throw SlotNotOfferedException()
         if (!store.insert(customerId, request)) throw RequestAlreadyWaitingException()
     }
 
-    /** The last request of the customer, while it waits or once refused; an accepted one is an appointment. */
-    fun shownTo(customerId: UUID): StoredAppointmentRequest? =
-        store.findLatest(customerId)?.takeIf { it.state == RequestState.WAITING || it.state == RequestState.REFUSED }
+    /**
+     * The last request of the customer, while it waits or once refused; an accepted one is an appointment. Its slots
+     * last as long as its services take now, like the appointment that accepting one would make.
+     */
+    fun shownTo(customerId: UUID): ShownRequest? =
+        store
+            .findLatest(customerId)
+            ?.takeIf { it.state == RequestState.WAITING || it.state == RequestState.REFUSED }
+            ?.let { (request, state) ->
+                val minutes = durations.get().of(request.services)
+                ShownRequest(state, request.services, request.slots.map { OfferedSlot(it, minutes) })
+            }
 }
 
-class SlotNotOfferedException : RuntimeException("The slot is not free any more")
+class SlotNotOfferedException : RuntimeException("One of the slots is not free any more")
 
 class RequestAlreadyWaitingException : RuntimeException("Another request of the customer waits for an answer")

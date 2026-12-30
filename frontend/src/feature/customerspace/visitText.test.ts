@@ -1,13 +1,20 @@
 import { t } from 'i18next';
 import { describe, expect, it } from 'vitest';
-import { calendarPage, visitText } from './visitText';
+import { calendarPage, slotText, visitText } from './visitText';
 
 describe('visitText', () => {
   it.each([
-    ['2027-01-14T08:00:00Z', 'Jeudi 14 janvier 2027 à 9 h'],
-    ['2026-07-01T12:30:00Z', 'Mercredi 1 juillet 2026 à 14 h 30'],
+    ['2027-01-14T08:00:00Z', 'Jeudi 14 janvier 2027 à 9\u00a0h'],
+    ['2026-07-01T12:30:00Z', 'Mercredi 1 juillet 2026 à 14\u00a0h\u00a030'],
   ])('gives the day and the time of %s in France', (startsAt, expected) => {
     expect(visitText(t, new Date(startsAt))).toBe(expected);
+  });
+});
+
+describe('slotText', () => {
+  it('gives the day, the start and the end in France', () => {
+    const slot = { startsAt: '2027-01-14T08:00:00Z', endsAt: '2027-01-14T10:30:00Z' };
+    expect(slotText(t, slot)).toBe('Jeudi 14 janvier 2027 de 9\u00a0h à 11\u00a0h\u00a030');
   });
 });
 

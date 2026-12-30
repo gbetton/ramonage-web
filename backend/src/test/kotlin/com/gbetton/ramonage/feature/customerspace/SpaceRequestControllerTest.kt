@@ -8,6 +8,7 @@ import com.gbetton.ramonage.feature.appointmentrequest.SlotNotOfferedException
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.availability.OfferedDay
+import com.gbetton.ramonage.feature.availability.OfferedSlot
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.camilleFields
@@ -56,7 +57,9 @@ class SpaceRequestControllerTest(
     private val admin = oidcLogin().idToken { it.claim("email", "admin@example.com") }
 
     private val slot = Instant.parse("2027-01-14T08:00:00Z")
-    private val body = """{"services": ["chimney-sweeping"], "slots": ["2027-01-14T09:00:00+01:00"]}"""
+    private val body = """{"services": ["chimney-sweeping"], "slots": [
+        "2027-01-15T14:00:00+01:00", "2027-01-14T09:00:00+01:00", "2027-01-14T10:30:00+01:00"
+        ]}"""
 
     private fun freeSlots(
         query: String,
@@ -77,7 +80,7 @@ class SpaceRequestControllerTest(
     fun `gives only times, the days without a free slot included`() {
         val thursday = LocalDate.of(2027, 1, 14)
         every { requests.offeredFor(ServiceKind.entries.toSet()) } returns
-            listOf(OfferedDay(thursday, listOf(slot)), OfferedDay(thursday.plusDays(1), emptyList()))
+            listOf(OfferedDay(thursday, listOf(OfferedSlot(slot, 180))), OfferedDay(thursday.plusDays(1), emptyList()))
 
         freeSlots("?services=roof-cleaning&services=chimney-sweeping").andExpect {
             status { isOk() }
@@ -85,8 +88,11 @@ class SpaceRequestControllerTest(
                 json(
                     """
                     [
-                      {"date": "2027-01-14", "starts": ["2027-01-14T08:00:00Z"]},
-                      {"date": "2027-01-15", "starts": []}
+                      {
+                        "date": "2027-01-14",
+                        "slots": [{"startsAt": "2027-01-14T08:00:00Z", "endsAt": "2027-01-14T11:00:00Z"}]
+                      },
+                      {"date": "2027-01-15", "slots": []}
                     ]
                     """,
                     JsonCompareMode.STRICT,
@@ -103,8 +109,12 @@ class SpaceRequestControllerTest(
     }
 
     @Test
-    fun `sends the request of the signed-in customer, and gives what their space then shows`() {
-        val request = AppointmentRequest(setOf(ServiceKind.CHIMNEY_SWEEPING), listOf(slot))
+    fun `sends the slots of the signed-in customer in their order, and gives what their space then shows`() {
+        val request =
+            AppointmentRequest(
+                setOf(ServiceKind.CHIMNEY_SWEEPING),
+                listOf(Instant.parse("2027-01-15T13:00:00Z"), slot, Instant.parse("2027-01-14T09:30:00Z")),
+            )
         val stored = StoredCustomer(camille, camilleFields, Instant.EPOCH, Instant.EPOCH)
         justRun { requests.send(camille, request) }
         every { customers.find(camille) } returns stored
@@ -116,6 +126,16 @@ class SpaceRequestControllerTest(
             jsonPath("$.lastName") { value("Durand") }
         }
         verify(exactly = 1) { requests.send(camille, request) }
+    }
+
+    @Test
+    fun `counts a slot given twice once`() {
+        val slots = "[\"2027-01-14T09:00:00+01:00\", \"2027-01-14T08:00:00Z\"]"
+        every { requests.send(any(), any()) } throws SlotNotOfferedException()
+
+        send("""{"services": ["roof-cleaning"], "slots": $slots}""")
+
+        verify { requests.send(camille, AppointmentRequest(setOf(ServiceKind.ROOF_CLEANING), listOf(slot))) }
     }
 
     @Test
@@ -133,13 +153,14 @@ class SpaceRequestControllerTest(
     }
 
     @Test
-    fun `refuses a request without a service, or without exactly one slot`() {
+    fun `refuses a request without a service, without a slot, or with a fourth one`() {
         val start = "\"2027-01-14T09:00:00+01:00\""
+        val four = (9..12).joinToString { "\"2027-01-14T%02d:00:00+01:00\"".format(it) }
         for (invalid in listOf(
             """{"services": [], "slots": [$start]}""",
             """{"services": ["plumbing"], "slots": [$start]}""",
             """{"services": ["roof-cleaning"], "slots": []}""",
-            """{"services": ["roof-cleaning"], "slots": [$start, $start]}""",
+            """{"services": ["roof-cleaning"], "slots": [$four]}""",
         )) {
             send(invalid).andExpect { status { isBadRequest() } }
         }

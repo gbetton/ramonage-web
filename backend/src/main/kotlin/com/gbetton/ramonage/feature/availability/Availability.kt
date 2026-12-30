@@ -6,16 +6,26 @@ import com.gbetton.ramonage.feature.appointment.StoredAppointment
 import com.gbetton.ramonage.feature.workinghours.WorkingHoursStore
 import org.springframework.stereotype.Component
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
-/** A day that a customer can ask for, with the starts offered on it, if any. */
+/** A time for an appointment, as long as it lasts. */
+data class OfferedSlot(
+    val startsAt: Instant,
+    val endsAt: Instant,
+) {
+    constructor(startsAt: Instant, durationMinutes: Int) :
+        this(startsAt, startsAt.plus(Duration.ofMinutes(durationMinutes.toLong())))
+}
+
+/** A day that a customer can ask for, with the slots offered on it, if any. */
 data class OfferedDay(
     val date: LocalDate,
-    val starts: List<Instant>,
+    val slots: List<OfferedSlot>,
 )
 
 /** Works out the free slots of the agenda, for everyone who offers them. */
@@ -46,22 +56,19 @@ class Availability(
     }
 
     /**
-     * Every day that a customer can ask for, from tomorrow to [OFFERED_MONTHS] months ahead, with the starts of an
+     * Every day that a customer can ask for, from tomorrow to [OFFERED_MONTHS] months ahead, with the slots of an
      * appointment of [durationMinutes] on it, if any. Only times: nothing of what takes the others.
      */
     fun offered(durationMinutes: Int): List<OfferedDay> {
         val today = clock.instant().atZone(FRANCE).toLocalDate()
         return freeDays(today.plusDays(1), today.plusMonths(OFFERED_MONTHS).plusDays(1), durationMinutes, except = null)
             .map { day ->
-                val starts =
+                val slots =
                     day.slots.filter { it.suggested }.map {
-                        day.date
-                            .atTime(
-                                it.time,
-                            ).atZone(FRANCE)
-                            .toInstant()
+                        val start = day.date.atTime(it.time).atZone(FRANCE)
+                        OfferedSlot(start.toInstant(), durationMinutes)
                     }
-                OfferedDay(day.date, starts)
+                OfferedDay(day.date, slots)
             }
     }
 

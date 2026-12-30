@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.appointmentrequest
 
 import com.gbetton.ramonage.feature.availability.Availability
 import com.gbetton.ramonage.feature.availability.OfferedDay
+import com.gbetton.ramonage.feature.availability.OfferedSlot
 import com.gbetton.ramonage.feature.services.InMemoryServiceDurationStore
 import com.gbetton.ramonage.feature.services.ServiceDurationSettings
 import com.gbetton.ramonage.feature.services.ServiceKind
@@ -24,11 +25,16 @@ class AppointmentRequestsTest {
 
     private val customerId = UUID.randomUUID()
     private val slot = Instant.parse("2027-01-14T08:00:00Z")
-    private val offered = listOf(OfferedDay(LocalDate.of(2027, 1, 14), listOf(slot)))
-    private val both = AppointmentRequest(ServiceKind.entries.toSet(), listOf(slot))
+    private val nextDay = Instant.parse("2027-01-15T08:00:00Z")
+    private val offered =
+        listOf(
+            OfferedDay(LocalDate.of(2027, 1, 14), listOf(OfferedSlot(slot, 180))),
+            OfferedDay(LocalDate.of(2027, 1, 15), listOf(OfferedSlot(nextDay, 180))),
+        )
+    private val both = AppointmentRequest(ServiceKind.entries.toSet(), listOf(nextDay, slot))
 
     @Test
-    fun `sends a request for a slot with room for all its services`() {
+    fun `sends a request for slots with room for all its services, in order of preference`() {
         // 1 hour for the sweeping and 2 hours for the roof.
         every { availability.offered(180) } returns offered
         every { store.insert(customerId, both) } returns true
@@ -39,10 +45,10 @@ class AppointmentRequestsTest {
     }
 
     @Test
-    fun `refuses a slot that is not offered any more`() {
+    fun `refuses the request when one of its slots is not offered any more`() {
         every { availability.offered(180) } returns offered
 
-        val taken = both.copy(slots = listOf(slot.plusSeconds(1800)))
+        val taken = both.copy(slots = listOf(slot, slot.plusSeconds(1800)))
         assertThrows<SlotNotOfferedException> { requests.send(customerId, taken) }
         verify(exactly = 0) { store.insert(any(), any()) }
     }
@@ -56,12 +62,15 @@ class AppointmentRequestsTest {
     }
 
     @Test
-    fun `shows the last request while it waits or once refused only`() {
+    fun `shows the last request while it waits or once refused only, each slot with its end`() {
+        val slots = listOf(nextDay, slot).map { OfferedSlot(it, it.plusSeconds(3 * 3600)) }
         for (state in RequestState.entries) {
-            val stored = StoredAppointmentRequest(both, state)
-            every { store.findLatest(customerId) } returns stored
+            every { store.findLatest(customerId) } returns StoredAppointmentRequest(both, state)
             val shown = state == RequestState.WAITING || state == RequestState.REFUSED
-            assertEquals(stored.takeIf { shown }, requests.shownTo(customerId))
+            assertEquals(
+                ShownRequest(state, both.services, slots).takeIf { shown },
+                requests.shownTo(customerId),
+            )
         }
         every { store.findLatest(customerId) } returns null
         assertNull(requests.shownTo(customerId))

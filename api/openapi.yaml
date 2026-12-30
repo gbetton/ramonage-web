@@ -422,7 +422,7 @@ paths:
       operationId: sendSpaceAppointmentRequest
       summary: Ask for an appointment
       description: >-
-        The slot stays offered to the other customers until an administrator answers.
+        The slots, three at most, stay offered to the other customers until an administrator answers.
       requestBody:
         required: true
         content:
@@ -443,7 +443,8 @@ paths:
         '403':
           description: An administrator is signed in, not a customer.
         '409':
-          description: The slot is not offered any more, or another request of the customer waits for an answer.
+          description: >-
+            One of the slots is not offered any more, or another request of the customer waits for an answer.
           content:
             application/json:
               schema:
@@ -2512,22 +2513,33 @@ components:
             $ref: '#/components/schemas/ServiceKind'
           description: What the appointment is for, in the order of the enumeration.
           example: [chimney-sweeping]
+    SpaceSlot:
+      type: object
+      description: A time for an appointment, as long as its services take.
+      required: [startsAt, endsAt]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          example: '2026-12-10T09:00:00+01:00'
+        endsAt:
+          type: string
+          format: date-time
+          example: '2026-12-10T10:00:00+01:00'
     SpaceFreeDay:
       type: object
-      required: [date, starts]
+      required: [date, slots]
       properties:
         date:
           type: string
           format: date
           description: The day, in France.
           example: '2026-12-10'
-        starts:
+        slots:
           type: array
-          description: When an appointment can start on that day, in order; empty when it has no free slot.
+          description: The free slots of that day, in order; empty when it has none. They overlap, one every half hour.
           items:
-            type: string
-            format: date-time
-          example: ['2026-12-10T09:00:00+01:00']
+            $ref: '#/components/schemas/SpaceSlot'
     SpaceNewAppointmentRequest:
       type: object
       required: [services, slots]
@@ -2541,14 +2553,17 @@ components:
           description: What the customer needs, one service or several.
           example: [chimney-sweeping]
         slots:
+          # Not uniqueItems, which would be generated as a set, without the order: a start given twice counts once.
           type: array
           minItems: 1
-          maxItems: 1
+          maxItems: 3
           items:
             type: string
             format: date-time
-          description: The start chosen, among the free slots given for these services.
-          example: ['2026-12-10T09:00:00+01:00']
+          description: >-
+            The starts chosen, in order of preference, among the free slots given for these services. The
+            administrators accept one of them at most.
+          example: ['2026-12-10T09:00:00+01:00', '2026-12-14T14:00:00+01:00']
     SpaceAppointmentRequest:
       type: object
       required: [state, services, slots]
@@ -2566,10 +2581,8 @@ components:
         slots:
           type: array
           items:
-            type: string
-            format: date-time
-          description: The starts asked for, in order of preference.
-          example: ['2026-12-10T09:00:00+01:00']
+            $ref: '#/components/schemas/SpaceSlot'
+          description: The slots asked for, one to three, in order of preference.
     SpaceRequestConflict:
       type: object
       required: [code]
@@ -2578,8 +2591,8 @@ components:
           type: string
           enum: [slot_taken, request_waiting]
           description: >-
-            Why the request was not sent. slot_taken: the slot is not offered any more. request_waiting: another request
-            of the customer waits for an answer.
+            Why the request was not sent. slot_taken: one of the slots is not offered any more. request_waiting: another
+            request of the customer waits for an answer.
     CustomerPasswordChoice:
       type: object
       required: [token, password]

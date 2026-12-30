@@ -45,7 +45,7 @@ export function SlotCalendar({ days, value, onChange }: SlotCalendarProps) {
         renderDay={(day) => {
           const date = toIsoDate(day);
           const freeDay = byDate.get(date);
-          const isFree = freeDay !== undefined && freeDay.starts.length > 0;
+          const isFree = freeDay !== undefined && freeDay.slots.length > 0;
           const text = longDateText(day);
           return (
             <button

@@ -10,12 +10,12 @@ import com.gbetton.ramonage.feature.appointment.AppointmentCustomer
 import com.gbetton.ramonage.feature.appointment.AppointmentFields
 import com.gbetton.ramonage.feature.appointment.CustomerVisits
 import com.gbetton.ramonage.feature.appointment.StoredAppointment
-import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequest
 import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequests
 import com.gbetton.ramonage.feature.appointmentrequest.RequestState
-import com.gbetton.ramonage.feature.appointmentrequest.StoredAppointmentRequest
+import com.gbetton.ramonage.feature.appointmentrequest.ShownRequest
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
+import com.gbetton.ramonage.feature.availability.OfferedSlot
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerFields
 import com.gbetton.ramonage.feature.customer.HeatingSystem
@@ -152,11 +152,11 @@ class CustomerSpaceControllerTest(
 
     @Test
     fun `gives the last request of the customer, waiting or refused`() {
-        val request = AppointmentRequest(ServiceKind.entries.toSet(), listOf(Instant.parse("2027-01-14T08:00:00Z")))
+        val slots = listOf("2027-01-15T13:00:00Z", "2027-01-14T08:00:00Z").map { OfferedSlot(Instant.parse(it), 180) }
         every { customers.find(camille) } returns stored(fields(null))
         every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, last = null)
         for (state in listOf(RequestState.WAITING, RequestState.REFUSED)) {
-            every { requests.shownTo(camille) } returns StoredAppointmentRequest(request, state)
+            every { requests.shownTo(camille) } returns ShownRequest(state, ServiceKind.entries.toSet(), slots)
             assertAnswers(
                 """
                 {
@@ -164,7 +164,10 @@ class CustomerSpaceControllerTest(
                   "inserts": [], "fluePipe": false, "heatingSystems": [],
                   "appointmentRequest": {
                     "state": "${state.value}", "services": ["chimney-sweeping", "roof-cleaning"],
-                    "slots": ["2027-01-14T08:00:00Z"]
+                    "slots": [
+                      {"startsAt": "2027-01-15T13:00:00Z", "endsAt": "2027-01-15T16:00:00Z"},
+                      {"startsAt": "2027-01-14T08:00:00Z", "endsAt": "2027-01-14T11:00:00Z"}
+                    ]
                   }
                 }
                 """,

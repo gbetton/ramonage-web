@@ -96,8 +96,26 @@ describe('CustomerSpacePage', () => {
     const request = await screen.findByRole('region', { name: 'Demande de rendez-vous' });
     expect(request).toHaveTextContent('En attente de réponse');
     expect(valueIn('Demande de rendez-vous', 'Prestations')).toHaveTextContent('Ramonage, Nettoyage de toit');
-    expect(valueIn('Demande de rendez-vous', 'Créneau')).toHaveTextContent('Mercredi 20 janvier 2027 à 14 h 30');
+    expect(valueIn('Demande de rendez-vous', 'Créneau')).toHaveTextContent(
+      /^Mercredi 20 janvier 2027 de 14 h 30 à 17 h 30$/,
+    );
     expect(screen.queryByRole('link', { name: /Demander|Choisir/ })).not.toBeInTheDocument();
+  });
+
+  it('numbers the slots of a request in order of preference', async () => {
+    const earlier = { startsAt: '2027-01-14T08:00:00Z', endsAt: '2027-01-14T11:00:00Z' };
+    const slots = [...waitingRequest.slots, earlier];
+    renderPage(['customer'], {
+      'GET /customer-space/me': () =>
+        Response.json({ ...spaceCustomer, appointmentRequest: { ...waitingRequest, slots } }),
+    });
+
+    const request = await screen.findByRole('region', { name: 'Demande de rendez-vous' });
+    expect(valueIn('Demande de rendez-vous', 'Créneaux, par ordre de préférence')).toHaveTextContent(
+      '1Mercredi 20 janvier 2027 de 14 h 30 à 17 h 302Jeudi 14 janvier 2027 de 9 h à 12 h',
+    );
+    expect(request).toHaveTextContent('Le ramoneur retiendra un de ces créneaux.');
+    expect(within(request).queryByRole('button', { name: /Retirer/ })).not.toBeInTheDocument();
   });
 
   it('says that the request was refused, and offers to choose another slot', async () => {
