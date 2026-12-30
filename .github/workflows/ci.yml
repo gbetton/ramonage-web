@@ -78,6 +78,9 @@ jobs:
       - name: Test the coverage badge script
         run: scripts/coverage-badge-test.sh
 
+      - name: Test the instance secrets scripts
+        run: scripts/instance-secrets-test.sh
+
   backend:
     name: Back end (format, static analysis, tests, build)
     runs-on: ubuntu-latest

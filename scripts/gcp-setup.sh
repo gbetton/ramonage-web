@@ -3,11 +3,12 @@
 # registry, the service accounts and their roles, the Cloud Tasks queue, GitHub's access without a key (Workload
 # Identity Federation), the secrets, whose values it asks for without showing them, and the nightly start of the
 # database backup with the alert on its failures. Can be run again: it only adds what is missing, and asks only for
-# the secrets without a value. See docs/DEPLOYMENT.md.
+# the values that are not set. Needs gcloud and jq. See docs/DEPLOYMENT.md.
 #
 # Usage: scripts/gcp-setup.sh <project> <owner/repository> <instance>
 #   scripts/gcp-setup.sh ramonage-betton-test gbetton/ramonage-web test
 set -euo pipefail
+source "$(dirname "$0")/instance-secrets.sh"
 
 if [[ $# -ne 3 || ! $3 =~ ^(test|production)$ ]]; then
   echo "Usage: $0 <project> <owner/repository> test|production" >&2
@@ -16,7 +17,7 @@ fi
 project=$1
 repository=$2
 instance=$3
-region=europe-west1
+region=$INSTANCE_REGION
 
 gc() { gcloud --project "$project" --quiet "$@"; }
 exists() { gc "$@" >/dev/null 2>&1; }
@@ -61,8 +62,7 @@ done
 
 step "Roles"
 role() { gc projects add-iam-policy-binding "$project" --member "serviceAccount:$1" --role "$2" --condition None >/dev/null; }
-# The back end reads its secrets and creates the tasks, each with an ID token of the tasks' account.
-role "$backend" roles/secretmanager.secretAccessor
+# The back end creates the tasks, each with an ID token of the tasks' account.
 role "$backend" roles/cloudtasks.enqueuer
 gc iam service-accounts add-iam-policy-binding "$tasks" --member "serviceAccount:$backend" \
   --role roles/iam.serviceAccountUser >/dev/null
@@ -75,7 +75,7 @@ for account in "$backend" "$backup"; do
   gc iam service-accounts add-iam-policy-binding "$account" --member "serviceAccount:$deployer" \
     --role roles/iam.serviceAccountUser >/dev/null
 done
-# The backup's account has no role on the project: it reads only its secrets (below), and starts only its own job, a
+# The backup's account has no role on the project: it reads only its secret (below), and starts only its own job, a
 # right given by the deploy workflow once the job exists.
 
 step "Cloud Tasks queue (one task at a time, tried again for a day)"
@@ -110,46 +110,34 @@ gc iam service-accounts add-iam-policy-binding "$deployer" --role roles/iam.work
   >/dev/null
 
 step "Secrets"
-# Asked for without being shown, and sent to Secret Manager only: never written to a file or to the history.
-create_secret() {
-  if ! exists secrets describe "$1"; then
-    gc secrets create "$1" --replication-policy user-managed --locations "$region"
-  fi
-}
+# Each account reads its own secret, and no other. On an instance set up before #304, the back end's still reads them
+# all, which its revision in service needs: docs/DEPLOYMENT.md ("Move an instance to the two secrets") ends that.
+create_secret "$BACKEND_SECRET"
+create_secret "$BACKUP_SECRET"
+gc secrets add-iam-policy-binding "$BACKEND_SECRET" --member "serviceAccount:$backend" \
+  --role roles/secretmanager.secretAccessor >/dev/null
+gc secrets add-iam-policy-binding "$BACKUP_SECRET" --member "serviceAccount:$backup" \
+  --role roles/secretmanager.secretAccessor >/dev/null
+
+# Asked for without being shown, and sent to Secret Manager only: never written to a file or to the history. Asked for
+# again when the answer has not the expected form. Shown when typed if "shown" is given.
 secret() {
-  local name=$1 what=$2 value
-  create_secret "$name"
-  if [[ -n $(gc secrets versions list "$name" --filter state=enabled --limit 1 --format 'value(name)') ]]; then
-    echo "$name: already set"
-    return
-  fi
-  read -rsp "$what ($name): " value
-  echo
-  printf '%s' "$value" | gc secrets versions add "$name" --data-file - >/dev/null
-  echo "$name: set"
-}
-# A value whose form is known: asked for again when it has not that form, even if it is already set. Shown when typed,
-# unless "hidden" is given.
-checked_value() {
-  local name=$1 what=$2 pattern=$3 shown=${4:-} value
-  create_secret "$name"
-  value=$(gc secrets versions access latest --secret "$name" 2>/dev/null || true)
-  if [[ $value =~ $pattern ]]; then
+  local name=$1 what=$2 shown=${3:-} value
+  if has_value "$name"; then
     echo "$name: already set"
     return
   fi
   while true; do
-    if [[ $shown == hidden ]]; then
+    if [[ $shown == shown ]]; then
+      read -rp "$what ($name): " value
+    else
       read -rsp "$what ($name): " value
       echo
-    else
-      read -rp "$what ($name): " value
     fi
-    [[ $value =~ $pattern ]] && break
+    valid_value "$name" "$value" && break
     echo "This is not the expected value: try again."
   done
-  printf '%s' "$value" | gc secrets versions add "$name" --data-file - >/dev/null
-  echo "$name: set"
+  set_value "$name" "$value"
 }
 secret datasource-url "JDBC URL of the Neon database, direct connection (jdbc:postgresql://<host>/<database>?sslmode=require)"
 secret datasource-username "User of the Neon database"
@@ -158,18 +146,10 @@ secret default-admin-email "Google account of the primary administrator"
 secret google-client-id "Client ID of the instance's Google OAuth client"
 secret google-client-secret "Client secret of the instance's Google OAuth client"
 secret google-contacts-token-key "Key of the Google Contacts access (openssl rand -hex 32)"
-# A classic key: a post-quantum one (age1pq1...) is longer than a line typed in the macOS terminal.
-checked_value backup-public-key "Public key of the backups (age1..., 62 characters)" '^age1[0-9a-z]{58}$'
-checked_value backup-drive-client-id "Client ID of the instance's OAuth client of type Desktop app, for the backups" \
-  '^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$'
-checked_value backup-drive-client-secret "Client secret of the same OAuth client (GOCSPX-...), hidden" '^GOCSPX-[A-Za-z0-9_-]+$' hidden
-# Its value comes from scripts/authorize-backup-drive.sh.
-create_secret backup-drive-token
-for name in datasource-url datasource-username datasource-password backup-public-key backup-drive-client-id \
-  backup-drive-client-secret backup-drive-token; do
-  gc secrets add-iam-policy-binding "$name" --member "serviceAccount:$backup" \
-    --role roles/secretmanager.secretAccessor >/dev/null
-done
+secret backup-public-key "Public key of the backups (age1..., 62 characters)" shown
+secret backup-drive-client-id "Client ID of the instance's OAuth client of type Desktop app, for the backups" shown
+secret backup-drive-client-secret "Client secret of the same OAuth client (GOCSPX-...)"
+# The last value, backup-drive-token, comes from scripts/authorize-backup-drive.sh.
 
 step "Nightly backup (the job itself is deployed by GitHub Actions)"
 # Never between 2 and 3 a.m., an hour that the clock changes skip or repeat, nor during Neon's maintenance.
