@@ -10,12 +10,12 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.stereotype.Component
 
 /**
- * After a sign-in, sends the browser to the front end; but first to Google's consent for the contacts, the calendar and
- * the emails when the account signed in is the one of the configuration and is not connected, not any more, or was
- * before the app asked for all of them: the synchronization then starts without anyone asking for it. The other
- * administrators never see that consent. Until that account gives it, its session is only good for the consent:
- * [PendingContactsConsentFilter] and [GoogleContactsConnectionController] sign it out otherwise, so that it never gets
- * into the app without it.
+ * After a sign-in, sends the browser to the front end; but first to Google's consent for the contacts, the calendar,
+ * the emails and the backups when the account signed in is the one of the configuration and is not connected, not any
+ * more, or was before the app asked for all of them: the synchronization then starts without anyone asking for it.
+ * The other administrators never see that consent. Until that account gives it, its session is only good for the
+ * consent: [PendingContactsConsentFilter] and [GoogleContactsConnectionController] sign it out otherwise, so that it
+ * never gets into the app without it.
  */
 @Component
 class ContactsConsentAtSignIn(
@@ -33,7 +33,7 @@ class ContactsConsentAtSignIn(
         val signedIn = (authentication.principal as? OidcUser)?.email?.lowercase()
         val target =
             if (signedIn == account && !connected(account)) {
-                log.info("Asking {} for its contacts, calendar and emails", account)
+                log.info("Asking {} for its contacts, calendar, emails and backups", account)
                 request.getSession(true).setAttribute(PENDING_ATTRIBUTE, account)
                 GoogleContactsConnectionController.START_PATH
             } else {
@@ -44,7 +44,7 @@ class ContactsConsentAtSignIn(
 
     /** Whether [account] gave every permission. */
     private fun connected(account: String): Boolean =
-        accounts.find()?.let { it.email == account && it.calendarGranted && it.emailGranted } == true
+        accounts.find()?.let { it.email == account && it.calendarGranted && it.emailGranted && it.driveGranted } == true
 
     companion object {
         /** The first page of the app: the customers, not `/`, which is the public home page. */
