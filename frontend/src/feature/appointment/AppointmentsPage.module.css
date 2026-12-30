@@ -168,6 +168,8 @@
 }
 
 .block,
+.nearBlock,
+.askedBlock,
 .selectedBlock {
   position: absolute;
   box-sizing: border-box;
@@ -179,6 +181,11 @@
   text-align: left;
   font: inherit;
   line-height: 1.2;
+}
+
+button.block,
+.askedBlock,
+.selectedBlock {
   cursor: pointer;
 }
 
@@ -188,8 +195,28 @@
   color: var(--color-soot);
 }
 
-.block:hover {
+button.block:hover {
   background: var(--color-ember-100);
+}
+
+/* An appointment just before or after the slot chosen for a request. */
+.nearBlock {
+  border: 1px solid var(--color-ember);
+  background: var(--color-ember-100);
+  color: var(--color-soot);
+}
+
+/* A slot asked for, which takes nothing in the agenda. */
+.askedBlock {
+  /* As in the selected block, for the wider border. */
+  padding: 1px 4px;
+  border: 2px dashed var(--color-ember);
+  background: #ffffff;
+  color: var(--color-ember-dark);
+}
+
+.askedBlock:hover {
+  background: var(--color-ember-wash);
 }
 
 .selectedBlock {
@@ -201,6 +228,7 @@
 }
 
 .block:focus-visible,
+.askedBlock:focus-visible,
 .selectedBlock:focus-visible {
   outline: 3px solid var(--color-ember-light);
   outline-offset: 2px;
@@ -329,4 +357,16 @@
 .routeLink:focus-visible {
   outline: 3px solid var(--color-ember-light);
   outline-offset: 2px;
+}
+
+/* The week of a request, side by side with the menu; under that width, as on a phone, only the day of its slot. */
+@media (max-width: 779px) {
+  .requestGrid .days,
+  .requestGrid .body {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .requestGrid :is(.day, .today, .column):not([data-phone-day]) {
+    display: none;
+  }
 }
