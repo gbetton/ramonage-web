@@ -1,5 +1,9 @@
 package com.gbetton.ramonage.feature.appointmentrequest
 
+import com.gbetton.ramonage.feature.appointment.AppointmentCustomer
+import com.gbetton.ramonage.feature.appointment.AppointmentFields
+import com.gbetton.ramonage.feature.appointment.AppointmentStore
+import com.gbetton.ramonage.feature.appointment.StoredAppointment
 import com.gbetton.ramonage.feature.availability.Availability
 import com.gbetton.ramonage.feature.availability.OfferedDay
 import com.gbetton.ramonage.feature.availability.OfferedSlot
@@ -14,15 +18,23 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.UUID
 
 class AppointmentRequestsTest {
     private val store = mockk<AppointmentRequestStore>()
     private val availability = mockk<Availability>()
+    private val appointments = mockk<AppointmentStore>()
     private val requests =
-        AppointmentRequests(store, availability, ServiceDurationSettings(InMemoryServiceDurationStore()))
+        AppointmentRequests(
+            store,
+            availability,
+            ServiceDurationSettings(InMemoryServiceDurationStore()),
+            appointments,
+        )
 
     private val customerId = UUID.randomUUID()
     private val slot = Instant.parse("2027-01-14T08:00:00Z")
@@ -113,5 +125,62 @@ class AppointmentRequestsTest {
         }
         every { store.findLatest(customerId) } returns null
         assertNull(requests.shownTo(customerId))
+    }
+
+    @Test
+    fun `tells the administrators which slots of a waiting request can still be given`() {
+        val waiting = WaitingAppointmentRequest(UUID.randomUUID(), camille(), both.copy(slots = SLOTS), SENT_AT)
+        val (past, taken, free) = SLOTS
+        requests.clock = Clock.fixed(past, ZoneOffset.UTC)
+        every { store.findWaiting() } returns listOf(waiting)
+        // The slots last 3 hours, as the two services: the first two appointments only touch the free one.
+        val agenda = listOf(free.minusSeconds(3600), free.plusSeconds(3 * 3600), taken.plusSeconds(2 * 3600))
+        every { appointments.findBetween(taken.minusSeconds(24 * 3600), free.plusSeconds(3 * 3600)) } returns
+            agenda.map { StoredAppointment(UUID.randomUUID(), AppointmentFields(customerId, it, 60, null), camille()) }
+
+        assertEquals(
+            listOf(
+                RequestToAnswer(
+                    waiting,
+                    durationMinutes = 180,
+                    listOf(
+                        RequestedSlot(OfferedSlot(past, 180), RequestedSlotState.PAST),
+                        RequestedSlot(OfferedSlot(taken, 180), RequestedSlotState.TAKEN),
+                        RequestedSlot(OfferedSlot(free, 180), RequestedSlotState.FREE),
+                    ),
+                ),
+            ),
+            requests.toAnswer(),
+        )
+    }
+
+    @Test
+    fun `reads the agenda once for all the requests, and not at all without a slot to come`() {
+        val waiting = WaitingAppointmentRequest(UUID.randomUUID(), camille(), both.copy(slots = SLOTS), SENT_AT)
+        every { store.findWaiting() } returns listOf(waiting, waiting.copy(id = UUID.randomUUID()))
+        every { appointments.findBetween(any(), any()) } returns emptyList()
+
+        requests.clock = Clock.fixed(SLOTS.last(), ZoneOffset.UTC)
+        assertEquals(setOf(RequestedSlotState.PAST), statesOfAll())
+        verify(exactly = 0) { appointments.findBetween(any(), any()) }
+
+        requests.clock = Clock.fixed(SENT_AT, ZoneOffset.UTC)
+        assertEquals(setOf(RequestedSlotState.FREE), statesOfAll())
+        verify(exactly = 1) { appointments.findBetween(any(), any()) }
+    }
+
+    private fun statesOfAll() =
+        requests
+            .toAnswer()
+            .flatMap { it.slots }
+            .map { it.state }
+            .toSet()
+
+    private fun camille() =
+        AppointmentCustomer(customerId, "Camille", "Durand", "06 39 98 00 01", "12 Rue des Lilas 74000 Annecy")
+
+    private companion object {
+        val SENT_AT: Instant = Instant.parse("2026-12-20T09:00:00Z")
+        val SLOTS = listOf("14", "15", "16").map { Instant.parse("2027-01-${it}T08:00:00Z") }
     }
 }
