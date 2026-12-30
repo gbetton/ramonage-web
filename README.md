@@ -140,7 +140,9 @@ They stay signed in when they reload the page; **Se déconnecter** ends the sess
 **Modifier** turns **Vos coordonnées** into a form in place, to change the phone number and the address, suggested while
 typing, and **Vos appareils**, to choose the insert types, the heating systems and whether there is a connecting flue
 pipe, with the buttons of the customer record. The administrators then see the new values in the record, and the change
-in the [history](#history), made by "Le client".
+in the [history](#history), made by "Le client". While an appointment is planned, until it ends, the address cannot be
+changed, since the visit takes place there: the form shows it as a text, and suggests cancelling the appointment or
+calling.
 
 The name of the company, at the top of the customer space and of its sign-in, leads back to the home page.
 

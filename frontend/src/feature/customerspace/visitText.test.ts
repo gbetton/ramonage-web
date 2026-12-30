@@ -1,6 +1,6 @@
 import { t } from 'i18next';
 import { describe, expect, it } from 'vitest';
-import { calendarPage, slotText, visitText } from './visitText';
+import { calendarPage, slotText, visitInSentence, visitText } from './visitText';
 
 describe('visitText', () => {
   it.each([
@@ -8,6 +8,12 @@ describe('visitText', () => {
     ['2026-07-01T12:30:00Z', 'Mercredi 1 juillet 2026 à 14\u00a0h\u00a030'],
   ])('gives the day and the time of %s in France', (startsAt, expected) => {
     expect(visitText(t, new Date(startsAt))).toBe(expected);
+  });
+});
+
+describe('visitInSentence', () => {
+  it('starts in lower case', () => {
+    expect(visitInSentence(t, new Date('2027-01-14T08:00:00Z'))).toBe('jeudi 14 janvier 2027 à 9\u00a0h');
   });
 });
 

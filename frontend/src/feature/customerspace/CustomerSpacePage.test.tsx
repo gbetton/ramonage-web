@@ -9,6 +9,10 @@ import { CustomerSpacePage } from './CustomerSpacePage';
 
 const camille = () => Response.json(spaceCustomer);
 
+/** Without an appointment planned: the address can be changed. */
+const { nextAppointment, ...withoutAppointment } = spaceCustomer;
+const free = { 'GET /customer-space/me': () => Response.json(withoutAppointment) };
+
 /** The value shown under a label, in a card. */
 function valueIn(card: string, label: string) {
   const term = within(screen.getByRole('region', { name: card })).getByText(label);
@@ -227,7 +231,7 @@ describe('CustomerSpacePage', () => {
 
   describe('changing the contact details', () => {
     async function edit(responses: ApiResponses = {}, sessions = ['customer']) {
-      renderPage(sessions, responses);
+      renderPage(sessions, { ...free, ...responses });
       await userEvent.click(await screen.findByRole('button', { name: 'Modifier vos coordonnées' }));
       return {
         phone: screen.getByRole('textbox', { name: 'Téléphone' }),
@@ -243,7 +247,7 @@ describe('CustomerSpacePage', () => {
         'PUT /customer-space/contact-details': async (request) => {
           const body = (await request.json()) as object;
           sent.push(body);
-          return Response.json({ ...spaceCustomer, ...body });
+          return Response.json({ ...withoutAppointment, ...body });
         },
         'GET /customer-space/addresses': () =>
           Response.json([{ label: '3 Avenue de Genève 74000 Annecy', street: '3 Avenue de Genève', city: 'Annecy' }]),
@@ -262,9 +266,6 @@ describe('CustomerSpacePage', () => {
       expect(sent).toEqual([{ phone: '04 50 11 22 33', address: '3 Avenue de Genève 74000 Annecy' }]);
       expect(valueIn('Vos coordonnées', 'Téléphone')).toHaveTextContent('04 50 11 22 33');
       expect(valueIn('Vos coordonnées', 'Adresse')).toHaveTextContent('3 Avenue de Genève 74000 Annecy');
-      // Where the next appointment takes place, too.
-      const next = screen.getByRole('region', { name: 'Prochain rendez-vous' });
-      expect(within(next).getByText('3 Avenue de Genève 74000 Annecy')).toBeInTheDocument();
     });
 
     it('refuses a number that is not valid and an empty address, under their fields', async () => {
@@ -304,9 +305,58 @@ describe('CustomerSpacePage', () => {
       expect(address).toHaveValue('12 Rue des Lilas 74000 Annecy Cedex');
     });
 
+    const reason =
+      "Votre rendez-vous du jeudi 14 janvier 2027 à 9\u00a0h est prévu à cette adresse. Pour changer d'adresse, annulez ce " +
+      'rendez-vous ou appelez-nous.';
+
+    it('shows the address as a text while an appointment is planned, and saves the phone number', async () => {
+      const sent: unknown[] = [];
+      renderPage(['customer'], {
+        'PUT /customer-space/contact-details': async (request) => {
+          const body = (await request.json()) as object;
+          sent.push(body);
+          return Response.json({ ...spaceCustomer, ...body });
+        },
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Modifier vos coordonnées' }));
+
+      const address = screen.getByRole('group', { name: 'Adresse' });
+      expect(address).toHaveTextContent('12 Rue des Lilas 74000 Annecy');
+      expect(address).toHaveAccessibleDescription(reason);
+      expect(screen.queryByRole('combobox', { name: 'Adresse' })).not.toBeInTheDocument();
+
+      const phone = screen.getByRole('textbox', { name: 'Téléphone' });
+      await userEvent.clear(phone);
+      await userEvent.type(phone, '0450112233');
+      await save();
+
+      expect(await screen.findByRole('button', { name: 'Modifier vos coordonnées' })).toHaveFocus();
+      expect(sent).toEqual([{ phone: '04 50 11 22 33', address: '12 Rue des Lilas 74000 Annecy' }]);
+    });
+
+    it('gives up the address typed in when an appointment was planned meanwhile, and says why', async () => {
+      let refused = false;
+      const { address } = await edit({
+        'GET /customer-space/me': () =>
+          Response.json(refused ? { ...withoutAppointment, nextAppointment } : withoutAppointment),
+        'PUT /customer-space/contact-details': () => {
+          refused = true;
+          return Response.json({ code: 'appointment_planned' }, { status: 409 });
+        },
+      });
+
+      await userEvent.type(address, ' Cedex');
+      await save();
+
+      const fixed = await screen.findByRole('group', { name: 'Adresse' });
+      expect(fixed).toHaveAccessibleDescription(reason);
+      expect(within(fixed).getByText('12 Rue des Lilas 74000 Annecy')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('tells under the field that the number is already used, without telling whose it is', async () => {
       const { phone, address } = await edit({
-        'PUT /customer-space/contact-details': () => new Response(null, { status: 409 }),
+        'PUT /customer-space/contact-details': () => Response.json({ code: 'phone_used' }, { status: 409 }),
       });
 
       await userEvent.clear(phone);
@@ -382,7 +432,8 @@ describe('CustomerSpacePage', () => {
 
   it('changes a card while the other one is a form too', async () => {
     renderPage(['customer'], {
-      'PUT /customer-space/installation': () => Response.json({ ...spaceCustomer, inserts: [] }),
+      ...free,
+      'PUT /customer-space/installation': () => Response.json({ ...withoutAppointment, inserts: [] }),
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Modifier vos coordonnées' }));
     await userEvent.type(screen.getByRole('combobox', { name: 'Adresse' }), ' Cedex');
