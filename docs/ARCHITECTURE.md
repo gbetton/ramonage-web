@@ -199,7 +199,7 @@ erDiagram
 | `customer_link_request` | The address typed to get a link, a customer's or not, and whether it is for a forgotten password, for the few seconds until the background work looks for its customer | Does not apply: emptied at each run |
 | `appointment_request`, `appointment_request_slot` | Services, message, slots, state (`waiting`, `accepted`, `refused`, `cancelled`), who answered and when | Deleted (cascade) |
 | `invoicing_link` | Identifier of the customer in the invoicing tool (unique) | Deleted (cascade); the invoices stay in the tool |
-| `callback_request` | What the visitor gave, when it was sent and handled, and the customer created from it, at most one | Deleted with the customer created from it (cascade), or at the end of its own period, whichever comes first |
+| `callback_request` | What the visitor gave, when it was sent and handled, and the customer created from it, at most one; the customer who has its phone number is looked for at each reading, never stored | Deleted with the customer created from it (cascade), or at the end of its own period, whichever comes first |
 | `admin_notice` | What happened, and when it was dismissed | Deleted if it is about them (cascade); the one that tells of the deletion only holds the date and time freed |
 | `email_queue` | The kind of email and the customer, never the address nor the text | Deleted (cascade) |
 | `admin_phone` | The Firebase installation ID of a phone, and the administrator who signed in on it | Does not apply |

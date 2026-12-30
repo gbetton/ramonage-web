@@ -2511,6 +2511,8 @@ components:
           type: string
           format: uuid
           description: The customer created from the request; absent without one.
+        phoneCustomer:
+          $ref: '#/components/schemas/CustomerName'
     CallbackRequestPage:
       type: object
       required: [requests, total, toHandle, pageSize]
@@ -2969,7 +2971,8 @@ components:
       type: object
       required: [id, lastName]
       description: >-
-        Which customer has a phone number, in either form. In a conflict: with the code phone_used only.
+        Which customer has a phone number, in either form. In a callback request: the one of the number to call back;
+        absent when it is no customer's. In a conflict: with the code phone_used only.
       properties:
         id:
           type: string

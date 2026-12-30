@@ -70,9 +70,30 @@ class JdbcCallbackRequestStoreTest(
         store.insert(toHandle)
         store.insert(handled)
 
-        assertEquals(listOf(toHandle, handled), store.findAll())
+        val camille = PhoneCustomer(customer.id, "Camille", "Durand")
+        assertEquals(listOf(toHandle, handled).map { it.copy(phoneCustomer = camille) }, store.findAll())
         assertEquals(1, store.countToHandle())
         customers.delete(customer.id, Author.Admin("admin@example.com"))
+    }
+
+    @Test
+    fun `gives the customer who has the number of a request, in either form, and none for the others`() {
+        val international = CUSTOMER.copy(firstName = null, phone = "+33 6 39 98 45 67")
+        val customer = customers.create(international, Author.Admin("admin@example.com"))
+        store.insert(REQUEST)
+        store.insert(REQUEST.copy(phone = "+33 6 39 98 45 67"))
+        store.insert(REQUEST.copy(phone = "06 39 98 45 68"))
+
+        val known = PhoneCustomer(customer.id, null, "Durand")
+        assertEquals(listOf(known, known, null), store.findAll().map { it.phoneCustomer })
+        // The search is still about what the visitor gave.
+        assertEquals(
+            listOf(known, known, null),
+            store.findPage("camille", offset = 0, limit = 10).requests.map { it.phoneCustomer },
+        )
+
+        customers.delete(customer.id, Author.Admin("admin@example.com"))
+        assertEquals(listOf(null, null, null), store.findAll().map { it.phoneCustomer })
     }
 
     @Test
