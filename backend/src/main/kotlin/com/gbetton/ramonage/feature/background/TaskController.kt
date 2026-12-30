@@ -12,19 +12,38 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RestController
 import java.io.IOException
 
-/** Tells whether a call to `/tasks` comes from this instance: its Cloud Tasks queue, or its nightly job. */
-fun interface TaskTokenCheck {
-    /** Whether [idToken] is valid, issued by Google for the back end to the service account that asks for [work]. */
-    fun allows(
-        idToken: String,
-        work: BackgroundWork,
-    ): Boolean
+/** Who calls `/tasks`: each has a service account of its own, and asks for nothing that is meant for the other. */
+enum class TaskCaller {
+    /** The Cloud Tasks queue. */
+    QUEUE,
+
+    /** The nightly job (backup/backup.sh). */
+    NIGHTLY_JOB,
 }
 
-/**
- * Checks the ID token with Google's own library: signature, issuer, expiry, audience, then the service account. Each
- * account only asks for its own work: the nightly job for the daily one, the tasks for all the others.
- */
+/** Tells whether a call to `/tasks` comes from this instance: its Cloud Tasks queue, or its nightly job. */
+fun interface TaskTokenCheck {
+    /** Whether [idToken] is valid, issued by Google for the back end to the service account of [caller]. */
+    fun allows(
+        idToken: String,
+        caller: TaskCaller,
+    ): Boolean
+
+    /** Like [allows], for the token of an [authorization] header, which must be there. */
+    fun allowsHeader(
+        authorization: String?,
+        caller: TaskCaller,
+    ): Boolean {
+        val idToken = authorization?.removePrefix(BEARER)?.takeIf { it != authorization }
+        return idToken != null && allows(idToken, caller)
+    }
+
+    private companion object {
+        const val BEARER = "Bearer "
+    }
+}
+
+/** Checks the ID token with Google's own library: signature, issuer, expiry, audience, then the service account. */
 class GoogleTaskTokenCheck(
     private val verifier: GoogleIdTokenVerifier,
     private val tasksAccount: String,
@@ -32,9 +51,13 @@ class GoogleTaskTokenCheck(
 ) : TaskTokenCheck {
     override fun allows(
         idToken: String,
-        work: BackgroundWork,
+        caller: TaskCaller,
     ): Boolean {
-        val account = if (work == BackgroundWork.DAILY) nightlyAccount else tasksAccount
+        val account =
+            when (caller) {
+                TaskCaller.QUEUE -> tasksAccount
+                TaskCaller.NIGHTLY_JOB -> nightlyAccount
+            }
         val token = parsed(idToken)
         // An IOException of the verifier, Google's keys out of reach, fails the call: it is tried again.
         return account != null &&
@@ -73,7 +96,6 @@ class TaskController(
         @RequestHeader(HttpHeaders.AUTHORIZATION, required = false) authorization: String?,
     ): ResponseEntity<Void> {
         val tokenCheck = check.ifAvailable
-        val idToken = authorization?.removePrefix(BEARER)?.takeIf { it != authorization }
         val kind = BackgroundWork.ofPath(work)
         return when {
             // Without a queue, locally, there are no tasks.
@@ -81,7 +103,7 @@ class TaskController(
                 ResponseEntity.notFound().build()
             }
 
-            idToken == null || !tokenCheck.allows(idToken, kind) -> {
+            !tokenCheck.allowsHeader(authorization, kind.caller) -> {
                 ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
             }
 
@@ -94,9 +116,5 @@ class TaskController(
                 ResponseEntity.noContent().build()
             }
         }
-    }
-
-    private companion object {
-        const val BEARER = "Bearer "
     }
 }

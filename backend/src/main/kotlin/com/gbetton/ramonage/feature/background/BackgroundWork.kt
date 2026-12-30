@@ -24,6 +24,10 @@ enum class BackgroundWork(
     DAILY("daily"),
     ;
 
+    /** The only one allowed to ask for this work on Cloud Run. */
+    val caller: TaskCaller
+        get() = if (this == DAILY) TaskCaller.NIGHTLY_JOB else TaskCaller.QUEUE
+
     companion object {
         fun ofPath(path: String): BackgroundWork? = entries.firstOrNull { it.path == path }
     }
