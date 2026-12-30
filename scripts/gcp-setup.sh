@@ -112,8 +112,7 @@ gc iam service-accounts add-iam-policy-binding "$deployer" --role roles/iam.work
   >/dev/null
 
 step "Secrets"
-# Each account reads its own secret, and no other. On an instance set up before #304, the back end's still reads them
-# all, which its revision in service needs: docs/DEPLOYMENT.md ("Move an instance to the two secrets") ends that.
+# Each account reads its own secret, and no other.
 create_secret "$BACKEND_SECRET"
 create_secret "$BACKUP_SECRET"
 gc secrets add-iam-policy-binding "$BACKEND_SECRET" --member "serviceAccount:$backend" \
