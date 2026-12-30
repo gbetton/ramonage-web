@@ -156,6 +156,8 @@ jobs:
             RAMONAGE_EMAIL_SEND=true
             # For the links in the emails.
             "RAMONAGE_EMAIL_SITE_URL=https://$PROJECT.web.app"
+            # Tells the administrators' phones about the new requests, through Firebase Cloud Messaging.
+            "RAMONAGE_PHONES_FIREBASE_PROJECT=$PROJECT"
           )
           if [[ -n $EMAIL_SENDER ]]; then env_vars+=("EMAIL_SENDER=$EMAIL_SENDER"); fi
           gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$IMAGE" --quiet \
