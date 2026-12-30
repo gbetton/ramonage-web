@@ -93,7 +93,7 @@ New: the public site, the customer space, the daily work, the email provider and
 ```mermaid
 flowchart TD
   customerspace --> customer & appointment & appointmentrequest & availability & invoice & customeraccount & address
-  appointmentrequest --> appointment & availability & customer & email
+  appointmentrequest --> appointment & availability & company & customer & email
   availability --> appointment & absence & workinghours
   customeraccount --> customer & email & company
   retention --> customer & appointment & customeraccount
@@ -294,7 +294,7 @@ single transaction.
 - A request takes nothing in the agenda. Accepting it, in a single transaction, locks the request, checks that it is
   still `waiting`, calls `AppointmentBook.create`, which locks the appointments and refuses a slot taken meanwhile,
   then closes the request and queues the email. Two administrators at once, or a customer who cancels meanwhile, get
-  409.
+  409. The appointment takes the message of the customer as its notes.
 - A request holds one to three slots, in order of preference, as decided by the owner (#182), and a message if the
   customer adds one, as long as the notes of an appointment (#183). Only the starts are kept: the end shown follows the
   durations of the services, like the appointment that accepting the request would make.

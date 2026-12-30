@@ -3,10 +3,16 @@ package com.gbetton.ramonage.feature.appointmentrequest
 import com.gbetton.ramonage.feature.appointment.AppointmentBook
 import com.gbetton.ramonage.feature.appointment.AppointmentConflictException
 import com.gbetton.ramonage.feature.appointment.AppointmentInput
+import com.gbetton.ramonage.feature.background.BackgroundDispatcher
+import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
 import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.services.ServiceKind
+import com.ninjasquad.springmockk.MockkBean
+import io.mockk.clearMocks
+import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -35,6 +41,10 @@ class RequestAnswersTest(
     @Autowired private val customers: JdbcCustomerStore,
     @Autowired private val jdbcClient: JdbcClient,
 ) {
+    // Nothing runs in the background: the emails stay in the queue.
+    @MockkBean(relaxed = true)
+    private lateinit var dispatcher: BackgroundDispatcher
+
     private val first = Instant.parse("2027-01-14T08:00:00Z")
     private val second = Instant.parse("2027-01-15T08:00:00Z")
     private val request = AppointmentRequest(ServiceKind.entries.toSet(), listOf(first, second), "Sonnez au portail.")
@@ -46,11 +56,15 @@ class RequestAnswersTest(
         customerId = customers.insert(camilleFields, by = ADMIN).id
         requests.insert(customerId, request)
         answers.clock = Clock.fixed(first.minusSeconds(1), ZoneOffset.UTC)
+        // The emails left waiting are also sent when the application starts.
+        clearMocks(dispatcher)
     }
 
     private fun waitingId() = requests.findWaiting().single().id
 
     private fun state() = requests.findLatest(customerId)?.state
+
+    private fun queued() = jdbcClient.sql("SELECT kind FROM email_queue").query(String::class.java).list()
 
     private fun booked() = appointments.ofCustomer(customerId)
 
@@ -69,6 +83,9 @@ class RequestAnswersTest(
             assertEquals("Sonnez au portail.", notes)
         }
         assertEquals(RequestState.ACCEPTED, state())
+        assertEquals(listOf(RequestAcceptedEmail.KIND), queued())
+        assertEquals(appointment.id, requests.findAcceptedAppointment(customerId))
+        verify(exactly = 1) { dispatcher.dispatch(BackgroundWork.EMAILS) }
         assertEquals(
             listOf(ADMIN, appointment.id),
             jdbcClient
@@ -85,6 +102,7 @@ class RequestAnswersTest(
         appointments.delete(appointment.id, ADMIN)
 
         assertEquals(RequestState.ACCEPTED, state())
+        assertNull(requests.findAcceptedAppointment(customerId))
     }
 
     @Test
@@ -100,7 +118,7 @@ class RequestAnswersTest(
         assertThrows<SlotStartedException> { answers.accept(id, first, ADMIN) }
 
         assertEquals(RequestState.WAITING, state())
-        assertEquals(emptyList<Any>(), booked())
+        assertEquals(emptyList<Any>(), booked() + queued())
     }
 
     @Test
@@ -151,6 +169,7 @@ class RequestAnswersTest(
             accepted.mapNotNull { it.exceptionOrNull() }.map { it::class }.toSet(),
         )
         assertEquals(1, booked().size)
+        assertEquals(1, queued().size)
     }
 
     companion object {
