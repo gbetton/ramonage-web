@@ -8,7 +8,8 @@
 }
 
 .ember,
-.stone {
+.stone,
+.dark {
   padding: 4px 10px;
   border-radius: 6px;
   font-size: 13px;
@@ -23,6 +24,11 @@
 .stone {
   background: var(--color-stone-100);
   color: var(--color-stone-700);
+}
+
+.dark {
+  background: var(--color-soot-border);
+  color: var(--color-stone-50);
 }
 
 .none {

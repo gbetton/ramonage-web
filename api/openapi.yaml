@@ -2499,12 +2499,19 @@ components:
     SpaceAppointment:
       type: object
       description: An appointment as its customer sees it, without the notes, which are for the administrators.
-      required: [startsAt]
+      required: [startsAt, services]
       properties:
         startsAt:
           type: string
           format: date-time
           example: '2026-12-10T09:00:00+01:00'
+        services:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ServiceKind'
+          description: What the appointment is for, in the order of the enumeration.
+          example: [chimney-sweeping]
     SpaceFreeDay:
       type: object
       required: [date, starts]
