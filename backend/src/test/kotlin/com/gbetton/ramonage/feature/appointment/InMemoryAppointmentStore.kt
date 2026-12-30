@@ -27,14 +27,11 @@ class InMemoryAppointmentStore(
         customerId: UUID,
         at: Instant,
     ): AppointmentDates {
-        val starts =
-            appointments.values
-                .filter { it.fields.customerId == customerId }
-                .map { AppointmentDate(it.id, it.fields.startsAt) }
-                .sortedBy { it.startsAt }
+        val sorted = findByCustomer(customerId).reversed()
         return AppointmentDates(
-            next = starts.firstOrNull { !it.startsAt.isBefore(at) },
-            last = starts.lastOrNull { it.startsAt.isBefore(at) },
+            next = sorted.firstOrNull { !it.fields.startsAt.isBefore(at) }?.date(),
+            last = sorted.lastOrNull { it.fields.startsAt.isBefore(at) }?.date(),
+            planned = sorted.firstOrNull { it.fields.endsAt.isAfter(at) }?.date(),
         )
     }
 
@@ -75,6 +72,8 @@ class InMemoryAppointmentStore(
         fields: AppointmentFields,
     ) = StoredAppointment(id, fields, customers.getValue(fields.customerId)).also { appointments[id] = it }
 }
+
+private fun StoredAppointment.date() = AppointmentDate(id, fields.startsAt)
 
 /** A made-up customer, as an appointment shows it. */
 val camilleCustomer =

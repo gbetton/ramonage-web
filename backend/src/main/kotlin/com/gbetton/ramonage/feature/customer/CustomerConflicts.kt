@@ -1,13 +1,19 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.feature.appointment.AppointmentStore
 import org.springframework.stereotype.Component
+import java.time.Clock
 import java.util.UUID
 
 /** Refuses the details of a customer that are valid, but not possible with what is already stored. */
 @Component
 class CustomerConflicts(
     private val store: CustomerStore,
+    private val appointments: AppointmentStore,
 ) {
+    // Replaced by the tests, to fix the time.
+    internal var clock: Clock = Clock.systemUTC()
+
     /** The [phone] must be of no customer other than [except]; it must be locked, so that it stays free. */
     fun checkPhone(
         phone: String,
@@ -24,6 +30,19 @@ class CustomerConflicts(
     ) {
         if (email != null && store.findByEmail(email).any { it.id != except }) throw CustomerEmailUsedException()
     }
+
+    /**
+     * The [address] must be the one of [previous] while the customer has an appointment planned. They must be locked by
+     * [CustomerStore.findToChange]: an appointment added meanwhile waits, and is then planned at the new address.
+     */
+    fun checkAddress(
+        address: String,
+        previous: StoredCustomer,
+    ) {
+        if (address == previous.fields.address) return
+        val planned = appointments.datesOf(previous.id, clock.instant()).planned
+        if (planned != null) throw CustomerAppointmentPlannedException(previous.id)
+    }
 }
 
 /** The [holder] has the phone number; neither is in the message, which may be logged. */
@@ -33,3 +52,8 @@ class CustomerPhoneUsedException(
 
 /** Without the address: the message may be logged. */
 class CustomerEmailUsedException : RuntimeException("The e-mail address is already the one of another customer")
+
+/** The address of the customer cannot change while an appointment is planned. */
+class CustomerAppointmentPlannedException(
+    id: UUID,
+) : RuntimeException("The customer $id has an appointment planned")

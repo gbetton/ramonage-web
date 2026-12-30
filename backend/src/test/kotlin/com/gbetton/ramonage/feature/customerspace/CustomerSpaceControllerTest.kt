@@ -16,6 +16,7 @@ import com.gbetton.ramonage.feature.appointmentrequest.ShownRequest
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.availability.OfferedSlot
+import com.gbetton.ramonage.feature.customer.CustomerAppointmentPlannedException
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerFields
 import com.gbetton.ramonage.feature.customer.CustomerPhoneUsedException
@@ -218,7 +219,18 @@ class CustomerSpaceControllerTest(
 
         change("contact-details", """{"phone": "04 50 11 22 33", "address": "Thônes"}""").andExpect {
             status { isConflict() }
-            content { string("") }
+            content { json("""{"code": "phone_used"}""", JsonCompareMode.STRICT) }
+        }
+    }
+
+    @Test
+    fun `refuses another address while an appointment is planned, and says why`() {
+        every { customers.updateContactDetails(any(), any(), any(), any()) } throws
+            CustomerAppointmentPlannedException(camille)
+
+        change("contact-details", """{"phone": "04 50 11 22 33", "address": "Thônes"}""").andExpect {
+            status { isConflict() }
+            content { json("""{"code": "appointment_planned"}""", JsonCompareMode.STRICT) }
         }
     }
 

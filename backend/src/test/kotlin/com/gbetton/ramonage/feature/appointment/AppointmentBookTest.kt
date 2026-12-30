@@ -49,6 +49,7 @@ class AppointmentBookTest {
             AppointmentDates(
                 next = AppointmentDate(next.id, next.fields.startsAt),
                 last = AppointmentDate(inProgress.id, monday),
+                planned = AppointmentDate(inProgress.id, monday),
             ),
             appointments.datesOf(camilleCustomer.id),
         )
@@ -92,7 +93,10 @@ class AppointmentBookTest {
 
     @Test
     fun `tells when a customer has no appointment, or does not exist`() {
-        assertEquals(AppointmentDates(next = null, last = null), appointments.datesOf(camilleCustomer.id))
+        assertEquals(
+            AppointmentDates(next = null, last = null, planned = null),
+            appointments.datesOf(camilleCustomer.id),
+        )
         assertThrows<UnknownCustomerException> { appointments.datesOf(UUID.randomUUID()) }
     }
 

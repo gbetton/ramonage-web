@@ -3,11 +3,13 @@ package com.gbetton.ramonage.feature.customerspace
 import com.gbetton.ramonage.api.CustomerSpaceApi
 import com.gbetton.ramonage.api.model.SpaceAddressSuggestion
 import com.gbetton.ramonage.api.model.SpaceContactDetails
+import com.gbetton.ramonage.api.model.SpaceContactDetailsConflict
 import com.gbetton.ramonage.api.model.SpaceCustomer
 import com.gbetton.ramonage.api.model.SpaceInstallation
 import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.feature.address.AddressSearch
 import com.gbetton.ramonage.feature.auth.signedInCustomer
+import com.gbetton.ramonage.feature.customer.CustomerAppointmentPlannedException
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerPhoneUsedException
 import com.gbetton.ramonage.feature.customer.InvalidCustomerException
@@ -64,7 +66,14 @@ class CustomerSpaceController(
 
     // Without whose it is: it is another customer's record.
     @ExceptionHandler(CustomerPhoneUsedException::class)
-    fun phoneUsed(): ResponseEntity<Unit> = ResponseEntity.status(HttpStatus.CONFLICT).build()
+    fun phoneUsed(): ResponseEntity<SpaceContactDetailsConflict> = conflict(SpaceContactDetailsConflict.Code.PHONE_USED)
+
+    @ExceptionHandler(CustomerAppointmentPlannedException::class)
+    fun appointmentPlanned(): ResponseEntity<SpaceContactDetailsConflict> =
+        conflict(SpaceContactDetailsConflict.Code.APPOINTMENT_PLANNED)
+
+    private fun conflict(code: SpaceContactDetailsConflict.Code) =
+        ResponseEntity.status(HttpStatus.CONFLICT).body(SpaceContactDetailsConflict(code))
 
     // Every request that reaches this controller is signed in, checked by RouteAccess.
     private fun currentId(): UUID = checkNotNull(signedInCustomer()).customerId
