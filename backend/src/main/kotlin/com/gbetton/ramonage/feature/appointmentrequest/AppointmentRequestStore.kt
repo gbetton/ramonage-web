@@ -77,6 +77,9 @@ interface AppointmentRequestStore {
         answer: RequestAnswer,
     )
 
+    /** The appointment made by the last request of the customer that was accepted, unless it is deleted. */
+    fun findAcceptedAppointment(customerId: UUID): UUID?
+
     /** The requests that wait for an answer, the oldest first. */
     fun findWaiting(): List<WaitingAppointmentRequest>
 

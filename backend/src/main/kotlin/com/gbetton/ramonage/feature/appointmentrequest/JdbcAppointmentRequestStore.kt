@@ -75,20 +75,24 @@ class JdbcAppointmentRequestStore(
         jdbcClient
             .sql(
                 """
-                SELECT id, services, message, state FROM appointment_request
-                WHERE customer_id = :customerId ORDER BY sent_at DESC, id LIMIT 1
+                SELECT r.services, r.message, r.state, $SLOTS FROM appointment_request r
+                WHERE r.customer_id = :customerId ORDER BY r.sent_at DESC, r.id LIMIT 1
                 """.trimIndent(),
             ).param("customerId", customerId)
-            .query { rs, _ -> storedRequest(rs) }
+            .query { rs, _ -> rs.toStoredRequest() }
             .optional()
             .orElse(null)
 
     override fun lock(id: UUID): OwnedAppointmentRequest? =
         jdbcClient
-            .sql("SELECT id, customer_id, services, message, state FROM appointment_request WHERE id = :id FOR UPDATE")
-            .param("id", id)
+            .sql(
+                """
+                SELECT r.customer_id, r.services, r.message, r.state, $SLOTS FROM appointment_request r
+                WHERE r.id = :id FOR UPDATE
+                """.trimIndent(),
+            ).param("id", id)
             .query { rs, _ ->
-                OwnedAppointmentRequest(rs.getObject("customer_id", UUID::class.java), storedRequest(rs))
+                OwnedAppointmentRequest(rs.getObject("customer_id", UUID::class.java), rs.toStoredRequest())
             }.optional()
             .orElse(null)
 
@@ -110,17 +114,19 @@ class JdbcAppointmentRequestStore(
             .update()
     }
 
-    private fun storedRequest(rs: ResultSet): StoredAppointmentRequest {
-        val state = rs.getString("state")
-        return StoredAppointmentRequest(
-            AppointmentRequest(
-                services = rs.getServices("services"),
-                slots = slotsOf(rs.getObject("id", UUID::class.java)),
-                message = rs.getString("message"),
-            ),
-            RequestState.entries.single { it.value == state },
-        )
-    }
+    override fun findAcceptedAppointment(customerId: UUID): UUID? =
+        jdbcClient
+            .sql(
+                """
+                SELECT appointment_id FROM appointment_request
+                WHERE customer_id = :customerId AND state = 'accepted' ORDER BY answered_at DESC, id LIMIT 1
+                """.trimIndent(),
+            ).param("customerId", customerId)
+            // In a list, as the appointment may be null.
+            .query { rs, _ -> listOfNotNull(rs.getObject("appointment_id", UUID::class.java)) }
+            .list()
+            .flatten()
+            .firstOrNull()
 
     // The slots come with their request, so that the number of queries does not grow with the number of requests.
     override fun findWaiting(): List<WaitingAppointmentRequest> =
@@ -129,10 +135,7 @@ class JdbcAppointmentRequestStore(
                 """
                 SELECT r.id, r.customer_id, r.services, r.message, r.sent_at,
                     c.first_name, c.last_name, c.phone, c.address,
-                    ARRAY(
-                        SELECT s.starts_at FROM appointment_request_slot s
-                        WHERE s.request_id = r.id ORDER BY s.position
-                    ) AS slots
+                    $SLOTS
                 FROM appointment_request r JOIN customer c ON c.id = r.customer_id
                 WHERE r.state = 'waiting' ORDER BY r.sent_at, r.id
                 """.trimIndent(),
@@ -147,12 +150,7 @@ class JdbcAppointmentRequestStore(
                             phone = rs.getString("phone"),
                             address = rs.getString("address"),
                         ),
-                    request =
-                        AppointmentRequest(
-                            services = rs.getServices("services"),
-                            slots = rs.getInstants("slots"),
-                            message = rs.getString("message"),
-                        ),
+                    request = rs.toRequest(),
                     sentAt = rs.getObject("sent_at", OffsetDateTime::class.java).toInstant(),
                 )
             }.list()
@@ -163,13 +161,25 @@ class JdbcAppointmentRequestStore(
             .query(Int::class.java)
             .single()
 
-    private fun slotsOf(requestId: UUID): List<Instant> =
-        jdbcClient
-            .sql("SELECT starts_at FROM appointment_request_slot WHERE request_id = :requestId ORDER BY position")
-            .param("requestId", requestId)
-            .query { rs, _ -> rs.getObject("starts_at", OffsetDateTime::class.java).toInstant() }
-            .list()
+    private companion object {
+        /** The slots of the request `r`, in order of preference. */
+        const val SLOTS =
+            "ARRAY(SELECT s.starts_at FROM appointment_request_slot s WHERE s.request_id = r.id ORDER BY s.position)" +
+                " AS slots"
+    }
 }
+
+private fun ResultSet.toStoredRequest(): StoredAppointmentRequest {
+    val state = getString("state")
+    return StoredAppointmentRequest(toRequest(), RequestState.entries.single { it.value == state })
+}
+
+private fun ResultSet.toRequest() =
+    AppointmentRequest(
+        services = getServices("services"),
+        slots = getInstants("slots"),
+        message = getString("message"),
+    )
 
 private fun ResultSet.getInstants(column: String): List<Instant> =
     (getArray(column).array as Array<*>).map { (it as Timestamp).toInstant() }

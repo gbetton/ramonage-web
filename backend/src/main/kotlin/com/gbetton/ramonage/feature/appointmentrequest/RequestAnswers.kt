@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.appointmentrequest
 import com.gbetton.ramonage.feature.appointment.AppointmentBook
 import com.gbetton.ramonage.feature.appointment.AppointmentInput
 import com.gbetton.ramonage.feature.appointment.StoredAppointment
+import com.gbetton.ramonage.feature.email.EmailQueue
 import com.gbetton.ramonage.feature.services.ServiceDurationSettings
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
@@ -16,13 +17,15 @@ class RequestAnswers(
     private val store: AppointmentRequestStore,
     private val appointments: AppointmentBook,
     private val durations: ServiceDurationSettings,
+    private val emails: EmailQueue,
 ) {
     // Replaced by the tests, to fix the time.
     internal var clock: Clock = Clock.systemUTC()
 
     /**
      * Makes the appointment that the customer asked for at [startsAt], with their message as notes, and closes the
-     * request, on behalf of the signed-in administrator [by]. When the slot is not free any more, nothing changes.
+     * request, on behalf of the signed-in administrator [by]. An email then tells the customer, in the background: the
+     * appointment stays even if it cannot be sent. When the slot is not free any more, nothing changes.
      */
     @Transactional
     fun accept(
@@ -37,6 +40,7 @@ class RequestAnswers(
         val input = AppointmentInput(customerId, startsAt, durations.get().of(services), message, services)
         val appointment = appointments.create(input, by)
         store.answer(id, RequestAnswer(RequestState.ACCEPTED, by, appointment.id))
+        emails.add(RequestAcceptedEmail.KIND, customerId)
         return appointment
     }
 
