@@ -466,6 +466,7 @@
       "notes": "Notes",
       "save": "Enregistrer",
       "saveError": "L'enregistrement n'a pas abouti. Réessayez.",
+      "appointmentPlanned": "L'adresse ne peut pas être modifiée tant qu'un rendez-vous est prévu : <appointment/>.",
       "error": {
         "lastNameMissing": "Saisissez le nom du client.",
         "phoneMissing": "Saisissez le numéro de téléphone.",

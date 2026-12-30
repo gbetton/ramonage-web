@@ -4,9 +4,14 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { FluePipeChoice, HeatingSystemChoices, InsertChoices } from '../../ui/ApplianceChoices';
 import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
+import { FixedField } from '../../ui/FixedField';
 import { PhoneInput } from '../../ui/PhoneInput';
 import { useDiscardConfirmation } from '../../ui/useDiscardConfirmation';
+import { inFrance } from '../../common/franceTime';
 import { AddressInput } from '../address/AddressInput';
+import { savedAppointmentPath } from '../appointment/appointmentPaths';
+import { dateAndTime } from '../appointment/appointmentText';
+import type { AppointmentDate } from '../appointment/useAppointments';
 import {
   customerDetails,
   isChanged,
@@ -22,12 +27,21 @@ import textLink from '../../ui/TextLink.module.css';
 import styles from './CustomerFormDialog.module.css';
 import { customerPath } from './customerPaths';
 import { fullName } from './customerText';
-import { EmailUsedError, PhoneUsedError, type Customer, type CustomerDetails, type CustomerName } from './useCustomers';
+import {
+  AppointmentPlannedError,
+  EmailUsedError,
+  PhoneUsedError,
+  type Customer,
+  type CustomerDetails,
+  type CustomerName,
+} from './useCustomers';
 
 interface CustomerFormDialogProps {
   title: string;
   /** What the form starts with. */
   initial: CustomerFormValues;
+  /** The appointment that keeps the address from being changed, if any. */
+  plannedAppointment?: AppointmentDate | undefined;
   /** Sends the details once they are valid. */
   saving: Pick<UseMutationResult<Customer, Error, CustomerDetails>, 'mutate' | 'isPending' | 'error'>;
   /** Called with the customer saved. */
@@ -42,11 +56,20 @@ const FIELD_ORDER: (keyof CustomerFormValues)[] = ['firstName', 'lastName', 'pho
  * The details of a customer to add or change, in a modal dialog over the page: contact details, appliances, then notes.
  * Saving asks no confirmation; closing after a change does.
  */
-export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }: CustomerFormDialogProps) {
+export function CustomerFormDialog({
+  title,
+  initial,
+  plannedAppointment,
+  saving,
+  onSaved,
+  onClose,
+}: CustomerFormDialogProps) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const formId = useId();
-  const [values, setValues] = useState(initial);
+  const [typed, setTyped] = useState(initial);
+  // The appointment may be learned after the address was typed in: it stays the one of the record.
+  const values = plannedAppointment === undefined ? typed : { ...typed, address: initial.address };
   const [submitted, setSubmitted] = useState(false);
   // The fields typed in: each one is checked at every key, before the form is sent.
   const [edited, setEdited] = useState<ReadonlySet<keyof CustomerFormValues>>(new Set());
@@ -97,7 +120,7 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
   }
 
   function change<K extends keyof CustomerFormValues>(name: K, value: CustomerFormValues[K]) {
-    setValues({ ...values, [name]: value });
+    setTyped({ ...typed, [name]: value });
     setEdited(new Set(edited).add(name));
   }
 
@@ -130,7 +153,12 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
     );
   }
 
-  const saidUnderField = saving.error instanceof PhoneUsedError || saving.error instanceof EmailUsedError;
+  // The notice that took the place of the address typed in says why it was refused.
+  const addressGivenUp = typed.address !== values.address;
+  const saidUnderField =
+    saving.error instanceof PhoneUsedError ||
+    saving.error instanceof EmailUsedError ||
+    (saving.error instanceof AppointmentPlannedError && addressGivenUp);
 
   return (
     <dialog
@@ -183,20 +211,28 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
             <input type="email" className={textField.input} autoComplete="off" {...field('email')} />
             {errorMessage('email')}
           </div>
-          <div className={`${styles.field} ${styles.wide}`}>
-            <label htmlFor={`${formId}-address`}>{t('customers.form.address')}</label>
-            <AddressInput
-              id={`${formId}-address`}
-              value={values.address}
-              maxLength={MAX_LENGTH.address}
-              invalid={errors.address !== undefined}
-              describedBy={errors.address === undefined ? undefined : `${formId}-address-error`}
-              onChange={(address) => {
-                change('address', address);
-              }}
-            />
-            {errorMessage('address')}
-          </div>
+          {plannedAppointment === undefined ? (
+            <div className={`${styles.field} ${styles.wide}`}>
+              <label htmlFor={`${formId}-address`}>{t('customers.form.address')}</label>
+              <AddressInput
+                id={`${formId}-address`}
+                value={values.address}
+                maxLength={MAX_LENGTH.address}
+                invalid={errors.address !== undefined}
+                describedBy={errors.address === undefined ? undefined : `${formId}-address-error`}
+                onChange={(address) => {
+                  change('address', address);
+                }}
+              />
+              {errorMessage('address')}
+            </div>
+          ) : (
+            <div className={styles.wide}>
+              <FixedField label={t('customers.field.address')} value={values.address}>
+                <AppointmentPlannedMessage appointment={plannedAppointment} />
+              </FixedField>
+            </div>
+          )}
         </fieldset>
         <div className={`${styles.appliances} ${styles.section}`}>
           <InsertChoices
@@ -255,6 +291,23 @@ function PhoneUsedMessage({ holder }: { holder: CustomerName }) {
         customer: (
           <Link to={customerPath(holder.id)} target="_blank" className={textLink.link}>
             {fullName(holder)}
+          </Link>
+        ),
+      }}
+    />
+  );
+}
+
+/** Which appointment keeps the address from being changed, with a link to it: in a new tab, like a customer's. */
+function AppointmentPlannedMessage({ appointment }: { appointment: AppointmentDate }) {
+  const { t } = useTranslation();
+  return (
+    <Trans
+      i18nKey="customers.form.appointmentPlanned"
+      components={{
+        appointment: (
+          <Link to={savedAppointmentPath(appointment)} target="_blank" className={textLink.link}>
+            {dateAndTime(t, inFrance(appointment.startsAt))}
           </Link>
         ),
       }}

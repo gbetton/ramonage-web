@@ -237,6 +237,8 @@ names that customer, with a link that opens their record in a new tab. The peopl
 a single record. The e-mail is optional, written in lower case, and can only be the one of a single customer. Each field is checked while you type, with a message under it
 when something is wrong. While you type the address,
 addresses from the Base Adresse Nationale are suggested: pick one with a click, or with the arrows and **Entrée**.
+While the customer has an appointment planned, until it ends, the address cannot be changed, so that the visit stays at
+the right place: the form shows it as a text, with a link that opens the appointment in a new tab.
 **Enregistrer** saves at once. **Supprimer** deletes the customer shown, after a confirmation.
 
 ![The customer form, with address suggestions](docs/images/customer-form.png)

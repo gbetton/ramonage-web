@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { stubApi } from '../../test/api';
+import { stubApi, type ApiResponses } from '../../test/api';
 import { customerReads, renderCustomersPage as renderPage } from './testing';
 import type { Customer } from './useCustomers';
 
@@ -370,6 +370,81 @@ describe('CustomerFormDialog', () => {
 
     await userEvent.type(phone, '{Backspace}9');
     expect(link).not.toBeInTheDocument();
+  });
+
+  describe('with an appointment planned', () => {
+    const planned = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', startsAt: '2027-01-14T08:00:00Z' };
+    const datesPath = `GET /customers/${camille.id}/appointment-dates`;
+    const reason = "L'adresse ne peut pas être modifiée tant qu'un rendez-vous est prévu : jeu. 14 janv. 2027, 9 h.";
+
+    async function edit(responses: ApiResponses) {
+      const fetchMock = stubApi({
+        ...customerReads(() => [camille], [camille]),
+        'GET /addresses': () => Response.json([]),
+        ...responses,
+      });
+      renderPage(`/clients/${camille.id}`);
+      await userEvent.click(await screen.findByRole('button', { name: 'Modifier' }));
+      return { dialog: within(screen.getByRole('dialog', { name: 'Modifier le client' })), fetchMock };
+    }
+
+    it('shows the address as a text, with a link to the appointment, and saves the rest', async () => {
+      const { dialog, fetchMock } = await edit({
+        [datesPath]: () => Response.json({ next: planned, planned }),
+        [`PUT /customers/${camille.id}`]: () => Response.json(camille),
+      });
+
+      const address = await dialog.findByRole('group', { name: 'Adresse' });
+      expect(address).toHaveTextContent(camille.address);
+      expect(address).toHaveAccessibleDescription(reason);
+      expect(dialog.queryByRole('combobox', { name: 'Adresse *' })).not.toBeInTheDocument();
+      // In a new tab: the form stays as it is.
+      const link = within(address).getByRole('link', { name: 'jeu. 14 janv. 2027, 9 h' });
+      expect(link).toHaveAttribute('href', expect.stringContaining(planned.id));
+      expect(link).toHaveAttribute('target', '_blank');
+
+      await userEvent.type(dialog.getByLabelText('Notes'), 'Portail.');
+      await userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(await sentBody(fetchMock, 'PUT')).toMatchObject({ address: camille.address, notes: 'Portail.' });
+    });
+
+    it('gives up the address typed in when an appointment was planned meanwhile, and says why', async () => {
+      let refused = false;
+      const { dialog, fetchMock } = await edit({
+        [datesPath]: () => Response.json(refused ? { next: planned, planned } : {}),
+        [`PUT /customers/${camille.id}`]: () => {
+          refused = true;
+          return Response.json({ code: 'appointment_planned' }, { status: 409 });
+        },
+      });
+
+      await userEvent.type(dialog.getByRole('combobox', { name: 'Adresse *' }), ' Cedex');
+      await userEvent.type(dialog.getByLabelText('Notes'), 'Portail.');
+      await userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+      const address = await dialog.findByRole('group', { name: 'Adresse' });
+      expect(address).toHaveAccessibleDescription(reason);
+      expect(within(address).getByText(camille.address)).toBeInTheDocument();
+      expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
+      expect(dialog.getByLabelText('Notes')).toHaveValue('Portail.');
+      expect(await sentBody(fetchMock, 'PUT')).toMatchObject({ address: `${camille.address} Cedex` });
+    });
+
+    it('says that saving failed when the appointment is not known', async () => {
+      const { dialog } = await edit({
+        [datesPath]: () => new Response(null, { status: 500 }),
+        [`PUT /customers/${camille.id}`]: () => Response.json({ code: 'appointment_planned' }, { status: 409 }),
+      });
+
+      await userEvent.type(dialog.getByRole('combobox', { name: 'Adresse *' }), ' Cedex');
+      await userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+      expect(await dialog.findByRole('alert')).toHaveTextContent("L'enregistrement n'a pas abouti. Réessayez.");
+    });
   });
 
   it('tells under the field that the e-mail is already used, keeps what was typed, and saves another one', async () => {
