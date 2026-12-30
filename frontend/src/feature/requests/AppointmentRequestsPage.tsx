@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { inFrance } from '../../common/franceTime';
 import { CalendarIcon } from '../../ui/CalendarIcon';
 import { LoadingNotice } from '../../ui/LoadingNotice';
@@ -8,9 +8,12 @@ import { shortDayAndMonthText } from '../appointment/appointmentText';
 import { fullName } from '../customer/customerText';
 import dataTable from '../../ui/DataTable.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
+import { AnswerButtons } from './AnswerButtons';
+import { AnswerNotice } from './AnswerNotice';
 import styles from './AppointmentRequestsPage.module.css';
-import { requestCalendarPath } from './appointmentRequestPaths';
+import { APPOINTMENT_REQUESTS_PATH, requestCalendarPath, type RequestsState } from './appointmentRequestPaths';
 import { SlotChoice } from './SlotChoice';
+import { useAnswerRequest, type AnswerOutcome } from './useAnswerRequest';
 import { useWaitingCounts } from './useWaitingCounts';
 import { firstFreeSlot, useAppointmentRequests, type WaitingAppointmentRequest } from './useAppointmentRequests';
 
@@ -18,8 +21,20 @@ import { firstFreeSlot, useAppointmentRequests, type WaitingAppointmentRequest }
 export function AppointmentRequestsPage() {
   const { t } = useTranslation();
   const requests = useAppointmentRequests();
+  const navigate = useNavigate();
+  const answered = (useLocation().state as RequestsState | null)?.outcome;
+  const [outcome, setOutcome] = useState<AnswerOutcome | undefined>(answered);
+  const answer = useAnswerRequest(setOutcome);
   // Counted again when the page opens, so that the number in the menu agrees with the list just loaded.
   useWaitingCounts();
+
+  // Said once: the browser keeps the state in its history, and would give it again each time the page is loaded.
+  useEffect(() => {
+    if (answered !== undefined) {
+      void navigate(APPOINTMENT_REQUESTS_PATH, { replace: true, state: null });
+    }
+  }, [answered, navigate]);
+
   const waiting = requests.data ?? [];
   return (
     <>
@@ -27,6 +42,7 @@ export function AppointmentRequestsPage() {
         {t('appointmentRequests.title')}
         {waiting.length > 0 && <span className={pageHeader.count}>{waiting.length}</span>}
       </h1>
+      {outcome !== undefined && <AnswerNotice outcome={outcome} />}
       <LoadingNotice loading={requests.isPending} />
       {!requests.isPending && (
         <div className={dataTable.card}>
@@ -39,7 +55,7 @@ export function AppointmentRequestsPage() {
           ) : (
             <ul className={styles.list}>
               {waiting.map((request) => (
-                <RequestItem key={request.id} request={request} />
+                <RequestItem key={request.id} request={request} answer={answer} />
               ))}
             </ul>
           )}
@@ -49,7 +65,12 @@ export function AppointmentRequestsPage() {
   );
 }
 
-function RequestItem({ request }: { request: WaitingAppointmentRequest }) {
+interface RequestItemProps {
+  request: WaitingAppointmentRequest;
+  answer: ReturnType<typeof useAnswerRequest>;
+}
+
+function RequestItem({ request, answer }: RequestItemProps) {
   const { t } = useTranslation();
   const [picked, setPicked] = useState<number>();
   // The slot picked may be taken meanwhile: back to the first free one.
@@ -86,6 +107,7 @@ function RequestItem({ request }: { request: WaitingAppointmentRequest }) {
           <CalendarIcon />
           {t('appointmentRequests.showInCalendar')}
         </Link>
+        <AnswerButtons request={request} chosen={chosen} answer={answer} />
       </div>
     </li>
   );

@@ -14,7 +14,7 @@ export type TravelToNext = components['schemas']['TravelToNext'];
 export const APPOINTMENTS_QUERY_KEY = ['appointments'];
 
 /** The agenda, and the pages of the customers, which give the next appointment of each: asked again after a change. */
-function refreshAppointments(queryClient: QueryClient) {
+export function refreshAppointments(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: APPOINTMENTS_QUERY_KEY }),
     queryClient.invalidateQueries({ queryKey: [...CUSTOMERS_QUERY_KEY, 'page'] }),

@@ -5,7 +5,8 @@ import { noAnswer, renderRoutes, stubApi, type ApiResponses } from '../../test/a
 import type { Appointment } from '../appointment/useAppointments';
 import { defaultPlanningSettings } from '../planning/planningFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
-import { hugoRequest } from './requestFixtures';
+import { AppointmentRequestsPage } from './AppointmentRequestsPage';
+import { hugoAppointment, hugoRequest } from './requestFixtures';
 import { RequestCalendarPage } from './RequestCalendarPage';
 
 /** An hour with a customer named after the town, at a time of Paris in January. */
@@ -52,7 +53,7 @@ function renderPage(url = `/demandes-de-rendez-vous/${hugoRequest.id}?creneau=2`
   });
   return renderRoutes(
     [
-      { path: '/demandes-de-rendez-vous', element: <h1>Liste des demandes</h1> },
+      { path: '/demandes-de-rendez-vous', element: <AppointmentRequestsPage /> },
       { path: '/demandes-de-rendez-vous/:requestId', element: <RequestCalendarPage /> },
     ],
     url,
@@ -146,12 +147,38 @@ describe('RequestCalendarPage', () => {
     expect(screen.queryByRole('button', { name: /Roux Hugo/ })).not.toBeInTheDocument();
   });
 
+  it('accepts the slot chosen, then says so once on the page of the requests', async () => {
+    const accepted = vi.fn(() => Response.json(hugoAppointment, { status: 201 }));
+    const router = renderPage(undefined, {
+      [`POST /appointment-requests/${hugoRequest.id}/acceptance`]: accepted,
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Valider le créneau choisi pour Hugo Roux' }));
+
+    expect(await screen.findByRole('heading', { name: /^Demandes de rendez-vous/ })).toBeInTheDocument();
+    expect(screen.getByText(/Le rendez-vous de Hugo Roux est créé : jeudi 21 janvier 2027 à 14 h/)).toBeInTheDocument();
+    expect(accepted).toHaveBeenCalledTimes(1);
+    expect(router.state.location.state).toBeNull();
+  });
+
+  it('says at the top of the page that the slot is no longer free, and stays there', async () => {
+    renderPage(undefined, {
+      [`POST /appointment-requests/${hugoRequest.id}/acceptance`]: () =>
+        Response.json({ code: 'slot_taken' }, { status: 409 }),
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Valider/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Le créneau choisi pour Hugo Roux n'est plus libre");
+    expect(screen.getByRole('heading', { name: 'Demande de Hugo Roux' })).toBeInTheDocument();
+  });
+
   it('says that the request no longer waits, with a link back to the others', async () => {
     renderPage('/demandes-de-rendez-vous/unknown');
 
     expect(await screen.findByRole('alert')).toHaveTextContent("Cette demande n'attend plus de réponse.");
     await userEvent.click(screen.getByRole('link', { name: '‹ Retour aux demandes' }));
-    expect(await screen.findByRole('heading', { name: 'Liste des demandes' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Demandes de rendez-vous/ })).toBeInTheDocument();
   });
 
   it('says that the request is loading', async () => {

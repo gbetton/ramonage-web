@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { inFrance, nowInFrance } from '../../common/franceTime';
@@ -14,9 +15,12 @@ import { usePlanningSettings } from '../planning/usePlanningSettings';
 import { useWorkingHours } from '../workinghours/useWorkingHours';
 import backLink from '../../ui/BackLink.module.css';
 import pageHeader from '../../ui/PageHeader.module.css';
+import { AnswerButtons } from './AnswerButtons';
+import { AnswerNotice } from './AnswerNotice';
 import styles from './RequestCalendarPage.module.css';
-import { APPOINTMENT_REQUESTS_PATH, requestCalendarPath } from './appointmentRequestPaths';
+import { APPOINTMENT_REQUESTS_PATH, requestCalendarPath, type RequestsState } from './appointmentRequestPaths';
 import { SlotChoice } from './SlotChoice';
+import { useAnswerRequest, type AnswerOutcome } from './useAnswerRequest';
 import {
   firstFreeSlot,
   useAppointmentRequests,
@@ -86,6 +90,14 @@ function RequestCalendar({ request }: { request: WaitingAppointmentRequest }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { customer, slots } = request;
+  const [failure, setFailure] = useState<AnswerOutcome>();
+  const answer = useAnswerRequest((outcome) => {
+    if (outcome.kind === 'accepted') {
+      void navigate(APPOINTMENT_REQUESTS_PATH, { state: { outcome } satisfies RequestsState });
+    } else {
+      setFailure(outcome);
+    }
+  });
   const asked = Number(params.get('creneau')) - 1;
   const chosen = slots[asked]?.state === 'free' ? asked : firstFreeSlot(request);
   const slot = slots[chosen];
@@ -153,6 +165,7 @@ function RequestCalendar({ request }: { request: WaitingAppointmentRequest }) {
           />
         </div>
       </div>
+      {failure !== undefined && <AnswerNotice outcome={failure} />}
       <LoadingNotice loading={appointments.isPending} />
       <div className={styles.columns}>
         <div className={styles.agenda}>
@@ -206,6 +219,9 @@ function RequestCalendar({ request }: { request: WaitingAppointmentRequest }) {
             </p>
           </div>
           <SlotChoice slots={slots} chosen={chosen} onChoose={choose} />
+          <div className={styles.actions}>
+            <AnswerButtons request={request} chosen={chosen} answer={answer} />
+          </div>
         </section>
       </div>
     </>

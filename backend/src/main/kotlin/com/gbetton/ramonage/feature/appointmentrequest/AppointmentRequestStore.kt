@@ -28,6 +28,21 @@ data class StoredAppointmentRequest(
     val state: RequestState,
 )
 
+/** A request, whatever became of it, with the customer who sent it. */
+data class OwnedAppointmentRequest(
+    val customerId: UUID,
+    val stored: StoredAppointmentRequest,
+)
+
+/** What an administrator answered to a request. */
+data class RequestAnswer(
+    val state: RequestState,
+    /** The address of the administrator. */
+    val by: String,
+    /** The appointment made by accepting the request. */
+    val appointmentId: UUID? = null,
+)
+
 /** A request that waits for an answer, with the customer who sent it. */
 data class WaitingAppointmentRequest(
     val id: UUID,
@@ -49,6 +64,18 @@ interface AppointmentRequestStore {
 
     /** The last request that the customer sent, whatever became of it. */
     fun findLatest(customerId: UUID): StoredAppointmentRequest?
+
+    /**
+     * The request, or null if it is not there. Nobody else can answer or cancel it until the end of the transaction, so
+     * that what is read stays true.
+     */
+    fun lock(id: UUID): OwnedAppointmentRequest?
+
+    /** Closes the request, which must be locked. */
+    fun answer(
+        id: UUID,
+        answer: RequestAnswer,
+    )
 
     /** The requests that wait for an answer, the oldest first. */
     fun findWaiting(): List<WaitingAppointmentRequest>
