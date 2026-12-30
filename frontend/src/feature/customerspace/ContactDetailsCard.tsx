@@ -8,7 +8,7 @@ import { SpaceAddressInput } from '../address/AddressInput';
 import { EditableCard } from './EditableCard';
 import { SpaceField } from './SpaceCard';
 import { SpaceForm } from './SpaceForm';
-import { useSaveContactDetails, type ContactDetails } from './useSaveSpaceCustomer';
+import { SpacePhoneUsedError, useSaveContactDetails, type ContactDetails } from './useSaveSpaceCustomer';
 
 /** How to reach the customer and where to go, which they can change. */
 export function ContactDetailsCard({ contactDetails }: { contactDetails: ContactDetails }) {
@@ -36,7 +36,7 @@ type Field = (typeof FIELD_ORDER)[number];
 const MAX_ADDRESS_LENGTH = 300;
 
 /** Why a field is not valid: the key of its message in `customerSpace.error`. */
-type FieldError = 'phoneMissing' | 'phoneInvalid' | 'addressMissing';
+type FieldError = 'phoneMissing' | 'phoneInvalid' | 'phoneUsed' | 'addressMissing';
 
 function trimmed({ phone, address }: ContactDetails): ContactDetails {
   return { phone: phone.trim(), address: address.trim() };
@@ -62,13 +62,20 @@ function ContactDetailsForm({ initial, onClose }: { initial: ContactDetails; onC
   const formId = useId();
   const [values, setValues] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
+  // The number the back end refused, already used by another customer: in error until it is changed.
+  const [usedPhone, setUsedPhone] = useState<string>();
   const saving = useSaveContactDetails();
   const found = validate(values);
+  const shown = submitted ? { ...found } : {};
+  // Not in the way of saving again: the other record may have been corrected meanwhile.
+  if (usedPhone !== undefined && values.phone.trim() === usedPhone) {
+    shown.phone = 'phoneUsed';
+  }
   const { described, errorMessage, focusFirstInvalid } = formFields({
     formId,
     order: FIELD_ORDER,
     found,
-    shown: submitted ? found : {},
+    shown,
     message: (error: FieldError) => t(`customerSpace.error.${error}`),
     errorClassName: fieldStyles.error,
   });
@@ -91,12 +98,24 @@ function ContactDetailsForm({ initial, onClose }: { initial: ContactDetails; onC
   function submit() {
     setSubmitted(true);
     if (!focusFirstInvalid()) {
-      saving.mutate(trimmed(values), { onSuccess: onClose });
+      const details = trimmed(values);
+      saving.mutate(details, {
+        onSuccess: onClose,
+        onError: (error) => {
+          if (error instanceof SpacePhoneUsedError) {
+            setUsedPhone(details.phone);
+            document.getElementById(`${formId}-phone`)?.focus();
+          }
+        },
+      });
     }
   }
 
+  // A number already used is said under its field.
+  const failed = saving.isError && !(saving.error instanceof SpacePhoneUsedError);
+
   return (
-    <SpaceForm saving={saving} onSubmit={submit} onCancel={onClose}>
+    <SpaceForm saving={{ isPending: saving.isPending, isError: failed }} onSubmit={submit} onCancel={onClose}>
       <div className={fieldStyles.field}>
         <label htmlFor={`${formId}-phone`} className={fieldStyles.label}>
           {t('customers.field.phone')}

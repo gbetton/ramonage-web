@@ -1,6 +1,7 @@
 import type { UseMutationResult } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { FluePipeChoice, HeatingSystemChoices, InsertChoices } from '../../ui/ApplianceChoices';
 import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
 import { PhoneInput } from '../../ui/PhoneInput';
@@ -17,8 +18,11 @@ import {
 } from './customerForm';
 import buttons from '../../ui/Button.module.css';
 import textField from '../../ui/TextField.module.css';
+import textLink from '../../ui/TextLink.module.css';
 import styles from './CustomerFormDialog.module.css';
-import { EmailUsedError, type Customer, type CustomerDetails } from './useCustomers';
+import { customerPath } from './customerPaths';
+import { fullName } from './customerText';
+import { EmailUsedError, PhoneUsedError, type Customer, type CustomerDetails, type CustomerName } from './useCustomers';
 
 interface CustomerFormDialogProps {
   title: string;
@@ -47,7 +51,8 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
   // The fields typed in: each one is checked at every key, before the form is sent.
   const [edited, setEdited] = useState<ReadonlySet<keyof CustomerFormValues>>(new Set());
 
-  // The address the back end refused, already used by another customer: in error until it is changed.
+  // What the back end refused, already used by another customer: in error until it is changed.
+  const [usedPhone, setUsedPhone] = useState<{ phone: string; holder: CustomerName }>();
   const [usedEmail, setUsedEmail] = useState<string>();
 
   // A field shows its error as soon as it is typed in, and every field does once the form was sent.
@@ -56,6 +61,9 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
     FIELD_ORDER.filter((name) => submitted || edited.has(name)).map((name) => [name, found[name]]),
   );
   // Not in the way of saving again: the other record may have been corrected meanwhile.
+  if (values.phone.trim() === usedPhone?.phone) {
+    errors.phone = 'phoneUsed';
+  }
   if (usedEmail !== undefined && values.email.trim() === usedEmail) {
     errors.email = 'emailUsed';
   }
@@ -77,7 +85,10 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
     saving.mutate(details, {
       onSuccess: onSaved,
       onError: (error) => {
-        if (error instanceof EmailUsedError) {
+        if (error instanceof PhoneUsedError) {
+          setUsedPhone({ phone: details.phone, holder: error.holder });
+          document.getElementById(`${formId}-phone`)?.focus();
+        } else if (error instanceof EmailUsedError) {
           setUsedEmail(details.email);
           document.getElementById(`${formId}-email`)?.focus();
         }
@@ -109,11 +120,17 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
     return (
       error !== undefined && (
         <span id={`${formId}-${name}-error`} className={styles.error}>
-          {t(`customers.form.error.${error}`)}
+          {error === 'phoneUsed' && usedPhone !== undefined ? (
+            <PhoneUsedMessage holder={usedPhone.holder} />
+          ) : (
+            t(`customers.form.error.${error}`)
+          )}
         </span>
       )
     );
   }
+
+  const saidUnderField = saving.error instanceof PhoneUsedError || saving.error instanceof EmailUsedError;
 
   return (
     <dialog
@@ -209,7 +226,7 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
           <textarea className={styles.textarea} rows={3} {...field('notes')} />
         </div>
         <div className={`${styles.footer} ${styles.section}`}>
-          {saving.error !== null && !(saving.error instanceof EmailUsedError) && (
+          {saving.error !== null && !saidUnderField && (
             <p role="alert" className={styles.saveError}>
               {t('customers.form.saveError')}
             </p>
@@ -226,5 +243,21 @@ export function CustomerFormDialog({ title, initial, saving, onSaved, onClose }:
       </form>
       <DiscardChangesDialog {...confirmation} />
     </dialog>
+  );
+}
+
+/** Whose number it is, with a link to their record: in a new tab, so that what is typed in the form stays. */
+function PhoneUsedMessage({ holder }: { holder: CustomerName }) {
+  return (
+    <Trans
+      i18nKey="customers.form.error.phoneUsed"
+      components={{
+        customer: (
+          <Link to={customerPath(holder.id)} target="_blank" className={textLink.link}>
+            {fullName(holder)}
+          </Link>
+        ),
+      }}
+    />
   );
 }

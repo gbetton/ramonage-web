@@ -7,6 +7,14 @@ import { SPACE_CUSTOMER_QUERY_KEY, type SpaceCustomer } from './useSpaceCustomer
 export type ContactDetails = components['schemas']['SpaceContactDetails'];
 export type Installation = components['schemas']['SpaceInstallation'];
 
+/** The phone number is already the one of another customer: the API does not tell whose. */
+export class SpacePhoneUsedError extends Error {
+  constructor() {
+    super('The phone number is already the one of another customer');
+    this.name = 'SpacePhoneUsedError';
+  }
+}
+
 /** Changes a part of the signed-in customer's record: their space then shows what the API answers. */
 function useSaveSpaceCustomer<T>(send: (part: T) => Promise<{ data?: SpaceCustomer; response: Response }>) {
   const queryClient = useQueryClient();
@@ -15,6 +23,10 @@ function useSaveSpaceCustomer<T>(send: (part: T) => Promise<{ data?: SpaceCustom
     scope: { id: 'space-customer' },
     mutationFn: async (part: T) => {
       const { data, response } = await send(part);
+      // Of the contact details only: nothing else is compared with the other customers.
+      if (response.status === 409) {
+        throw new SpacePhoneUsedError();
+      }
       if (!response.ok || data === undefined) {
         throw new Error(`Customer change failed with HTTP ${String(response.status)}`);
       }

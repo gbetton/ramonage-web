@@ -341,6 +341,37 @@ describe('CustomerFormDialog', () => {
     expect(within(dialog).getByLabelText('Nom *')).toHaveValue('Roux');
   });
 
+  it('tells under the field whose number it already is, with a link, and keeps what was typed', async () => {
+    const holder = { id: '55555555-5555-4555-8555-555555555555', firstName: 'Hugo', lastName: 'Arnaud' };
+    stubApi({
+      ...customerReads(() => [], []),
+      'GET /addresses': () => Response.json([]),
+      'POST /customers': () => Response.json({ code: 'phone_used', customer: holder }, { status: 409 }),
+    });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: '+ Nouveau client' }));
+    const dialog = screen.getByRole('dialog');
+    await fillRequiredFields(dialog);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+
+    const phone = within(dialog).getByLabelText('Téléphone *');
+    await waitFor(() => {
+      expect(phone).toHaveAccessibleDescription('Ce numéro est déjà celui de Hugo Arnaud.');
+    });
+    expect(phone).toHaveAttribute('aria-invalid', 'true');
+    expect(phone).toHaveFocus();
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    // In a new tab: the form stays as it is.
+    const link = within(dialog).getByRole('link', { name: 'Hugo Arnaud' });
+    expect(link).toHaveAttribute('href', `/clients/${holder.id}`);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(within(dialog).getByLabelText('Nom *')).toHaveValue('Roux');
+
+    await userEvent.type(phone, '{Backspace}9');
+    expect(link).not.toBeInTheDocument();
+  });
+
   it('tells under the field that the e-mail is already used, keeps what was typed, and saves another one', async () => {
     let customers: Customer[] = [];
     const fetchMock = stubApi({

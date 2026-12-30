@@ -232,7 +232,9 @@ after the other, and **Afficher tous les clients** comes back to the whole list.
 
 **+ Nouveau client** adds a customer, and **Modifier** changes the one shown. The last name, the phone and the
 address are required. The phone is a French number, 06 12 34 56 78 or +33 6 12 34 56 78: type the digits, the spaces
-are added for you. The e-mail is optional, written in lower case, and can only be the one of a single customer. Each field is checked while you type, with a message under it
+are added for you. A number can only be the one of a single customer, whatever its form: otherwise, the message under it
+names that customer, with a link that opens their record in a new tab. The people of a household who share a number have
+a single record. The e-mail is optional, written in lower case, and can only be the one of a single customer. Each field is checked while you type, with a message under it
 when something is wrong. While you type the address,
 addresses from the Base Adresse Nationale are suggested: pick one with a click, or with the arrows and **Entrée**.
 **Enregistrer** saves at once. **Supprimer** deletes the customer shown, after a confirmation.

@@ -241,6 +241,7 @@
     "error": {
       "phoneMissing": "Saisissez votre numéro de téléphone.",
       "phoneInvalid": "Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.",
+      "phoneUsed": "Ce numéro est déjà celui d'un autre client.",
       "addressMissing": "Saisissez votre adresse."
     }
   },
@@ -469,6 +470,7 @@
         "lastNameMissing": "Saisissez le nom du client.",
         "phoneMissing": "Saisissez le numéro de téléphone.",
         "phoneInvalid": "Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.",
+        "phoneUsed": "Ce numéro est déjà celui de <customer/>.",
         "emailInvalid": "Saisissez une adresse e-mail valide, en minuscules (ex. camille.durand@exemple.fr).",
         "emailUsed": "Cette adresse est déjà celle d'un autre client.",
         "addressMissing": "Saisissez l'adresse du client."
