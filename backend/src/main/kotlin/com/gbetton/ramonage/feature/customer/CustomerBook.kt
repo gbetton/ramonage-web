@@ -33,6 +33,7 @@ data class CustomerInput(
 @Component
 class CustomerBook(
     private val store: CustomerStore,
+    private val conflicts: CustomerConflicts,
     private val changes: ChangeLog,
     private val events: ApplicationEventPublisher,
 ) {
@@ -65,8 +66,8 @@ class CustomerBook(
     ): StoredCustomer {
         val fields = input.validated()
         store.lockUnique(fields.phone, fields.email)
-        store.refuseUsedPhone(fields.phone, except = null)
-        store.refuseUsed(fields.email, except = null)
+        conflicts.checkPhone(fields.phone, except = null)
+        conflicts.checkEmail(fields.email, except = null)
         return store.insert(fields, by.recorded).also { published(it, CustomerChanged.Change.CREATED, emptySet(), by) }
     }
 
@@ -84,9 +85,9 @@ class CustomerBook(
         // Before reading the e-mail that the customer has: it could change meanwhile.
         store.lockUnique(fields.phone, fields.email)
         val previous = store.findToChange(id) ?: throw UnknownCustomerException(id)
-        store.refuseUsedPhone(fields.phone, except = id)
+        conflicts.checkPhone(fields.phone, except = id)
         val emailChanged = fields.email != previous.fields.email
-        if (emailChanged) store.refuseUsed(fields.email, except = id)
+        if (emailChanged) conflicts.checkEmail(fields.email, except = id)
         val updated = store.update(id, fields, by.recorded) ?: throw UnknownCustomerException(id)
         if (emailChanged) events.publishEvent(CustomerEmailChanged(id))
         published(updated, CustomerChanged.Change.UPDATED, fields.changedFrom(previous.fields), by)
@@ -108,7 +109,7 @@ class CustomerBook(
         val newAddress = address.trim()
         refuse("phone".takeIf { !FrenchPhone.isValid(newPhone) }, "address".takeIf { !isValidAddress(newAddress) })
         store.lockUnique(newPhone, email = null)
-        store.refuseUsedPhone(newPhone, except = id)
+        conflicts.checkPhone(newPhone, except = id)
         return change(id, by) { it.copy(phone = newPhone, address = newAddress) }
     }
 
@@ -192,31 +193,6 @@ private fun CustomerFields.changedFrom(previous: CustomerFields): Set<ChangedFie
         ChangedField.FLUE_PIPE.takeIf { fluePipe != previous.fluePipe },
         ChangedField.HEATING_SYSTEMS.takeIf { heatingSystems != previous.heatingSystems },
     ).toSet()
-
-/** Refuses the [email] of a customer other than [except]; it must be locked, so that it stays free. */
-private fun CustomerStore.refuseUsed(
-    email: String?,
-    except: UUID?,
-) {
-    if (email != null && findByEmail(email).any { it.id != except }) throw CustomerEmailUsedException()
-}
-
-/** Refuses the [phone] of a customer other than [except]; it must be locked, so that it stays free. */
-private fun CustomerStore.refuseUsedPhone(
-    phone: String,
-    except: UUID?,
-) {
-    val holder = findByPhone(phone)
-    if (holder != null && holder.id != except) throw CustomerPhoneUsedException(holder)
-}
-
-/** The [holder] has the phone number; neither is in the message, which may be logged. */
-class CustomerPhoneUsedException(
-    val holder: StoredCustomer,
-) : RuntimeException("The phone number is already the one of another customer")
-
-/** Without the address: the message may be logged. */
-class CustomerEmailUsedException : RuntimeException("The e-mail address is already the one of another customer")
 
 class UnknownCustomerException(
     id: UUID,

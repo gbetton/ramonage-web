@@ -30,7 +30,12 @@ import java.util.UUID
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @WebMvcTest(CustomerController::class)
 @WithAppSecurity
-@Import(CustomerBook::class, CustomerControllerTest.InMemoryCustomerStoreConfig::class, InMemoryChangeLogConfig::class)
+@Import(
+    CustomerBook::class,
+    CustomerConflicts::class,
+    CustomerControllerTest.InMemoryCustomerStoreConfig::class,
+    InMemoryChangeLogConfig::class,
+)
 class CustomerControllerTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val customers: CustomerBook,
