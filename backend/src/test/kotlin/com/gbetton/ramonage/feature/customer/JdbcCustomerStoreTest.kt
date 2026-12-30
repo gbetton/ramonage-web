@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
@@ -41,7 +42,13 @@ class JdbcCustomerStoreTest(
     private fun customer(
         firstName: String?,
         lastName: String,
-    ) = camilleFields.copy(firstName = firstName, lastName = lastName, email = null, notes = null)
+    ) = camilleFields.copy(
+        firstName = firstName,
+        lastName = lastName,
+        phone = anotherPhone(),
+        email = null,
+        notes = null,
+    )
 
     private val input =
         CustomerInput(
@@ -191,20 +198,13 @@ class JdbcCustomerStoreTest(
     }
 
     @Test
-    fun `tells whether another customer has an e-mail`() {
-        val stored = store.insert(camilleFields, by = "admin@example.com")
-        store.insert(customer("Paul", "Lefèvre"), by = "admin@example.com")
-
-        assertTrue(store.emailUsed("camille.durand@example.com", except = null))
-        assertTrue(store.emailUsed("camille.durand@example.com", except = UUID.randomUUID()))
-        assertFalse(store.emailUsed("camille.durand@example.com", except = stored.id))
-        assertFalse(store.emailUsed("paul@example.com", except = null))
-    }
-
-    @Test
     fun `finds the customers with an e-mail, several when they share it`() {
         val camille = store.insert(camilleFields, by = "admin@example.com")
-        val alice = store.insert(camilleFields.copy(lastName = "Arnaud"), by = "admin@example.com")
+        val alice =
+            store.insert(
+                camilleFields.copy(lastName = "Arnaud", phone = anotherPhone()),
+                by = "admin@example.com",
+            )
         store.insert(customer("Paul", "Lefèvre"), by = "admin@example.com")
 
         assertEquals(listOf(alice, camille), store.findByEmail("camille.durand@example.com"))
@@ -213,41 +213,69 @@ class JdbcCustomerStoreTest(
 
     @Test
     fun `gives an e-mail to a single customer, even when several are saved at once`() {
-        val start = CountDownLatch(1)
+        val refusals = refusalsAtOnce { input.copy(phone = anotherPhone()) }
 
+        refusals.forEach { assertInstanceOf(CustomerEmailUsedException::class.java, it) }
+        assertEquals(1, store.findAll().size)
+    }
+
+    @Test
+    fun `gives a phone to a single customer, even when several are saved at once in its two forms`() {
+        val refusals =
+            refusalsAtOnce { writer ->
+                val phone = if (writer % 2 == 0) "06 12 34 56 78" else "+33 6 12 34 56 78"
+                input.copy(phone = phone, email = "customer$writer@example.com")
+            }
+
+        val holder = store.findAll().single()
+        refusals.forEach {
+            assertEquals(holder.id, assertInstanceOf(CustomerPhoneUsedException::class.java, it).holder.id)
+        }
+    }
+
+    /** Saves [WRITERS] customers at once, with the details of each, and gives why all of them but one were refused. */
+    private fun refusalsAtOnce(details: (Int) -> CustomerInput): List<Throwable> {
+        val start = CountDownLatch(1)
         val outcomes =
             Executors.newFixedThreadPool(WRITERS).use { writers ->
                 val saved =
-                    List(WRITERS) {
+                    List(WRITERS) { writer ->
                         writers.submit<Result<StoredCustomer>> {
                             start.await()
-                            runCatching { customers.create(input, by = Author.Admin("admin@example.com")) }
+                            runCatching { customers.create(details(writer), by = Author.Admin("admin@example.com")) }
                         }
                     }
                 start.countDown()
                 saved.map { it.get() }
             }
+        return outcomes.mapNotNull { it.exceptionOrNull() }.also { assertEquals(WRITERS - 1, it.size) }
+    }
 
-        assertEquals(1, outcomes.count { it.isSuccess })
-        outcomes.mapNotNull { it.exceptionOrNull() }.forEach {
-            assertInstanceOf(
-                CustomerEmailUsedException::class.java,
-                it,
-            )
+    @Test
+    fun `finds the customer with a phone, in either form, and lets nobody store it twice`() {
+        val camille = store.insert(camilleFields, by = "admin@example.com")
+        val paul = store.insert(customer("Paul", "Lefèvre").copy(phone = "+33 6 98 76 54 32"), by = "a@b.fr")
+
+        assertEquals(camille, store.findByPhone("06 12 34 56 78"))
+        assertEquals(camille, store.findByPhone("+33 6 12 34 56 78"))
+        assertEquals(paul, store.findByPhone("06 98 76 54 32"))
+        assertNull(store.findByPhone("04 50 11 22 33"))
+        // By the database itself, whoever writes.
+        assertThrows<DuplicateKeyException> {
+            store.insert(customer("Hugo", "Arnaud").copy(phone = "+33 6 12 34 56 78"), by = "a@b.fr")
         }
-        assertEquals(1, store.findAll().size)
     }
 
     @Test
     @Transactional // The lock holds until the end of a transaction, and needs one.
-    fun `saves a customer while another e-mail is locked`() {
-        store.lockEmail("camille.durand@example.com")
+    fun `saves a customer while another e-mail and another phone are locked`() {
+        store.lockUnique(input.phone, "camille.durand@example.com")
 
         val saved =
             CompletableFuture
                 .supplyAsync {
                     customers.create(
-                        input.copy(email = "paul@example.com"),
+                        input.copy(phone = "06 98 76 54 32", email = "paul@example.com"),
                         by = Author.Admin("admin@example.com"),
                     )
                 }.get(10, TimeUnit.SECONDS)

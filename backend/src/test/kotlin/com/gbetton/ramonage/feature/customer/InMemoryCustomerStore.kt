@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customer
 
+import com.gbetton.ramonage.common.FrenchPhone
 import java.text.Normalizer
 import java.time.Instant
 import java.util.UUID
@@ -57,7 +58,13 @@ class InMemoryCustomerStore : CustomerStore {
             .lowercase()
             .replace(Regex("\\s+"), "")
 
-    override fun lockEmail(email: String) {
+    override fun findByPhone(phone: String): StoredCustomer? =
+        customers.values.firstOrNull { FrenchPhone.digits(it.fields.phone) == FrenchPhone.digits(phone) }
+
+    override fun lockUnique(
+        phone: String,
+        email: String?,
+    ) {
         // A single thread uses it.
     }
 
@@ -69,11 +76,6 @@ class InMemoryCustomerStore : CustomerStore {
             .values
             .filter { it.size > 1 }
             .flatten()
-
-    override fun emailUsed(
-        email: String,
-        except: UUID?,
-    ): Boolean = customers.values.any { it.fields.email == email && it.id != except }
 
     override fun insert(
         fields: CustomerFields,

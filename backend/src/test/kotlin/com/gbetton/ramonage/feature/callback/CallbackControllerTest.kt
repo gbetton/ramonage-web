@@ -8,6 +8,7 @@ import com.gbetton.ramonage.feature.auth.SwitchedPublicSite
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerEmailUsedException
+import com.gbetton.ramonage.feature.customer.CustomerPhoneUsedException
 import com.gbetton.ramonage.feature.customer.InvalidCustomerException
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.camilleFields
@@ -468,6 +469,22 @@ class CallbackControllerTest(
         createCustomer(id).andExpect {
             status { isConflict() }
             jsonPath("$.code") { value("email_used") }
+        }
+
+        assertNull(store.stored.single().handledAt)
+    }
+
+    @Test
+    fun `creates no customer with the phone of another one, says whose it is, and leaves the request to handle`() {
+        send(body())
+        val id = store.stored.single().id
+        val holder = StoredCustomer(UUID.randomUUID(), camilleFields, Instant.now(), Instant.now())
+        every { customers.create(any(), any()) } throws CustomerPhoneUsedException(holder)
+
+        createCustomer(id).andExpect {
+            status { isConflict() }
+            jsonPath("$.code") { value("phone_used") }
+            jsonPath("$.customer.id") { value(holder.id.toString()) }
         }
 
         assertNull(store.stored.single().handledAt)

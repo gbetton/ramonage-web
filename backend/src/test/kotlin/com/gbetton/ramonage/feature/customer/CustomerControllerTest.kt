@@ -69,7 +69,7 @@ class CustomerControllerTest(
             )
         val martin =
             customers.create(
-                camille.copy(firstName = null, lastName = "Martin"),
+                camille.copy(firstName = null, lastName = "Martin", phone = anotherPhone()),
                 Author.Admin("admin@example.com"),
             )
 
@@ -198,16 +198,48 @@ class CustomerControllerTest(
     }
 
     @Test
+    fun `refuses the phone number of another customer, in either form, and says whose it is`() {
+        val durand = customers.create(camille, Author.Admin("admin@example.com"))
+        val martin =
+            customers.create(
+                camille.copy(lastName = "Martin", phone = "06 98 76 54 32"),
+                Author.Admin("admin@example.com"),
+            )
+
+        fun body(phone: String) = """{"lastName": "Martin", "phone": "$phone", "address": "Annecy", $appliances}"""
+        for (used in listOf("06 12 34 56 78", "+33 6 12 34 56 78")) {
+            listOf(
+                mockMvc.post("/api/customers") { json(mockMvc, admin, body(used)) },
+                mockMvc.put("/api/customers/{id}", martin.id) { json(mockMvc, admin, body(used)) },
+            ).forEach { refused ->
+                refused.andExpect {
+                    status { isConflict() }
+                    jsonPath("$.code") { value("phone_used") }
+                    jsonPath("$.customer.id") { value(durand.id.toString()) }
+                    jsonPath("$.customer.firstName") { value("Camille") }
+                    jsonPath("$.customer.lastName") { value("Durand") }
+                }
+            }
+        }
+        check(customers.list().map { it.fields.phone } == listOf("06 12 34 56 78", "06 98 76 54 32"))
+    }
+
+    @Test
     fun `refuses the e-mail of another customer, whatever its case, and says why`() {
         customers.create(camille.copy(email = "camille.durand@example.com"), Author.Admin("admin@example.com"))
-        val martin = customers.create(camille.copy(lastName = "Martin"), Author.Admin("admin@example.com"))
+        val martin =
+            customers.create(
+                camille.copy(lastName = "Martin", phone = "06 98 76 54 32"),
+                Author.Admin("admin@example.com"),
+            )
 
         fun body(email: String) =
-            """{"lastName": "Martin", "phone": "06 12 34 56 78", "address": "Annecy", "email": "$email", $appliances}"""
+            """{"lastName": "Martin", "phone": "06 98 76 54 32", "address": "Annecy", "email": "$email", $appliances}"""
         val used = body("camille.durand@example.com")
-        mockMvc.post("/api/customers") { json(mockMvc, admin, used) }.andExpect {
+        mockMvc.post("/api/customers") { json(mockMvc, admin, used.replace("98 76", "98 77")) }.andExpect {
             status { isConflict() }
             jsonPath("$.code") { value("email_used") }
+            jsonPath("$") { value(not(hasKey("customer"))) }
         }
         mockMvc.put("/api/customers/{id}", martin.id) { json(mockMvc, admin, used) }.andExpect {
             status { isConflict() }

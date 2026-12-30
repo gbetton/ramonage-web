@@ -8,6 +8,7 @@ import com.gbetton.ramonage.feature.history.ChangeSubject
 import com.gbetton.ramonage.feature.history.ChangedField
 import com.gbetton.ramonage.feature.history.InMemoryChangeLog
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -125,16 +126,54 @@ class CustomerBookTest {
     }
 
     @Test
-    fun `refuses the e-mail of another customer, and tells no change`() {
-        customers.create(camille, by = Author.Admin("admin@example.com"))
-        val paul = customers.create(camille.copy(email = "paul@example.com"), by = Author.Admin("admin@example.com"))
+    fun `refuses the phone of another customer, in either form, and tells no change`() {
+        val holder = customers.create(camille, by = Author.Admin("admin@example.com"))
+        val another = camille.copy(phone = "06 98 76 54 32", email = null)
+        val paul = customers.create(another, by = Author.Admin("admin@example.com"))
         changes.clear()
 
-        assertThrows<CustomerEmailUsedException> { customers.create(camille, by = Author.Admin("admin@example.com")) }
+        for (phone in listOf("06 12 34 56 78", "+33 6 12 34 56 78")) {
+            listOf<() -> Unit>(
+                { customers.create(another.copy(phone = phone), by = Author.Admin("admin@example.com")) },
+                { customers.update(paul.id, another.copy(phone = phone), by = Author.Admin("admin@example.com")) },
+                { customers.updateContactDetails(paul.id, phone, another.address, Author.Customer) },
+            ).forEach { save ->
+                val refused = assertThrows<CustomerPhoneUsedException> { save() }
+                assertEquals(holder.id, refused.holder.id)
+                assertFalse(refused.message.orEmpty().contains("Durand"))
+            }
+        }
+
+        assertEquals("06 98 76 54 32", customers.find(paul.id).fields.phone)
+        assertEquals(2, customers.list().size)
+        assertTrue(changes.isEmpty())
+    }
+
+    @Test
+    fun `lets a customer keep their phone, or write it in its other form`() {
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
+
+        customers.update(stored.id, camille.copy(notes = "Portail."), by = Author.Admin("admin@example.com"))
+        val updated =
+            customers.updateContactDetails(stored.id, "+33 6 12 34 56 78", camille.address, Author.Customer)
+
+        assertEquals("+33 6 12 34 56 78", updated.fields.phone)
+    }
+
+    @Test
+    fun `refuses the e-mail of another customer, and tells no change`() {
+        customers.create(camille, by = Author.Admin("admin@example.com"))
+        val another = camille.copy(phone = anotherPhone())
+        val paul = customers.create(another.copy(email = "paul@example.com"), by = Author.Admin("admin@example.com"))
+        changes.clear()
+
+        assertThrows<CustomerEmailUsedException> {
+            customers.create(camille.copy(phone = anotherPhone()), by = Author.Admin("admin@example.com"))
+        }
         assertThrows<CustomerEmailUsedException> {
             customers.update(
                 paul.id,
-                camille,
+                another,
                 by = Author.Admin("admin@example.com"),
             )
         }
@@ -147,7 +186,7 @@ class CustomerBookTest {
     @Test
     fun `keeps several customers without an e-mail`() {
         val first = customers.create(camille.copy(email = null), by = Author.Admin("admin@example.com"))
-        customers.create(camille.copy(email = " "), by = Author.Admin("admin@example.com"))
+        customers.create(camille.copy(email = " ", phone = anotherPhone()), by = Author.Admin("admin@example.com"))
 
         customers.update(
             first.id,
@@ -162,7 +201,11 @@ class CustomerBookTest {
     fun `changes the rest of a customer whose e-mail was already shared, and lets them take a free one`() {
         // Stored without the check, as before the rule.
         store.insert(camilleFields, by = "admin@example.com")
-        val shared = store.insert(camilleFields.copy(firstName = "Hugo"), by = "admin@example.com")
+        val shared =
+            store.insert(
+                camilleFields.copy(firstName = "Hugo", phone = anotherPhone()),
+                by = "admin@example.com",
+            )
 
         val updated =
             customers.update(
@@ -173,10 +216,18 @@ class CustomerBookTest {
         assertEquals("04 50 11 22 33", updated.fields.phone)
         assertEquals("camille.durand@example.com", updated.fields.email)
 
-        customers.update(shared.id, camille.copy(email = "hugo@example.com"), by = Author.Admin("admin@example.com"))
+        customers.update(
+            shared.id,
+            camille.copy(phone = "04 50 11 22 33", email = "hugo@example.com"),
+            by = Author.Admin("admin@example.com"),
+        )
         // Given up: it is the other customer's alone from now on.
         assertThrows<CustomerEmailUsedException> {
-            customers.update(shared.id, camille, by = Author.Admin("admin@example.com"))
+            customers.update(
+                shared.id,
+                camille.copy(phone = "04 50 11 22 33"),
+                by = Author.Admin("admin@example.com"),
+            )
         }
     }
 

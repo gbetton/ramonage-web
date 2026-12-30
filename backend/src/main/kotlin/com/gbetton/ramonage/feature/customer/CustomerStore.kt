@@ -73,17 +73,18 @@ interface CustomerStore {
         limit: Int,
     ): StoredPage
 
-    /**
-     * Makes whoever else locks the same [email] wait until the end of the transaction, so that two customers saved at
-     * the same time cannot both take it. The customers with another e-mail are saved meanwhile.
-     */
-    fun lockEmail(email: String)
+    /** The customer with this [phone], in either of its forms: `06 12 34 56 78` or `+33 6 12 34 56 78`. */
+    fun findByPhone(phone: String): StoredCustomer?
 
-    /** Whether a customer other than [except] has the [email]. */
-    fun emailUsed(
-        email: String,
-        except: UUID?,
-    ): Boolean
+    /**
+     * Makes whoever else locks the same [phone], in either of its forms, or the same [email], if any, wait until the
+     * end of the transaction, so that two customers saved at the same time cannot both take it. The customers with
+     * others are saved meanwhile. The database refuses a phone twice anyway: with the lock, the refusal tells whose.
+     */
+    fun lockUnique(
+        phone: String,
+        email: String?,
+    )
 
     fun insert(
         fields: CustomerFields,

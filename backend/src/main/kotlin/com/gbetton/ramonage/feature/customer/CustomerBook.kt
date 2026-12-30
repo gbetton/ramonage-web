@@ -57,21 +57,22 @@ class CustomerBook(
         return store.findPage(wanted, sharedEmail, (number - 1L) * PAGE_SIZE, PAGE_SIZE)
     }
 
-    /** Adds a customer, on behalf of [by]; their e-mail must be no other customer's. */
+    /** Adds a customer, on behalf of [by]; their phone and e-mail must be no other customer's. */
     @Transactional
     fun create(
         input: CustomerInput,
         by: Author,
     ): StoredCustomer {
         val fields = input.validated()
-        store.lockFor(fields.email)
+        store.lockUnique(fields.phone, fields.email)
+        store.refuseUsedPhone(fields.phone, except = null)
         store.refuseUsed(fields.email, except = null)
         return store.insert(fields, by.recorded).also { published(it, CustomerChanged.Change.CREATED, emptySet(), by) }
     }
 
     /**
-     * Replaces the details of a customer, on behalf of [by]. A new e-mail must be no other
-     * customer's; one shared since before this rule does not keep the rest from being changed.
+     * Replaces the details of a customer, on behalf of [by]. Their phone must be no other customer's, and neither must
+     * a new e-mail; one shared since before this rule does not keep the rest from being changed.
      */
     @Transactional
     fun update(
@@ -81,8 +82,9 @@ class CustomerBook(
     ): StoredCustomer {
         val fields = input.validated()
         // Before reading the e-mail that the customer has: it could change meanwhile.
-        store.lockFor(fields.email)
+        store.lockUnique(fields.phone, fields.email)
         val previous = store.findToChange(id) ?: throw UnknownCustomerException(id)
+        store.refuseUsedPhone(fields.phone, except = id)
         val emailChanged = fields.email != previous.fields.email
         if (emailChanged) store.refuseUsed(fields.email, except = id)
         val updated = store.update(id, fields, by.recorded) ?: throw UnknownCustomerException(id)
@@ -93,7 +95,7 @@ class CustomerBook(
 
     /**
      * Changes how to reach a customer, on behalf of [by], and nothing else: only the [phone] and the [address] are
-     * checked, since the rest may have been stored before its rules.
+     * checked, since the rest may have been stored before its rules. The phone must be no other customer's.
      */
     @Transactional
     fun updateContactDetails(
@@ -105,6 +107,8 @@ class CustomerBook(
         val newPhone = phone.trim()
         val newAddress = address.trim()
         refuse("phone".takeIf { !FrenchPhone.isValid(newPhone) }, "address".takeIf { !isValidAddress(newAddress) })
+        store.lockUnique(newPhone, email = null)
+        store.refuseUsedPhone(newPhone, except = id)
         return change(id, by) { it.copy(phone = newPhone, address = newAddress) }
     }
 
@@ -189,18 +193,27 @@ private fun CustomerFields.changedFrom(previous: CustomerFields): Set<ChangedFie
         ChangedField.HEATING_SYSTEMS.takeIf { heatingSystems != previous.heatingSystems },
     ).toSet()
 
-/** Without an [email], there is nothing to keep unique, and nobody has to wait. */
-private fun CustomerStore.lockFor(email: String?) {
-    if (email != null) lockEmail(email)
-}
-
 /** Refuses the [email] of a customer other than [except]; it must be locked, so that it stays free. */
 private fun CustomerStore.refuseUsed(
     email: String?,
     except: UUID?,
 ) {
-    if (email != null && emailUsed(email, except)) throw CustomerEmailUsedException()
+    if (email != null && findByEmail(email).any { it.id != except }) throw CustomerEmailUsedException()
 }
+
+/** Refuses the [phone] of a customer other than [except]; it must be locked, so that it stays free. */
+private fun CustomerStore.refuseUsedPhone(
+    phone: String,
+    except: UUID?,
+) {
+    val holder = findByPhone(phone)
+    if (holder != null && holder.id != except) throw CustomerPhoneUsedException(holder)
+}
+
+/** The [holder] has the phone number; neither is in the message, which may be logged. */
+class CustomerPhoneUsedException(
+    val holder: StoredCustomer,
+) : RuntimeException("The phone number is already the one of another customer")
 
 /** Without the address: the message may be logged. */
 class CustomerEmailUsedException : RuntimeException("The e-mail address is already the one of another customer")

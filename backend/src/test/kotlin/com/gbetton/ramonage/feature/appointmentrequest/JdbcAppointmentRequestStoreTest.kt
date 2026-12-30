@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.appointmentrequest
 
 import com.gbetton.ramonage.feature.appointment.AppointmentCustomer
 import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
+import com.gbetton.ramonage.feature.customer.anotherPhone
 import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.services.ServiceKind
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -45,6 +46,12 @@ class JdbcAppointmentRequestStoreTest(
         customerId = customers.insert(camilleFields, by = "admin@example.com").id
     }
 
+    /** Another customer, with a phone number of their own and no e-mail. */
+    private fun insertAnother(lastName: String): UUID =
+        customers
+            .insert(camilleFields.copy(lastName = lastName, phone = anotherPhone(), email = null), by = "a@b.fr")
+            .id
+
     @Test
     fun `keeps a request, its slots in order of preference and its message, without any appointment`() {
         assertNull(store.findLatest(customerId))
@@ -71,7 +78,7 @@ class JdbcAppointmentRequestStoreTest(
 
     @Test
     fun `cancels the waiting request of the customer only, never an answered one`() {
-        val martin = customers.insert(camilleFields.copy(lastName = "Martin", email = null), by = "a@b.fr").id
+        val martin = insertAnother("Martin")
         store.insert(customerId, request)
         answer(RequestState.REFUSED)
         store.insert(martin, request)
@@ -88,7 +95,7 @@ class JdbcAppointmentRequestStoreTest(
 
     @Test
     fun `lets several customers ask for the same slot, and deletes a request with its customer`() {
-        val martin = customers.insert(camilleFields.copy(lastName = "Martin", email = null), by = "a@b.fr").id
+        val martin = insertAnother("Martin")
         assertTrue(store.insert(customerId, request))
         assertTrue(store.insert(martin, request))
 
@@ -99,8 +106,8 @@ class JdbcAppointmentRequestStoreTest(
 
     @Test
     fun `finds the waiting requests only, the oldest first, with their customers`() {
-        val martin = customers.insert(camilleFields.copy(lastName = "Martin", email = null), by = "a@b.fr").id
-        val answered = customers.insert(camilleFields.copy(lastName = "Petit", email = null), by = "a@b.fr").id
+        val martin = insertAnother("Martin")
+        val answered = insertAnother("Petit")
         store.insert(answered, request)
         answer(RequestState.REFUSED)
         store.insert(customerId, request)
@@ -114,7 +121,11 @@ class JdbcAppointmentRequestStoreTest(
 
         val camille =
             camilleFields.run { AppointmentCustomer(customerId, firstName, lastName, checkNotNull(phone), address) }
-        assertEquals(listOf(camille.copy(id = martin, lastName = "Martin"), camille), waiting.map { it.customer })
+        val martinPhone = checkNotNull(customers.find(martin)).fields.phone
+        assertEquals(
+            listOf(camille.copy(id = martin, lastName = "Martin", phone = martinPhone), camille),
+            waiting.map { it.customer },
+        )
         assertEquals(listOf(request.copy(message = null), request), waiting.map { it.request })
         assertEquals(Instant.parse("2020-01-01T00:00:00Z"), waiting.first().sentAt)
         assertEquals(2, store.countWaiting())

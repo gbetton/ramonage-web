@@ -6,6 +6,7 @@ import com.gbetton.ramonage.feature.appointment.AppointmentInput
 import com.gbetton.ramonage.feature.background.BackgroundDispatcher
 import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
+import com.gbetton.ramonage.feature.customer.anotherPhone
 import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.services.ServiceKind
 import com.ninjasquad.springmockk.MockkBean
@@ -108,7 +109,12 @@ class RequestAnswersTest(
     @Test
     fun `changes nothing when the slot is taken, started or not asked for`() {
         val id = waitingId()
-        val other = customers.insert(camilleFields.copy(lastName = "Martin", email = null), by = ADMIN).id
+        val other =
+            customers
+                .insert(
+                    camilleFields.copy(lastName = "Martin", phone = anotherPhone(), email = null),
+                    by = ADMIN,
+                ).id
         // Only over the last half hour of the slot.
         appointments.create(AppointmentInput(other, second.plusSeconds(9000), 60, null), ADMIN)
 

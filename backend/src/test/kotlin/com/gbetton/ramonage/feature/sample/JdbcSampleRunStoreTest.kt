@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.sample
 
 import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
+import com.gbetton.ramonage.feature.customer.anotherPhone
 import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.location.Coordinates
 import org.junit.jupiter.api.AfterEach
@@ -88,7 +89,7 @@ class JdbcSampleRunStoreTest(
     }
 
     private fun customer(address: String): UUID =
-        customers.insert(camilleFields.copy(address = address), by = "admin@example.com").id
+        customers.insert(camilleFields.copy(address = address, phone = anotherPhone()), by = "admin@example.com").id
 
     private fun appointment(
         customerId: UUID,
