@@ -219,7 +219,7 @@ first start.
 **Messages to the phones:** the deployment tells the back end the Firebase project of the instance
 (`RAMONAGE_PHONES_FIREBASE_PROJECT`), with no key nor secret: it sends as its own service account. The Android app of
 the instance must be registered in the same Firebase project, as Firebase refuses to send to a phone of another one.
-Without that variable, as locally, the back end only logs that a phone was not told; everything else works.
+Without that variable, as locally by default, the back end only logs that a phone was not told; everything else works.
 
 ### 7. Check
 

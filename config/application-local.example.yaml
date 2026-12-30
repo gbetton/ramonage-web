@@ -13,6 +13,11 @@ GOOGLE_CONTACTS_TOKEN_KEY: the-64-hexadecimal-characters-of-openssl-rand-hex-32
 #   email:
 #     send: true
 #     site-url: http://localhost:5173
+# Optional: really tells the administrators' phones about the new requests, through this Firebase project, instead of
+# only logging it (see Messages to the administrators' phones in README.md). Under the same "ramonage" as above.
+# ramonage:
+#   phones:
+#     firebase-project: your-firebase-project
 # Optional: the address the emails come from, when it is not DEFAULT_ADMIN_EMAIL.
 # EMAIL_SENDER: contact@example.com
 # Optional: fills the local database with 100 fictitious customers and their appointments, within 60 km of this

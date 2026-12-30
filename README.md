@@ -86,6 +86,19 @@ The access to that account is kept in the database, encrypted with a key of 64 h
 one per instance (`openssl rand -hex 32`): `GOOGLE_CONTACTS_TOKEN_KEY` in `config/application-local.yaml` locally, as an
 environment variable elsewhere. The back end does not start without it; with a new key, connect the account again.
 
+### Messages to the administrators' phones
+
+The back end tells the Android app about each new callback or appointment request, through Firebase Cloud Messaging.
+Locally, this is only written to the log, unless you set it up:
+
+1. in the [Firebase console](https://console.firebase.google.com), register the debug version of the Android app in the
+   project of the test instance;
+2. give the back end your access to Google Cloud: `gcloud auth application-default login`
+   (`gcloud auth application-default revoke` ends it);
+3. set `ramonage.phones.firebase-project` in `config/application-local.yaml`, then restart the back end.
+
+The deployed instances are set up by the deployment: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## User guide
 
 The main features are described here, with screenshots and made-up data, as they are added.
