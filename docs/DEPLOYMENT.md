@@ -1,7 +1,7 @@
 # Deployment
 
-The app runs as two instances, test and production, each in its own Google Cloud and Firebase project, at no cost
-within the free quotas:
+The app runs as two instances, test and production, each in its own Google Cloud and Firebase project. It is meant to
+stay within the free quotas, but nothing stops it from going over them: see [Free quotas](#free-quotas).
 
 | Part | Where | Test | Production |
 | --- | --- | --- | --- |
@@ -21,6 +21,38 @@ Federation: no key is stored in GitHub.
 
 The choices behind this setup are in [CONVENTIONS.md](CONVENTIONS.md#technical-decisions) ("Hosting").
 
+## Free quotas
+
+Beyond its free quota, each service is billed, to the cent. The quotas are those of the pages linked below, read on
+2026-12-30, in US dollars without tax: check them again before adding a service, a secret or a scheduled job. Most are
+**shared by all the projects of a billing account**, so by the two instances.
+
+| Service | Free each month | Beyond | Use of the two instances |
+| --- | --- | --- | --- |
+| [Secret Manager](https://cloud.google.com/secret-manager/pricing) | 6 active versions and 10,000 reads, per billing account | $0.06 per version, $0.03 per 10,000 reads | 4 versions: 2 secrets per instance, one version each. A disabled version counts, only a destroyed one does not |
+| [Cloud Run](https://cloud.google.com/run/pricing), back end | 2 million requests, 180,000 vCPU-seconds and 360,000 GiB-seconds, per billing account | $0.40 per million requests, $0.000024 per vCPU-second, $0.0000025 per GiB-second | 1 vCPU and 1 GiB while it answers: 50 hours in all are free |
+| Cloud Run, backup job | 240,000 vCPU-seconds and 450,000 GiB-seconds, per billing account | $0.000018 per vCPU-second, $0.000002 per GiB-second | 1 vCPU and 1 GiB, at most an hour each night per instance |
+| Cloud Run, data sent to the internet | The page gives no free quota for Europe | [By the GiB](https://cloud.google.com/vpc/network-pricing) | The queries to Neon and the calls to the IGN: small, but perhaps not free |
+| [Artifact Registry](https://cloud.google.com/artifact-registry/pricing) | 0.5 GiB, per billing account | about $0.10 per GiB | 0.34 GB for the test instance alone: **two instances go over it**, by about $0.02 a month |
+| [Cloud Scheduler](https://cloud.google.com/scheduler/pricing) | 3 jobs, even paused, per billing account | $0.10 per job | 2 jobs |
+| [Cloud Tasks](https://cloud.google.com/tasks/pricing) | 1 million operations, per billing account | $0.40 per million | A few for each change to a customer or an appointment |
+| [Firebase Hosting](https://firebase.google.com/pricing) | 10 GB stored, and 360 MB sent **per day**, per project | $0.026 per GB stored, $0.15 per GB sent | The front end |
+| [Cloud Logging](https://cloud.google.com/stackdriver/pricing) | 50 GiB, per project | $0.50 per GiB | The logs of the back end and of the backups |
+| [Cloud Monitoring](https://cloud.google.com/stackdriver/pricing), alerts | Free until September 2027 at least | Then $0.35 for each metric of an alert | One alert per instance, on the logs, without a metric |
+
+The database is billed apart, by [Neon](https://neon.com/pricing).
+
+**Known limit: Secret Manager is not the best choice for the cost.** The two instances use 4 of its 6 free versions: a
+third instance would leave none, a secret for each value would be billed again, and scripts are needed to stay under the
+limit. The secrets of the GitHub environments, given to Cloud Run at each deployment, would cost nothing and need less
+code. They were not chosen because GitHub would then hold the access to the database, the values would be readable in the
+configuration of Cloud Run, and each renewal of the access to Google Drive would need a deployment. To look at again if
+the free quota changes or is no longer enough.
+
+**See what is billed:** "Billing", "Reports" in the [Google Cloud console](https://console.cloud.google.com/billing),
+grouped by service. **Stop everything:** `gcloud billing projects unlink <project>`: the instance no longer works, and
+Google may delete what it holds, its secrets included.
+
 ## Once
 
 1. Install the Google Cloud CLI and sign in (the Firebase CLI is only used by the deployment, in GitHub Actions):
@@ -32,7 +64,7 @@ The choices behind this setup are in [CONVENTIONS.md](CONVENTIONS.md#technical-d
 
 2. In the [Google Cloud console](https://console.cloud.google.com/billing), create a billing account (a card is
    needed, even for the free quotas), then a **budget** on it, for example 5 €, with e-mail alerts at 50 %, 90 % and
-   100 %. A budget only warns: it never stops anything.
+   100 %. A budget only warns: it never stops anything, and one of 5 € says nothing of a few cents.
 
 ## For each instance
 
