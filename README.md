@@ -118,10 +118,10 @@ wrong password.
 
 ![The sign-in of the customers: the button to sign in with Google, the email address, the password, the link for a forgotten password, and the button to choose a password for the first sign-in](docs/images/customer-sign-in.png)
 
-The customer space greets the customer and shows the date, the time and the address of their next appointment, when
-the last one took place, then what their record holds: the phone number and the address under
-**Vos coordonnées**, the insert types, the heating systems and the connecting flue pipe under **Vos appareils**. They
-stay signed in when they reload the page; **Se déconnecter** ends the session, as do 30 minutes without use.
+The customer space greets the customer and shows the date, the time, the services and the address of their next
+appointment, when the last one took place and what for, then what their record holds: the phone number and the address
+under **Vos coordonnées**, the insert types, the heating systems and the connecting flue pipe under **Vos appareils**.
+They stay signed in when they reload the page; **Se déconnecter** ends the session, as do 30 minutes without use.
 
 **Modifier** turns **Vos coordonnées** into a form in place, to change the phone number and the address, suggested while
 typing, and **Vos appareils**, to choose the insert types, the heating systems and whether there is a connecting flue
@@ -134,18 +134,21 @@ The name of the company, at the top of the customer space and of its sign-in, le
 
 **Demander un rendez-vous** opens the page to ask for one. The customer says what is needed, **Ramonage**, **Nettoyage
 de toit** or both: the calendar then shows the days with a free slot long enough for it, from the next day to 3 months
-ahead, the others being struck through, and beside it the times of the day chosen. **Votre demande** sums up the
-services, the slot and the address, and **Envoyer la demande** sends it. The slots leave out the Sundays and the public
-holidays, and follow the working hours, the absences and the appointments of the agenda, and the [duration of the
-services](#administrators), at the time in France.
+ahead, the others being struck through, and beside it the times of the day chosen. A click on a time adds it to **Votre
+demande**, up to three of them, on the same day or not, in order of preference; another click on it, or its cross in the
+list, removes it. A line above the times says how many can still be added. **Votre demande** sums up the services, the
+slots, each from its start to its end, and the address, and has room for a **Message**, such as how to get in. **Envoyer
+la demande** sends it. The slots leave out the Sundays and the public holidays, and follow the working hours, the
+absences and the appointments of the agenda, and the [duration of the services](#administrators), at the time in France.
 
 ![The page to ask for an appointment: the services, the calendar with the days that have a free slot, and the times of the day chosen](docs/images/customer-request.png)
 
-The space then shows the request, **En attente de réponse**: it is not an appointment yet, and its slot is still offered
-to the other customers. A customer has one waiting request at a time. A refused request says so, and **Choisir un autre
+The space then shows the request, **En attente de réponse**, with its slots and its message: it is not an appointment
+yet, and its slots are still offered to the other customers. A customer has one waiting request at a time. **Annuler la
+demande** cancels it, once confirmed, and another one can be sent. A refused request says so, and **Choisir un autre
 créneau** opens the page again with the same services.
 
-![The customer space with a request that waits for an answer: the service and the slot asked for](docs/images/customer-request-waiting.png)
+![The customer space with a request that waits for an answer: the service, the slots in order of preference, the message, and the button to cancel it](docs/images/customer-request-waiting.png)
 
 **Mot de passe oublié ?** and, for the first sign-in, **Choisir mon mot de passe** each open a page that sends a link by
 email: the customer gives the address of their record, chooses **Recevoir le lien**, and receives a link that works

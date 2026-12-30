@@ -284,16 +284,20 @@ single transaction.
   hours, the absences and the appointments, in the time of France. For the administrators (`/api/free-slots`), a slot
   says whether it falls in an absence, since they can still book it, whether to suggest it, and which customers have an
   appointment beside it, for the apps to look for the near ones. For a customer (`/api/customer-space/free-slots`), it
-  only gives the starts to suggest, from the next day to 3 months ahead (#180), and nothing else. Nothing is suggested
-  on a Sunday nor on a public holiday of metropolitan France, which `PublicHolidays` works out for each year.
-- Sending a request checks that its slot is still offered, and answers 409 with the reason otherwise, as when another
-  request of the customer already waits.
+  only gives the slots to suggest, each with its start and its end, from the next day to 3 months ahead (#180), and
+  nothing else. Nothing is suggested on a Sunday nor on a public holiday of metropolitan France, which `PublicHolidays`
+  works out for each year.
+- Sending a request checks that its slots are all still offered, and answers 409 with the reason otherwise, as when
+  another request of the customer already waits.
 - A request takes nothing in the agenda. Accepting it, in a single transaction, locks the request, checks that it is
   still `waiting`, calls `AppointmentBook.create`, which locks the appointments and refuses a slot taken meanwhile,
   then closes the request and queues the email. Two administrators at once, or a customer who cancels meanwhile, get
   409.
-- A request holds one to three slots, in order of preference, as decided by the owner (#182). `appointment_request_slot`
-  allows it from the start, so that #181, which sends a single one, changes no table later.
+- A request holds one to three slots, in order of preference, as decided by the owner (#182), and a message if the
+  customer adds one, as long as the notes of an appointment (#183). Only the starts are kept: the end shown follows the
+  durations of the services, like the appointment that accepting the request would make.
+- A customer cancels the request while it waits, with a single `UPDATE` on that state: nothing changes once an
+  administrator has answered, the API then says so with 409, and the customer sees the answer (#185).
 - An appointment for both services lasts the sum of the two durations, as decided by the owner (#179): 1 hour for a
   sweeping and 2 hours for a roof cleaning, until the administrators change them.
 
