@@ -211,6 +211,8 @@ erDiagram
 
 - A list of services is a `TEXT[]` with a `CHECK`, like `customer.inserts`; a missing one means chimney sweeping for
   a new appointment, and changes nothing for an existing one, so that the calls of the Android app still work.
+- "One phone number, one customer" is a unique index on `national_phone(customer.phone)`, which gives the two forms of a
+  number the same value (#256). An email address is only checked in the code, as some records shared one before (#253).
 - "One waiting request at most" is a unique index on the customer where the state is `waiting`, not only a check in the
   code.
 - A migration takes the next number free on `main`. When `main` takes it first, the migration is renumbered while its

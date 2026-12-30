@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.location
 
 import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
+import com.gbetton.ramonage.feature.customer.anotherPhone
 import com.gbetton.ramonage.feature.customer.camilleFields
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -31,7 +32,7 @@ class JdbcCustomerLocationStoreTest(
     }
 
     private fun customer(address: String) =
-        customers.insert(camilleFields.copy(address = address), by = "admin@example.com").id
+        customers.insert(camilleFields.copy(address = address, phone = anotherPhone()), by = "admin@example.com").id
 
     @Test
     fun `finds the addresses not located yet, and those changed since`() {

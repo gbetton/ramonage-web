@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.appointment
 
 import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
+import com.gbetton.ramonage.feature.customer.anotherPhone
 import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.services.ServiceKind
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -120,7 +121,12 @@ class JdbcAppointmentStoreTest(
         val past = store.insert(visit(monday.minus(Duration.ofDays(30))), by = "admin@example.com")
         val upcoming = store.insert(visit(monday.plus(Duration.ofDays(7))), by = "admin@example.com")
         val today = store.insert(visit(), by = "admin@example.com")
-        val otherId = customers.insert(camilleFields.copy(lastName = "Martin"), by = "admin@example.com").id
+        val otherId =
+            customers
+                .insert(
+                    camilleFields.copy(lastName = "Martin", phone = anotherPhone()),
+                    by = "admin@example.com",
+                ).id
         store.insert(visit(monday.plus(Duration.ofDays(1))).copy(customerId = otherId), by = "admin@example.com")
 
         assertEquals(listOf(upcoming, today, past), store.findByCustomer(customerId))

@@ -5,6 +5,7 @@ import com.gbetton.ramonage.feature.auth.CustomerGoogleSignIn
 import com.gbetton.ramonage.feature.contacts.FakeGoogle
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerInput
+import com.gbetton.ramonage.feature.customer.anotherPhone
 import com.gbetton.ramonage.feature.customeraccount.LinkToken
 import com.gbetton.ramonage.feature.opening.SiteOpening
 import com.gbetton.ramonage.feature.opening.SiteOpeningMemory
@@ -62,7 +63,7 @@ class CustomerSessionTest(
         CustomerInput(
             firstName = "Camille",
             lastName = "Durand",
-            phone = "06 39 98 45 67",
+            phone = anotherPhone(),
             email = email,
             address = "Annecy",
             notes = null,

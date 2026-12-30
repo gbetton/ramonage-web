@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.customer
 
 import com.gbetton.ramonage.common.Insert
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * A made-up customer with every field filled in, valid and in its stored form: tests change only what matters to them
@@ -18,3 +19,9 @@ val camilleFields =
         fluePipe = true,
         heatingSystems = setOf(HeatingSystem.WOOD_STOVE, HeatingSystem.INSERT),
     )
+
+private val phonesGiven = AtomicInteger()
+
+/** A made-up phone number, another one at each call: a number belongs to a single customer. */
+fun anotherPhone(): String =
+    phonesGiven.incrementAndGet().let { "07 00 %02d %02d %02d".format(it / 10_000, it / 100 % 100, it % 100) }

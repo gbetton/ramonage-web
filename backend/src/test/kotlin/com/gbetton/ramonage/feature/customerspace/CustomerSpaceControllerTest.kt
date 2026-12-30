@@ -18,6 +18,7 @@ import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.availability.OfferedSlot
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerFields
+import com.gbetton.ramonage.feature.customer.CustomerPhoneUsedException
 import com.gbetton.ramonage.feature.customer.HeatingSystem
 import com.gbetton.ramonage.feature.customer.InvalidCustomerException
 import com.gbetton.ramonage.feature.customer.StoredCustomer
@@ -207,6 +208,17 @@ class CustomerSpaceControllerTest(
 
         for (body in listOf("""{"phone": "04 50", "address": "Thônes"}""", """{"phone": "04 50 11 22 33"}""")) {
             change("contact-details", body).andExpect { status { isBadRequest() } }
+        }
+    }
+
+    @Test
+    fun `refuses the phone of another customer, without telling whose it is`() {
+        every { customers.updateContactDetails(any(), any(), any(), any()) } throws
+            CustomerPhoneUsedException(stored(fields("Paul")))
+
+        change("contact-details", """{"phone": "04 50 11 22 33", "address": "Thônes"}""").andExpect {
+            status { isConflict() }
+            content { string("") }
         }
     }
 

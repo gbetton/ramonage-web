@@ -331,6 +331,10 @@ paths:
           description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
         '403':
           description: An administrator is signed in, not a customer.
+        '409':
+          description: >-
+            The phone number, in either form, is already the one of another customer, without telling whose. Nothing is
+            changed.
   /customer-space/installation:
     put:
       tags: [customer-space]
@@ -612,8 +616,9 @@ paths:
           description: There is no such callback request.
         '409':
           description: >-
-            A customer was already created from this request (code customer_exists), or the e-mail address is already
-            the one of another customer (code email_used). Nothing is changed.
+            A customer was already created from this request (code customer_exists), or the phone number (code
+            phone_used) or the e-mail address (code email_used) is already the one of another customer. Nothing is
+            changed.
           content:
             application/json:
               schema:
@@ -1041,7 +1046,7 @@ paths:
         '401':
           description: Nobody is signed in.
         '409':
-          $ref: '#/components/responses/CustomerEmailUsed'
+          $ref: '#/components/responses/CustomerNotUnique'
   /customers/page:
     get:
       tags: [customer-pages]
@@ -1117,8 +1122,9 @@ paths:
       operationId: updateCustomer
       summary: Change a customer's details
       description: >-
-        Replaces every field; an empty optional field is removed. Only a new e-mail address is checked against the other
-        customers: one that already shares its address can still be changed.
+        Replaces every field; an empty optional field is removed. The phone number must be no other customer's. Only a
+        new e-mail address is checked against the other customers: one that already shares its address can still be
+        changed.
       requestBody:
         required: true
         content:
@@ -1139,7 +1145,7 @@ paths:
         '404':
           description: There is no such customer.
         '409':
-          $ref: '#/components/responses/CustomerEmailUsed'
+          $ref: '#/components/responses/CustomerNotUnique'
     delete:
       tags: [customers]
       operationId: deleteCustomer
@@ -2053,10 +2059,10 @@ components:
         type: string
       example: secretariat@example.com
   responses:
-    CustomerEmailUsed:
+    CustomerNotUnique:
       description: >-
-        The e-mail address is already the one of another customer: the answer gives the code email_used. Nothing is
-        changed.
+        The phone number, in either form, or the e-mail address is already the one of another customer: the answer gives
+        the code phone_used, with that customer, or email_used. Nothing is changed.
       content:
         application/json:
           schema:
@@ -2952,10 +2958,28 @@ components:
       properties:
         code:
           type: string
-          enum: [email_used, customer_exists]
+          enum: [phone_used, email_used, customer_exists]
           description: >-
-            Why the customer was not saved. email_used: the e-mail address is already the one of another customer.
-            customer_exists: a customer was already created from the callback request.
+            Why the customer was not saved. phone_used: the phone number is already the one of another customer.
+            email_used: the e-mail address is already the one of another customer. customer_exists: a customer was
+            already created from the callback request.
+        customer:
+          $ref: '#/components/schemas/CustomerName'
+    CustomerName:
+      type: object
+      required: [id, lastName]
+      description: >-
+        Which customer has a phone number, in either form. In a conflict: with the code phone_used only.
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+          example: Camille
+        lastName:
+          type: string
+          example: Durand
     CustomerPage:
       type: object
       required: [customers, total, pageSize, nextAppointments, sharedEmailCount]

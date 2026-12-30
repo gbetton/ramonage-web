@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.appointment
 
 import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
+import com.gbetton.ramonage.feature.customer.anotherPhone
 import com.gbetton.ramonage.feature.customer.camilleFields
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -27,7 +28,7 @@ class JdbcNextAppointmentsTest(
     private val monday: Instant = Instant.parse("2026-12-07T08:30:00Z")
 
     private fun customer(lastName: String): UUID =
-        customers.insert(camilleFields.copy(lastName = lastName), by = "admin@example.com").id
+        customers.insert(camilleFields.copy(lastName = lastName, phone = anotherPhone()), by = "admin@example.com").id
 
     private fun visit(
         customerId: UUID,

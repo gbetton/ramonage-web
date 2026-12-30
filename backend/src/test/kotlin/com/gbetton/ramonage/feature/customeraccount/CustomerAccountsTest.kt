@@ -6,6 +6,7 @@ import com.gbetton.ramonage.feature.background.BackgroundDispatcher
 import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerInput
+import com.gbetton.ramonage.feature.customer.anotherPhone
 import com.gbetton.ramonage.feature.email.EmailMessage
 import com.gbetton.ramonage.feature.email.EmailQueue
 import com.gbetton.ramonage.feature.email.EmailSender
@@ -74,7 +75,7 @@ class CustomerAccountsTest(
     ) = CustomerInput(
         firstName = "Camille",
         lastName = lastName,
-        phone = "06 39 98 45 67",
+        phone = anotherPhone(),
         email = email,
         address = "Annecy",
         notes = null,

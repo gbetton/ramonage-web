@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.api.model.CustomerConflict
 import com.gbetton.ramonage.feature.customer.CustomerEmailUsedException
+import com.gbetton.ramonage.feature.customer.CustomerPhoneUsedException
 import com.gbetton.ramonage.feature.customer.InvalidCustomerException
 import com.gbetton.ramonage.feature.customer.conflict
 import org.springframework.http.ResponseEntity
@@ -19,6 +20,9 @@ class CallbackErrorHandler {
 
     @ExceptionHandler(CallbackCustomerExistsException::class)
     fun customerExists(): ResponseEntity<CustomerConflict> = conflict(CustomerConflict.Code.CUSTOMER_EXISTS)
+
+    @ExceptionHandler(CustomerPhoneUsedException::class)
+    fun phoneUsed(exception: CustomerPhoneUsedException): ResponseEntity<CustomerConflict> = conflict(exception)
 
     @ExceptionHandler(CustomerEmailUsedException::class)
     fun emailUsed(): ResponseEntity<CustomerConflict> = conflict(CustomerConflict.Code.EMAIL_USED)

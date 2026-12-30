@@ -9,10 +9,12 @@ import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.feature.address.AddressSearch
 import com.gbetton.ramonage.feature.auth.signedInCustomer
 import com.gbetton.ramonage.feature.customer.CustomerBook
+import com.gbetton.ramonage.feature.customer.CustomerPhoneUsedException
 import com.gbetton.ramonage.feature.customer.InvalidCustomerException
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.toHeatingSystems
 import com.gbetton.ramonage.feature.customer.toInserts
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RequestMapping
@@ -59,6 +61,10 @@ class CustomerSpaceController(
 
     @ExceptionHandler(InvalidCustomerException::class)
     fun invalid(): ResponseEntity<Unit> = ResponseEntity.badRequest().build()
+
+    // Without whose it is: it is another customer's record.
+    @ExceptionHandler(CustomerPhoneUsedException::class)
+    fun phoneUsed(): ResponseEntity<Unit> = ResponseEntity.status(HttpStatus.CONFLICT).build()
 
     // Every request that reaches this controller is signed in, checked by RouteAccess.
     private fun currentId(): UUID = checkNotNull(signedInCustomer()).customerId

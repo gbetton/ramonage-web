@@ -58,7 +58,7 @@ class CustomerPageControllerTest(
                     CustomerInput(
                         firstName = "Camille",
                         lastName = name,
-                        phone = "06 12 34 56 78",
+                        phone = anotherPhone(),
                         email = null,
                         address = "12 Rue des Lilas 74000 Annecy",
                         notes = null,
@@ -114,7 +114,9 @@ class CustomerPageControllerTest(
         noNextAppointment()
         add("Durand")
         // Stored without the check, as before it was refused.
-        listOf("Martin", "Petit").forEach { store.insert(camilleFields.copy(lastName = it), "admin@example.com") }
+        listOf("Martin", "Petit").forEach {
+            store.insert(camilleFields.copy(lastName = it, phone = anotherPhone()), "admin@example.com")
+        }
 
         mockMvc.get("/api/customers/page") { with(admin) }.andExpect {
             jsonPath("$.total") { value(3) }

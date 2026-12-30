@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.appointment
 
 import com.gbetton.ramonage.feature.customer.JdbcCustomerStore
+import com.gbetton.ramonage.feature.customer.anotherPhone
 import com.gbetton.ramonage.feature.customer.camilleFields
 import com.gbetton.ramonage.feature.location.Coordinates
 import com.gbetton.ramonage.feature.location.Route
@@ -41,7 +42,7 @@ class JdbcAppointmentLegsTest(
     }
 
     private fun customer(lastName: String): UUID =
-        customers.insert(camilleFields.copy(lastName = lastName), by = "admin@example.com").id
+        customers.insert(camilleFields.copy(lastName = lastName, phone = anotherPhone()), by = "admin@example.com").id
 
     private fun visit(
         customerId: UUID,

@@ -61,30 +61,22 @@ class JdbcCustomerStore(
         return StoredPage(customers, total, sharedEmailCount)
     }
 
-    override fun lockEmail(email: String) {
-        // Two keys, the first for the e-mails: never the lock of a background work, which has a single one.
+    override fun findByPhone(phone: String): StoredCustomer? =
         jdbcClient
-            .sql("SELECT pg_advisory_xact_lock(hashtext('customer.email'), hashtext(:email))")
-            .param("email", email)
-            .query { _, _ -> }
-            .list()
-    }
+            .sql("SELECT $COLUMNS FROM customer WHERE national_phone(phone) = national_phone(:phone)")
+            .param("phone", phone)
+            .query { rs, _ -> rs.toStoredCustomer() }
+            .optional()
+            .orElse(null)
 
-    override fun emailUsed(
-        email: String,
-        except: UUID?,
-    ): Boolean =
-        jdbcClient
-            .sql(
-                """
-                SELECT EXISTS (
-                    SELECT 1 FROM customer WHERE email = :email AND id IS DISTINCT FROM CAST(:except AS UUID)
-                )
-                """.trimIndent(),
-            ).param("email", email)
-            .param("except", except)
-            .query(Boolean::class.java)
-            .single()
+    // Always in this order: two transactions cannot each hold what the other one waits for.
+    override fun lockUnique(
+        phone: String,
+        email: String?,
+    ) {
+        jdbcClient.lock("customer.phone", "national_phone(:value)", phone)
+        if (email != null) jdbcClient.lock("customer.email", ":value", email)
+    }
 
     override fun insert(
         fields: CustomerFields,
@@ -147,6 +139,22 @@ class JdbcCustomerStore(
             ))
             """
     }
+}
+
+/**
+ * Locks the [value] of a [field] until the end of the transaction, as the SQL expression [compared] makes it. Two keys,
+ * the first for the field: never the lock of a background work, which has a single one.
+ */
+private fun JdbcClient.lock(
+    field: String,
+    compared: String,
+    value: String,
+) {
+    sql("SELECT pg_advisory_xact_lock(hashtext(:field), hashtext($compared))")
+        .param("field", field)
+        .param("value", value)
+        .query { _, _ -> }
+        .list()
 }
 
 /** The customer [id] that [sql] selects, or null if it is not there. */
