@@ -133,9 +133,18 @@ class JdbcCallbackRequestStore(
     }
 
     private companion object {
+        // With the customer who has the number, one at most: national_phone() and its unique index come from V54.
         const val SELECT =
-            "SELECT id, services, inserts, last_name, first_name, phone, town, sent_at, handled_at, customer_id " +
-                "FROM callback_request"
+            """
+            SELECT id, services, inserts, last_name, first_name, phone, town, sent_at, handled_at, customer_id,
+                phone_customer_id, phone_customer_first_name, phone_customer_last_name
+            FROM callback_request
+            LEFT JOIN (
+                SELECT id AS phone_customer_id, first_name AS phone_customer_first_name,
+                    last_name AS phone_customer_last_name, national_phone(phone) AS customer_phone
+                FROM customer
+            ) AS phone_customer ON customer_phone = national_phone(phone)
+            """
 
         const val ORDER = "handled_at DESC NULLS FIRST, sent_at, id"
 
@@ -169,6 +178,10 @@ private fun ResultSet.toRequest() =
         sentAt = getObject("sent_at", OffsetDateTime::class.java).toInstant(),
         handledAt = getObject("handled_at", OffsetDateTime::class.java)?.toInstant(),
         customerId = getObject("customer_id", UUID::class.java),
+        phoneCustomer =
+            getObject("phone_customer_id", UUID::class.java)?.let { id ->
+                PhoneCustomer(id, getString("phone_customer_first_name"), getString("phone_customer_last_name"))
+            },
     )
 
 @Suppress("UNCHECKED_CAST") // A TEXT[] column is read as an array of strings.

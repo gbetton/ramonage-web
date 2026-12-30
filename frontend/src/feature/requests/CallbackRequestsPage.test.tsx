@@ -264,6 +264,29 @@ describe('CallbackRequestsPage', () => {
     expect(screen.getByRole('button', { name: 'Créer le client Faure Inès' })).toBeInTheDocument();
   });
 
+  it('leads to the customer who has the number, and does not offer to create them', async () => {
+    const holder = { id: customer.id, firstName: 'Hugo', lastName: 'Arnaud' };
+    renderPage([{ ...both, phoneCustomer: holder }, roof]);
+
+    const link = await screen.findByRole('link', { name: 'Arnaud Hugo' });
+    expect(link).toHaveAttribute('href', `/clients/${customer.id}`);
+    expect(link.parentElement).toHaveTextContent('Client : Arnaud Hugo');
+    expect(screen.queryByRole('link', { name: 'Perrin Marc' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Créer le client Perrin Marc' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Marquer comme traitée la demande de Perrin Marc' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Créer le client Faure Inès' })).toBeInTheDocument();
+    expect(screen.getAllByText(/^Client :/)).toHaveLength(1);
+  });
+
+  it('names once the customer created from a request, when they still have its number', async () => {
+    const { id, lastName } = customer;
+    const handledAt = '2026-12-25T10:20:00';
+    renderPage([{ ...both, handledAt, customerId: id, phoneCustomer: { id, firstName: 'Marc', lastName } }]);
+
+    expect(await screen.findByRole('link', { name: 'Perrin Marc' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Client :/)).not.toBeInTheDocument();
+  });
+
   it('puts a handled request back among the ones to handle', async () => {
     stubRequests([{ ...both, handledAt: '2026-12-25T10:20:00' }]);
     const user = userEvent.setup();

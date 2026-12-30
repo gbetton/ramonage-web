@@ -375,6 +375,9 @@ name, phone number or town, whatever the accents, the capitals and the spaces, a
 what it finds. The counts beside the titles then give how many it found; the badge of the sidebar still counts every
 request to handle.
 
+When the number is the one of a customer, **Client**, under the name, leads to their record: the person to call back is
+already known, and the row has no button to create them.
+
 The person with a plus sign opens the form of a new customer, already filled in with the name, the phone number, the
 insert types and the town, to be completed with the street. Once the customer is saved, the request is marked as handled
 and their page opens. From then on, the name in the list leads to the customer, and deleting the customer deletes the
@@ -382,7 +385,7 @@ request too. A request handled without a customer can still get one from **Trait
 
 A request is deleted 6 months after it was sent, handled or not; the customer created from it stays.
 
-![The callback requests to handle, with the page number, the arrows and the search box beside the title, each request with a button to create the customer and a check at the end of its row, then the first handled ones in grey, each with an arrow to put it back, some of them with a link to their customer](docs/images/callback-requests.png)
+![The callback requests to handle, with the page number, the arrows and the search box beside the title, the first one with a link to the customer who has its number, the other with a button to create the customer, each with a check at the end of its row, then the first handled ones in grey, each with an arrow to put it back, some of them with a link to their customer](docs/images/callback-requests.png)
 
 ### History
 

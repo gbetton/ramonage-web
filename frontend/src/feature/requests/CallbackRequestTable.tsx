@@ -66,6 +66,7 @@ export function CallbackRequestTable({
                   {sortName(request)}
                 </Link>
               )}
+              <PhoneCustomer request={request} />
             </td>
             <td className={styles.number}>
               <a href={telAddress(request.phone)} className={textLink.link}>
@@ -90,7 +91,8 @@ export function CallbackRequestTable({
             </td>
             <td>
               <div className={styles.actions}>
-                {request.customerId === undefined && (
+                {/* Refused for the number of a customer. */}
+                {request.customerId === undefined && request.phoneCustomer === undefined && (
                   <CreateCustomerButton request={request} onClick={onCreateCustomer} />
                 )}
                 {action(request)}
@@ -100,6 +102,22 @@ export function CallbackRequestTable({
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** The customer who has the number of a request, unless its name already leads to them. */
+function PhoneCustomer({ request: { phoneCustomer, customerId } }: { request: ReceivedCallbackRequest }) {
+  const { t } = useTranslation();
+  if (phoneCustomer === undefined || phoneCustomer.id === customerId) {
+    return null;
+  }
+  return (
+    <div className={styles.phoneCustomer}>
+      {t('callbackRequests.phoneCustomer')}{' '}
+      <Link to={customerPath(phoneCustomer.id)} className={textLink.link}>
+        {sortName(phoneCustomer)}
+      </Link>
+    </div>
   );
 }
 

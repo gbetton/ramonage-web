@@ -5,6 +5,7 @@ import com.gbetton.ramonage.api.model.CallbackRequestChange
 import com.gbetton.ramonage.api.model.CallbackRequestPage
 import com.gbetton.ramonage.api.model.Customer
 import com.gbetton.ramonage.api.model.CustomerDetails
+import com.gbetton.ramonage.api.model.CustomerName
 import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.api.model.ReceivedCallbackRequest
 import com.gbetton.ramonage.common.FrenchPhone
@@ -112,4 +113,5 @@ private fun StoredCallbackRequest.toApi() =
         sentAt = sentAt.atOffset(ZoneOffset.UTC),
         handledAt = handledAt?.atOffset(ZoneOffset.UTC),
         customerId = customerId,
+        phoneCustomer = phoneCustomer?.let { CustomerName(it.id, it.lastName, it.firstName) },
     )

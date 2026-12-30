@@ -679,6 +679,7 @@
     "loadError": "Les demandes de rappel n'ont pas pu être chargées. Rechargez la page.",
     "empty": "Aucune demande de rappel.",
     "inserts": "Insert : {{types}}",
+    "phoneCustomer": "Client :",
     "allHandled": "Aucune demande de rappel à traiter.",
     "handledTitle": "Traitées",
     "markHandled": "Marquer comme traitée la demande de {{name}}",
