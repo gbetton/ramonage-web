@@ -56,6 +56,17 @@ class JdbcAppointmentRequestStore(
             .update()
     }
 
+    // A single statement: an answer given at the same time comes either before, and nothing waits any more, or after.
+    override fun cancel(customerId: UUID): Boolean =
+        jdbcClient
+            .sql(
+                """
+                UPDATE appointment_request SET state = 'cancelled'
+                WHERE customer_id = :customerId AND state = 'waiting'
+                """.trimIndent(),
+            ).param("customerId", customerId)
+            .update() > 0
+
     override fun findLatest(customerId: UUID): StoredAppointmentRequest? =
         jdbcClient
             .sql(

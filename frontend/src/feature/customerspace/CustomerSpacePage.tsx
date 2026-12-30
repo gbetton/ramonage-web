@@ -7,9 +7,10 @@ import { APPOINTMENT_REQUEST_PATH, CUSTOMER_SPACE_PATH } from './customerSpacePa
 import { InstallationCard } from './InstallationCard';
 import { LastAppointment } from './LastAppointment';
 import { NextAppointment } from './NextAppointment';
+import { PassingNotice } from './PassingNotice';
 import { RequestCard } from './RequestCard';
-import { RequestSentNotice } from './RequestSentNotice';
 import { SpaceScreen } from './SpaceScreen';
+import { RequestAnsweredError, useCancelAppointmentRequest } from './useAppointmentRequest';
 
 /** What the page to ask for an appointment tells this one, once the request is sent. */
 export interface SpaceState {
@@ -22,6 +23,8 @@ export function CustomerSpacePage() {
   const navigate = useNavigate();
   const justSent = (useLocation().state as SpaceState | null)?.requestSent === true;
   const [sent] = useState(justSent);
+  // Here rather than in the card of the request, which goes with it.
+  const cancel = useCancelAppointmentRequest();
 
   // Said once: the browser keeps the state in its history, and would give it again each time the page is loaded.
   useEffect(() => {
@@ -52,8 +55,18 @@ export function CustomerSpacePage() {
       {(customer) => (
         <>
           {/* Nothing to tell any more once the request is answered. */}
-          {sent && customer.appointmentRequest?.state === 'waiting' && <RequestSentNotice />}
-          {customer.appointmentRequest !== undefined && <RequestCard request={customer.appointmentRequest} />}
+          {sent && customer.appointmentRequest?.state === 'waiting' && (
+            <PassingNotice>{t('customerSpace.request.sent')}</PassingNotice>
+          )}
+          {cancel.isSuccess && <PassingNotice>{t('customerSpace.request.cancelled')}</PassingNotice>}
+          {cancel.error instanceof RequestAnsweredError && (
+            <p role="alert" className={styles.answered}>
+              {t('customerSpace.request.answered')}
+            </p>
+          )}
+          {customer.appointmentRequest !== undefined && (
+            <RequestCard request={customer.appointmentRequest} onCancel={cancel.mutate} cancelling={cancel} />
+          )}
           <LastAppointment appointment={customer.lastAppointment} />
           <div className={styles.cards}>
             <ContactDetailsCard contactDetails={customer} />

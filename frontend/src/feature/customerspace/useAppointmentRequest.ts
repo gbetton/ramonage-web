@@ -39,6 +39,40 @@ export class SlotTakenError extends Error {
   }
 }
 
+/** The request was answered before the customer cancelled it. */
+export class RequestAnsweredError extends Error {
+  constructor() {
+    super('The request is answered');
+    this.name = 'RequestAnsweredError';
+  }
+}
+
+/** Cancels the waiting request: the space then shows none, or the answer that came meanwhile. */
+export function useCancelAppointmentRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data, response } = await apiClient.DELETE('/customer-space/appointment-request');
+      if (response.status === 409) {
+        throw new RequestAnsweredError();
+      }
+      if (!response.ok || data === undefined) {
+        throw new Error(`Cancelling the request failed with HTTP ${String(response.status)}`);
+      }
+      return data;
+    },
+    onSuccess: (customer) => {
+      queryClient.setQueryData<SpaceCustomer>(SPACE_CUSTOMER_QUERY_KEY, customer);
+    },
+    // The error shows once the space is up to date, with the answer. The session may also have ended.
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: SPACE_CUSTOMER_QUERY_KEY }),
+      ]),
+  });
+}
+
 /** Sends a request: the space then shows it waiting. */
 export function useSendAppointmentRequest() {
   const queryClient = useQueryClient();

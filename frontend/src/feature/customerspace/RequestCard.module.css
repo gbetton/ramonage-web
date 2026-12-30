@@ -21,6 +21,10 @@
   white-space: pre-line;
 }
 
+.cancel {
+  align-self: flex-start;
+}
+
 .link {
   composes: primary from '../../ui/Button.module.css';
   align-self: flex-start;

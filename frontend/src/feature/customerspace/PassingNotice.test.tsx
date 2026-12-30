@@ -1,8 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NOTICE_MS, RequestSentNotice } from './RequestSentNotice';
+import { NOTICE_MS, PassingNotice } from './PassingNotice';
 
-describe('RequestSentNotice', () => {
+describe('PassingNotice', () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -10,8 +10,8 @@ describe('RequestSentNotice', () => {
     vi.useRealTimers();
   });
 
-  it('says that the request is sent, then goes away by itself', () => {
-    render(<RequestSentNotice />);
+  it('says what is done, then goes away by itself', () => {
+    render(<PassingNotice>Votre demande est envoyée.</PassingNotice>);
 
     act(() => {
       vi.advanceTimersByTime(NOTICE_MS - 1);

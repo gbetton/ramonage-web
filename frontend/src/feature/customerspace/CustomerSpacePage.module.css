@@ -14,6 +14,17 @@
   gap: 16px;
 }
 
+/* Not an error of the customer: the answer came first. */
+.answered {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-ember-light);
+  border-radius: var(--radius-control);
+  background: var(--color-ember-wash);
+  line-height: 1.5;
+  color: var(--color-ember-dark);
+}
+
 .request {
   composes: primaryLarge from '../../ui/Button.module.css';
   align-self: flex-start;
