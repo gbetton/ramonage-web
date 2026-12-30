@@ -1,7 +1,7 @@
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
-import { CUSTOMERS_QUERY_KEY, throwIfEmailUsed, type CustomerDetails } from '../customer/useCustomers';
+import { CUSTOMERS_QUERY_KEY, throwIfUsed, type CustomerDetails } from '../customer/useCustomers';
 import { WAITING_COUNTS_QUERY_KEY } from './useWaitingCounts';
 
 export type ReceivedCallbackRequest = components['schemas']['ReceivedCallbackRequest'];
@@ -69,7 +69,7 @@ export function useCreateCustomer(id: string) {
         params: { path: { id } },
         body: details,
       });
-      throwIfEmailUsed(error);
+      throwIfUsed(error);
       if (!response.ok || data === undefined) {
         throw new Error(`Creating the customer of a callback request failed with HTTP ${String(response.status)}`);
       }

@@ -304,6 +304,27 @@ describe('CustomerSpacePage', () => {
       expect(address).toHaveValue('12 Rue des Lilas 74000 Annecy Cedex');
     });
 
+    it('tells under the field that the number is already used, without telling whose it is', async () => {
+      const { phone, address } = await edit({
+        'PUT /customer-space/contact-details': () => new Response(null, { status: 409 }),
+      });
+
+      await userEvent.clear(phone);
+      await userEvent.type(phone, '0450112233');
+      await userEvent.type(address, ' Cedex');
+      await save();
+
+      await vi.waitFor(() => {
+        expect(phone).toHaveAccessibleDescription("Ce numéro est déjà celui d'un autre client.");
+      });
+      expect(phone).toHaveFocus();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(address).toHaveValue('12 Rue des Lilas 74000 Annecy Cedex');
+
+      await userEvent.type(phone, '{Backspace}4');
+      expect(phone).toHaveAttribute('aria-invalid', 'false');
+    });
+
     it('leads to the sign-in when the session had ended', async () => {
       await edit({ 'PUT /customer-space/contact-details': () => new Response(null, { status: 403 }) }, [
         'customer',
