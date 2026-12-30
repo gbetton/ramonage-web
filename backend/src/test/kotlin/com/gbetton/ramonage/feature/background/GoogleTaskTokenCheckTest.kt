@@ -4,25 +4,26 @@ import com.gbetton.ramonage.testing.GoogleTestTokens
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Instant
 
 class GoogleTaskTokenCheckTest {
     private val now = Instant.parse("2026-12-15T09:00:00Z")
 
-    /** Whether the token made of [payload] may ask for [work]. */
+    /** Whether the token made of [payload] is one of [caller]. */
     private fun allows(
         payload: GoogleIdToken.Payload,
-        work: BackgroundWork = BackgroundWork.CONTACT_SYNC,
-    ) = allows(GoogleTestTokens.sign(payload), work)
+        caller: TaskCaller = TaskCaller.QUEUE,
+    ) = allows(GoogleTestTokens.sign(payload), caller)
 
     // A check per token: the made-up Google answers its keys once.
     private fun allows(
         idToken: String,
-        work: BackgroundWork = BackgroundWork.CONTACT_SYNC,
+        caller: TaskCaller = TaskCaller.QUEUE,
         nightlyAccount: String? = NIGHTLY_ACCOUNT,
     ) = GoogleTaskTokenCheck(GoogleTestTokens.verifier(SERVICE_URL, now), TASKS_ACCOUNT, nightlyAccount)
-        .allows(idToken, work)
+        .allows(idToken, caller)
 
     private fun payload(): GoogleIdToken.Payload =
         GoogleIdToken
@@ -36,24 +37,26 @@ class GoogleTaskTokenCheckTest {
             .setExpirationTimeSeconds(now.plusSeconds(3600).epochSecond)
 
     @Test
-    fun `accepts a token of the tasks for all but the daily work`() {
+    fun `accepts the token of each caller for itself only`() {
+        assertTrue(allows(payload(), TaskCaller.QUEUE))
+        assertFalse(allows(payload(), TaskCaller.NIGHTLY_JOB))
+        assertTrue(allows(payload().setEmail(NIGHTLY_ACCOUNT), TaskCaller.NIGHTLY_JOB))
+        assertFalse(allows(payload().setEmail(NIGHTLY_ACCOUNT), TaskCaller.QUEUE))
+    }
+
+    @Test
+    fun `leaves the daily work to the nightly job, and all the others to the queue`() {
         BackgroundWork.entries.forEach { work ->
-            assertEquals(work != BackgroundWork.DAILY, allows(payload(), work), work.path)
+            val caller = if (work == BackgroundWork.DAILY) TaskCaller.NIGHTLY_JOB else TaskCaller.QUEUE
+            assertEquals(caller, work.caller, work.path)
         }
     }
 
     @Test
-    fun `accepts a token of the nightly job for the daily work only`() {
-        BackgroundWork.entries.forEach { work ->
-            assertEquals(work == BackgroundWork.DAILY, allows(payload().setEmail(NIGHTLY_ACCOUNT), work), work.path)
-        }
-    }
-
-    @Test
-    fun `accepts nobody for the daily work without a nightly job`() {
+    fun `accepts nobody as the nightly job of an instance without one`() {
         val withoutEmail = GoogleTestTokens.sign(payload().setEmail(null))
 
-        assertFalse(allows(withoutEmail, BackgroundWork.DAILY, nightlyAccount = null))
+        assertFalse(allows(withoutEmail, TaskCaller.NIGHTLY_JOB, nightlyAccount = null))
     }
 
     @Test
