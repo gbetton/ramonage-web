@@ -8,6 +8,7 @@ import com.gbetton.ramonage.api.model.SpaceRequestConflict
 import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequest
 import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequests
 import com.gbetton.ramonage.feature.appointmentrequest.RequestAlreadyWaitingException
+import com.gbetton.ramonage.feature.appointmentrequest.RequestAnsweredException
 import com.gbetton.ramonage.feature.appointmentrequest.SlotNotOfferedException
 import com.gbetton.ramonage.feature.auth.signedInCustomer
 import com.gbetton.ramonage.feature.customer.CustomerBook
@@ -38,8 +39,7 @@ class SpaceRequestController(
     override fun sendSpaceAppointmentRequest(
         spaceNewAppointmentRequest: SpaceNewAppointmentRequest,
     ): ResponseEntity<SpaceCustomer> {
-        // Every request that reaches this controller is signed in, checked by RouteAccess.
-        val customerId = checkNotNull(signedInCustomer()).customerId
+        val customerId = signedInId()
         requests.send(
             customerId,
             AppointmentRequest(
@@ -51,6 +51,15 @@ class SpaceRequestController(
         return ResponseEntity.status(HttpStatus.CREATED).body(space.of(customers.find(customerId)))
     }
 
+    override fun cancelSpaceAppointmentRequest(): ResponseEntity<SpaceCustomer> {
+        val customerId = signedInId()
+        requests.cancel(customerId)
+        return ResponseEntity.ok(space.of(customers.find(customerId)))
+    }
+
+    // Every request that reaches this controller is signed in, checked by RouteAccess.
+    private fun signedInId() = checkNotNull(signedInCustomer()).customerId
+
     @ExceptionHandler(UnknownServiceException::class)
     fun invalid(): ResponseEntity<Unit> = ResponseEntity.badRequest().build()
 
@@ -59,6 +68,9 @@ class SpaceRequestController(
 
     @ExceptionHandler(RequestAlreadyWaitingException::class)
     fun alreadyWaiting(): ResponseEntity<SpaceRequestConflict> = conflict(SpaceRequestConflict.Code.REQUEST_WAITING)
+
+    @ExceptionHandler(RequestAnsweredException::class)
+    fun alreadyAnswered(): ResponseEntity<SpaceRequestConflict> = conflict(SpaceRequestConflict.Code.REQUEST_ANSWERED)
 
     private fun conflict(code: SpaceRequestConflict.Code) =
         ResponseEntity.status(HttpStatus.CONFLICT).body(SpaceRequestConflict(code))

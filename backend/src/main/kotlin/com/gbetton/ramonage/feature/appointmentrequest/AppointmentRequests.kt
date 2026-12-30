@@ -40,6 +40,13 @@ class AppointmentRequests(
         if (!store.insert(customerId, request.copy(message = message))) throw RequestAlreadyWaitingException()
     }
 
+    /** Cancels the waiting request of the customer, unless it was answered meanwhile. */
+    fun cancel(customerId: UUID) {
+        if (store.cancel(customerId)) return
+        val latest = store.findLatest(customerId)?.state
+        if (latest == RequestState.ACCEPTED || latest == RequestState.REFUSED) throw RequestAnsweredException()
+    }
+
     /**
      * The last request of the customer, while it waits or once refused; an accepted one is an appointment. Its slots
      * last as long as its services take now, like the appointment that accepting one would make.
@@ -60,5 +67,7 @@ class AppointmentRequests(
 }
 
 class SlotNotOfferedException : RuntimeException("One of the slots is not free any more")
+
+class RequestAnsweredException : RuntimeException("The request was answered before it was cancelled")
 
 class RequestAlreadyWaitingException : RuntimeException("Another request of the customer waits for an answer")

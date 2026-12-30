@@ -4,6 +4,7 @@ import com.gbetton.ramonage.api.model.SpaceCustomer
 import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequest
 import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequests
 import com.gbetton.ramonage.feature.appointmentrequest.RequestAlreadyWaitingException
+import com.gbetton.ramonage.feature.appointmentrequest.RequestAnsweredException
 import com.gbetton.ramonage.feature.appointmentrequest.SlotNotOfferedException
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
@@ -28,6 +29,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.request.RequestPostProcessor
@@ -75,6 +77,12 @@ class SpaceRequestControllerTest(
         contentType = MediaType.APPLICATION_JSON
         content = body
     }
+
+    private fun cancel(by: RequestPostProcessor? = signedIn) =
+        mockMvc.delete("/api/customer-space/appointment-request") {
+            by?.let { with(it) }
+            with(csrf())
+        }
 
     @Test
     fun `gives only times, the days without a free slot included`() {
@@ -126,6 +134,31 @@ class SpaceRequestControllerTest(
             jsonPath("$.lastName") { value("Durand") }
         }
         verify(exactly = 1) { requests.send(camille, request) }
+    }
+
+    @Test
+    fun `cancels the request of the signed-in customer, and gives what their space then shows`() {
+        val stored = StoredCustomer(camille, camilleFields, Instant.EPOCH, Instant.EPOCH)
+        justRun { requests.cancel(camille) }
+        every { customers.find(camille) } returns stored
+        every { space.of(stored) } returns
+            SpaceCustomer("Durand", "06 12 34 56 78", "Annecy", emptySet(), false, emptySet())
+
+        cancel().andExpect {
+            status { isOk() }
+            jsonPath("$.lastName") { value("Durand") }
+        }
+        verify(exactly = 1) { requests.cancel(camille) }
+    }
+
+    @Test
+    fun `tells that a request was answered before it was cancelled`() {
+        every { requests.cancel(camille) } throws RequestAnsweredException()
+
+        cancel().andExpect {
+            status { isConflict() }
+            content { json("""{"code": "request_answered"}""", JsonCompareMode.STRICT) }
+        }
     }
 
     @Test
@@ -186,6 +219,8 @@ class SpaceRequestControllerTest(
         freeSlots("?services=roof-cleaning", by = admin).andExpect { status { isForbidden() } }
         send(body, by = null).andExpect { status { isUnauthorized() } }
         send(body, by = admin).andExpect { status { isForbidden() } }
+        cancel(by = null).andExpect { status { isUnauthorized() } }
+        cancel(by = admin).andExpect { status { isForbidden() } }
         verify { requests wasNot Called }
     }
 }

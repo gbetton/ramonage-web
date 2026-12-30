@@ -69,6 +69,23 @@ class JdbcAppointmentRequestStoreTest(
     }
 
     @Test
+    fun `cancels the waiting request of the customer only, never an answered one`() {
+        val martin = customers.insert(camilleFields.copy(lastName = "Martin", email = null), by = "a@b.fr").id
+        store.insert(customerId, request)
+        answer(RequestState.REFUSED)
+        store.insert(martin, request)
+
+        assertFalse(store.cancel(customerId))
+        assertEquals(RequestState.REFUSED, store.findLatest(customerId)?.state)
+
+        store.insert(customerId, request)
+        assertTrue(store.cancel(customerId))
+        assertEquals(RequestState.CANCELLED, store.findLatest(customerId)?.state)
+        assertEquals(RequestState.WAITING, store.findLatest(martin)?.state)
+        assertTrue(store.insert(customerId, request))
+    }
+
+    @Test
     fun `lets several customers ask for the same slot, and deletes a request with its customer`() {
         val martin = customers.insert(camilleFields.copy(lastName = "Martin", email = null), by = "a@b.fr").id
         assertTrue(store.insert(customerId, request))

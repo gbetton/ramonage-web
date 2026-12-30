@@ -449,6 +449,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SpaceRequestConflict'
+    delete:
+      tags: [customer-requests]
+      operationId: cancelSpaceAppointmentRequest
+      summary: Cancel the request that waits for an answer
+      description: >-
+        The administrators no longer see it, and the customer can send another one. Without any waiting request, or once
+        it is already cancelled, nothing changes.
+      responses:
+        '200':
+          description: The customer of the session, without the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceCustomer'
+        '401':
+          description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
+        '403':
+          description: An administrator is signed in, not a customer.
+        '409':
+          description: The request was answered in the meantime.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceRequestConflict'
   /callback-requests:
     get:
       tags: [callback]
@@ -2598,10 +2622,10 @@ components:
       properties:
         code:
           type: string
-          enum: [slot_taken, request_waiting]
+          enum: [slot_taken, request_waiting, request_answered]
           description: >-
-            Why the request was not sent. slot_taken: one of the slots is not offered any more. request_waiting: another
-            request of the customer waits for an answer.
+            Why the request was not sent or cancelled. slot_taken: one of the slots is not offered any more. request_waiting: another
+            request of the customer waits for an answer. request_answered: it was answered before it was cancelled.
     CustomerPasswordChoice:
       type: object
       required: [token, password]

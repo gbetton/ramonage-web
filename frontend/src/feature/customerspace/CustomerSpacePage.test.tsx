@@ -130,6 +130,63 @@ describe('CustomerSpacePage', () => {
     expect(within(request).queryByRole('button', { name: /Retirer/ })).not.toBeInTheDocument();
   });
 
+  describe('cancelling the waiting request', () => {
+    const cancelIn = async (region: HTMLElement) =>
+      userEvent.click(within(region).getByRole('button', { name: 'Annuler la demande' }));
+
+    /** Opens the space with a waiting request, then asks to cancel it. */
+    async function askToCancel(answer: () => Response, then: object = {}) {
+      let answered = false;
+      renderPage(['customer'], {
+        'GET /customer-space/me': () =>
+          Response.json({ ...spaceCustomer, appointmentRequest: waitingRequest, ...(answered ? then : {}) }),
+        'DELETE /customer-space/appointment-request': () => {
+          answered = true;
+          return answer();
+        },
+      });
+      await cancelIn(await screen.findByRole('region', { name: 'Demande de rendez-vous' }));
+      return screen.getByRole('dialog', { name: 'Annuler votre demande ?' });
+    }
+
+    it('cancels it once confirmed, and offers to ask again', async () => {
+      const dialog = await askToCancel(() => Response.json(spaceCustomer));
+      await cancelIn(dialog);
+
+      expect(await screen.findByText('Votre demande est annulée.')).toHaveAttribute('role', 'status');
+      expect(screen.queryByRole('region', { name: 'Demande de rendez-vous' })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Demander un rendez-vous' })).toBeInTheDocument();
+    });
+
+    it('keeps it when the customer changes their mind', async () => {
+      const cancelled = vi.fn(() => Response.json(spaceCustomer));
+      const dialog = await askToCancel(cancelled);
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Garder la demande' }));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Demande de rendez-vous' })).toBeInTheDocument();
+      expect(cancelled).not.toHaveBeenCalled();
+    });
+
+    it('shows the answer that came meanwhile, accepted or refused', async () => {
+      const answered = () => Response.json({ code: 'request_answered' }, { status: 409 });
+      const dialog = await askToCancel(answered, { appointmentRequest: { ...waitingRequest, state: 'refused' } });
+      await cancelIn(dialog);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Votre demande a reçu une réponse entre-temps');
+      expect(screen.getByRole('region', { name: 'Demande de rendez-vous' })).toHaveTextContent('Refusée');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('says in the dialog that it failed, to try again', async () => {
+      const dialog = await askToCancel(() => new Response(null, { status: 500 }));
+      await cancelIn(dialog);
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent("La demande n'a pas pu être annulée.");
+      expect(within(dialog).getByRole('button', { name: 'Annuler la demande' })).toBeEnabled();
+    });
+  });
+
   it('says that the request was refused, and offers to choose another slot', async () => {
     renderPage(['customer'], {
       'GET /customer-space/me': () =>

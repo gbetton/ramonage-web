@@ -77,6 +77,29 @@ class AppointmentRequestsTest {
     }
 
     @Test
+    fun `cancels the waiting request`() {
+        every { store.cancel(customerId) } returns true
+
+        requests.cancel(customerId)
+
+        verify(exactly = 1) { store.cancel(customerId) }
+    }
+
+    @Test
+    fun `cancels nothing once answered, and accepts that nothing waits any more`() {
+        every { store.cancel(customerId) } returns false
+        for (state in listOf(RequestState.ACCEPTED, RequestState.REFUSED)) {
+            every { store.findLatest(customerId) } returns StoredAppointmentRequest(both, state)
+            assertThrows<RequestAnsweredException> { requests.cancel(customerId) }
+        }
+
+        every { store.findLatest(customerId) } returns StoredAppointmentRequest(both, RequestState.CANCELLED)
+        requests.cancel(customerId)
+        every { store.findLatest(customerId) } returns null
+        requests.cancel(customerId)
+    }
+
+    @Test
     fun `shows the last request while it waits or once refused only, each slot with its end`() {
         val slots = listOf(nextDay, slot).map { OfferedSlot(it, it.plusSeconds(3 * 3600)) }
         for (state in RequestState.entries) {

@@ -35,6 +35,9 @@ interface AppointmentRequestStore {
         request: AppointmentRequest,
     ): Boolean
 
+    /** Cancels the waiting request of the customer, and tells whether there was one. */
+    fun cancel(customerId: UUID): Boolean
+
     /** The last request that the customer sent, whatever became of it. */
     fun findLatest(customerId: UUID): StoredAppointmentRequest?
 }

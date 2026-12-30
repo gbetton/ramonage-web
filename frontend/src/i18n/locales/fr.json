@@ -185,6 +185,13 @@
       "askAgain": "Choisir un autre créneau",
       "back": "‹ Mon espace",
       "sent": "Votre demande est envoyée.",
+      "cancel": "Annuler la demande",
+      "cancelTitle": "Annuler votre demande ?",
+      "cancelText": "Le ramoneur ne la verra plus. Vous pourrez en envoyer une autre.",
+      "keep": "Garder la demande",
+      "cancelled": "Votre demande est annulée.",
+      "cancelError": "La demande n'a pas pu être annulée. Réessayez.",
+      "answered": "Votre demande a reçu une réponse entre-temps : elle ne peut plus être annulée.",
       "title": "Demande de rendez-vous",
       "yours": "Votre demande",
       "state": {
