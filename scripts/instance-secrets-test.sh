@@ -63,17 +63,7 @@ case $command in
   *' list'*) echo made-up ;;
 esac
 GCLOUD
-# The consent screen of Google Drive, and the account that signed in.
-cat >"$FOLDER/bin/rclone" <<'RCLONE'
-#!/usr/bin/env bash
-[[ "$1 $2" == 'config dump' ]] || exit 0
-jq -n '{drive: {token: ({access_token: "made-up-access", refresh_token: "made-up-refresh"} | tojson)}}'
-RCLONE
-cat >"$FOLDER/bin/curl" <<'CURL'
-#!/usr/bin/env bash
-echo '{"user": {"emailAddress": "Admin@example.com"}}'
-CURL
-chmod +x "$FOLDER"/bin/*
+chmod +x "$FOLDER/bin/gcloud"
 export PATH="$FOLDER/bin:$PATH" STORE="$FOLDER/store"
 
 versions() { ls "$STORE/$1" | wc -l | tr -d ' '; }
@@ -86,12 +76,11 @@ set_secret() { printf '%s' "$2" | "$SCRIPTS/set-secret.sh" made-up-project "$1";
 # Characters that JSON or a shell could change.
 readonly PASSWORD='made-up "p\ss" $word'
 readonly PUBLIC_KEY="age1$(printf 'q%.0s' {1..58})"
-readonly TOKEN='{"access_token":"made-up-access","refresh_token":"made-up-refresh"}'
 setup() { "$SCRIPTS/gcp-setup.sh" made-up-project owner/repository test 2>&1; }
 
 mkdir "$STORE"
 output=$(printf '%s\n' jdbc:postgresql://host/base user "$PASSWORD" admin@example.com client-id client-secret \
-  token-key age1wrong "$PUBLIC_KEY" 1-a.apps.googleusercontent.com GOCSPX-made-up | setup) ||
+  token-key age1wrong "$PUBLIC_KEY" | setup) ||
   { echo "$output"; exit 1; }
 check "the setup makes two secrets" $'ramonage-backend\nramonage-backup' "$(ls "$STORE")"
 check "with one version for the back end" 1 "$(versions ramonage-backend)"
@@ -100,7 +89,7 @@ check "with the values of the back end" \
   'DEFAULT_ADMIN_EMAIL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_CONTACTS_TOKEN_KEY spring.datasource.password spring.datasource.url spring.datasource.username' \
   "$(content ramonage-backend | jq -r 'keys | join(" ")')"
 check "and those of the backup" \
-  'BACKUP_PUBLIC_KEY DATABASE_PASSWORD DATABASE_URL DATABASE_USERNAME RCLONE_CONFIG_DRIVE_CLIENT_ID RCLONE_CONFIG_DRIVE_CLIENT_SECRET' \
+  'BACKUP_PUBLIC_KEY DATABASE_PASSWORD DATABASE_URL DATABASE_USERNAME' \
   "$(content ramonage-backup | jq -r 'keys | join(" ")')"
 check "keeps every character of a value" "$PASSWORD" "$(value ramonage-backend spring.datasource.password)"
 check "asks again for a value without its form" "$PUBLIC_KEY" "$(value ramonage-backup BACKUP_PUBLIC_KEY)"
@@ -113,11 +102,6 @@ check "gives no access to the secrets of the whole project" 0 \
 before=$(cat "$STORE.count")
 output+=$(setup </dev/null)
 check "run again, asks for nothing and changes nothing" "$before" "$(cat "$STORE.count")"
-
-output+=$("$SCRIPTS/authorize-backup-drive.sh" made-up-project 2>&1)
-output+=$("$SCRIPTS/authorize-backup-drive.sh" made-up-project 2>&1)
-check "keeps the access to Google Drive" "$TOKEN" "$(value ramonage-backup RCLONE_CONFIG_DRIVE_TOKEN | jq -c .)"
-check "and one version, even when it is given again" 1 "$(versions ramonage-backup)"
 
 output+=$(set_secret datasource-password "$PASSWORD-2" 2>&1)
 check "changes a value for the back end" "$PASSWORD-2" "$(value ramonage-backend spring.datasource.password)"
@@ -135,8 +119,8 @@ check "never loses the previous values" "$before" "$(cat "$STORE/ramonage-backen
 check "refuses an unknown name" 1 "$(fails set_secret unknown value)"
 check "refuses an empty value" 1 "$(fails set_secret google-client-id '')"
 
-check "never prints a value" 0 "$(grep -cE 'made-up "p|made-up-(access|refresh)|client-secret$|GOCSPX-made-up' <<<"$output" || true)"
+check "never prints a value" 0 "$(grep -cE 'made-up "p|client-secret$' <<<"$output" || true)"
 check "nor gives one to gcloud as an argument" 0 \
-  "$(grep -cE 'made-up "p|made-up-(access|refresh)|GOCSPX|token-key' "$STORE.log" || true)"
+  "$(grep -cE 'made-up "p|client-secret|token-key' "$STORE.log" || true)"
 
 ((failures == 0))

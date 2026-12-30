@@ -148,9 +148,6 @@ secret google-client-id "Client ID of the instance's Google OAuth client"
 secret google-client-secret "Client secret of the instance's Google OAuth client"
 secret google-contacts-token-key "Key of the Google Contacts access (openssl rand -hex 32)"
 secret backup-public-key "Public key of the backups (age1..., 62 characters)" shown
-secret backup-drive-client-id "Client ID of the instance's OAuth client of type Desktop app, for the backups" shown
-secret backup-drive-client-secret "Client secret of the same OAuth client (GOCSPX-...)"
-# The last value, backup-drive-token, comes from scripts/authorize-backup-drive.sh.
 
 step "Nightly backup (the job itself is deployed by GitHub Actions)"
 # Never between 2 and 3 a.m., an hour that the clock changes skip or repeat, nor during Neon's maintenance.

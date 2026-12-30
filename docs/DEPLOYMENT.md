@@ -107,16 +107,13 @@ Platform":
    `https://ramonage-betton-test.web.app/login/oauth2/code/google-customer` and
    `https://ramonage-betton-test.web.app/oauth2/google-contacts/callback`. Keep its ID and secret for step 4.
 5. For the Android app, also create a client of type "Android", as the README describes ("Google sign-in").
-6. Create a client of type "Desktop app", named `Ramonage Backup`, and keep its ID and secret for step 4. The backups no
-   longer use it: it goes away, with `scripts/authorize-backup-drive.sh`, once a backup has worked with the access of the
-   app on the test instance (#316).
 
 ### 4. Google Cloud setup
 
 First, create the key pair of the backups, one per instance:
 
 ```sh
-brew install age rclone jq
+brew install age jq
 age-keygen -pq=false
 ```
 
@@ -135,8 +132,8 @@ The script enables the APIs, creates the image registry, the service accounts an
 the back end to send messages through Firebase Cloud Messaging, the Cloud Tasks queue, the nightly start of the backup, and GitHub's access, which only this repository's jobs in the instance's GitHub
 environment can use. It then asks for each value, without showing the secret ones: the Neon JDBC URL, user and
 password, the primary administrator's Google account, the OAuth client ID and secret, and a new key for the Google
-Contacts access (`openssl rand -hex 32`, one per instance), then the public key and the OAuth client of the backups,
-and the e-mail address to warn when a backup fails. It can be run again: it adds only what is missing.
+Contacts access (`openssl rand -hex 32`, one per instance), then the public key of the backups, and the
+e-mail address to warn when a backup fails. It can be run again: it adds only what is missing.
 
 It keeps the values in two secrets, each a JSON object that only its own service account can read: `ramonage-backend`,
 which the back end receives as `SPRING_APPLICATION_JSON`, and `ramonage-backup`, which the backup job receives as
