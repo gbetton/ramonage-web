@@ -10,7 +10,6 @@ import com.gbetton.ramonage.feature.contacts.SyncFailureReason
 import com.gbetton.ramonage.feature.customer.CustomerChanged
 import com.gbetton.ramonage.feature.sample.SampleDataAdded
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 import org.springframework.transaction.event.TransactionalEventListener
@@ -82,11 +81,9 @@ class CalendarSyncQueue(
         dispatcher.dispatch(work)
     }
 
-    /** Sends at each start what was left waiting, and what Google could not take before. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun onStart() {
+    /** Also sends what Google could not take before. */
+    override fun beforeCatchUp() {
         accounts.find()?.takeIf { it.calendarGranted }?.let { queue.addMissing(clock.instant(), it.connectedBy) }
-        dispatcher.dispatch(work)
     }
 
     // Once the change is committed, so that the work finds it.

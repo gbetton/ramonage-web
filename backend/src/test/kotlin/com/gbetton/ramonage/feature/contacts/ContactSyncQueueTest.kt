@@ -191,12 +191,11 @@ class ContactSyncQueueTest {
     fun `deletes again the contacts of deleted customers at start, once however many starts`() {
         every { catchUp.deleteOrphans() } returns SendingPass(0, null)
 
-        queue.onStart()
-        queue.onStart()
+        queue.beforeCatchUp()
+        queue.beforeCatchUp()
         queue.run()
 
         verify(exactly = 1) { catchUp.deleteOrphans() }
-        assertEquals(List(2) { BackgroundWork.CONTACT_SYNC }, dispatched)
     }
 
     @Test

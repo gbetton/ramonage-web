@@ -10,7 +10,6 @@ import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.fullName
 import com.gbetton.ramonage.feature.sample.SampleCustomers
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 import org.springframework.transaction.event.TransactionalEventListener
@@ -251,15 +250,8 @@ class ContactSyncQueue(
         if (!samples.isSample(change.customer.id)) dispatcher.dispatch(work)
     }
 
-    /**
-     * Deletes again the contacts of the customers deleted while Google could not be reached, at each start, and sends
-     * what was left waiting.
-     */
-    @EventListener(ApplicationReadyEvent::class)
-    fun onStart() {
-        queue.addDeleteOrphans()
-        dispatcher.dispatch(work)
-    }
+    /** Also deletes again the contacts of the customers deleted while Google could not be reached. */
+    override fun beforeCatchUp() = queue.addDeleteOrphans()
 
     /**
      * Sends all that waits, in order, with a pause between two. Throws when Google refuses a change for too many

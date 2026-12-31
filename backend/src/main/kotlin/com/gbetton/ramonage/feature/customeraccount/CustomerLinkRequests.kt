@@ -6,8 +6,6 @@ import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.gbetton.ramonage.feature.background.BackgroundWorker
 import com.gbetton.ramonage.feature.customer.CustomerStore
 import com.gbetton.ramonage.feature.email.EmailQueue
-import org.springframework.boot.context.event.ApplicationReadyEvent
-import org.springframework.context.event.EventListener
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Repository
@@ -72,12 +70,6 @@ class CustomerLinkRequests(
         forgotten: Boolean,
     ) {
         requests.add(AskedLink(email, forgotten))
-        dispatcher.dispatch(work)
-    }
-
-    /** Does at each start what was left waiting. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun onStart() {
         dispatcher.dispatch(work)
     }
 

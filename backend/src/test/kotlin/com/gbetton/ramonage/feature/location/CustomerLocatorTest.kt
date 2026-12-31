@@ -29,13 +29,12 @@ class CustomerLocatorTest {
         CustomerChanged(StoredCustomer(camille.customerId, camilleFields, Instant.now(), Instant.now()), kind, "a@b.fr")
 
     @Test
-    fun `asks to locate at start, and after a customer is created or changed, not deleted`() {
-        locator.onStart()
+    fun `asks to locate after a customer is created or changed, not deleted`() {
         locator.on(change(CustomerChanged.Change.CREATED))
         locator.on(change(CustomerChanged.Change.UPDATED))
         locator.on(change(CustomerChanged.Change.DELETED))
 
-        assertEquals(List(3) { BackgroundWork.ADDRESS_LOCATION }, dispatched)
+        assertEquals(List(2) { BackgroundWork.ADDRESS_LOCATION }, dispatched)
     }
 
     @Test
