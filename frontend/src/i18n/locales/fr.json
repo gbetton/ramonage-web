@@ -181,6 +181,12 @@
     "slot": "{{date}} de {{start}} à {{end}}",
     "noNextAppointment": "Aucun rendez-vous prévu.",
     "lastAppointment": "Dernier rendez-vous :",
+    "past": {
+      "open": "Tous vos rendez-vous passés ›",
+      "title": "Vos rendez-vous passés",
+      "none": "Aucun rendez-vous passé.",
+      "loadError": "Vos rendez-vous passés n'ont pas pu être chargés."
+    },
     "request": {
       "ask": "Demander un rendez-vous",
       "askAgain": "Choisir un autre créneau",

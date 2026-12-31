@@ -12,7 +12,11 @@ import {
   CUSTOMER_PASSWORD_PATH,
   CUSTOMER_SIGN_IN_PATH,
 } from './feature/customersignin/customerSignInPaths';
-import { APPOINTMENT_REQUEST_PATH, CUSTOMER_SPACE_PATH } from './feature/customerspace/customerSpacePaths';
+import {
+  APPOINTMENT_REQUEST_PATH,
+  CUSTOMER_SPACE_PATH,
+  PAST_APPOINTMENTS_PATH,
+} from './feature/customerspace/customerSpacePaths';
 import { APPOINTMENT_REQUESTS_PATH } from './feature/requests/appointmentRequestPaths';
 import { CALLBACK_REQUESTS_PATH } from './feature/requests/callbackRequestPaths';
 import { ROUTE_PATH } from './feature/route/routePaths';
@@ -78,6 +82,10 @@ const router = createBrowserRouter([
               {
                 path: APPOINTMENT_REQUEST_PATH,
                 lazy: customerSpace((space) => ({ Component: space.AppointmentRequestPage })),
+              },
+              {
+                path: PAST_APPOINTMENTS_PATH,
+                lazy: customerSpace((space) => ({ Component: space.PastAppointmentsPage })),
               },
               {
                 path: CUSTOMER_SIGN_IN_PATH,
