@@ -19,6 +19,7 @@ function visit(town: string, day: number, hour: number): Appointment {
       lastName: `Morel ${town}`,
       phone: '06 39 98 00 09',
       address: `1 Rue Haute 74000 ${town}`,
+      hasEmail: true,
     },
     startsAt: new Date(Date.UTC(2027, 0, day, hour - 1)).toISOString(),
     durationMinutes: 60,

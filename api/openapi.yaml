@@ -2202,7 +2202,7 @@ components:
     AppointmentCustomer:
       type: object
       description: The customer of an appointment, with what the agenda shows of it.
-      required: [id, lastName, phone, address]
+      required: [id, lastName, phone, address, hasEmail]
       properties:
         id:
           type: string
@@ -2219,6 +2219,12 @@ components:
         address:
           type: string
           example: 3 Chemin du Lac 74600 Seynod
+        hasEmail:
+          type: boolean
+          description: >-
+            Whether the customer has an email address, where they are told that an appointment is cancelled or moved.
+            Without one, they must be called.
+          example: true
     AppointmentDetails:
       type: object
       required: [customerId, startsAt, durationMinutes]

@@ -100,7 +100,7 @@ class CustomerSpaceControllerTest(
     ) = StoredAppointment(
         id = UUID.randomUUID(),
         fields = AppointmentFields(camille, Instant.parse(startsAt), 60, "Prévoir l'échelle", services),
-        customer = AppointmentCustomer(camille, "Camille", "Durand", "06 39 98 45 67", "Annecy"),
+        customer = AppointmentCustomer(camille, "Camille", "Durand", "06 39 98 45 67", "Annecy", hasEmail = true),
     )
 
     private fun assertAnswers(expected: String) {

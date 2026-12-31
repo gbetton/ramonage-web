@@ -7,7 +7,13 @@ import type { FreeDay } from './useFreeDays';
 
 const thursday = new Date(2026, 11, 10);
 const free = freeDay('2026-12-10');
-const customer = { id: 'c1', lastName: 'Durand', phone: '06 12 34 56 78', address: '12 Rue des Lilas 74000 Annecy' };
+const customer = {
+  id: 'c1',
+  lastName: 'Durand',
+  phone: '06 12 34 56 78',
+  address: '12 Rue des Lilas 74000 Annecy',
+  hasEmail: true,
+};
 
 /** An appointment of Thursday 10 December 2026, at the given time in Paris. */
 function at(hoursOfDay: number, minutes: number, durationMinutes: number, id = 'a1'): Appointment {

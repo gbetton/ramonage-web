@@ -49,9 +49,27 @@ class JdbcAppointmentStoreTest(
 
         assertEquals(visit(), stored.fields)
         assertEquals(
-            AppointmentCustomer(customerId, null, "Durand", "06 12 34 56 78", "12 Rue des Lilas 74000 Annecy"),
+            AppointmentCustomer(
+                customerId,
+                null,
+                "Durand",
+                "06 12 34 56 78",
+                "12 Rue des Lilas 74000 Annecy",
+                hasEmail = true,
+            ),
             stored.customer,
         )
+    }
+
+    @Test
+    fun `tells whether the customer has an email address, even of an appointment deleted`() {
+        val withEmail = store.insert(visit(), by = "admin@example.com")
+        assertEquals(true, withEmail.customer.hasEmail)
+
+        jdbcClient.sql("UPDATE customer SET email = NULL").update()
+
+        assertEquals(false, store.find(withEmail.id)?.customer?.hasEmail)
+        assertEquals(false, store.delete(withEmail.id)?.customer?.hasEmail)
     }
 
     @Test

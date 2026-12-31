@@ -45,7 +45,13 @@ describe('appointmentForm', () => {
   it('fills the form of an appointment', () => {
     const appointment: Appointment = {
       id: 'a1',
-      customer: { id: 'c1', lastName: 'Durand', phone: '06 12 34 56 78', address: '12 Rue des Lilas 74000 Annecy' },
+      customer: {
+        id: 'c1',
+        lastName: 'Durand',
+        phone: '06 12 34 56 78',
+        address: '12 Rue des Lilas 74000 Annecy',
+        hasEmail: true,
+      },
       startsAt: '2026-12-07T13:00:00Z',
       durationMinutes: 90,
       services: ['chimney-sweeping'],

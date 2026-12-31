@@ -120,10 +120,12 @@ class JdbcAppointmentRequestStoreTest(
         val waiting = store.findWaiting()
 
         val camille =
-            camilleFields.run { AppointmentCustomer(customerId, firstName, lastName, checkNotNull(phone), address) }
+            camilleFields.run {
+                AppointmentCustomer(customerId, firstName, lastName, checkNotNull(phone), address, hasEmail = true)
+            }
         val martinPhone = checkNotNull(customers.find(martin)).fields.phone
         assertEquals(
-            listOf(camille.copy(id = martin, lastName = "Martin", phone = martinPhone), camille),
+            listOf(camille.copy(id = martin, lastName = "Martin", phone = martinPhone, hasEmail = false), camille),
             waiting.map { it.customer },
         )
         assertEquals(listOf(request.copy(message = null), request), waiting.map { it.request })

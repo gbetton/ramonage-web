@@ -29,7 +29,7 @@ vi.mock('./RouteMap', () => ({
 function visit(id: string, lastName: string, firstName: string, address: string, startsAt: string): Appointment {
   return {
     id,
-    customer: { id: `c-${id}`, firstName, lastName, phone: '06 39 98 00 00', address },
+    customer: { id: `c-${id}`, firstName, lastName, phone: '06 39 98 00 00', address, hasEmail: true },
     startsAt,
     durationMinutes: 30,
     services: ['chimney-sweeping'],

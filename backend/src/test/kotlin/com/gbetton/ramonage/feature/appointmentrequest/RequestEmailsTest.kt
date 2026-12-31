@@ -45,7 +45,14 @@ class RequestEmailsTest {
 
     private val customerId = UUID.randomUUID()
     private val camille =
-        AppointmentCustomer(customerId, "Camille", "Durand", "06 39 98 00 01", "12 Rue des Lilas 74000 Annecy")
+        AppointmentCustomer(
+            customerId,
+            "Camille",
+            "Durand",
+            "06 39 98 00 01",
+            "12 Rue des Lilas 74000 Annecy",
+            hasEmail = true,
+        )
 
     // On a Tuesday, from 10 h to 11 h 30 in the time of France.
     private val visit =

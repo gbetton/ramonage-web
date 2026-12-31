@@ -55,7 +55,14 @@ class DayRoutesTest {
         startsAt: String,
     ): StoredAppointment {
         val customer =
-            AppointmentCustomer(UUID.randomUUID(), null, lastName, "06 39 98 00 00", "1 Rue $lastName 74000 Annecy")
+            AppointmentCustomer(
+                UUID.randomUUID(),
+                null,
+                lastName,
+                "06 39 98 00 00",
+                "1 Rue $lastName 74000 Annecy",
+                hasEmail = true,
+            )
         return StoredAppointment(
             UUID.randomUUID(),
             AppointmentFields(customer.id, Instant.parse(startsAt), 60, null),

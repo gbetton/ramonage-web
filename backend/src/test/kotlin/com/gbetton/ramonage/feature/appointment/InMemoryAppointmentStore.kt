@@ -83,6 +83,7 @@ val camilleCustomer =
         lastName = "Durand",
         phone = "06 12 34 56 78",
         address = "12 Rue des Lilas 74000 Annecy",
+        hasEmail = true,
     )
 
 /** Another made-up customer. */
@@ -93,4 +94,5 @@ val paulCustomer =
         lastName = "Lefèvre",
         phone = "06 98 76 54 32",
         address = "3 Avenue de Genève 74000 Annecy",
+        hasEmail = false,
     )
