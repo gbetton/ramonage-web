@@ -35,6 +35,23 @@
   cursor: pointer;
 }
 
+/* Set apart: for the whole instance, unlike the choice above. */
+.nearness {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+  /* The value of each end of the slider hangs under it. */
+  padding-bottom: 12px;
+  border-top: 1px solid var(--color-stone-200);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
 .submit {
   align-self: flex-start;
 }

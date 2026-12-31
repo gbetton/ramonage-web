@@ -1,9 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi } from '../../test/api';
 import { PlanningSettingsForm } from './PlanningSettingsForm';
-import { defaultPlanningSettings } from './planningFixtures';
+import { defaultCustomerNearness, defaultPlanningSettings } from './planningFixtures';
+import type { CustomerNearness } from './useCustomerNearness';
 import type { PlanningSettings } from './usePlanningSettings';
 
 function renderForm() {
@@ -14,6 +15,7 @@ function renderForm() {
 /** A back end that keeps the planning settings saved, or answers the PUT as given. */
 function stubPlanning(put?: () => Response) {
   let saved = defaultPlanningSettings;
+  let nearness = defaultCustomerNearness;
   return stubApi({
     'GET /planning-settings': () => Response.json(saved),
     'PUT /planning-settings': async (request) => {
@@ -23,7 +25,23 @@ function stubPlanning(put?: () => Response) {
       saved = (await request.clone().json()) as PlanningSettings;
       return Response.json(saved);
     },
+    'GET /customer-nearness': () => Response.json(nearness),
+    'PUT /customer-nearness': async (request) => {
+      if (put !== undefined) {
+        return put();
+      }
+      nearness = (await request.clone().json()) as CustomerNearness;
+      return Response.json(nearness);
+    },
   });
+}
+
+/** What was saved, by "PUT /path". */
+async function saves(fetchMock: ReturnType<typeof stubApi>) {
+  const puts = fetchMock.mock.calls.map(([request]) => request).filter(({ method }) => method === 'PUT');
+  return Promise.all(
+    puts.map(async (request) => [new URL(request.url).pathname, (await request.json()) as unknown] as const),
+  );
 }
 
 describe('PlanningSettingsForm', () => {
@@ -44,19 +62,39 @@ describe('PlanningSettingsForm', () => {
 
     expect(await within(card).findByRole('status')).toHaveTextContent('Planification enregistrée.');
     expect(submit).toBeDisabled();
-    const put = fetchMock.mock.calls.find(([request]) => request.method === 'PUT')?.[0];
-    expect(await put?.json()).toEqual({ travel: 'time' });
+    // Not the nearness, shared with the other administrators and left as it was.
+    expect(await saves(fetchMock)).toEqual([['/api/planning-settings', { travel: 'time' }]]);
+  });
+
+  it('saves how near another appointment a slot is offered to the customers, apart from the road shown', async () => {
+    const fetchMock = stubPlanning();
+    const card = renderForm();
+
+    const offered = await within(card).findByRole('region', { name: 'Créneaux proposés aux clients' });
+    const slider = within(offered).getByRole('slider', { name: "Proche jusqu'à" });
+    expect(slider).toHaveAttribute('aria-valuetext', '10 km');
+    await userEvent.click(within(offered).getByRole('radio', { name: 'Temps de trajet (min)' }));
+    fireEvent.change(slider, { target: { value: '20' } });
+    expect(slider).toHaveAttribute('aria-valuetext', '20 min');
+    const travel = within(card).getByRole('group', { name: 'Trajet affiché' });
+    expect(within(travel).getByRole('radio', { name: 'Distance (km)' })).toBeChecked();
+    await userEvent.click(within(card).getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await within(card).findByRole('status')).toHaveTextContent('Planification enregistrée.');
+    expect(within(card).getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    expect(await saves(fetchMock)).toEqual([['/api/customer-nearness', { travel: 'time', maximum: 20 }]]);
   });
 
   it('tells when the settings could not be saved, and keeps the choice', async () => {
     stubPlanning(() => new Response(null, { status: 500 }));
     const card = renderForm();
 
-    await userEvent.click(await within(card).findByRole('radio', { name: 'Temps de trajet (min)' }));
+    const travel = await within(card).findByRole('group', { name: 'Trajet affiché' });
+    await userEvent.click(within(travel).getByRole('radio', { name: 'Temps de trajet (min)' }));
     await userEvent.click(within(card).getByRole('button', { name: 'Enregistrer' }));
 
     expect(await within(card).findByRole('alert')).toHaveTextContent("L'enregistrement n'a pas abouti. Réessayez.");
-    expect(within(card).getByRole('radio', { name: 'Temps de trajet (min)' })).toBeChecked();
+    expect(within(travel).getByRole('radio', { name: 'Temps de trajet (min)' })).toBeChecked();
   });
 
   it('tells when the settings could not be loaded', async () => {

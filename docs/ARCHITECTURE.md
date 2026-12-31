@@ -99,7 +99,7 @@ flowchart TD
   customerspace --> customer & appointment & appointmentrequest & availability & invoice & customeraccount & address
   appointmentemail --> appointment & email & history
   appointmentrequest --> appointment & availability & email
-  availability --> appointment & absence & workinghours
+  availability --> appointment & absence & workinghours & location
   customeraccount --> customer & email & company
   retention --> customer & appointment & customeraccount
   notice --> customer & appointment
@@ -123,7 +123,7 @@ flowchart TD
 | `callback` | The callback requests: sent by a visitor, listed and handled by the administrators, who create a customer from them |
 | `customeraccount` | The accounts, the links by email, the sign-in with a password or Google |
 | `customerspace` | The routes of `/api/customer-space/`, and nothing else: no table, no rule of its own |
-| `availability` | The free slots |
+| `availability` | The free slots, and how near another appointment one is offered to a customer |
 | `appointmentrequest` | The appointment requests and their answers |
 | `appointmentemail` | The emails about an appointment cancelled or moved: no table |
 | `waiting` | How many callback and appointment requests wait for the administrators, for the menu of the app: no table |
@@ -172,7 +172,7 @@ at once on the instance of the back end that receives it, and within 10 seconds 
 | Everyone | `GET /api/session` |
 | Everyone, while the customer account is open | `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
 | Customers, while the customer account is open | `/api/customer-space/...`: `me`, `past-appointments`, `contact-details`, `installation`, `addresses`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
-| Administrators | `/api/company-settings`, `/api/site-opening` (changed by the primary one only), `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/notices`, `/api/waiting-counts`, `/api/phones`, `/api/phones/removal`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
+| Administrators | `/api/company-settings`, `/api/site-opening` (changed by the primary one only), `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/customer-nearness`, `/api/notices`, `/api/waiting-counts`, `/api/phones`, `/api/phones/removal`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
 
 ## Data
 
@@ -191,6 +191,7 @@ erDiagram
   admin_phone ||--o{ phone_message_queue : "is told by"
   customer_link_request
   service_duration
+  customer_nearness
   company_settings
   site_opening
 ```
@@ -213,6 +214,7 @@ erDiagram
 | `company_settings` | A single row: the phone number and the contact address of the company | Does not apply |
 | `site_opening` | A single row: whether the public site and the customer account are open, and who last changed them | Does not apply |
 | `service_duration` | Minutes for a sweeping and for a roof cleaning | Does not apply |
+| `customer_nearness` | The longest road to another appointment for a slot to be offered to a customer, in kilometers or minutes | Does not apply |
 
 - A list of services is a `TEXT[]` with a `CHECK`, like `customer.inserts`; a missing one means chimney sweeping for
   a new appointment, and changes nothing for an existing one, so that the calls of the Android app still work.

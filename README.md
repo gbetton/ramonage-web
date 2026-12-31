@@ -482,6 +482,13 @@ appointment form and the agenda: **Distance (km)**, the default, or **Temps de t
 as "25 min" or "1 h 05", and the road of your [day routes](#appointments): the shortest, or the fastest. Choose one,
 then **Enregistrer**: the setting applies to your own account only, each administrator having theirs.
 
+In the same card, **Créneaux proposés aux clients** sets how near another appointment a slot is offered to a customer who
+asks for an appointment: up to 10 km by the road for a new instance, from 10 to 60, in kilometers or in minutes of
+driving with **Proximité mesurée en**. This one applies to the whole instance, whoever changes it, and to the slots
+offered from then on: the requests already sent stay.
+
+![The administrators page, scrolled to the planning settings: the road shown, then how near another appointment a slot is offered to a customer](docs/images/customer-nearness.png)
+
 Under the planning settings, **Tournée** sets **Adresse de départ et de retour**, where your [day routes](#appointments)
 start and end, with the same suggestions as the address of a customer: choose **Enregistrer**. The address is located
 when it is saved; emptied, it is forgotten. It applies to your own account only, each administrator having theirs.

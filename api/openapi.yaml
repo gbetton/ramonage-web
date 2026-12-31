@@ -77,6 +77,9 @@ tags:
     description: >-
       How long each kind of service usually takes, set by the administrators: the slots offered to the customers have
       room for the services they choose.
+  - name: customer-nearness
+    description: >-
+      How near another appointment a slot is offered to a customer, set by the administrators for the whole instance.
   - name: free-slots
     description: >-
       The free time of the agenda, worked out from the working hours, the absences and the appointments, in the time of
@@ -1690,6 +1693,44 @@ paths:
                 $ref: '#/components/schemas/ServiceDurations'
         '400':
           description: A duration is not a multiple of 30 minutes, or is more than 8 hours.
+        '401':
+          description: Nobody is signed in.
+  /customer-nearness:
+    get:
+      tags: [customer-nearness]
+      operationId: getCustomerNearness
+      summary: Get how near another appointment a slot is offered to a customer
+      description: 10 km until an administrator changes it.
+      responses:
+        '200':
+          description: The longest road.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerNearness'
+        '401':
+          description: Nobody is signed in.
+    put:
+      tags: [customer-nearness]
+      operationId: changeCustomerNearness
+      summary: Change how near another appointment a slot is offered to a customer
+      description: >-
+        For the whole instance, and for the slots offered from then on: the requests already sent stay.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerNearness'
+      responses:
+        '200':
+          description: The longest road, as saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerNearness'
+        '400':
+          description: The maximum is not a multiple of 10 from 10 to 60, or the road is neither distance nor time.
         '401':
           description: Nobody is signed in.
   /free-slots:
@@ -3341,6 +3382,23 @@ components:
       maximum: 480
       multipleOf: 30
       example: 60
+    CustomerNearness:
+      type: object
+      description: >-
+        The longest road between a customer and the previous or the next appointment for a slot to be offered to them.
+      required: [travel, maximum]
+      properties:
+        travel:
+          type: string
+          enum: [distance, time]
+          description: Whether the maximum is a distance or a driving time.
+        maximum:
+          type: integer
+          minimum: 10
+          maximum: 60
+          multipleOf: 10
+          description: In kilometers for a distance, in minutes for a driving time.
+          example: 10
     FreeDay:
       type: object
       required: [date, morning, afternoon]
