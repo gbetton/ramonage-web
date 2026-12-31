@@ -48,8 +48,14 @@ interface EmailWriter {
     /** The name of the kind, kept in the queue: 50 characters at most, never changed once used. */
     val kind: String
 
-    /** The email for the customer as they are now, or null when there is nothing to send any more. */
-    fun write(customerId: UUID): EmailMessage?
+    /**
+     * The email for the customer as they are now, or null when there is nothing to send any more; [changeId] is the
+     * change of the history that it tells, if any.
+     */
+    fun write(
+        customerId: UUID,
+        changeId: Long? = null,
+    ): EmailMessage?
 }
 
 /** Sends an email now, or throws. */

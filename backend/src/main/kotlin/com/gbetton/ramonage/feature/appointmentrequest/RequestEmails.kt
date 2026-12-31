@@ -22,7 +22,10 @@ class RequestAcceptedEmail(
     private val texts = emails.textsOf(TEXTS)
 
     /** The appointment as it is now, or null when it is deleted. */
-    override fun write(customerId: UUID): EmailMessage? {
+    override fun write(
+        customerId: UUID,
+        changeId: Long?,
+    ): EmailMessage? {
         val address = emails.addressOf(customerId)
         val appointment = requests.findAcceptedAppointment(customerId)?.let(appointments::find)
         if (address == null || appointment == null) return null
@@ -62,7 +65,10 @@ class RequestRefusedEmail(
     private val texts = emails.textsOf(TEXTS)
 
     /** Null once another request is sent, or while the customer space, where the link leads, is closed. */
-    override fun write(customerId: UUID): EmailMessage? {
+    override fun write(
+        customerId: UUID,
+        changeId: Long?,
+    ): EmailMessage? {
         val address = emails.addressOf(customerId)
         val refused = requests.findLatest(customerId)?.takeIf { it.state == RequestState.REFUSED }
         val link = emails.linkTo(CustomerEmails.REQUEST_PAGE)

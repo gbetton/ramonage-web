@@ -80,13 +80,22 @@ class AppointmentBookTest {
     @Test
     fun `publishes each change with its place in the history`() {
         val stored = appointments.create(visit, by = "admin@example.com")
-        appointments.update(stored.id, visit.copy(durationMinutes = 90), by = "secretariat@example.com")
+        val longer =
+            appointments.update(stored.id, visit.copy(durationMinutes = 90), by = "secretariat@example.com").fields
         appointments.delete(stored.id, by = "admin@example.com")
 
+        fun change(
+            changeId: Long,
+            by: String,
+            before: AppointmentFields?,
+            after: AppointmentFields?,
+        ) = AppointmentChanged(stored.id, camilleCustomer.id, by, changeId, before, after)
         assertEquals(
-            listOf("admin@example.com", "secretariat@example.com", "admin@example.com").mapIndexed { index, by ->
-                AppointmentChanged(stored.id, camilleCustomer.id, by, changeId = index + 1L)
-            },
+            listOf(
+                change(1, "admin@example.com", before = null, after = stored.fields),
+                change(2, "secretariat@example.com", before = stored.fields, after = longer),
+                change(3, "admin@example.com", before = longer, after = null),
+            ),
             published,
         )
     }

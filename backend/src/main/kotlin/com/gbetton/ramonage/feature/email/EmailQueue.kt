@@ -32,13 +32,14 @@ class EmailQueue(
 
     /**
      * Has the email of the [EmailWriter] of this [kind] sent to the customer: in the transaction of what causes it, so
-     * that a change rolled back sends none.
+     * that a change rolled back sends none. [changeId] is the change of the history that the email tells, if any.
      */
     fun add(
         kind: String,
         customerId: UUID,
+        changeId: Long? = null,
     ) {
-        queue.add(kind, customerId)
+        queue.add(kind, customerId, changeId)
         events.publishEvent(EmailQueued)
     }
 
@@ -75,7 +76,7 @@ class EmailQueue(
     /** Sends the email, and returns why it could not, in a form that can be logged; null once done. */
     private fun failureOf(email: QueuedEmail): String? =
         try {
-            writers.first { it.kind == email.kind }.write(email.customerId)?.let(sender::send)
+            writers.first { it.kind == email.kind }.write(email.customerId, email.changeId)?.let(sender::send)
             null
         } catch (failure: SyncFailure) {
             failure.reason.value

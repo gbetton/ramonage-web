@@ -63,7 +63,17 @@ class AppointmentChanges(
                     by = by,
                 ),
             )
-        events.publishEvent(AppointmentChanged(appointment.id, fields.customerId, by, changeId))
+        val deleted = action == ChangeAction.DELETE
+        events.publishEvent(
+            AppointmentChanged(
+                appointmentId = appointment.id,
+                customerId = fields.customerId,
+                by = by,
+                changeId = changeId,
+                before = if (deleted) fields else previous,
+                after = if (deleted) null else fields,
+            ),
+        )
     }
 }
 

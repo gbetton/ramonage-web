@@ -87,6 +87,8 @@ class JdbcChangeLogTest(
 
         assertEquals("change-$id", entry.id)
         assertEquals(move, entry.change)
+        assertEquals(move, changes.find(id))
+        assertEquals(null, changes.find(id + 1))
         assertEquals(null, entry.sync)
     }
 

@@ -117,6 +117,9 @@ interface ChangeLog {
     /** Keeps a change, and returns its id. */
     fun add(change: Change): Long
 
+    /** The change of this [id], or null once forgotten. */
+    fun find(id: Long): Change?
+
     /** Forgets the changes older than [RETENTION]. */
     fun forgetOld()
 
