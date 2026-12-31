@@ -10,6 +10,7 @@ export const hugoRequest: WaitingAppointmentRequest = {
     lastName: 'Roux',
     phone: '06 39 98 00 04',
     address: '3 Rue du Lac 74940 Annecy-le-Vieux',
+    hasEmail: true,
   },
   services: ['chimney-sweeping', 'roof-cleaning'],
   slots: [
@@ -40,6 +41,7 @@ export const louisRequest: WaitingAppointmentRequest = {
     lastName: 'Bernard',
     phone: '06 39 98 00 05',
     address: '5 Rue de la Saulne 74230 Thônes',
+    hasEmail: true,
   },
   services: ['chimney-sweeping'],
   slots: [{ startsAt: '2027-01-21T09:00:00Z', durationMinutes: 60, state: 'free' }],

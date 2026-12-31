@@ -9,7 +9,20 @@ import { busyWith, freeDay, freeDaysOf, slotsBetween } from './freeDayFixtures';
 import type { Appointment } from './useAppointments';
 import type { FreeDay } from './useFreeDays';
 
-const customer = { id: 'c1', lastName: 'Durand', phone: '06 12 34 56 78', address: '12 Rue des Lilas 74000 Annecy' };
+const customer = {
+  id: 'c1',
+  lastName: 'Durand',
+  phone: '06 12 34 56 78',
+  address: '12 Rue des Lilas 74000 Annecy',
+  hasEmail: true,
+};
+const paul = {
+  id: 'c2',
+  lastName: 'Lefèvre',
+  phone: '04 50 11 22 33',
+  address: '3 Chemin du Lac 74600 Seynod',
+  hasEmail: true,
+};
 
 /** An appointment of Thursday 10 December 2026, at the given time in Paris. */
 function visit(hours: number, minutes: number, durationMinutes: number, id = 'a1'): Appointment {
@@ -151,7 +164,6 @@ describe('DaySlots', () => {
   });
 
   it('shows the road to the next appointment of the day, but after the last one', async () => {
-    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     const fetchMock = stubApi({
       'GET /free-slots': freeThursday({
         morning: busyWith(slotsBetween('08:00', '09:00'), slotsBetween('09:30', '12:00')),
@@ -199,8 +211,13 @@ describe('DaySlots', () => {
   });
 
   it('shows the road to the customer chosen only for the appointments next to a free slot', async () => {
-    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
-    const ines = { id: 'c3', lastName: 'Roux', phone: '04 50 44 55 66', address: '8 Place Avet 74230 Thônes' };
+    const ines = {
+      id: 'c3',
+      lastName: 'Roux',
+      phone: '04 50 44 55 66',
+      address: '8 Place Avet 74230 Thônes',
+      hasEmail: true,
+    };
     const fetchMock = stubApi({
       'GET /free-slots': freeThursday({ morning: busyWith(slotsBetween('08:00', '11:00', { beside: ['c2'] })) }),
       'GET /appointments': () =>
@@ -226,8 +243,13 @@ describe('DaySlots', () => {
   });
 
   it('shows the road from the customer chosen to the customer of each other appointment', async () => {
-    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
-    const ines = { id: 'c3', lastName: 'Roux', phone: '04 50 44 55 66', address: '8 Place Avet 74230 Thônes' };
+    const ines = {
+      id: 'c3',
+      lastName: 'Roux',
+      phone: '04 50 44 55 66',
+      address: '8 Place Avet 74230 Thônes',
+      hasEmail: true,
+    };
     const fetchMock = stubApi({
       'GET /free-slots': freeThursday({
         morning: busyWith(
@@ -272,8 +294,13 @@ describe('DaySlots', () => {
   });
 
   it('shows the free slots near an appointment in green, and the others in pale orange', async () => {
-    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
-    const marie = { id: 'c3', lastName: 'Morel', phone: '04 50 44 55 66', address: '8 Route de Lyon 73000 Chambéry' };
+    const marie = {
+      id: 'c3',
+      lastName: 'Morel',
+      phone: '04 50 44 55 66',
+      address: '8 Route de Lyon 73000 Chambéry',
+      hasEmail: true,
+    };
     stubApi({
       'GET /free-slots': freeThursday({
         morning: busyWith(
@@ -308,7 +335,6 @@ describe('DaySlots', () => {
   });
 
   it('measures the proximity in driving time when the planning settings ask for it', async () => {
-    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     stubApi({
       'GET /free-slots': freeThursday({
         morning: busyWith(
@@ -329,7 +355,6 @@ describe('DaySlots', () => {
   });
 
   it('shows the driving time instead when the planning settings ask for it', async () => {
-    const paul = { id: 'c2', lastName: 'Lefèvre', phone: '04 50 11 22 33', address: '3 Chemin du Lac 74600 Seynod' };
     stubApi({
       'GET /free-slots': freeThursday({
         morning: busyWith(

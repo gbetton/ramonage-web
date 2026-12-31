@@ -137,7 +137,7 @@ class JdbcAppointmentStore(
                 """
                 DELETE FROM appointment a USING customer c WHERE a.id = :id AND c.id = a.customer_id
                 RETURNING a.id, a.customer_id, a.starts_at, a.duration_minutes, a.notes, a.services, c.first_name,
-                    c.last_name, c.phone, c.address
+                    c.last_name, c.phone, c.address, c.email IS NOT NULL AS has_email
                 """.trimIndent(),
             ).param("id", id)
             .query { rs, _ -> rs.toStoredAppointment() }
@@ -147,7 +147,7 @@ class JdbcAppointmentStore(
 
 private const val SELECT =
     "SELECT a.id, a.customer_id, a.starts_at, a.duration_minutes, a.notes, a.services, " +
-        "c.first_name, c.last_name, c.phone, c.address " +
+        "c.first_name, c.last_name, c.phone, c.address, c.email IS NOT NULL AS has_email " +
         "FROM appointment a JOIN customer c ON c.id = a.customer_id"
 
 private fun JdbcClient.findAppointment(id: UUID): StoredAppointment? =
@@ -178,6 +178,7 @@ private fun ResultSet.toStoredAppointment(): StoredAppointment {
                 lastName = getString("last_name"),
                 phone = getString("phone"),
                 address = getString("address"),
+                hasEmail = getBoolean("has_email"),
             ),
     )
 }

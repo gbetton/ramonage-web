@@ -87,6 +87,7 @@ class AppointmentControllerTest(
                 jsonPath("$[0].customer.firstName") { value("Camille") }
                 jsonPath("$[0].customer.lastName") { value("Durand") }
                 jsonPath("$[0].customer.phone") { value("06 12 34 56 78") }
+                jsonPath("$[0].customer.hasEmail") { value(true) }
                 jsonPath("$[0].customer.address") { value("12 Rue des Lilas 74000 Annecy") }
             }
     }

@@ -24,6 +24,8 @@ data class AppointmentCustomer(
     val lastName: String,
     val phone: String,
     val address: String,
+    /** Whether an email can tell them that the appointment is cancelled or moved. */
+    val hasEmail: Boolean,
 )
 
 data class StoredAppointment(

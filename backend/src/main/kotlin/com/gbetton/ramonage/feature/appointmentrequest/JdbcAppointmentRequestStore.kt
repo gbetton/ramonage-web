@@ -134,7 +134,7 @@ class JdbcAppointmentRequestStore(
             .sql(
                 """
                 SELECT r.id, r.customer_id, r.services, r.message, r.sent_at,
-                    c.first_name, c.last_name, c.phone, c.address,
+                    c.first_name, c.last_name, c.phone, c.address, c.email IS NOT NULL AS has_email,
                     $SLOTS
                 FROM appointment_request r JOIN customer c ON c.id = r.customer_id
                 WHERE r.state = 'waiting' ORDER BY r.sent_at, r.id
@@ -149,6 +149,7 @@ class JdbcAppointmentRequestStore(
                             lastName = rs.getString("last_name"),
                             phone = rs.getString("phone"),
                             address = rs.getString("address"),
+                            hasEmail = rs.getBoolean("has_email"),
                         ),
                     request = rs.toRequest(),
                     sentAt = rs.getObject("sent_at", OffsetDateTime::class.java).toInstant(),

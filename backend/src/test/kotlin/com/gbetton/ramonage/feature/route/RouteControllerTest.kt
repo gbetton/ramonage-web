@@ -58,7 +58,14 @@ class RouteControllerTest(
 
     /** An appointment of Thursday 10 December 2026, at Élise Martin's in Rumilly. */
     private val visit =
-        AppointmentCustomer(UUID.randomUUID(), "Élise", "Martin", "06 39 98 00 00", "4 Rue Verte 74150 Rumilly").let {
+        AppointmentCustomer(
+            UUID.randomUUID(),
+            "Élise",
+            "Martin",
+            "06 39 98 00 00",
+            "4 Rue Verte 74150 Rumilly",
+            hasEmail = true,
+        ).let {
             StoredAppointment(
                 UUID.randomUUID(),
                 AppointmentFields(it.id, Instant.parse("2026-12-10T10:00:00Z"), 30, null),

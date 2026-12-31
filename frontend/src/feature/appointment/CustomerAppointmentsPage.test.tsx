@@ -12,6 +12,7 @@ const customer = {
   lastName: 'Durand',
   phone: camille.phone,
   address: camille.address,
+  hasEmail: true,
 };
 const upcoming: Appointment = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',

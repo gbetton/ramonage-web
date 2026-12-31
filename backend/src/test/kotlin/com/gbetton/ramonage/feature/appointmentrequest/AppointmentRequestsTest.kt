@@ -181,7 +181,14 @@ class AppointmentRequestsTest {
             .toSet()
 
     private fun camille() =
-        AppointmentCustomer(customerId, "Camille", "Durand", "06 39 98 00 01", "12 Rue des Lilas 74000 Annecy")
+        AppointmentCustomer(
+            customerId,
+            "Camille",
+            "Durand",
+            "06 39 98 00 01",
+            "12 Rue des Lilas 74000 Annecy",
+            hasEmail = true,
+        )
 
     private companion object {
         val SENT_AT: Instant = Instant.parse("2026-12-20T09:00:00Z")

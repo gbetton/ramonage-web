@@ -88,7 +88,14 @@ internal fun AppointmentDate.toApi() = ApiDate(id = id, startsAt = startsAt.atOf
 
 /** The customer of an appointment, or of a request for one, as the API gives it. */
 internal fun AppointmentCustomer.toApi() =
-    ApiCustomer(id = id, firstName = firstName, lastName = lastName, phone = phone, address = address)
+    ApiCustomer(
+        id = id,
+        firstName = firstName,
+        lastName = lastName,
+        phone = phone,
+        address = address,
+        hasEmail = hasEmail,
+    )
 
 /** The appointment as the API gives it. */
 internal fun StoredAppointment.toApi() =

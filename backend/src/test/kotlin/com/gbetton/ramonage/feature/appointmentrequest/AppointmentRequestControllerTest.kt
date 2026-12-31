@@ -42,7 +42,14 @@ class AppointmentRequestControllerTest(
     private val admin = oidcLogin().idToken { it.claim("email", "admin@example.com") }
 
     private val hugo =
-        AppointmentCustomer(UUID.randomUUID(), "Hugo", "Roux", "06 39 98 00 04", "3 Rue du Lac 74940 Annecy")
+        AppointmentCustomer(
+            UUID.randomUUID(),
+            "Hugo",
+            "Roux",
+            "06 39 98 00 04",
+            "3 Rue du Lac 74940 Annecy",
+            hasEmail = true,
+        )
 
     @Test
     fun `gives the waiting requests, with what became of each slot`() {
@@ -70,7 +77,7 @@ class AppointmentRequestControllerTest(
                       "id": "$id",
                       "customer": {
                         "id": "${hugo.id}", "firstName": "Hugo", "lastName": "Roux",
-                        "phone": "06 39 98 00 04", "address": "3 Rue du Lac 74940 Annecy"
+                        "phone": "06 39 98 00 04", "address": "3 Rue du Lac 74940 Annecy", "hasEmail": true
                       },
                       "services": ["chimney-sweeping", "roof-cleaning"],
                       "slots": [

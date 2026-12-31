@@ -28,6 +28,7 @@ const camilleVisit: Appointment = {
     lastName: 'Durand',
     phone: camille.phone,
     address: camille.address,
+    hasEmail: true,
   },
   // Monday 7 December, 9 h to 10 h in Paris.
   startsAt: '2026-12-07T08:00:00Z',
@@ -36,7 +37,14 @@ const camilleVisit: Appointment = {
 };
 const paulVisit: Appointment = {
   id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-  customer: { id: paul.id, firstName: 'Paul', lastName: 'Lefèvre', phone: paul.phone, address: paul.address },
+  customer: {
+    id: paul.id,
+    firstName: 'Paul',
+    lastName: 'Lefèvre',
+    phone: paul.phone,
+    address: paul.address,
+    hasEmail: true,
+  },
   // Tuesday 8 December, 14 h to 15 h 30 in Paris.
   startsAt: '2026-12-08T13:00:00Z',
   durationMinutes: 90,
