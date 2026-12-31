@@ -85,7 +85,8 @@ Details:
   header (done by the API client); the back end checks it against the token kept in the session, as Firebase Hosting
   forwards no cookie but `__session`. Only a session already open keeps a token, and only `GET /api/instance` opens
   one before signing in, for the Android app: a request from a robot, even a refused one, writes nothing to the
-  database. The expired sessions are deleted once a day, so that the database can sleep. The back end trusts the
+  database. The expired sessions are deleted by the daily work, not by the timer of Spring Session, which does not run
+  while the back end is stopped and would keep the database awake. The back end trusts the
   `X-Forwarded-*` headers of Firebase Hosting and Cloud Run (`server.forward-headers-strategy: framework`): its cookies
   are then `Secure`, and the return from Google goes to the `web.app` address. Each instance has its own Google OAuth
   client.
