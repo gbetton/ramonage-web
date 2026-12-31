@@ -23,4 +23,14 @@ class RoadLimitTest {
         assertTrue(RoadLimit.Seconds(1800).isBeyond(35.1))
         assertFalse(RoadLimit.Seconds(1800).isBeyond(35.0))
     }
+
+    @Test
+    fun `compares a measured road by its length or by its time`() {
+        val road = Route(meters = 10_000.0, seconds = 1200.0)
+
+        assertFalse(RoadLimit.Meters(10_000).isBeyond(road))
+        assertTrue(RoadLimit.Meters(9_999).isBeyond(road))
+        assertFalse(RoadLimit.Seconds(1200).isBeyond(road))
+        assertTrue(RoadLimit.Seconds(1199).isBeyond(road))
+    }
 }

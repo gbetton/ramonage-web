@@ -3,12 +3,14 @@ package com.gbetton.ramonage.feature.availability
 import com.gbetton.ramonage.feature.absence.AbsenceStore
 import com.gbetton.ramonage.feature.appointment.AppointmentStore
 import com.gbetton.ramonage.feature.appointment.StoredAppointment
+import com.gbetton.ramonage.feature.location.Distances
 import com.gbetton.ramonage.feature.workinghours.WorkingHoursStore
 import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -28,12 +30,21 @@ data class OfferedDay(
     val slots: List<OfferedSlot>,
 )
 
+/** The days of a month that a customer can ask for, among those from [firstDay] to [lastDay]. */
+data class OfferedMonth(
+    val firstDay: LocalDate,
+    val lastDay: LocalDate,
+    val days: List<OfferedDay>,
+)
+
 /** Works out the free slots of the agenda, for everyone who offers them. */
 @Component
 class Availability(
     private val hours: WorkingHoursStore,
     private val absences: AbsenceStore,
     private val appointments: AppointmentStore,
+    private val nearness: CustomerNearnessSettings,
+    private val distances: Distances,
 ) {
     // Replaced by the tests, to fix the time.
     internal var clock: Clock = Clock.systemUTC()
@@ -56,20 +67,95 @@ class Availability(
     }
 
     /**
-     * Every day that a customer can ask for, from tomorrow to [OFFERED_MONTHS] months ahead, with the slots of an
-     * appointment of [durationMinutes] on it, if any. Only times: nothing of what takes the others.
+     * The days of the [month] that the customer can ask for, with the slots of an appointment of [durationMinutes] on
+     * each, if any: those near another appointment, or in a morning or an afternoon without any. Without a [month],
+     * the first one with a slot, or the very first when there is none. Only times: nothing of what takes the others.
      */
-    fun offered(durationMinutes: Int): List<OfferedDay> {
-        val today = clock.instant().atZone(FRANCE).toLocalDate()
-        return freeDays(today.plusDays(1), today.plusMonths(OFFERED_MONTHS).plusDays(1), durationMinutes, except = null)
-            .map { day ->
-                val slots =
-                    day.slots.filter { it.suggested }.map {
-                        val start = day.date.atTime(it.time).atZone(FRANCE)
-                        OfferedSlot(start.toInstant(), durationMinutes)
-                    }
-                OfferedDay(day.date, slots)
+    fun offeredTo(
+        customerId: UUID,
+        durationMinutes: Int,
+        month: YearMonth?,
+    ): OfferedMonth {
+        val period = offeredPeriod()
+
+        fun daysOf(month: YearMonth): List<OfferedDay> {
+            val from = maxOf(month.atDay(1), period.start)
+            val to = minOf(month.atEndOfMonth(), period.endInclusive)
+            return if (from > to) emptyList() else offeredDays(customerId, durationMinutes, from, to)
+        }
+        val days =
+            if (month != null) {
+                daysOf(month)
+            } else {
+                val first = YearMonth.from(period.start)
+                // One month after the other: the roads of the next ones are not waited for.
+                generateSequence(first) { it.plusMonths(1) }
+                    .takeWhile { it <= YearMonth.from(period.endInclusive) }
+                    .map(::daysOf)
+                    .firstOrNull { days -> days.any { it.slots.isNotEmpty() } }
+                    ?: daysOf(first)
             }
+        return OfferedMonth(period.start, period.endInclusive, days)
+    }
+
+    /** Whether an appointment of [durationMinutes] is offered to the customer at each of the [starts]. */
+    fun areOfferedTo(
+        customerId: UUID,
+        durationMinutes: Int,
+        starts: List<Instant>,
+    ): Boolean {
+        val period = offeredPeriod()
+        return starts.groupBy { it.atZone(FRANCE).toLocalDate() }.all { (date, startsOfDay) ->
+            date in period &&
+                offeredDays(customerId, durationMinutes, date, date)
+                    .flatMap { it.slots }
+                    .map { it.startsAt }
+                    .containsAll(startsOfDay)
+        }
+    }
+
+    /** From tomorrow to [OFFERED_MONTHS] months ahead. */
+    private fun offeredPeriod(): ClosedRange<LocalDate> {
+        val today = clock.instant().atZone(FRANCE).toLocalDate()
+        return today.plusDays(1)..today.plusMonths(OFFERED_MONTHS)
+    }
+
+    /** The days from [from] to [to], both included, with the slots offered to the customer. */
+    private fun offeredDays(
+        customerId: UUID,
+        durationMinutes: Int,
+        from: LocalDate,
+        to: LocalDate,
+    ): List<OfferedDay> {
+        val days = freeDays(from, to.plusDays(1), durationMinutes, except = null)
+        val besideSlots =
+            days
+                .flatMap { listOf(it.morning, it.afternoon) }
+                .filter { it.availability != PeriodAvailability.FREE }
+                .flatMap { it.slots }
+                .filter { it.suggested }
+                .flatMap { it.beside }
+                .distinct()
+        val far = distances.beyond(customerId, besideSlots - customerId, nearness.get().limit)
+
+        fun FreePeriod.offered() =
+            slots.filter { slot ->
+                slot.suggested && (availability == PeriodAvailability.FREE || slot.beside.any { it !in far })
+            }
+        return days.map { day ->
+            OfferedDay(
+                day.date,
+                (day.morning.offered() + day.afternoon.offered()).map {
+                    OfferedSlot(
+                        day.date
+                            .atTime(it.time)
+                            .atZone(FRANCE)
+                            .toInstant(),
+                        durationMinutes,
+                    )
+                },
+            )
+        }
     }
 
     private fun freeDays(

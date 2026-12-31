@@ -65,6 +65,27 @@ class DistancesTest {
     }
 
     @Test
+    fun `puts beyond the limit the others farther by the road, and measures only those near as the crow flies`() {
+        every { locations.locationsOf(any()) } returns mapOf(camille to annecy, paul to seynod, ines to thones)
+        every { routes.between(annecy, seynod) } returns toSeynod
+        val others = listOf(paul, ines, nowhere)
+
+        // 5.9 km as the crow flies and 9.4 km by the road to Seynod, 15.7 km as the crow flies to Thônes.
+        assertEquals(setOf(ines), distances.beyond(camille, others, RoadLimit.Meters(10_000)))
+        assertEquals(setOf(paul, ines), distances.beyond(camille, others, RoadLimit.Meters(9_000)))
+        verify(exactly = 0) { routes.between(annecy, thones) }
+    }
+
+    @Test
+    fun `puts nobody beyond the limit in doubt`() {
+        every { locations.locationsOf(any()) } returns mapOf(camille to annecy, paul to seynod)
+        every { routes.between(annecy, seynod) } throws RouteServiceException(IllegalStateException("timeout"))
+
+        assertEquals(emptySet<UUID>(), distances.beyond(camille, listOf(paul, nowhere), RoadLimit.Meters(9_000)))
+        assertEquals(emptySet<UUID>(), distances.beyond(nowhere, listOf(paul), RoadLimit.Meters(1)))
+    }
+
+    @Test
     fun `never waits forever for a road that failed unexpectedly`() {
         every { locations.locationsOf(any()) } returns mapOf(camille to annecy, paul to seynod)
         every { routes.between(annecy, seynod) } throws IllegalStateException("unexpected") andThen toSeynod

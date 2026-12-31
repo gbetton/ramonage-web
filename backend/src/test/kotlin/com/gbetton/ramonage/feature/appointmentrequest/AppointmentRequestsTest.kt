@@ -5,7 +5,6 @@ import com.gbetton.ramonage.feature.appointment.AppointmentFields
 import com.gbetton.ramonage.feature.appointment.AppointmentStore
 import com.gbetton.ramonage.feature.appointment.StoredAppointment
 import com.gbetton.ramonage.feature.availability.Availability
-import com.gbetton.ramonage.feature.availability.OfferedDay
 import com.gbetton.ramonage.feature.availability.OfferedSlot
 import com.gbetton.ramonage.feature.services.InMemoryServiceDurationStore
 import com.gbetton.ramonage.feature.services.ServiceDurationSettings
@@ -18,9 +17,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.springframework.transaction.support.TransactionOperations
 import java.time.Clock
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
 
@@ -35,22 +34,19 @@ class AppointmentRequestsTest {
             availability,
             ServiceDurationSettings(InMemoryServiceDurationStore()),
             appointments,
-        ) { events += it }
+            { events += it },
+            TransactionOperations.withoutTransaction(),
+        )
 
     private val customerId = UUID.randomUUID()
     private val slot = Instant.parse("2027-01-14T08:00:00Z")
     private val nextDay = Instant.parse("2027-01-15T08:00:00Z")
-    private val offered =
-        listOf(
-            OfferedDay(LocalDate.of(2027, 1, 14), listOf(OfferedSlot(slot, 180))),
-            OfferedDay(LocalDate.of(2027, 1, 15), listOf(OfferedSlot(nextDay, 180))),
-        )
     private val both = AppointmentRequest(ServiceKind.entries.toSet(), listOf(nextDay, slot))
 
     @Test
     fun `sends a request for slots with room for all its services, in order of preference`() {
         // 1 hour for the sweeping and 2 hours for the roof.
-        every { availability.offered(180) } returns offered
+        every { availability.areOfferedTo(customerId, 180, both.slots) } returns true
         every { store.insert(customerId, both) } returns true
 
         requests.send(customerId, both)
@@ -61,7 +57,7 @@ class AppointmentRequestsTest {
 
     @Test
     fun `trims the message, and drops an empty one`() {
-        every { availability.offered(180) } returns offered
+        every { availability.areOfferedTo(customerId, 180, both.slots) } returns true
         every { store.insert(customerId, any()) } returns true
 
         requests.send(customerId, both.copy(message = "  Le portail est au fond.\nMerci "))
@@ -75,17 +71,16 @@ class AppointmentRequestsTest {
 
     @Test
     fun `refuses the request when one of its slots is not offered any more`() {
-        every { availability.offered(180) } returns offered
+        every { availability.areOfferedTo(customerId, 180, both.slots) } returns false
 
-        val taken = both.copy(slots = listOf(slot, slot.plusSeconds(1800)))
-        assertThrows<SlotNotOfferedException> { requests.send(customerId, taken) }
+        assertThrows<SlotNotOfferedException> { requests.send(customerId, both) }
         verify(exactly = 0) { store.insert(any(), any()) }
         assertEquals(emptyList<Any>(), events)
     }
 
     @Test
     fun `refuses a second waiting request`() {
-        every { availability.offered(180) } returns offered
+        every { availability.areOfferedTo(customerId, 180, both.slots) } returns true
         every { store.insert(customerId, both) } returns false
 
         assertThrows<RequestAlreadyWaitingException> { requests.send(customerId, both) }
