@@ -175,6 +175,7 @@
   "customerSpace": {
     "signOut": "Se déconnecter",
     "signOutFailed": "La déconnexion n'a pas abouti. Réessayez.",
+    "back": "‹ Mon espace",
     "greeting": "Bonjour {{name}}",
     "visit": "{{date}} à {{time}}",
     "slot": "{{date}} de {{start}} à {{end}}",
@@ -183,7 +184,6 @@
     "request": {
       "ask": "Demander un rendez-vous",
       "askAgain": "Choisir un autre créneau",
-      "back": "‹ Mon espace",
       "sent": "Votre demande est envoyée.",
       "cancel": "Annuler la demande",
       "cancelTitle": "Annuler votre demande ?",
@@ -229,7 +229,6 @@
       "slotTaken_one": "Ce créneau vient d'être pris. Choisissez-en un autre : les heures ci-dessous sont à jour.",
       "slotTaken_other": "Un de vos créneaux vient d'être pris. Vous pouvez en choisir un autre : les heures ci-dessous sont à jour.",
       "loadError": "Les créneaux libres n'ont pas pu être chargés.",
-      "retry": "Réessayer",
       "sendError": "La demande n'a pas pu être envoyée. Réessayez."
     },
     "contactDetails": "Vos coordonnées",

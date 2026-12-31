@@ -1,0 +1,13 @@
+.error {
+  composes: error from '../../ui/FormCard.module.css';
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.text {
+  margin: 0;
+  line-height: 1.5;
+}
