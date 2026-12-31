@@ -21,6 +21,7 @@ import {
   endOptions,
   formValues,
   isChanged,
+  movesVisit,
   MAX_NOTES_LENGTH,
   proposedEnd,
   startOptions,
@@ -37,7 +38,13 @@ import { DEFAULT_NEARNESS, NearnessSlider } from './NearnessSlider';
 import { NextSlots } from './NextSlots';
 import type { SuggestedSlot } from './proximity';
 import styles from './AppointmentFormDialog.module.css';
-import { AppointmentConflictError, useSaveAppointment, type Appointment } from './useAppointments';
+import { MoveAppointmentDialog } from './MoveAppointmentDialog';
+import {
+  AppointmentConflictError,
+  useSaveAppointment,
+  type Appointment,
+  type AppointmentDetails,
+} from './useAppointments';
 import { useNextSlots } from './useNextSlots';
 import { parseIsoDate } from '../../common/week';
 
@@ -72,7 +79,8 @@ const USUAL_MINUTES = 60;
 
 /**
  * Adds or changes an appointment, in a modal dialog: the customer, searched as it is typed, the services, the day, the start and the
- * end, then notes. Saving asks no confirmation; closing after a change does.
+ * end, then notes. Saving asks for a confirmation only to move an upcoming appointment, as its customer is told; closing
+ * after a change does too.
  */
 export function AppointmentFormDialog({
   appointment,
@@ -108,6 +116,8 @@ export function AppointmentFormDialog({
   const [values, setValues] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
   const [edited, setEdited] = useState<ReadonlySet<Field>>(new Set());
+  // The move to confirm: what to save, or null for none.
+  const [move, setMove] = useState<AppointmentDetails | null>(null);
   const saveAppointment = useSaveAppointment();
   const nextSlots = useNextSlots({ customerId: values.customerId, nearness, exceptId: appointment?.id });
 
@@ -172,7 +182,25 @@ export function AppointmentFormDialog({
     if (focusFirstInvalid()) {
       return;
     }
-    saveAppointment.mutate({ id: appointment?.id, details: appointmentDetails(values) }, { onSuccess: onSaved });
+    const details = appointmentDetails(values);
+    if (appointment !== undefined && movesVisit(appointment, details)) {
+      setMove(details);
+    } else {
+      save(details);
+    }
+  }
+
+  function save(details: AppointmentDetails) {
+    saveAppointment.mutate(
+      { id: appointment?.id, details },
+      {
+        onSuccess: onSaved,
+        // Back to the form, which tells why.
+        onError: () => {
+          setMove(null);
+        },
+      },
+    );
   }
 
   return (
@@ -345,6 +373,20 @@ export function AppointmentFormDialog({
         </div>
       </form>
       <DiscardChangesDialog {...confirmation} />
+      {appointment !== undefined && move !== null && (
+        <MoveAppointmentDialog
+          open
+          appointment={appointment}
+          startsAt={move.startsAt}
+          pending={saveAppointment.isPending}
+          onConfirm={() => {
+            save(move);
+          }}
+          onCancel={() => {
+            setMove(null);
+          }}
+        />
+      )}
     </dialog>
   );
 }

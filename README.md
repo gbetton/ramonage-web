@@ -335,6 +335,11 @@ never overlap: one over an appointment already there is refused, with a message,
 **Supprimer** deletes the appointment shown, after a confirmation. **Planifier**, in the details of a customer, opens
 the same form with that customer already chosen. An appointment is deleted with its customer.
 
+An email tells the customer when an upcoming appointment is deleted, with a link to ask for another slot, or when its
+day or its start changes, with the new and the previous dates. Such a move is saved after a confirmation, which gives
+both dates. When the customer has no email address, the confirmation says so, before a move or a deletion, with the
+phone number to call.
+
 ![The appointment form: the services, two free slots proposed, the availability calendar colored by
 proximity, and the chosen day with its free slots, near or not, a training absence grayed, its appointments with the
 road to the next one and, next to a free slot, to the customer](docs/images/appointment-form.png)

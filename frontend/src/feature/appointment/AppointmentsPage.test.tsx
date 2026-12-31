@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { noAnswer, renderRoutes, stubApi, type ApiResponses } from '../../test/api';
@@ -50,6 +50,14 @@ const paulVisit: Appointment = {
   durationMinutes: 90,
   services: ['chimney-sweeping'],
   notes: 'Chaudière à mazout, prévoir le hérisson de 150.',
+};
+
+const withoutEmail: Appointment = { ...paulVisit, customer: { ...paulVisit.customer, hasEmail: false } };
+
+/** Saves the changes of the appointment of Paul. */
+const savingPaulVisit: ApiResponses = {
+  [`PUT /appointments/${paulVisit.id}`]: async (request) =>
+    Response.json({ ...paulVisit, ...((await request.clone().json()) as AppointmentDetails) }),
 };
 
 /** A back end with the given appointments, whatever the week asked; the list follows the changes. */
@@ -437,10 +445,7 @@ describe('AppointmentsPage', () => {
   });
 
   it('changes the appointment selected', async () => {
-    const fetchMock = stubAgenda([paulVisit], {
-      [`PUT /appointments/${paulVisit.id}`]: async (request) =>
-        Response.json({ ...paulVisit, ...((await request.clone().json()) as AppointmentDetails) }),
-    });
+    const fetchMock = stubAgenda([paulVisit], savingPaulVisit);
     renderPage(`/rendez-vous?semaine=2026-12-07&rdv=${paulVisit.id}`);
 
     const details = await screen.findByRole('region', { name: 'Paul Lefèvre' });
@@ -459,6 +464,76 @@ describe('AppointmentsPage', () => {
     expect(await put?.json()).toMatchObject({ customerId: paul.id, durationMinutes: 120 });
   });
 
+  /** Moves the appointment of Paul from 14 h to 16 h, up to the confirmation, which it returns. */
+  async function moveVisit() {
+    const details = await screen.findByRole('region', { name: 'Paul Lefèvre' });
+    await userEvent.click(within(details).getByRole('button', { name: 'Modifier' }));
+    const form = screen.getByRole('dialog', { name: 'Modifier le rendez-vous' });
+    const start = within(form).getByRole('combobox', { name: 'Début *' });
+    await within(start).findByRole('option', { name: '16 h 00' });
+    await userEvent.selectOptions(start, '16:00');
+    await userEvent.click(within(form).getByRole('button', { name: 'Enregistrer' }));
+    return screen.getByRole('dialog', { name: 'Déplacer ce rendez-vous ?' });
+  }
+
+  it('moves an appointment once confirmed, and says that an email tells the customer', async () => {
+    const fetchMock = stubAgenda([paulVisit], savingPaulVisit);
+    const puts = () => fetchMock.mock.calls.filter(([request]) => request.method === 'PUT');
+    renderPage(`/rendez-vous?semaine=2026-12-07&rdv=${paulVisit.id}`);
+
+    const dialog = await moveVisit();
+    expect(dialog).toHaveTextContent(
+      'Le rendez-vous de Paul Lefèvre passera du mardi 8 décembre à 14 h au mardi 8 décembre à 16 h.',
+    );
+    expect(dialog).toHaveTextContent('Un e-mail lui annoncera la nouvelle date.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('dialog', { name: 'Déplacer ce rendez-vous ?' })).not.toBeInTheDocument();
+    expect(puts()).toHaveLength(0);
+
+    const form = screen.getByRole('dialog', { name: 'Modifier le rendez-vous' });
+    await userEvent.click(within(form).getByRole('button', { name: 'Enregistrer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Déplacer' }));
+
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(puts()).toHaveLength(1);
+    expect(await puts()[0]?.[0].json()).toMatchObject({ startsAt: '2026-12-08T15:00:00.000Z' });
+  });
+
+  it('says to call the customer without an email address, before moving, then why the move failed', async () => {
+    stubAgenda([withoutEmail], {
+      [`PUT /appointments/${paulVisit.id}`]: () => new Response(null, { status: 409 }),
+    });
+    renderPage(`/rendez-vous?semaine=2026-12-07&rdv=${paulVisit.id}`);
+
+    const dialog = await moveVisit();
+    expect(dialog).toHaveTextContent("Ce client n'a pas d'adresse e-mail : prévenez-le au 04 50 11 22 33.");
+    expect(dialog).not.toHaveTextContent('Un e-mail lui annoncera');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Déplacer' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ce créneau est déjà pris par un autre rendez-vous.');
+    expect(screen.queryByRole('dialog', { name: 'Déplacer ce rendez-vous ?' })).not.toBeInTheDocument();
+  });
+
+  it('says to call the customer without an email address before deleting, but not for a past appointment', async () => {
+    const past = { ...withoutEmail, id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', startsAt: '2026-12-08T08:00:00Z' };
+    stubAgenda([withoutEmail, past]);
+    const router = renderPage(`/rendez-vous?semaine=2026-12-07&rdv=${paulVisit.id}`);
+    const askToDelete = async () => {
+      const details = await screen.findByRole('region', { name: 'Paul Lefèvre' });
+      await userEvent.click(within(details).getByRole('button', { name: 'Supprimer' }));
+      return screen.getByRole('dialog', { name: 'Supprimer ce rendez-vous ?' });
+    };
+
+    const dialog = await askToDelete();
+    expect(dialog).toHaveTextContent("Ce client n'a pas d'adresse e-mail : prévenez-le au 04 50 11 22 33.");
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+
+    await act(() => router.navigate(`/rendez-vous?semaine=2026-12-07&rdv=${past.id}`));
+    expect(await askToDelete()).not.toHaveTextContent('prévenez-le');
+  });
+
   it('deletes an appointment after confirmation', async () => {
     stubAgenda([camilleVisit, paulVisit]);
     const router = renderPage(`/rendez-vous?semaine=2026-12-07&rdv=${paulVisit.id}`);
@@ -469,6 +544,7 @@ describe('AppointmentsPage', () => {
     expect(dialog).toHaveTextContent(
       'Le rendez-vous de Paul Lefèvre du mardi 8 décembre sera supprimé définitivement.',
     );
+    expect(dialog).not.toHaveTextContent('e-mail');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
 
     await vi.waitFor(() => {

@@ -11,9 +11,11 @@ import { useServiceDurations } from '../services/useServiceDurations';
 import { useWorkingHours } from '../workinghours/useWorkingHours';
 import { AppointmentDetails } from './AppointmentDetails';
 import { AppointmentFormDialog } from './AppointmentFormDialog';
+import { isUpcoming } from './appointmentForm';
 import { appointmentsPath, savedAppointmentPath } from './appointmentPaths';
 import { dayTitle } from '../../common/dateText';
 import { roadText, weekText } from './appointmentText';
+import { CallCustomerNotice } from './CustomerNotice';
 import styles from './AppointmentsPage.module.css';
 import { useAbsencesOfWeek } from '../absence/useAbsences';
 import { usePlanningSettings } from '../planning/usePlanningSettings';
@@ -186,6 +188,12 @@ export function AppointmentsPage() {
         confirmLabel={t('appointments.delete')}
         pending={deleteAppointment.isPending}
         error={deleteAppointment.isError ? t('appointments.deleteDialog.error') : null}
+        // The others are told by email; nobody waits for a past appointment.
+        notice={
+          selected !== undefined &&
+          !selected.customer.hasEmail &&
+          isUpcoming(selected) && <CallCustomerNotice phone={selected.customer.phone} />
+        }
         onCancel={closeDeleteDialog}
         onConfirm={() => {
           if (selected !== undefined) {

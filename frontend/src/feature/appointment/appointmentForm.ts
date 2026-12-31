@@ -174,6 +174,24 @@ export function appointmentDetails(values: AppointmentFormValues): AppointmentDe
   };
 }
 
+/** Whether the appointment has not started yet: its customer still waits for it. */
+export function isUpcoming({ startsAt }: Pick<Appointment, 'startsAt'>): boolean {
+  return new Date(startsAt) > new Date();
+}
+
+/**
+ * Whether saving the details moves an upcoming appointment to another upcoming time, for the same customer, who is then
+ * told of it. The back end has the same rule (AppointmentEmailRequests).
+ */
+export function movesVisit(appointment: Appointment, details: AppointmentDetails): boolean {
+  return (
+    details.customerId === appointment.customer.id &&
+    new Date(details.startsAt).getTime() !== new Date(appointment.startsAt).getTime() &&
+    isUpcoming(appointment) &&
+    isUpcoming(details)
+  );
+}
+
 export function isChanged(values: AppointmentFormValues, initial: AppointmentFormValues): boolean {
   return (Object.keys(values) as (keyof AppointmentFormValues)[]).some(
     (key) => String(values[key]) !== String(initial[key]),
