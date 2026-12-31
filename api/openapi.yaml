@@ -41,6 +41,8 @@ tags:
     description: >-
       The appointments that a signed-in customer asks for. A request takes nothing in the agenda: an administrator
       answers it. Closed like the rest of the customer space.
+  - name: customer-visits
+    description: The appointments that a signed-in customer has had. Closed like the rest of the customer space.
   - name: sign-in
     description: >-
       Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
@@ -302,6 +304,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SpaceCustomer'
+        '401':
+          description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
+        '403':
+          description: An administrator is signed in, not a customer.
+  /customer-space/past-appointments:
+    get:
+      tags: [customer-visits]
+      operationId: listSpacePastAppointments
+      summary: List the past appointments of the signed-in customer
+      description: Those that have ended, the last appointment of `/customer-space/me` being the first one.
+      responses:
+        '200':
+          description: The appointments, the most recent first, possibly none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpaceAppointment'
         '401':
           description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
         '403':

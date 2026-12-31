@@ -43,7 +43,7 @@ class AppointmentBook(
         val now = clock.instant()
         // The most recent first: the upcoming ones, then the past ones.
         val (upcoming, past) = ofCustomer(customerId).partition { it.fields.endsAt > now }
-        return CustomerVisits(next = upcoming.lastOrNull(), last = past.firstOrNull())
+        return CustomerVisits(next = upcoming.lastOrNull(), past = past)
     }
 
     /** The appointments of the customer, past and upcoming, the most recent first. */

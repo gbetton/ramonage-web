@@ -59,7 +59,7 @@ class AppointmentBookTest {
     }
 
     @Test
-    fun `tells a customer about their next visit until it ends, then as the last one`() {
+    fun `tells a customer about their next visit until it ends, then among the past ones, the most recent first`() {
         val before = appointments.create(visit.copy(startsAt = monday.minus(Duration.ofDays(7))), "admin@example.com")
         val inProgress = appointments.create(visit, by = "admin@example.com")
         val later = appointments.create(visit.copy(startsAt = monday.plus(Duration.ofDays(7))), "admin@example.com")
@@ -71,10 +71,18 @@ class AppointmentBookTest {
         }
 
         // 8 h 30 to 9 h 30 UTC, on Monday.
-        assertEquals(CustomerVisits(next = inProgress, last = before), visitsAt(monday.plusSeconds(59 * 60)))
-        assertEquals(CustomerVisits(next = later, last = inProgress), visitsAt(monday.plusSeconds(60 * 60)))
-        assertEquals(CustomerVisits(next = null, last = latest), visitsAt(monday.plus(Duration.ofDays(30))))
-        assertEquals(CustomerVisits(next = before, last = null), visitsAt(monday.minus(Duration.ofDays(30))))
+        assertEquals(CustomerVisits(next = inProgress, past = listOf(before)), visitsAt(monday.plusSeconds(59 * 60)))
+        assertEquals(
+            CustomerVisits(next = later, past = listOf(inProgress, before)),
+            visitsAt(
+                monday.plusSeconds(60 * 60),
+            ),
+        )
+        assertEquals(
+            CustomerVisits(next = null, past = listOf(latest, later, inProgress, before)),
+            visitsAt(monday.plus(Duration.ofDays(30))),
+        )
+        assertEquals(CustomerVisits(next = before, past = emptyList()), visitsAt(monday.minus(Duration.ofDays(30))))
     }
 
     @Test
