@@ -1,5 +1,8 @@
 package com.gbetton.ramonage.feature.auth
 
+import com.gbetton.ramonage.feature.background.BackgroundDispatcher
+import com.gbetton.ramonage.feature.background.BackgroundRuns
+import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -33,12 +36,18 @@ import java.util.Base64
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class SessionStoreTest(
     @Autowired private val jdbcClient: JdbcClient,
+    @Autowired private val runs: BackgroundRuns,
     @LocalServerPort private val port: Int,
 ) {
     private val http = HttpClient.newHttpClient()
 
     @MockkBean
     private lateinit var googleIdTokenCheck: GoogleIdTokenCheck
+
+    // Nothing runs in the background meanwhile: the test does the daily work itself.
+    @Suppress("UnusedPrivateProperty")
+    @MockkBean(relaxed = true)
+    private lateinit var dispatcher: BackgroundDispatcher
 
     /** The cookies an answer sets: their values by name, and the whole header of the session cookie. */
     private class Visit(
@@ -87,14 +96,7 @@ class SessionStoreTest(
         val visit = visit()
         val session = checkNotNull(visit.cookies["__session"])
 
-        // The cookie holds the session id, in Base64.
-        val stored =
-            jdbcClient
-                .sql("SELECT count(*) FROM spring_session WHERE session_id = :id")
-                .param("id", String(Base64.getDecoder().decode(session)))
-                .query(Long::class.java)
-                .single()
-        assertEquals(1L, stored)
+        assertTrue(isStored(visit))
         // Sent on the redirect back from Google, never on requests from other sites.
         assertTrue(visit.sessionCookie.contains("SameSite=Lax"), visit.sessionCookie)
         assertEquals(204, signOut(session, checkNotNull(visit.cookies["XSRF-TOKEN"])))
@@ -162,6 +164,32 @@ class SessionStoreTest(
         }
         assertEquals(before, sessionCount())
     }
+
+    @Test
+    fun `deletes the expired sessions with the daily work, and keeps the others`() {
+        val expired = visit()
+        val open = visit()
+        jdbcClient
+            .sql("UPDATE spring_session SET expiry_time = :past WHERE session_id = :id")
+            .param("past", Instant.now().minusSeconds(1).toEpochMilli())
+            .param("id", sessionId(expired))
+            .update()
+
+        assertTrue(runs.runAlone(BackgroundWork.DAILY))
+
+        assertFalse(isStored(expired))
+        assertTrue(isStored(open))
+    }
+
+    /** The cookie holds the session id, in Base64. */
+    private fun sessionId(visit: Visit) = String(Base64.getDecoder().decode(checkNotNull(visit.cookies["__session"])))
+
+    private fun isStored(visit: Visit): Boolean =
+        jdbcClient
+            .sql("SELECT count(*) FROM spring_session WHERE session_id = :id")
+            .param("id", sessionId(visit))
+            .query(Long::class.java)
+            .single() == 1L
 
     private fun sessionCount(): Long =
         jdbcClient.sql("SELECT count(*) FROM spring_session").query(Long::class.java).single()

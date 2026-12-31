@@ -89,7 +89,7 @@ class FeatureDependenciesTest {
                 "appointment" to setOf("auth", "customer", "history", "location", "services"),
                 "appointmentrequest" to
                     setOf("appointment", "auth", "availability", "company", "customer", "email", "services"),
-                "auth" to setOf("admin", "contacts"),
+                "auth" to setOf("admin", "background", "contacts"),
                 "availability" to setOf("absence", "appointment", "auth", "services", "workinghours"),
                 "background" to setOf("auth"),
                 "calendar" to

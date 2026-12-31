@@ -111,7 +111,8 @@ flowchart TD
   email --> background & contacts & admin
 ```
 
-`auth` is left out, as almost every feature uses it, and so are the links that already existed.
+`auth` is left out, as almost every feature uses it, and so are the links that already existed. `auth` itself uses
+`background`, to delete the expired sessions with the daily work (#264).
 
 | New feature | What it does |
 | --- | --- |
@@ -337,7 +338,7 @@ single transaction.
   knows is removed, and so are those of an administrator who loses their access, which is checked again at each sending.
   Without a Firebase project, as locally by default, the messages are only logged.
 - **Every day,** each feature removes what is too old, in a worker of its own for `DAILY`: the history (#206), the
-  callback requests (#203), the expired links, the inactive customers
+  callback requests (#203), the expired links, the expired sessions (#264), the inactive customers
   (#204). One that fails does not stop the others. Locally, it runs when the back end starts.
 - The periods, decided by the owner (#220), are constants of the code, listed in [PERSONAL_DATA.md](PERSONAL_DATA.md).
 

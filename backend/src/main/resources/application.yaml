@@ -20,9 +20,10 @@ spring:
     jdbc:
       # The tables are created by the Flyway migrations, like the others.
       initialize-schema: never
-      # Deletes the expired sessions once a day, at 3 h, instead of every minute: a query every minute would keep the
-      # Neon database awake and use up its free compute hours. An expired session is ignored until then.
-      cleanup-cron: "0 0 3 * * *"
+      # No timer to delete the expired sessions: it would not run while the back end is stopped, and its query, every
+      # minute by default, would keep the Neon database awake and use up its free compute hours. The daily work deletes
+      # them (SessionCleaning). An expired session is ignored until then.
+      cleanup-cron: "-"
   security:
     oauth2:
       client:
