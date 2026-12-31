@@ -7,8 +7,6 @@ import com.gbetton.ramonage.feature.background.BackgroundWorker
 import com.gbetton.ramonage.feature.customer.CustomerChanged
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
-import org.springframework.boot.context.event.ApplicationReadyEvent
-import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 import org.springframework.transaction.event.TransactionalEventListener
 
@@ -33,11 +31,6 @@ class CustomerLocator(
         if (change.change != CustomerChanged.Change.DELETED) {
             dispatcher.dispatch(work)
         }
-    }
-
-    @EventListener(ApplicationReadyEvent::class)
-    fun onStart() {
-        dispatcher.dispatch(work)
     }
 
     /** Locates every address not located yet, a batch at a time. */

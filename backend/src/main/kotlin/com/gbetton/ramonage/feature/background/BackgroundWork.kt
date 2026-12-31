@@ -28,6 +28,13 @@ enum class BackgroundWork(
     val caller: TaskCaller
         get() = if (this == DAILY) TaskCaller.NIGHTLY_JOB else TaskCaller.QUEUE
 
+    /**
+     * Whether what waits for it is done at each start too (see [BackgroundCatchUp]). Not the daily work, which has a
+     * time of its own, nor the sample data, which only an administrator asks for.
+     */
+    val caughtUp: Boolean
+        get() = this != DAILY && this != SAMPLE_DATA
+
     companion object {
         fun ofPath(path: String): BackgroundWork? = entries.firstOrNull { it.path == path }
     }
@@ -37,6 +44,9 @@ enum class BackgroundWork(
 interface BackgroundWorker {
     val work: BackgroundWork
 
+    /** Adds to what waits what was left aside, before a catch-up asks for this work (see [BackgroundCatchUp]). */
+    fun beforeCatchUp() = Unit
+
     /** Does all that waits; throws when it could not, such as when the database is down, to be run again later. */
     fun run()
 }
@@ -44,4 +54,10 @@ interface BackgroundWorker {
 /** Has a kind of work run soon, out of the current request. */
 fun interface BackgroundDispatcher {
     fun dispatch(work: BackgroundWork)
+
+    /**
+     * Has all these [works] run, for a catch-up: a little later rather than at once, where it matters. Throws when it
+     * could not take them all.
+     */
+    fun dispatchAll(works: List<BackgroundWork>) = works.forEach { dispatch(it) }
 }

@@ -33,30 +33,14 @@ class PostgresBackgroundRuns(
         }
 
     private fun run(work: BackgroundWork) {
-        val failures =
+        runAll(
             workers
                 .orderedStream()
                 .filter { it.work == work }
                 .toList()
-                .mapNotNull { it.failure() }
-        val first = failures.firstOrNull() ?: return
-        failures.drop(1).forEach { first.addSuppressed(it) }
-        throw first
+                .map { it::run },
+        )
     }
-
-    /** Runs the worker, and gives its failure if any. An interruption or an error of the JVM ends the whole run. */
-    private fun BackgroundWorker.failure(): Exception? =
-        try {
-            run()
-            null
-        } catch (interruption: InterruptedException) {
-            throw interruption
-        } catch (
-            // Anything, such as the database being down: thrown again once the other workers have run.
-            @Suppress("TooGenericExceptionCaught") error: Exception,
-        ) {
-            error
-        }
 
     private fun Connection.whileLocked(
         key: String,

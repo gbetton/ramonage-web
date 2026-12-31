@@ -7,7 +7,6 @@ import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.gbetton.ramonage.feature.background.BackgroundWorker
 import com.gbetton.ramonage.feature.callback.CallbackRequested
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
@@ -47,12 +46,6 @@ class PhoneMessages(
     // Once the request is committed, so that the work finds the messages.
     @TransactionalEventListener(PhoneMessagesQueued::class, fallbackExecution = true)
     fun send() {
-        dispatcher.dispatch(work)
-    }
-
-    /** Sends at each start what was left waiting. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun onStart() {
         dispatcher.dispatch(work)
     }
 

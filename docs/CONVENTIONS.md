@@ -157,7 +157,10 @@ Details:
   last as long (`gcloud run deploy --timeout=1800`, set by the deployment), else a long catch-up is cut after 5 minutes.
   A run holds a PostgreSQL advisory lock on a connection of its own, so that a kind of work never runs twice at once,
   even when Cloud Tasks calls again during a long run: such a call is answered 409, and tried again later. A task that
-  cannot be created leaves the work waiting for the next change or start.
+  cannot be created leaves the work waiting for the next change or start. Each start asks for all that waits
+  (`BackgroundCatchUp`) before the web server opens its port: Cloud Run then takes the back end for started, and leaves
+  it too little CPU to reach Cloud Tasks. These tasks call the back end 30 seconds later, once it answers; the first one
+  that cannot be created ends the catch-up, so as not to hold back the start.
 - **Daily work:** each feature that has something to do every day has a `BackgroundWorker` of its own for
   `BackgroundWork.DAILY`; one that fails does not stop the others. On Cloud Run, the nightly job
   ([`backup.sh`](../backup/backup.sh)) calls `POST /tasks/daily` before the backup, with an ID token of its own service

@@ -6,9 +6,7 @@ import com.gbetton.ramonage.feature.background.BackgroundWorker
 import com.gbetton.ramonage.feature.contacts.SyncFailure
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.ObjectProvider
-import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationEventPublisher
-import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 import org.springframework.transaction.event.TransactionalEventListener
 import java.util.UUID
@@ -47,12 +45,6 @@ class EmailQueue(
     // Once the change is committed, so that the work finds the email.
     @TransactionalEventListener(EmailQueued::class, fallbackExecution = true)
     fun send() {
-        dispatcher.dispatch(work)
-    }
-
-    /** Sends at each start what was left waiting. */
-    @EventListener(ApplicationReadyEvent::class)
-    fun onStart() {
         dispatcher.dispatch(work)
     }
 
