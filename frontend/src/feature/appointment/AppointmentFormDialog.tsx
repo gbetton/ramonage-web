@@ -6,11 +6,13 @@ import { toggled } from '../../common/toggled';
 import { ChoiceGroup } from '../../ui/ChoiceGroup';
 import { DiscardChangesDialog } from '../../ui/DiscardChangesDialog';
 import { formFields } from '../../ui/formFields';
+import { NearnessSlider } from '../../ui/NearnessSlider';
 import { useDiscardConfirmation } from '../../ui/useDiscardConfirmation';
 import buttons from '../../ui/Button.module.css';
 import textField from '../../ui/TextField.module.css';
 import dialogStyles from '../customer/CustomerFormDialog.module.css';
 import { sortName } from '../customer/customerText';
+import { usePlanningSettings } from '../planning/usePlanningSettings';
 import { minutesOf, useServiceDurations } from '../services/useServiceDurations';
 import { useWorkingHours } from '../workinghours/useWorkingHours';
 import {
@@ -34,7 +36,6 @@ import { durationText, slotText, townOf } from './appointmentText';
 import { AvailabilityCalendar } from './AvailabilityCalendar';
 import { CustomerPicker } from './CustomerPicker';
 import { DaySlots } from './DaySlots';
-import { DEFAULT_NEARNESS, NearnessSlider } from './NearnessSlider';
 import { NextSlots } from './NextSlots';
 import type { SuggestedSlot } from './proximity';
 import styles from './AppointmentFormDialog.module.css';
@@ -76,6 +77,9 @@ const FIELD_ORDER: Field[] = ['customer', 'services', 'date', 'start', 'end'];
 
 /** How long the services take while the settings are not known: as long as the shortest usual visit. */
 const USUAL_MINUTES = 60;
+
+/** Up to which distance or driving time another appointment is near, when the form opens. */
+const DEFAULT_NEARNESS = 10;
 
 /**
  * Adds or changes an appointment, in a modal dialog: the customer, searched as it is typed, the services, the day, the start and the
@@ -119,6 +123,8 @@ export function AppointmentFormDialog({
   // The move to confirm: what to save, or null for none.
   const [move, setMove] = useState<AppointmentDetails | null>(null);
   const saveAppointment = useSaveAppointment();
+  // The distance until the settings are known, as on a new account.
+  const travel = usePlanningSettings().data?.travel ?? 'distance';
   const nextSlots = useNextSlots({ customerId: values.customerId, nearness, exceptId: appointment?.id });
 
   const found = validateAppointment(values);
@@ -253,7 +259,7 @@ export function AppointmentFormDialog({
             {errorMessage('services')}
           </div>
           <div className={dialogStyles.wide}>
-            <NearnessSlider id={`${formId}-nearness`} value={nearness} onChange={setNearness} />
+            <NearnessSlider id={`${formId}-nearness`} travel={travel} value={nearness} onChange={setNearness} />
           </div>
           <div className={dialogStyles.wide}>
             <NextSlots id={`${formId}-next`} suggestions={nextSlots} onPick={pickSlot} />
