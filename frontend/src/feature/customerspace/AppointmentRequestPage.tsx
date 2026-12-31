@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import { dayTitle, timeText } from '../../common/dateText';
 import { inFrance } from '../../common/franceTime';
 import type { ServiceKind } from '../../common/services';
 import { parseIsoDate } from '../../common/week';
-import back from '../../ui/BackLink.module.css';
 import buttons from '../../ui/Button.module.css';
 import fieldStyles from '../../ui/FormFields.module.css';
 import { ServiceChoice } from '../../ui/ServiceChoice';
@@ -15,7 +14,9 @@ import { CUSTOMER_SPACE_PATH } from './customerSpacePaths';
 import { SlotCalendar } from './SlotCalendar';
 import { SlotList } from './SlotList';
 import { SpaceCard, SpaceField, SpaceFields } from './SpaceCard';
+import { SpaceLoadError } from './SpaceLoadError';
 import { SpaceScreen } from './SpaceScreen';
+import { SpaceTitle } from './SpaceTitle';
 import { SlotTakenError, useSendAppointmentRequest, useSpaceFreeSlots } from './useAppointmentRequest';
 import type { SpaceCustomer } from './useSpaceCustomer';
 
@@ -31,12 +32,7 @@ export function AppointmentRequestPage() {
     <SpaceScreen>
       {(customer) => (
         <>
-          <div>
-            <Link to={CUSTOMER_SPACE_PATH} className={back.back}>
-              {t('customerSpace.request.back')}
-            </Link>
-            <h1 className={styles.title}>{t('customerSpace.request.ask')}</h1>
-          </div>
+          <SpaceTitle>{t('customerSpace.request.ask')}</SpaceTitle>
           <RequestForm customer={customer} />
         </>
       )}
@@ -107,18 +103,12 @@ function RequestForm({ customer }: { customer: SpaceCustomer }) {
         }}
       />
       {freeSlots.isError && (
-        <div role="alert" className={styles.error}>
-          <p className={styles.errorText}>{t('customerSpace.request.loadError')}</p>
-          <button
-            type="button"
-            className={buttons.secondary}
-            onClick={() => {
-              void freeSlots.refetch();
-            }}
-          >
-            {t('customerSpace.request.retry')}
-          </button>
-        </div>
+        <SpaceLoadError
+          text={t('customerSpace.request.loadError')}
+          onRetry={() => {
+            void freeSlots.refetch();
+          }}
+        />
       )}
       {freeSlots.isLoading && <p role="status">{t('customerSpace.request.searching')}</p>}
       {days !== undefined && day === undefined && <p>{t('customerSpace.request.noSlot')}</p>}
