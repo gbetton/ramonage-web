@@ -137,7 +137,7 @@ class CloudTasksDispatcher internal constructor(
             @Suppress("TooGenericExceptionCaught") error: Exception,
         ) {
             log.warn("Background work {} not queued: {}", work.path, error.javaClass.simpleName)
-            // The work waits in the database: the next task, at the next change or start, does it.
+            // The work waits in the database: the next task, at the next change, start or night, does it.
             false
         }
     }

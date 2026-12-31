@@ -29,8 +29,8 @@ enum class BackgroundWork(
         get() = if (this == DAILY) TaskCaller.NIGHTLY_JOB else TaskCaller.QUEUE
 
     /**
-     * Whether what waits for it is done at each start too (see [BackgroundCatchUp]). Not the daily work, which has a
-     * time of its own, nor the sample data, which only an administrator asks for.
+     * Whether what waits for it is asked for again at each start and every night (see [BackgroundCatchUp]). Not the
+     * daily work, which has a time of its own, nor the sample data, which only an administrator asks for.
      */
     val caughtUp: Boolean
         get() = this != DAILY && this != SAMPLE_DATA

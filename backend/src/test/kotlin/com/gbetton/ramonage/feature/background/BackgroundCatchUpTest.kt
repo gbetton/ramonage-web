@@ -1,8 +1,11 @@
 package com.gbetton.ramonage.feature.background
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.boot.autoconfigure.AutoConfigurations
+import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner
 import org.springframework.boot.tomcat.autoconfigure.servlet.TomcatServletWebServerAutoConfiguration
 import org.springframework.boot.web.server.servlet.context.AnnotationConfigServletWebServerApplicationContext
@@ -74,6 +77,73 @@ class BackgroundCatchUpTest {
         fun onOpen() {
             journal.entries += "port open"
         }
+    }
+
+    /** The back end with a Cloud Tasks queue, as on Cloud Run. */
+    private fun withQueue() =
+        ApplicationContextRunner()
+            .withPropertyValues("ramonage.background.cloud-tasks.queue=projects/p/locations/l/queues/q")
+            .withUserConfiguration(App::class.java, NightlyCatchUp::class.java)
+
+    @Test
+    fun `asks again for all that waits every night, and not for the daily work itself`() {
+        withQueue().run { context ->
+            val entries = context.getBean(Journal::class.java).entries
+            // What the start asked for.
+            entries.clear()
+            val nightly = context.getBean(NightlyCatchUp::class.java)
+
+            nightly.run()
+
+            assertEquals(BackgroundWork.DAILY, nightly.work)
+            assertEquals(
+                listOf("before emails", "before contact-sync", "asked for emails", "asked for contact-sync"),
+                entries,
+            )
+        }
+    }
+
+    @Test
+    fun `tells the nightly job of a worker that fails to prepare, once all the work is asked for`() {
+        withQueue().withUserConfiguration(FailingWorker::class.java).run { context ->
+            val entries = context.getBean(Journal::class.java).entries
+            entries.clear()
+
+            // So that the job tries again.
+            assertThrows<IllegalStateException> { context.getBean(NightlyCatchUp::class.java).run() }
+
+            assertEquals(ASKED_WITH_THE_FAILING_ONE, entries.filter { it.startsWith("asked") }.toSet())
+        }
+    }
+
+    @Test
+    fun `tells the nightly job when the work could not be queued, so that it tries again`() {
+        val outOfReach =
+            object : BackgroundDispatcher {
+                override fun dispatch(work: BackgroundWork) = Unit
+
+                override fun dispatchAll(works: List<BackgroundWork>) = throw WorkNotQueuedException(works)
+            }
+        withQueue()
+            .withBean("outOfReach", BackgroundDispatcher::class.java, { outOfReach }, { it.isPrimary = true })
+            .run { context ->
+                // The start itself only logs it.
+                assertNull(context.startupFailure)
+                assertThrows<WorkNotQueuedException> { context.getBean(NightlyCatchUp::class.java).run() }
+            }
+    }
+
+    @Test
+    fun `asks once at each start without a queue, where the start also does the daily work`() {
+        ApplicationContextRunner()
+            .withUserConfiguration(App::class.java, NightlyCatchUp::class.java)
+            .run { context ->
+                assertEquals(0, context.getBeansOfType(NightlyCatchUp::class.java).size)
+                assertEquals(
+                    listOf("before emails", "before contact-sync", "asked for emails", "asked for contact-sync"),
+                    context.getBean(Journal::class.java).entries,
+                )
+            }
     }
 
     @Test
