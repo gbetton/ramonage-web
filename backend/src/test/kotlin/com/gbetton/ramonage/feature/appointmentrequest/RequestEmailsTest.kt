@@ -8,6 +8,7 @@ import com.gbetton.ramonage.feature.auth.CustomerAccounts
 import com.gbetton.ramonage.feature.company.CompanySettings
 import com.gbetton.ramonage.feature.company.CompanySettingsStore
 import com.gbetton.ramonage.feature.customer.CustomerStore
+import com.gbetton.ramonage.feature.email.CustomerEmails
 import com.gbetton.ramonage.feature.email.EmailProperties
 import com.gbetton.ramonage.feature.services.ServiceKind
 import io.mockk.every
@@ -29,7 +30,7 @@ class RequestEmailsTest {
     private val requests = mockk<AppointmentRequestStore>()
     private val appointments = mockk<AppointmentStore>()
     private val emails =
-        RequestEmails(
+        CustomerEmails(
             customers,
             accounts,
             company,

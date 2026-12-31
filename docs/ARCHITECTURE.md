@@ -97,7 +97,7 @@ administrators' phones.
 ```mermaid
 flowchart TD
   customerspace --> customer & appointment & appointmentrequest & availability & invoice & customeraccount & address
-  appointmentrequest --> appointment & availability & company & customer & email
+  appointmentrequest --> appointment & availability & email
   availability --> appointment & absence & workinghours
   customeraccount --> customer & email & company
   retention --> customer & appointment & customeraccount
@@ -108,7 +108,7 @@ flowchart TD
   phone --> appointmentrequest & callback & background & admin
   sample --> callback & services
   appointment --> services
-  email --> background & contacts & admin
+  email --> background & contacts & admin & company & customer
 ```
 
 `auth` is left out, as almost every feature uses it, and so are the links that already existed. `auth` itself uses
@@ -126,7 +126,7 @@ flowchart TD
 | `appointmentrequest` | The appointment requests and their answers |
 | `waiting` | How many callback and appointment requests wait for the administrators, for the menu of the app: no table |
 | `phone` | The phones of the administrators, and the messages that tell them about a new callback or appointment request |
-| `email` | The queue of the emails, and their sending through the connection of `contacts` to Google; `admin` tells whom a test may write to |
+| `email` | The queue of the emails, and their sending through the connection of `contacts` to Google; `admin` tells whom a test may write to. Also what the emails about the visits share: the address of the customer, the links to their space and the contact address of the company |
 | `invoice` | The link between a customer and the invoicing tool, and what is read from it |
 | `notice` | What the administrators are told until they dismiss it |
 | `retention` | The customers inactive for too long |
