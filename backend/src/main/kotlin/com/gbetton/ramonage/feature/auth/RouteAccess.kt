@@ -89,6 +89,7 @@ object RouteAccess {
             "/api/site-opening",
             "/api/working-hours",
             "/api/service-durations",
+            "/api/customer-nearness",
             "/api/free-slots",
             "/api/absences",
             "/api/absences/{id}",

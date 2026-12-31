@@ -882,6 +882,11 @@
       "distance": "Distance (km)",
       "time": "Temps de trajet (min)"
     },
+    "nearness": {
+      "title": "Créneaux proposés aux clients",
+      "help": "Un client ne voit un créneau que si le rendez-vous d'avant ou d'après est assez proche de chez lui, par la route. Une demi-journée sans rendez-vous reste toujours proposée. Ce réglage vaut pour tous les administrateurs.",
+      "travel": "Proximité mesurée en"
+    },
     "submit": "Enregistrer",
     "saved": "Planification enregistrée.",
     "failed": "L'enregistrement n'a pas abouti. Réessayez."

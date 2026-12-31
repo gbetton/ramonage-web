@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../api/schema';
 import { renderRoutes, signedInAdmin, stubApi, type ApiResponses } from '../../test/api';
-import { defaultPlanningSettings } from '../planning/planningFixtures';
+import { defaultCustomerNearness, defaultPlanningSettings } from '../planning/planningFixtures';
 import { defaultWorkingHours } from '../workinghours/workingHoursFixtures';
 import { AdminsPage } from './AdminsPage';
 
@@ -34,6 +34,7 @@ function stubAdmins(initial: Admin[], overrides: ApiResponses = {}) {
     'GET /working-hours': () => Response.json(defaultWorkingHours),
     'GET /service-durations': () => Response.json({ chimneySweeping: 60, roofCleaning: 120 }),
     'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    'GET /customer-nearness': () => Response.json(defaultCustomerNearness),
     'GET /route-settings': () => Response.json({}),
     'GET /absences': () => Response.json([]),
     'PATCH /admins/secretariat%40example.com': async (request) => {
@@ -232,6 +233,7 @@ describe('AdminsPage', () => {
       'GET /site-opening': () => Response.json({ publicSite: false, customerAccount: false }),
       'GET /working-hours': () => Response.json(defaultWorkingHours),
       'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+      'GET /customer-nearness': () => Response.json(defaultCustomerNearness),
       'GET /route-settings': () => Response.json({}),
       'POST /admins': () => {
         admins = [...admins, secretariat];
