@@ -146,7 +146,12 @@ calling.
 
 The name of the company, at the top of the customer space and of its sign-in, leads back to the home page.
 
-![The customer space: the bar with the company and the sign-out button, the greeting and the button to ask for an appointment on a dark band, the last appointment, then the contact details and the installation of the customer](docs/images/customer-space.png)
+![The customer space: the bar with the company and the sign-out button, the greeting and the button to ask for an appointment on a dark band, the last appointment with the link to all the past ones, then the contact details and the installation of the customer](docs/images/customer-space.png)
+
+**Tous vos rendez-vous passés**, under the last appointment, opens the list of all of them, the most recent first, by
+year, each with its day, its time and its services. The link only shows once an appointment has taken place.
+
+![The past appointments of the customer: under each year, a card with the day, the time and the services of each appointment](docs/images/customer-past-appointments.png)
 
 **Demander un rendez-vous** opens the page to ask for one. The customer says what is needed, **Ramonage**, **Nettoyage
 de toit** or both: the calendar then shows the days with a free slot long enough for it, from the next day to 3 months

@@ -1,3 +1,4 @@
+import type { SpaceAppointment } from './usePastAppointments';
 import type { SpaceCustomer } from './useSpaceCustomer';
 
 /** What the API answers to a made-up customer, for the tests. */
@@ -12,6 +13,13 @@ export const spaceCustomer: SpaceCustomer = {
   nextAppointment: { startsAt: '2027-01-14T08:00:00Z', services: ['chimney-sweeping', 'roof-cleaning'] },
   lastAppointment: { startsAt: '2026-01-13T13:00:00Z', services: ['chimney-sweeping'] },
 };
+
+/** The past ones, the last one of the customer first; the second one starts in 2026 in France only. */
+export const pastAppointments: SpaceAppointment[] = [
+  { startsAt: '2026-01-13T13:00:00Z', services: ['chimney-sweeping'] },
+  { startsAt: '2025-12-31T23:30:00Z', services: ['roof-cleaning'] },
+  { startsAt: '2025-01-16T09:00:00Z', services: ['chimney-sweeping', 'roof-cleaning'] },
+];
 
 export const waitingRequest: NonNullable<SpaceCustomer['appointmentRequest']> = {
   state: 'waiting',

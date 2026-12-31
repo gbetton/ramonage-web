@@ -219,6 +219,7 @@ describe('CustomerSpacePage', () => {
 
     const label = await screen.findByText('Dernier rendez-vous :');
     expect(label.parentElement).toHaveTextContent('Dernier rendez-vous : Aucun');
+    expect(screen.queryByRole('link', { name: /rendez-vous passés/ })).not.toBeInTheDocument();
   });
 
   it('shows the phone number and the address of the customer', async () => {

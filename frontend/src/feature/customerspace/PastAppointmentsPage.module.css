@@ -1,0 +1,44 @@
+.text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-stone-700);
+}
+
+.year {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.yearTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.visits {
+  composes: card from '../../ui/FormCard.module.css';
+  margin: 0;
+  list-style: none;
+}
+
+/* The services at the end of the line, or under the date when there is no room for them. */
+.visit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
+.visit + .visit {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-stone-200);
+}
+
+.date {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+}

@@ -10,6 +10,8 @@ const longDate = new Intl.DateTimeFormat('fr-FR', {
   year: 'numeric',
   timeZone,
 });
+const dayInYear = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone });
+const year = new Intl.DateTimeFormat('fr-FR', { year: 'numeric', timeZone });
 const time = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', minute: '2-digit', timeZone });
 const month = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone });
 const day = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', timeZone });
@@ -37,6 +39,16 @@ export function visitInSentence(t: TFunction, date: Date): string {
 /** "Jeudi 14 janvier 2027 à 9 h", "Mardi 13 janvier 2026 à 14 h 30": when a visit starts. */
 export function visitText(t: TFunction, date: Date): string {
   return capitalized(visitInSentence(t, date));
+}
+
+/** "Mardi 13 janvier à 14 h 30": when a visit starts, under its year. */
+export function visitTextInYear(t: TFunction, date: Date): string {
+  return capitalized(t('customerSpace.visit', { date: dayInYear.format(date), time: hourText(t, date) }));
+}
+
+/** "2026": the year of a visit. */
+export function visitYear(date: Date): string {
+  return year.format(date);
 }
 
 /** "Jeudi 14 janvier 2027 de 9 h à 10 h": a slot, from its start to its end. */
