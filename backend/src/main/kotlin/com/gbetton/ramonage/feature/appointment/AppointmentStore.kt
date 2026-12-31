@@ -48,11 +48,16 @@ data class AppointmentDates(
     val planned: AppointmentDate?,
 )
 
-/** The appointments that a customer is told about, null when there is none: one is past only once it has ended. */
+/** The appointments that a customer is told about: one is past only once it has ended. */
 data class CustomerVisits(
+    /** Null when there is none. */
     val next: StoredAppointment?,
-    val last: StoredAppointment?,
-)
+    /** The most recent first. */
+    val past: List<StoredAppointment>,
+) {
+    /** The most recent past one, null when there is none. */
+    val last: StoredAppointment? get() = past.firstOrNull()
+}
 
 /** Where the appointments are kept. */
 interface AppointmentStore {

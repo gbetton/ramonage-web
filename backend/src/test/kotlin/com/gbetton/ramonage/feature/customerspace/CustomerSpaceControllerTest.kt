@@ -6,10 +6,7 @@ import com.gbetton.ramonage.feature.address.AddressSearch
 import com.gbetton.ramonage.feature.address.AddressServiceException
 import com.gbetton.ramonage.feature.address.SuggestedAddress
 import com.gbetton.ramonage.feature.appointment.AppointmentBook
-import com.gbetton.ramonage.feature.appointment.AppointmentCustomer
-import com.gbetton.ramonage.feature.appointment.AppointmentFields
 import com.gbetton.ramonage.feature.appointment.CustomerVisits
-import com.gbetton.ramonage.feature.appointment.StoredAppointment
 import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequests
 import com.gbetton.ramonage.feature.appointmentrequest.RequestState
 import com.gbetton.ramonage.feature.appointmentrequest.ShownRequest
@@ -94,15 +91,6 @@ class CustomerSpaceControllerTest(
 
     private fun stored(fields: CustomerFields) = StoredCustomer(camille, fields, Instant.EPOCH, Instant.EPOCH)
 
-    private fun appointmentAt(
-        startsAt: String,
-        services: Set<ServiceKind>,
-    ) = StoredAppointment(
-        id = UUID.randomUUID(),
-        fields = AppointmentFields(camille, Instant.parse(startsAt), 60, "Prévoir l'échelle", services),
-        customer = AppointmentCustomer(camille, "Camille", "Durand", "06 39 98 45 67", "Annecy", hasEmail = true),
-    )
-
     private fun assertAnswers(expected: String) {
         mockMvc.get("/api/customer-space/me") { with(signedIn) }.andExpect {
             status { isOk() }
@@ -121,8 +109,12 @@ class CustomerSpaceControllerTest(
         every { customers.find(camille) } returns stored(equipped)
         every { appointments.visitsOf(camille) } returns
             CustomerVisits(
-                next = appointmentAt("2027-01-14T08:00:00Z", ServiceKind.entries.reversed().toSet()),
-                last = appointmentAt("2026-01-13T13:00:00Z", setOf(ServiceKind.CHIMNEY_SWEEPING)),
+                next = appointmentOf(camille, "2027-01-14T08:00:00Z", ServiceKind.entries.reversed().toSet()),
+                past =
+                    listOf(
+                        appointmentOf(camille, "2026-01-13T13:00:00Z", setOf(ServiceKind.CHIMNEY_SWEEPING)),
+                        appointmentOf(camille, "2025-01-16T09:00:00Z", setOf(ServiceKind.ROOF_CLEANING)),
+                    ),
             )
         assertAnswers(
             """
@@ -141,7 +133,7 @@ class CustomerSpaceControllerTest(
     @Test
     fun `gives a record with nothing optional`() {
         every { customers.find(camille) } returns stored(fields(null))
-        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, last = null)
+        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, past = emptyList())
         assertAnswers(
             """
             {
@@ -156,7 +148,7 @@ class CustomerSpaceControllerTest(
     fun `gives the last request of the customer, waiting or refused`() {
         val slots = listOf("2027-01-15T13:00:00Z", "2027-01-14T08:00:00Z").map { OfferedSlot(Instant.parse(it), 180) }
         every { customers.find(camille) } returns stored(fields(null))
-        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, last = null)
+        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, past = emptyList())
         for (state in listOf(RequestState.WAITING, RequestState.REFUSED)) {
             every { requests.shownTo(camille) } returns
                 ShownRequest(state, ServiceKind.entries.toSet(), slots, "<b>Merci</b>")
@@ -185,7 +177,7 @@ class CustomerSpaceControllerTest(
         every {
             customers.updateContactDetails(camille, "04 50 11 22 33", "Thônes", Author.Customer)
         } returns changed
-        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, last = null)
+        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, past = emptyList())
 
         change("contact-details", """{"phone": "04 50 11 22 33", "address": "Thônes"}""").andExpect {
             status { isOk() }
@@ -240,7 +232,7 @@ class CustomerSpaceControllerTest(
         every {
             customers.updateInstallation(camille, setOf(Insert.GAS), false, setOf(HeatingSystem.CESA), Author.Customer)
         } returns stored(changed)
-        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, last = null)
+        every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, past = emptyList())
 
         change("installation", """{"inserts": ["gas"], "fluePipe": false, "heatingSystems": ["cesa"]}""").andExpect {
             status { isOk() }

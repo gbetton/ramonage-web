@@ -15,6 +15,7 @@ import com.gbetton.ramonage.feature.customer.toInsertTypes
 import com.gbetton.ramonage.feature.services.toApi
 import org.springframework.stereotype.Component
 import java.time.ZoneOffset
+import java.util.UUID
 
 /** Everything the customer space shows of a customer, and nothing else of their record. */
 @Component
@@ -38,6 +39,10 @@ class SpaceCustomers(
             appointmentRequest = requests.shownTo(stored.id)?.toSpace(),
         )
     }
+
+    /** The appointments of the customer that have ended, the most recent first. */
+    fun pastAppointmentsOf(customerId: UUID): List<SpaceAppointment> =
+        appointments.visitsOf(customerId).past.map { it.toSpace() }
 }
 
 private fun StoredAppointment.toSpace() =
