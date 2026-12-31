@@ -72,6 +72,24 @@ class Distances(
     }
 
     /**
+     * The [others] known to be beyond the [limit] from the customer: as the crow flies, or else by the road. In doubt,
+     * when an address is not located or the routing service does not answer, an other is not among them.
+     */
+    fun beyond(
+        customerId: UUID,
+        others: List<UUID>,
+        limit: RoadLimit,
+    ): Set<UUID> {
+        if (others.isEmpty()) return emptySet()
+        val far = farAsTheCrowFlies(customerId, others, limit)
+        val farByRoad =
+            from(customerId, others.filterNot { it in far })
+                .filter { (_, route) -> route != null && limit.isBeyond(route) }
+                .map { (other, _) -> other }
+        return far + farByRoad
+    }
+
+    /**
      * The road of each of the [ways], from the first place to the second, in their order: null when the routing
      * service did not answer. Asked at the same time, at the pace the routing service accepts.
      */

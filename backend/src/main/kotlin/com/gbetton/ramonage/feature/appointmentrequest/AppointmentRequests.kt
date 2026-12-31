@@ -3,16 +3,17 @@ package com.gbetton.ramonage.feature.appointmentrequest
 import com.gbetton.ramonage.feature.appointment.AppointmentFields
 import com.gbetton.ramonage.feature.appointment.AppointmentStore
 import com.gbetton.ramonage.feature.availability.Availability
-import com.gbetton.ramonage.feature.availability.OfferedDay
+import com.gbetton.ramonage.feature.availability.OfferedMonth
 import com.gbetton.ramonage.feature.availability.OfferedSlot
 import com.gbetton.ramonage.feature.services.ServiceDurationSettings
 import com.gbetton.ramonage.feature.services.ServiceKind
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
-import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionOperations
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.YearMonth
 import java.util.UUID
 
 /** A request as its customer sees it, its slots in order of preference. */
@@ -58,27 +59,38 @@ class AppointmentRequests(
     private val durations: ServiceDurationSettings,
     private val appointments: AppointmentStore,
     private val events: ApplicationEventPublisher,
+    private val transactions: TransactionOperations,
 ) {
     // Replaced by the tests, to fix the time.
     internal var clock: Clock = Clock.systemUTC()
 
-    /** When a customer can ask for an appointment for the [services]: a slot already asked for by another stays. */
-    fun offeredFor(services: Set<ServiceKind>): List<OfferedDay> = availability.offered(durations.get().of(services))
+    /**
+     * When the customer can ask for an appointment for the [services], in the [month] or else in the first one with a
+     * slot: a slot already asked for by another stays.
+     */
+    fun offeredTo(
+        customerId: UUID,
+        services: Set<ServiceKind>,
+        month: YearMonth?,
+    ): OfferedMonth = availability.offeredTo(customerId, durations.get().of(services), month)
 
     /**
      * Sends the request of the customer, if its slots are still offered and no other request of theirs waits. Trims
      * the message, and drops it when empty.
      */
-    @Transactional
     fun send(
         customerId: UUID,
         request: AppointmentRequest,
     ) {
         val message = request.message?.trim()?.takeIf { it.isNotEmpty() }
-        val offered = offeredFor(request.services).flatMap { it.slots }.mapTo(mutableSetOf()) { it.startsAt }
-        if (!offered.containsAll(request.slots)) throw SlotNotOfferedException()
-        if (!store.insert(customerId, request.copy(message = message))) throw RequestAlreadyWaitingException()
-        events.publishEvent(AppointmentRequested)
+        // Before the transaction: it may wait for the routing service, and would keep a database connection meanwhile.
+        if (!availability.areOfferedTo(customerId, durations.get().of(request.services), request.slots)) {
+            throw SlotNotOfferedException()
+        }
+        transactions.executeWithoutResult {
+            if (!store.insert(customerId, request.copy(message = message))) throw RequestAlreadyWaitingException()
+            events.publishEvent(AppointmentRequested)
+        }
     }
 
     /** Cancels the waiting request of the customer, unless it was answered meanwhile. */

@@ -52,7 +52,7 @@ administrators' phones.
 | 3 | Customer routes | A `customerspace` feature with its own answers, which calls the existing features | Filtering the administrators' answers would leak a field, such as the notes, the day one is added |
 | 4 | API contract | One file, `api/openapi.yaml`; the models of the customer space start with `Space` | The Android app pins that single file |
 | 5 | Customer account | A `customer_account` table beside `customer`; passwords hashed with bcrypt by Spring Security's `DelegatingPasswordEncoder` | Already in the dependencies, and it can move to another algorithm later; Argon2 needs one more library |
-| 6 | Free slots | Worked out by the back end, for the administrators and the customers; the apps keep the search for the *near* ones | One set of rules instead of three. The near slots need the roads, asked little by little: worked out by the back end, the first one would show later |
+| 6 | Free slots | Worked out by the back end, for the administrators and the customers; the apps keep the search for the *near* ones for the administrators, and the back end does it for the customers (#302) | One set of rules instead of three. The near slots need the roads, asked little by little: worked out by the back end, the first one would show later. A customer must not learn whose appointments are near, nor where: their slots are asked month by month instead |
 | 7 | Slot waiting for an answer | Still offered to the other customers | Holding it would let requests block the agenda; the agenda is only taken when an administrator accepts |
 | 8 | Daily work | The nightly backup job (#230) calls `/tasks/daily`, then makes the backup | The back end stops when unused, so a timer inside it does not run. 3 Cloud Scheduler jobs are free per billing account: one job of its own per instance would make 4. The backup is made even when the daily work fails, but it needs the back end for its access to Google Drive (#316) |
 | 9 | Limits against abuse | The in-memory count of #137, made reusable, plus a hidden field in the callback form | No visitor data sent to a third party, nothing written to the database by a robot. A challenge such as reCAPTCHA is left for the day robots get through |
@@ -305,10 +305,17 @@ single transaction.
   hours, the absences and the appointments, in the time of France. For the administrators (`/api/free-slots`), a slot
   says whether it falls in an absence, since they can still book it, whether to suggest it, and which customers have an
   appointment beside it, for the apps to look for the near ones. For a customer (`/api/customer-space/free-slots`), it
-  only gives the slots to suggest, each with its start and its end, from the next day to 3 months ahead (#180), and
-  nothing else. Nothing is suggested on a Sunday nor on a public holiday of metropolitan France, which `PublicHolidays`
+  only gives the slots to suggest that are near another appointment, each with its start and its end, from the next day
+  to 3 months ahead (#180), and nothing else. Nothing is suggested on a Sunday nor on a public holiday of metropolitan France, which `PublicHolidays`
   works out for each year.
-- Sending a request checks that its slots are all still offered, and answers 409 with the reason otherwise, as when
+- A slot is near for a customer when the road to the previous or to the next appointment of the half-day is within
+  `customer_nearness`, one maximum for the whole instance, in kilometers or minutes; a half-day without any appointment
+  is always offered (#302). In doubt, the slot is offered, as decided by the owner, since an administrator answers every
+  request: for an address not located, and by the distance as the crow flies alone when the routing service does not
+  answer. The customers beyond the maximum as the crow flies are far without their road being measured.
+- The free slots of a customer are asked one month at a time, so that a month never waits for the roads of the others.
+  Without a month, the back end gives the first one that has a slot.
+- Sending a request checks that its slots are all still offered to this customer, and answers 409 with the reason otherwise, as when
   another request of the customer already waits.
 - A request takes nothing in the agenda. Accepting it, in a single transaction, locks the request, checks that it is
   still `waiting`, calls `AppointmentBook.create`, which locks the appointments and refuses a slot taken meanwhile,

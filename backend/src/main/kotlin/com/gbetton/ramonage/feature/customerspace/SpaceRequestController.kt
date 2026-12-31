@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.customerspace
 import com.gbetton.ramonage.api.CustomerRequestsApi
 import com.gbetton.ramonage.api.model.SpaceCustomer
 import com.gbetton.ramonage.api.model.SpaceFreeDay
+import com.gbetton.ramonage.api.model.SpaceFreeSlots
 import com.gbetton.ramonage.api.model.SpaceNewAppointmentRequest
 import com.gbetton.ramonage.api.model.SpaceRequestConflict
 import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequest
@@ -20,6 +21,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.time.YearMonth
 
 /** The appointments that the signed-in customer asks for: see [CustomerSpaceController]. */
 @RestController
@@ -29,12 +31,20 @@ class SpaceRequestController(
     private val customers: CustomerBook,
     private val space: SpaceCustomers,
 ) : CustomerRequestsApi {
-    override fun listSpaceFreeSlots(services: List<String>): ResponseEntity<List<SpaceFreeDay>> =
-        ResponseEntity.ok(
-            requests.offeredFor(services.mapTo(mutableSetOf(), ServiceKind::of)).map { day ->
-                SpaceFreeDay(date = day.date, slots = day.slots.map { it.toSpace() })
-            },
+    override fun listSpaceFreeSlots(
+        services: List<String>,
+        month: String?,
+    ): ResponseEntity<SpaceFreeSlots> {
+        val kinds = services.mapTo(mutableSetOf(), ServiceKind::of)
+        val offered = requests.offeredTo(signedInId(), kinds, month?.let(YearMonth::parse))
+        return ResponseEntity.ok(
+            SpaceFreeSlots(
+                firstDay = offered.firstDay,
+                lastDay = offered.lastDay,
+                days = offered.days.map { day -> SpaceFreeDay(day.date, day.slots.map { it.toSpace() }) },
+            ),
         )
+    }
 
     override fun sendSpaceAppointmentRequest(
         spaceNewAppointmentRequest: SpaceNewAppointmentRequest,

@@ -36,3 +36,15 @@
   font-weight: 700;
   color: #ffffff;
 }
+
+/* Between the name of the month and its days. */
+.loading {
+  margin: 0;
+  padding: 6px 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--color-stone-600);
+}

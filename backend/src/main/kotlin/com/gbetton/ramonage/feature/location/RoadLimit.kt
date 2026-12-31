@@ -8,11 +8,16 @@ sealed interface RoadLimit {
     /** Whether a customer [kilometers] away as the crow flies is taken as beyond the limit, without its road. */
     fun isBeyond(kilometers: Double): Boolean
 
+    /** Whether the [route], once measured, is longer than the limit. */
+    fun isBeyond(route: Route): Boolean
+
     /** A road of at most [meters]: surely beyond when the straight line is longer, as no road is shorter. */
     data class Meters(
         val meters: Int,
     ) : RoadLimit {
         override fun isBeyond(kilometers: Double) = kilometers * METERS_PER_KILOMETER > meters
+
+        override fun isBeyond(route: Route) = route.meters > meters
     }
 
     /**
@@ -23,6 +28,8 @@ sealed interface RoadLimit {
         val seconds: Int,
     ) : RoadLimit {
         override fun isBeyond(kilometers: Double) = kilometers / CROW_FLIES_SPEED_KMH * SECONDS_PER_HOUR > seconds
+
+        override fun isBeyond(route: Route) = route.seconds > seconds
     }
 
     private companion object {

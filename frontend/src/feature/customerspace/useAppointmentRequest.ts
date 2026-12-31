@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 import type { ServiceKind } from '../../common/services';
@@ -10,17 +10,47 @@ type NewRequest = components['schemas']['SpaceNewAppointmentRequest'];
 
 const FREE_SLOTS_QUERY_KEY = ['space-free-slots'];
 
-/** The days that the customer can ask for, each with its free slots for all the services; none without a service. */
-export function useSpaceFreeSlots(services: readonly ServiceKind[]) {
-  const answer = useSpaceAnswer();
-  return useQuery({
-    queryKey: [...FREE_SLOTS_QUERY_KEY, services],
-    enabled: services.length > 0,
+/**
+ * The days of a month ("2027-01") that the customer can ask for, each with its free slots for all the services. Without
+ * a month, the first one with a free slot, or the very first when there is none.
+ */
+function freeSlotsQuery(answer: ReturnType<typeof useSpaceAnswer>, services: readonly ServiceKind[], month?: string) {
+  return {
+    queryKey: [...FREE_SLOTS_QUERY_KEY, services, month ?? 'first'],
     queryFn: () =>
       answer(
         'Free slots',
-        apiClient.GET('/customer-space/free-slots', { params: { query: { services: [...services] } } }),
+        apiClient.GET('/customer-space/free-slots', {
+          params: { query: { services: [...services], ...(month === undefined ? {} : { month }) } },
+        }),
       ),
+  };
+}
+
+/** The month of a day, "2027-01" for "2027-01-14". */
+export const monthOf = (date: string) => date.slice(0, 7);
+
+/** The first month with a free slot for all the services; nothing is asked without a service. */
+export function useFirstFreeSlots(services: readonly ServiceKind[]) {
+  const answer = useSpaceAnswer();
+  return useQuery({ ...freeSlotsQuery(answer, services), enabled: services.length > 0 });
+}
+
+/** The free slots of the months given, each asked on its own, so that none waits for the others. */
+export function useFreeSlotsOf(services: readonly ServiceKind[], months: readonly string[]) {
+  const answer = useSpaceAnswer();
+  return useQueries({
+    queries: months.map((month) => freeSlotsQuery(answer, services, month)),
+    combine: (results) => ({
+      days: results.flatMap(({ data }) => data?.days ?? []),
+      isLoaded: results.every(({ data }) => data !== undefined),
+      isError: results.some(({ isError }) => isError),
+      retry: () => {
+        for (const result of results.filter(({ isError }) => isError)) {
+          void result.refetch();
+        }
+      },
+    }),
   });
 }
 

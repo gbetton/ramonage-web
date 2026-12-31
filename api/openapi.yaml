@@ -431,9 +431,11 @@ paths:
       operationId: listSpaceFreeSlots
       summary: List the slots free for the services that the signed-in customer needs
       description: >-
-        Every day from tomorrow to 3 months ahead, in the time of France, with the starts that leave room for all the
-        services chosen: none on a Sunday nor on a public holiday. Only times: nothing about the other customers or the
-        absences.
+        The days of a month, among those from tomorrow to 3 months ahead, in the time of France, with the starts that
+        leave room for all the services chosen: none on a Sunday nor on a public holiday. A slot is offered when the
+        previous or the next appointment of the half-day is near the address of the customer, as the administrators set
+        it, or when the half-day has none; in doubt, as for an address not located, it is offered. Only times: nothing
+        about the other customers, the distances or the absences.
       parameters:
         - name: services
           in: query
@@ -446,17 +448,23 @@ paths:
               type: string
               enum: [chimney-sweeping, roof-cleaning]
           example: [chimney-sweeping]
+        - name: month
+          in: query
+          description: >-
+            The month wanted. Without it, the first one with a free slot, or the very first when there is none.
+          schema:
+            type: string
+            pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+          example: '2026-12'
       responses:
         '200':
-          description: The days, in order, those without a free slot included.
+          description: The days of the month that can be asked for.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/SpaceFreeDay'
+                $ref: '#/components/schemas/SpaceFreeSlots'
         '400':
-          description: No service, or an unknown one.
+          description: No service, or an unknown one, or a month that is not one.
         '401':
           description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
         '403':
@@ -2902,6 +2910,27 @@ components:
           type: string
           format: date-time
           example: '2026-12-10T10:00:00+01:00'
+    SpaceFreeSlots:
+      type: object
+      required: [firstDay, lastDay, days]
+      properties:
+        firstDay:
+          type: string
+          format: date
+          description: The first day that can be asked for, whatever the month.
+          example: '2026-12-10'
+        lastDay:
+          type: string
+          format: date
+          description: The last one.
+          example: '2027-03-09'
+        days:
+          type: array
+          description: >-
+            The days of the month that can be asked for, in order, those without a free slot included; empty for a month
+            out of the period.
+          items:
+            $ref: '#/components/schemas/SpaceFreeDay'
     SpaceFreeDay:
       type: object
       required: [date, slots]

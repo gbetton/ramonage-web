@@ -9,6 +9,7 @@ import com.gbetton.ramonage.feature.appointmentrequest.SlotNotOfferedException
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.availability.OfferedDay
+import com.gbetton.ramonage.feature.availability.OfferedMonth
 import com.gbetton.ramonage.feature.availability.OfferedSlot
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.StoredCustomer
@@ -35,6 +36,7 @@ import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.request.RequestPostProcessor
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.UUID
 
 @WebMvcTest(SpaceRequestController::class)
@@ -87,21 +89,32 @@ class SpaceRequestControllerTest(
     @Test
     fun `gives only times, the days without a free slot included`() {
         val thursday = LocalDate.of(2027, 1, 14)
-        every { requests.offeredFor(ServiceKind.entries.toSet()) } returns
-            listOf(OfferedDay(thursday, listOf(OfferedSlot(slot, 180))), OfferedDay(thursday.plusDays(1), emptyList()))
+        every { requests.offeredTo(camille, ServiceKind.entries.toSet(), YearMonth.of(2027, 1)) } returns
+            OfferedMonth(
+                firstDay = thursday,
+                lastDay = LocalDate.of(2027, 4, 13),
+                listOf(
+                    OfferedDay(thursday, listOf(OfferedSlot(slot, 180))),
+                    OfferedDay(thursday.plusDays(1), emptyList()),
+                ),
+            )
 
-        freeSlots("?services=roof-cleaning&services=chimney-sweeping").andExpect {
+        freeSlots("?services=roof-cleaning&services=chimney-sweeping&month=2027-01").andExpect {
             status { isOk() }
             content {
                 json(
                     """
-                    [
-                      {
-                        "date": "2027-01-14",
-                        "slots": [{"startsAt": "2027-01-14T08:00:00Z", "endsAt": "2027-01-14T11:00:00Z"}]
-                      },
-                      {"date": "2027-01-15", "slots": []}
-                    ]
+                    {
+                      "firstDay": "2027-01-14",
+                      "lastDay": "2027-04-13",
+                      "days": [
+                        {
+                          "date": "2027-01-14",
+                          "slots": [{"startsAt": "2027-01-14T08:00:00Z", "endsAt": "2027-01-14T11:00:00Z"}]
+                        },
+                        {"date": "2027-01-15", "slots": []}
+                      ]
+                    }
                     """,
                     JsonCompareMode.STRICT,
                 )
@@ -110,8 +123,21 @@ class SpaceRequestControllerTest(
     }
 
     @Test
-    fun `needs a known service to give the free slots`() {
-        for (query in listOf("", "?services=", "?services=plumbing")) {
+    fun `gives the first month with a free slot when none is asked for`() {
+        val day = LocalDate.of(2027, 1, 14)
+        every { requests.offeredTo(camille, setOf(ServiceKind.ROOF_CLEANING), null) } returns
+            OfferedMonth(day, day, emptyList())
+
+        freeSlots("?services=roof-cleaning").andExpect {
+            status { isOk() }
+            jsonPath("$.firstDay") { value("2027-01-14") }
+        }
+    }
+
+    @Test
+    fun `needs a known service, and a month if any, to give the free slots`() {
+        val month = "?services=roof-cleaning&month="
+        for (query in listOf("", "?services=", "?services=plumbing", "${month}2027-13", "${month}janvier")) {
             freeSlots(query).andExpect { status { isBadRequest() } }
         }
     }

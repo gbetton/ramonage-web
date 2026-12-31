@@ -161,6 +161,8 @@ list, removes it. A line above the times says how many can still be added. **Vot
 slots, each from its start to its end, and the address, and has room for a **Message**, such as how to get in. **Envoyer
 la demande** sends it. The slots leave out the Sundays and the public holidays, and follow the working hours, the
 absences and the appointments of the agenda, and the [duration of the services](#administrators), at the time in France.
+To group the visits, a slot is offered only when the appointment before or after it is
+[near the customer](#administrators), or when nothing is planned that morning or that afternoon.
 
 ![The page to ask for an appointment: the services, the calendar with the days that have a free slot, and the times of the day chosen](docs/images/customer-request.png)
 

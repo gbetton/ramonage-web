@@ -24,11 +24,24 @@ const days = [
   { date: '2027-02-02', slots: [] },
 ];
 
+/** What the back end answers for the month asked for, or else for the first one with a free slot. */
+function freeSlots(request: Request, all: { date: string; slots: typeof saturday }[] = days) {
+  const month =
+    new URL(request.url).searchParams.get('month') ??
+    (all.find(({ slots }) => slots.length > 0) ?? all[0])?.date.slice(0, 7) ??
+    '';
+  return Response.json({
+    firstDay: '2027-01-29',
+    lastDay: '2027-02-02',
+    days: all.filter(({ date }) => date.startsWith(month)),
+  });
+}
+
 function renderPage(responses: ApiResponses = {}) {
   const fetchMock = stubApi({
     'GET /session': () => Response.json({ signedInAs: 'customer', publicSiteOpen: true, customerAccountOpen: true }),
     'GET /customer-space/me': () => Response.json(spaceCustomer),
-    'GET /customer-space/free-slots': () => Response.json(days),
+    'GET /customer-space/free-slots': (request) => freeSlots(request),
     ...responses,
   });
   const router = renderRoutes(
@@ -107,7 +120,7 @@ describe('AppointmentRequestPage', () => {
 
     await userEvent.click(within(calendar).getByRole('button', { name: 'Mois suivant' }));
     expect(within(calendar).getByRole('button', { name: 'Mois suivant' })).toBeDisabled();
-    await userEvent.click(within(calendar).getByRole('button', { name: 'lundi 1 février 2027' }));
+    await userEvent.click(await within(calendar).findByRole('button', { name: 'lundi 1 février 2027' }));
     expect(screen.getByRole('heading', { name: 'Lundi 1 février' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '14 h' })).toBeInTheDocument();
   });
@@ -159,7 +172,7 @@ describe('AppointmentRequestPage', () => {
     });
     await choose('Ramonage');
     const calendar = await screen.findByRole('group', { name: 'Quel jour ?' });
-    const day = async (name: string) => userEvent.click(within(calendar).getByRole('button', { name }));
+    const day = async (name: string) => userEvent.click(await within(calendar).findByRole('button', { name }));
     await day('Mois suivant');
     await day('lundi 1 février 2027');
     const hint = screen.getByRole('status');
@@ -206,12 +219,82 @@ describe('AppointmentRequestPage', () => {
     });
   });
 
+  it('grays out the days and shows no time while a month loads', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    renderPage({
+      'GET /customer-space/free-slots': (request) =>
+        new URL(request.url).searchParams.get('month') === null
+          ? freeSlots(request)
+          : new Promise((resolve) => {
+              answer = () => {
+                resolve(freeSlots(request));
+              };
+            }),
+    });
+    await choose('Ramonage');
+    await pick('8 h');
+    const calendar = screen.getByRole('group', { name: 'Quel jour ?' });
+    await userEvent.click(within(calendar).getByRole('button', { name: 'Mois suivant' }));
+
+    expect(within(calendar).getByRole('status')).toHaveTextContent('Recherche des créneaux libres…');
+    expect(within(calendar).getByRole('button', { name: 'lundi 1 février 2027' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '8 h' })).not.toBeInTheDocument();
+    // The slot already chosen stays, but the request waits for the slots to be known.
+    expect(screen.getByRole('region', { name: 'Votre demande' })).toHaveTextContent('Samedi 30 janvier 2027 de 8 h');
+    expect(send()).toBeDisabled();
+
+    answer(new Response());
+    await vi.waitFor(() => {
+      expect(within(calendar).getByRole('button', { name: 'lundi 1 février 2027' })).toBeEnabled();
+    });
+    expect(within(calendar).queryByRole('status')).not.toBeInTheDocument();
+    expect(send()).toBeEnabled();
+  });
+
+  it('loads again only the month that could not be loaded', async () => {
+    let fails = true;
+    const { fetchMock } = renderPage({
+      'GET /customer-space/free-slots': (request) =>
+        fails && request.url.includes('month=') ? new Response(null, { status: 500 }) : freeSlots(request),
+    });
+    await choose('Ramonage');
+    const calendar = await screen.findByRole('group', { name: 'Quel jour ?' });
+    await userEvent.click(within(calendar).getByRole('button', { name: 'Mois suivant' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Les créneaux libres n'ont pas pu être chargés.");
+
+    fails = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    await vi.waitFor(() => {
+      expect(within(calendar).getByRole('button', { name: 'lundi 1 février 2027' })).toBeEnabled();
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    // The first month once, the next one twice.
+    expect(asked(fetchMock)).toHaveLength(3);
+  });
+
+  it('keeps a slot chosen in another month for other services, once it is known to be free for them', async () => {
+    renderPage();
+    await choose('Ramonage');
+    const calendar = await screen.findByRole('group', { name: 'Quel jour ?' });
+    await userEvent.click(within(calendar).getByRole('button', { name: 'Mois suivant' }));
+    await userEvent.click(await within(calendar).findByRole('button', { name: 'lundi 1 février 2027' }));
+    await pick('14 h');
+
+    await choose('Nettoyage de toit');
+
+    const summary = await screen.findByRole('region', { name: 'Votre demande' });
+    await vi.waitFor(() => {
+      expect(summary).toHaveTextContent('Lundi 1 février 2027 de 14 h');
+    });
+    expect(screen.getByRole('heading', { name: 'Lundi 1 février' })).toBeInTheDocument();
+  });
+
   /** The first slot of the Saturday is the only one left once a request is sent. */
   function renderTakenMeanwhile() {
     let taken = false;
     renderPage({
-      'GET /customer-space/free-slots': () =>
-        Response.json(taken ? [{ date: '2027-01-30', slots: saturday.slice(0, 1) }] : days),
+      'GET /customer-space/free-slots': (request) =>
+        freeSlots(request, taken ? [{ date: '2027-01-30', slots: saturday.slice(0, 1) }] : days),
       'POST /customer-space/appointment-request': () => {
         taken = true;
         return Response.json({ code: 'slot_taken' }, { status: 409 });
@@ -278,9 +361,9 @@ describe('AppointmentRequestPage', () => {
   it('tells when the slots could not be loaded, and loads them again', async () => {
     let answers = 0;
     renderPage({
-      'GET /customer-space/free-slots': () => {
+      'GET /customer-space/free-slots': (request) => {
         answers += 1;
-        return answers === 1 ? new Response(null, { status: 500 }) : Response.json(days);
+        return answers === 1 ? new Response(null, { status: 500 }) : freeSlots(request);
       },
     });
     await choose('Ramonage');
@@ -293,7 +376,7 @@ describe('AppointmentRequestPage', () => {
   it('tells when no slot is free, and when the request could not be sent', async () => {
     renderPage({
       'GET /customer-space/free-slots': (request) =>
-        Response.json(new URL(request.url).searchParams.getAll('services').length === 2 ? [days[0]] : days),
+        freeSlots(request, new URL(request.url).searchParams.getAll('services').length === 2 ? days.slice(0, 1) : days),
       'POST /customer-space/appointment-request': () => new Response(null, { status: 500 }),
     });
     await choose('Ramonage');

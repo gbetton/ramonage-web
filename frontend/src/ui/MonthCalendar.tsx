@@ -11,6 +11,8 @@ interface MonthCalendarProps {
   /** Whether there is something to show before and after the month: always, by default. */
   hasPrevious?: boolean;
   hasNext?: boolean;
+  /** Shown between the name of the month and its days, such as while they load. */
+  notice?: ReactNode;
   /** The days to show, in order from the first cell of the grid, each drawn by renderDay. */
   days: readonly Date[];
   /** How many cells are left blank before the first day: the days of the week before it that are not shown. */
@@ -24,6 +26,7 @@ export function MonthCalendar({
   onMonthChange,
   hasPrevious = true,
   hasNext = true,
+  notice,
   days,
   blanks = 0,
   renderDay,
@@ -59,6 +62,7 @@ export function MonthCalendar({
           {t('appointments.calendar.nextSymbol')}
         </button>
       </div>
+      {notice}
       <div className={styles.grid}>
         {weekdays.map((weekday) => (
           <span key={weekday} className={styles.weekday} aria-hidden="true">
