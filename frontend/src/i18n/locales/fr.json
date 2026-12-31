@@ -537,6 +537,14 @@
       "text": "Le rendez-vous de {{name}} du {{day}} sera supprimé définitivement.",
       "error": "La suppression n'a pas abouti. Réessayez."
     },
+    "callCustomer": "Ce client n'a pas d'adresse e-mail : prévenez-le au <phone>{{phone}}</phone>.",
+    "moveDialog": {
+      "title": "Déplacer ce rendez-vous ?",
+      "text": "Le rendez-vous de {{name}} passera du {{from}} au {{to}}.",
+      "moment": "{{day}} à {{time}}",
+      "email": "Un e-mail lui annoncera la nouvelle date.",
+      "confirm": "Déplacer"
+    },
     "form": {
       "newTitle": "Nouveau rendez-vous",
       "editTitle": "Modifier le rendez-vous",

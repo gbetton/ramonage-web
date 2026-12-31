@@ -9,6 +9,8 @@ interface ConfirmDialogProps {
   title: string;
   /** What the action does, in a sentence. */
   children: ReactNode;
+  /** Shown under the sentence, such as a notice about who will be told. */
+  notice?: ReactNode;
   /** Label of the button that confirms, such as "Retirer". */
   confirmLabel: string;
   /** Whether something is lost by confirming: the button is then red, as by default. */
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   open,
   title,
   children,
+  notice,
   confirmLabel,
   destructive = true,
   cancelLabel,
@@ -68,6 +71,7 @@ export function ConfirmDialog({
         {title}
       </h2>
       <p className={styles.text}>{children}</p>
+      {notice}
       {error !== null && (
         <p role="alert" className={styles.error}>
           {error}
