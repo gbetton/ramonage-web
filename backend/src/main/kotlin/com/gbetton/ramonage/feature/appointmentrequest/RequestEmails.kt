@@ -2,7 +2,7 @@ package com.gbetton.ramonage.feature.appointmentrequest
 
 import com.gbetton.ramonage.feature.appointment.AppointmentFields
 import com.gbetton.ramonage.feature.appointment.AppointmentStore
-import com.gbetton.ramonage.feature.appointment.FRANCE
+import com.gbetton.ramonage.feature.appointment.VisitText
 import com.gbetton.ramonage.feature.auth.CustomerAccounts
 import com.gbetton.ramonage.feature.company.CompanySettingsStore
 import com.gbetton.ramonage.feature.customer.CustomerStore
@@ -11,8 +11,6 @@ import com.gbetton.ramonage.feature.email.EmailProperties
 import com.gbetton.ramonage.feature.email.EmailWriter
 import org.springframework.context.MessageSource
 import org.springframework.stereotype.Component
-import java.time.Instant
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 
@@ -60,16 +58,16 @@ class RequestAcceptedEmail(
     }
 
     private fun subject(visit: AppointmentFields): String =
-        emails.text("accepted.subject", DAY.format(visit.startsAt.atZone(FRANCE)), timeOf(visit.startsAt))
+        emails.text("accepted.subject", VisitText.day(visit.startsAt), VisitText.time(visit.startsAt))
 
     private fun text(visit: AppointmentFields): String {
         val services = visit.services.sorted().map { emails.text("service.${it.value}") }
         val link = emails.linkTo(SPACE_PAGE)
         return emails.text(
             "accepted.text",
-            DATE.format(visit.startsAt.atZone(FRANCE)),
-            timeOf(visit.startsAt),
-            timeOf(visit.endsAt),
+            VisitText.date(visit.startsAt),
+            VisitText.time(visit.startsAt),
+            VisitText.time(visit.endsAt),
             services.size,
             services.joinToString(),
             if (link == null) "" else emails.text("accepted.space", link),
@@ -77,22 +75,11 @@ class RequestAcceptedEmail(
         )
     }
 
-    /** "10 h", "10 h 30". */
-    private fun timeOf(instant: Instant): String {
-        val time = instant.atZone(FRANCE)
-        return (if (time.minute == 0) HOUR else HOUR_AND_MINUTES).format(time)
-    }
-
     companion object {
         const val KIND = "appointment-request-accepted"
 
         /** The front end has the same address (customerSpacePaths.ts). */
         private const val SPACE_PAGE = "/espace-client"
-
-        private val DAY = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
-        private val DATE = DateTimeFormatter.ofPattern("EEEE d MMMM uuuu", Locale.FRENCH)
-        private val HOUR = DateTimeFormatter.ofPattern("H 'h'")
-        private val HOUR_AND_MINUTES = DateTimeFormatter.ofPattern("H 'h' mm")
     }
 }
 
