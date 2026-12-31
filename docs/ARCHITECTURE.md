@@ -97,6 +97,7 @@ administrators' phones.
 ```mermaid
 flowchart TD
   customerspace --> customer & appointment & appointmentrequest & availability & invoice & customeraccount & address
+  appointmentemail --> appointment & email & history
   appointmentrequest --> appointment & availability & email
   availability --> appointment & absence & workinghours
   customeraccount --> customer & email & company
@@ -124,6 +125,7 @@ flowchart TD
 | `customerspace` | The routes of `/api/customer-space/`, and nothing else: no table, no rule of its own |
 | `availability` | The free slots |
 | `appointmentrequest` | The appointment requests and their answers |
+| `appointmentemail` | The emails about an appointment cancelled or moved: no table |
 | `waiting` | How many callback and appointment requests wait for the administrators, for the menu of the app: no table |
 | `phone` | The phones of the administrators, and the messages that tell them about a new callback or appointment request |
 | `email` | The queue of the emails, and their sending through the connection of `contacts` to Google; `admin` tells whom a test may write to. Also what the emails about the visits share: the address of the customer, the links to their space and the contact address of the company |
@@ -202,7 +204,7 @@ erDiagram
 | `invoicing_link` | Identifier of the customer in the invoicing tool (unique) | Deleted (cascade); the invoices stay in the tool |
 | `callback_request` | What the visitor gave, when it was sent and handled, and the customer created from it, at most one; the customer who has its phone number is looked for at each reading, never stored | Deleted with the customer created from it (cascade), or at the end of its own period, whichever comes first |
 | `admin_notice` | What happened, and when it was dismissed | Deleted if it is about them (cascade); the one that tells of the deletion only holds the date and time freed |
-| `email_queue` | The kind of email and the customer, never the address nor the text | Deleted (cascade) |
+| `email_queue` | The kind of email, the customer, and the change of the history that it tells, if any; never the address nor the text | Deleted (cascade) |
 | `admin_phone` | The Firebase installation ID of a phone, and the administrator who signed in on it | Does not apply |
 | `phone_message_queue` | The kind of request and the phone to tell, nothing about the customer | Does not apply: emptied once sent |
 | `change_log`, `contact_sync`, `calendar_sync` | The identifier of the customer, new in `change_log` and `calendar_sync`, without a foreign key | Kept without the name, which is erased by that identifier (#205) |
@@ -329,10 +331,14 @@ single transaction.
 - What is new follows the existing way: the work waits in a table, written in the same transaction as its cause, and a
   `BackgroundWorker` does it all. Four kinds are added to `BackgroundWork`: `EMAILS`, `CUSTOMER_LINKS`,
   `PHONE_MESSAGES` and `DAILY`.
-- **Emails:** `email_queue` keeps the kind and the customer, and the text is written when it is sent, by the feature
-  that asked for it: its `EmailWriter`. A failure is tried again, up to 10 times in all, then logged without the address
-  or the text. Except in production, an email only goes to the address of an administrator; locally, it is only
-  logged, unless the developer has it sent.
+- **Emails:** `email_queue` keeps the kind, the customer and the change of the history to tell, if any, and the text is
+  written when it is sent, by the feature that asked for it: its `EmailWriter`. A failure is tried again, up to 10 times
+  in all, then logged without the address or the text. Except in production, an email only goes to the address of an
+  administrator; locally, it is only logged, unless the developer has it sent.
+- **Appointments cancelled or moved:** `appointmentemail` listens to `AppointmentChanged`, whoever made the change, and
+  takes the dates from the history, as the appointment may be gone or moved again by the time the email is sent (#312).
+  Each move has its own email. A change of the duration, the services or the notes alone sends none, nor does one of a
+  visit already past, or moved to the past. An appointment given to another customer is cancelled for the previous one.
 - **Phones:** a new request adds to `phone_message_queue` one message for each phone, so that only those that failed are
   tried again, up to 10 times in all, then logged without the identifier of the phone. A phone that Firebase no longer
   knows is removed, and so are those of an administrator who loses their access, which is checked again at each sending.

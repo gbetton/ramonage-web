@@ -59,7 +59,10 @@ class EmailQueueTest(
             object : EmailWriter {
                 override val kind = "welcome"
 
-                override fun write(customerId: UUID): EmailMessage? =
+                override fun write(
+                    customerId: UUID,
+                    changeId: Long?,
+                ): EmailMessage? =
                     customers.list().single { it.id == customerId }.fields.email?.let {
                         EmailMessage(it, "Bienvenue", "Un texte secret")
                     }

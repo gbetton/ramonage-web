@@ -13,4 +13,8 @@ data class AppointmentChanged(
     val by: String,
     /** The change in the history. */
     val changeId: Long,
+    /** The appointment before the change, null for a new one; [customerId] is the one it was given to since, if any. */
+    val before: AppointmentFields?,
+    /** The appointment after the change, null once deleted. */
+    val after: AppointmentFields?,
 )

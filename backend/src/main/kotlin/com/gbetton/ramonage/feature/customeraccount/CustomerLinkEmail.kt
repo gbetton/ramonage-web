@@ -18,7 +18,10 @@ class CustomerLinkEmail(
 ) : EmailWriter {
     override val kind = KIND
 
-    override fun write(customerId: UUID): EmailMessage? {
+    override fun write(
+        customerId: UUID,
+        changeId: Long?,
+    ): EmailMessage? {
         val address = emails.addressOf(customerId)
         return when {
             address == null -> null
@@ -58,7 +61,10 @@ class CustomerHasPasswordEmail(
 ) : EmailWriter {
     override val kind = KIND
 
-    override fun write(customerId: UUID): EmailMessage? {
+    override fun write(
+        customerId: UUID,
+        changeId: Long?,
+    ): EmailMessage? {
         val address = emails.addressOf(customerId)
         return when {
             // The password went meanwhile, with the account of the previous address of the record.

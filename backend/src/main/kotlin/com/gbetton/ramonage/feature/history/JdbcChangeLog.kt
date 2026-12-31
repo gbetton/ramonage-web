@@ -41,6 +41,19 @@ class JdbcChangeLog(
             .query(Long::class.java)
             .single()
 
+    override fun find(id: Long): Change? =
+        jdbcClient
+            .sql(
+                """
+                SELECT subject, record_id, customer_name, action, changed_fields, starts_at, duration_minutes,
+                    previous_starts_at, previous_duration_minutes, done_by
+                FROM change_log WHERE id = :id
+                """.trimIndent(),
+            ).param("id", id)
+            .query { rs, _ -> rs.toChange() }
+            .optional()
+            .orElse(null)
+
     override fun forgetOld() {
         jdbcClient
             .sql("DELETE FROM change_log WHERE done_at < now() - :retention * interval '1 day'")
@@ -114,20 +127,7 @@ class JdbcChangeLog(
     private fun ResultSet.toEntry() =
         HistoryEntry(
             id = getString("key"),
-            change =
-                Change(
-                    subject = ChangeSubject.entries.single { it.value == getString("subject") },
-                    recordId = getObject("record_id", UUID::class.java),
-                    customerName = getString("customer_name"),
-                    action = ChangeAction.entries.single { it.value == getString("action") },
-                    changedFields =
-                        values("changed_fields").mapTo(sortedSetOf()) { stored ->
-                            ChangedField.entries.single { it.value == stored }
-                        },
-                    time = time("starts_at", "duration_minutes"),
-                    previousTime = time("previous_starts_at", "previous_duration_minutes"),
-                    by = getString("done_by"),
-                ),
+            change = toChange(),
             doneAt = getObject("done_at", OffsetDateTime::class.java).toInstant(),
             sync =
                 when {
@@ -137,17 +137,6 @@ class JdbcChangeLog(
                 },
             retrying = getBoolean("retrying"),
         )
-
-    private fun ResultSet.time(
-        startsAt: String,
-        durationMinutes: String,
-    ): AppointmentTime? =
-        getObject(startsAt, OffsetDateTime::class.java)?.let {
-            AppointmentTime(it.toInstant(), getInt(durationMinutes))
-        }
-
-    @Suppress("UNCHECKED_CAST") // A TEXT[] column is read as an array of strings.
-    private fun ResultSet.values(column: String): List<String> = (getArray(column).array as Array<String>).toList()
 
     private fun Instant.atUtc() = OffsetDateTime.ofInstant(this, ZoneOffset.UTC)
 
@@ -207,3 +196,29 @@ class JdbcChangeLog(
 
 /** A pattern matching the texts that contain this one, whatever its own `%` and `_`. */
 private fun String.containing() = "%" + replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+private fun ResultSet.toChange() =
+    Change(
+        subject = ChangeSubject.entries.single { it.value == getString("subject") },
+        recordId = getObject("record_id", UUID::class.java),
+        customerName = getString("customer_name"),
+        action = ChangeAction.entries.single { it.value == getString("action") },
+        changedFields =
+            values("changed_fields").mapTo(sortedSetOf()) { stored ->
+                ChangedField.entries.single { it.value == stored }
+            },
+        time = time("starts_at", "duration_minutes"),
+        previousTime = time("previous_starts_at", "previous_duration_minutes"),
+        by = getString("done_by"),
+    )
+
+private fun ResultSet.time(
+    startsAt: String,
+    durationMinutes: String,
+): AppointmentTime? =
+    getObject(startsAt, OffsetDateTime::class.java)?.let {
+        AppointmentTime(it.toInstant(), getInt(durationMinutes))
+    }
+
+@Suppress("UNCHECKED_CAST") // A TEXT[] column is read as an array of strings.
+private fun ResultSet.values(column: String): List<String> = (getArray(column).array as Array<String>).toList()
