@@ -1,22 +1,11 @@
-import { fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderRoutes, stubApi } from '../../test/api';
-import { defaultPlanningSettings } from '../planning/planningFixtures';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { NearnessSlider } from './NearnessSlider';
 
-function renderSlider(value: number, onChange = vi.fn()) {
-  renderRoutes([{ path: '/', element: <NearnessSlider id="nearness" value={value} onChange={onChange} /> }], '/');
-  return onChange;
-}
-
 describe('NearnessSlider', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('goes from 10 to 60 km by tens', () => {
-    stubApi({ 'GET /planning-settings': () => Response.json(defaultPlanningSettings) });
-    const onChange = renderSlider(10);
+    const onChange = vi.fn();
+    render(<NearnessSlider id="nearness" travel="distance" value={10} onChange={onChange} />);
 
     const slider = screen.getByRole('slider', { name: "Proche jusqu'à" });
     expect(slider).toHaveAttribute('min', '10');
@@ -31,11 +20,10 @@ describe('NearnessSlider', () => {
     expect(onChange).toHaveBeenCalledWith(40);
   });
 
-  it('counts in minutes when the driving time is shown', async () => {
-    stubApi({ 'GET /planning-settings': () => Response.json({ travel: 'time' }) });
-    renderSlider(20);
+  it('counts in minutes for a driving time', () => {
+    render(<NearnessSlider id="nearness" travel="time" value={20} onChange={vi.fn()} />);
 
-    expect(await screen.findByText('20 min')).toBeInTheDocument();
+    expect(screen.getByText('20 min')).toBeInTheDocument();
     expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', '20 min');
   });
 });

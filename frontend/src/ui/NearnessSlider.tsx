@@ -1,9 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { usePlanningSettings } from '../planning/usePlanningSettings';
 import styles from './NearnessSlider.module.css';
 
-/** Up to which distance or driving time another appointment is near, when the form opens. */
-export const DEFAULT_NEARNESS = 10;
 const NEARNESS = { min: 10, max: 60, step: 10 };
 const STEPS = Array.from(
   { length: (NEARNESS.max - NEARNESS.min) / NEARNESS.step + 1 },
@@ -12,18 +9,18 @@ const STEPS = Array.from(
 
 interface NearnessSliderProps {
   id: string;
+  /** Whether the value is a distance, in kilometers, or a driving time, in minutes. */
+  travel: 'distance' | 'time';
   value: number;
   onChange: (value: number) => void;
 }
 
 /**
  * A slider from 10 to 60 by tens, with a tick under each step and the values at both ends: up to how many kilometers
- * or minutes, as the road shown in the planning settings of the administrator, another appointment is near.
+ * or minutes another appointment is near.
  */
-export function NearnessSlider({ id, value, onChange }: NearnessSliderProps) {
+export function NearnessSlider({ id, travel, value, onChange }: NearnessSliderProps) {
   const { t } = useTranslation();
-  // The distance until the settings are known, as on a new account.
-  const travel = usePlanningSettings().data?.travel ?? 'distance';
   const text = t(`appointments.nearness.${travel}`, { count: value });
 
   return (
