@@ -26,7 +26,8 @@ Outside development, the back end reads its database connection from `SPRING_DAT
 
 The test and production instances run on Firebase Hosting, Cloud Run and Neon, deployed by GitHub Actions: the test
 instance after each push on `main`, the production instance on a version tag `vX.Y.Z`, once approved.
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) describes their setup, step by step.
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) describes their setup, step by step, and
+[docs/DATA_BREACH.md](docs/DATA_BREACH.md) what to do after a data breach.
 
 ### Instances
 
@@ -85,7 +86,8 @@ the app. In the Google Cloud project of the instance's OAuth client:
 
 The access to that account is kept in the database, encrypted with a key of 64 hexadecimal characters,
 one per instance (`openssl rand -hex 32`): `GOOGLE_CONTACTS_TOKEN_KEY` in `config/application-local.yaml` locally, as an
-environment variable elsewhere. The back end does not start without it; with a new key, connect the account again.
+environment variable elsewhere. The back end does not start without it. To change the key, first delete the access that
+the old one encrypted (`DELETE FROM google_contacts_account;`), then sign in with the account again.
 
 ### Messages to the administrators' phones
 

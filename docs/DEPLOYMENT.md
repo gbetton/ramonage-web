@@ -287,7 +287,8 @@ parts that belong to Google Cloud.
   the script lists them. Then deploy again: the back end reads its values at start. The backup job reads them at each
   run. Never change a secret with `gcloud secrets versions add` or in the console: that replaces all its values, and
   keeps the previous version, which is billed. The script destroys it, once the new one is read back: a destroyed
-  value cannot be recovered, so keep in a password manager the ones that you cannot create again.
+  value cannot be recovered, so keep in a password manager the ones that you cannot create again. When a value was seen
+  by someone else, or to change `google-contacts-token-key`, follow [DATA_BREACH.md](DATA_BREACH.md#replace-the-secrets).
 - **Roll back:** in "Cloud Run", `ramonage-backend`, "Revisions", send all the traffic to an earlier revision; the
   registry keeps the 5 latest images. The database is never rolled back: a migration must work with the previous
   version of the back end.
