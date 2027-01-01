@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.auth
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -30,6 +31,15 @@ class ClientAttemptsTest {
 
         useUp("a")
         assertFalse(attempts.allow("a"))
+    }
+
+    @Test
+    fun `counts the attempts beyond the limit too`() {
+        useUp("a")
+
+        assertEquals(MAX + 1, attempts.count("a"))
+        assertEquals(MAX + 2, attempts.count("a"))
+        assertEquals(1, attempts.count("b"))
     }
 
     @Test

@@ -6,11 +6,14 @@ import com.ninjasquad.springmockk.MockkBean
 import io.mockk.Called
 import io.mockk.every
 import io.mockk.verify
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpSession
+import org.springframework.test.context.event.ApplicationEvents
+import org.springframework.test.context.event.RecordApplicationEvents
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
@@ -18,6 +21,7 @@ import org.springframework.test.web.servlet.post
 /** Each test signs in from its own addresses, as the count outlasts a test. */
 @WebMvcTest(GoogleSignInController::class)
 @WithAppSecurity
+@RecordApplicationEvents
 class ClientLimitFilterTest(
     @Autowired private val mockMvc: MockMvc,
 ) {
@@ -71,6 +75,19 @@ class ClientLimitFilterTest(
         mockMvc
             .get("/oauth2/authorization/google") { header(FORWARDED_FOR, "198.51.100.4") }
             .andExpect { status { is3xxRedirection() } }
+    }
+
+    @Test
+    fun `tells once of a client that goes on until twice the limit, not of one that stops`(events: ApplicationEvents) {
+        repeat(MAX_SIGN_INS * 2 - 1) { returnFromGoogle("198.51.100.6") }
+        assertEquals(0, events.stream(AttemptsRepeated::class.java).count())
+
+        repeat(MAX_SIGN_INS) { returnFromGoogle("198.51.100.6") }
+
+        assertEquals(
+            listOf(AttemptsRepeated(LimitedAttempt.ADMIN_SIGN_IN, "198.51.100.6", customerId = null)),
+            events.stream(AttemptsRepeated::class.java).toList(),
+        )
     }
 
     private fun returnFromGoogle(

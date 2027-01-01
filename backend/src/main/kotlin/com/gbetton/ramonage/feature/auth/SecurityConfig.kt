@@ -30,9 +30,10 @@ class SecurityConfig(
     private val publicSite: PublicSite,
     private val customerAccounts: CustomerAccounts,
     private val customerAccountHolders: CustomerAccountHolders,
+    repeatedAttempts: RepeatedAttempts,
 ) {
     /** A single one, as a customer who signs in with Google or with a password is counted together. */
-    private val clientLimits = ClientLimitFilter()
+    private val clientLimits = ClientLimitFilter(repeatedAttempts)
 
     /**
      * The two addresses of the sign-in of a customer with Google, and nothing else. The Google account that Spring

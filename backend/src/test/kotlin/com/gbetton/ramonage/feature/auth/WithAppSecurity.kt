@@ -34,6 +34,7 @@ import java.util.UUID
     SwitchedCustomerAccounts::class,
     SwitchedCustomerAccountHolders::class,
     NoGoogleCustomers::class,
+    RepeatedAttempts::class,
     SignInSuccessConfig::class,
 )
 @EnableConfigurationProperties(InstanceProperties::class)
