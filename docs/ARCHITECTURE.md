@@ -371,6 +371,7 @@ limits already accepted in CONVENTIONS.md ("Limits by client"). What is counted 
 | Searches for towns, and for addresses by the customers | Client address, together | 100 in 10 minutes, in place |
 | Passwords, and returns from Google | Client address, and email address for the passwords | 20 and 10 in an hour, in place |
 | Links by email | Client address, and email address | 5 and 3 in an hour, in place |
+| Changes of phone number by the customers | Client address, and customer | 20 and 5 in an hour, in place |
 
 The count of the passwords by email address, a customer's or not, stops an attack on an account that comes from many
 network addresses. It also lets someone keep a customer from signing in for up to an hour. The customer has a way out:

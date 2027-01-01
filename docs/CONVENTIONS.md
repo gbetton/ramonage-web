@@ -124,11 +124,15 @@ Details:
   attempt counts, whatever its outcome, and a count starts again once the period of its first attempt is over (ten
   minutes, or an hour for the callback requests, the links and the customers' sign-ins). The links and the customers'
   sign-ins are counted by e-mail address too, a customer's or not, by their controller; choosing a new password starts
-  the count of the customer's sign-ins again. Each of the two Cloud Run instances at most counts on its own, and forgets
-  when it stops. The client's address is read from the end of `X-Forwarded-For`, as measured on the test project in
-  December 2026: Firebase Hosting drops the header a client sends and gives `client, Google proxy`; Cloud Run, which
-  anyone can also call directly, adds the address of its caller at the end. So the last address is the client, or the
-  one before when the last is a proxy of Firebase Hosting. An attack from very many addresses stays possible.
+  the count of the customer's sign-ins again. `PUT /api/customer-space/contact-details` (429) counts the changes of
+  phone number by customer and by client address, an hour too, in
+  [`PhoneChangeLimit`](../backend/src/main/kotlin/com/gbetton/ramonage/feature/customerspace/PhoneChangeLimit.kt), as
+  the refusal of a number tells that it is another customer's. Each of the two Cloud Run instances at most counts on its
+  own, and forgets when it stops. The client's address is read from the end of `X-Forwarded-For`, as measured on the
+  test project in December 2026: Firebase Hosting drops the header a client sends and gives `client, Google proxy`;
+  Cloud Run, which anyone can also call directly, adds the address of its caller at the end. So the last address is the
+  client, or the one before when the last is a proxy of Firebase Hosting. An attack from very many addresses stays
+  possible.
 - **Hidden field:** the callback form has a `subject` field that visitors do not see; a robot that fills it in gets 400,
   and the form shows its usual message of a failed sending, so that a visitor whose browser filled it knows it.
 - **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or

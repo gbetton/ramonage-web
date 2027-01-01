@@ -99,5 +99,6 @@ map, and does not send it: only the parts of the map around it are asked for.
   without their name or contact details, and the Google address of an account that is refused or signed out, but
   never the one of a customer. A message that could not be sent to a phone is logged without the identifier of the phone.
 - **Firebase Hosting:** the IP addresses, [for a few months](https://firebase.google.com/support/privacy).
-- **Limits against abuse:** the IP address of a client, and the email address typed to sign in or to get a link, are
-  counted in memory only, for an hour at most, and never written.
+- **Limits against abuse:** the IP address of a client, the email address typed to sign in or to get a link, and the
+  identifier of a customer who changes their phone number, are counted in memory only, for an hour at most. What is typed
+  is never written.
