@@ -233,7 +233,10 @@ chooses **Activer mon compte** receives an email that says so, and leads to **Mo
 A customer whose record gets another address is signed out, and signs in with the Google account of the new address, or
 chooses a password again with it.
 
-**Supprimer mon compte**, at the bottom of the space, deletes the account once confirmed, with the record, the
+At the bottom of the space, under **Votre compte**, **Politique de confidentialité** opens the
+[privacy policy](#privacy-policy) in a new tab.
+
+**Supprimer mon compte**, beside it, deletes the account once confirmed, with the record, the
 past appointments and the requests of the customer. The customer is signed out on all their devices, and a page says
 that the account is deleted. While an appointment is planned, the account cannot be deleted: a message gives its date,
 and asks to call to cancel it first.

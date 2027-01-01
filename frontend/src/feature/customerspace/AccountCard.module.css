@@ -12,6 +12,11 @@
   border-radius: 14px;
 }
 
+.heading {
+  display: flex;
+  flex-direction: column;
+}
+
 .title {
   margin: 0;
   font-size: 18px;
