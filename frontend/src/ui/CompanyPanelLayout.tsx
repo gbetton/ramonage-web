@@ -33,7 +33,7 @@ export function CompanyPanelLayout({ adminSignInPath, children }: CompanyPanelLa
       </div>
       <div className={styles.side}>
         <div className={styles.panel}>{children}</div>
-        <SiteFooter adminSignInPath={adminSignInPath} legalInNewTab />
+        <SiteFooter adminSignInPath={adminSignInPath} inPanel />
       </div>
     </main>
   );

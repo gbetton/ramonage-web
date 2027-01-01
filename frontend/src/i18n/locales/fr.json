@@ -21,7 +21,9 @@
     },
     "legalNotice": "Mentions légales",
     "privacyPolicy": "Politique de confidentialité",
+    "privacyPolicyShort": "Confidentialité",
     "adminSignIn": "Accès administrateur",
+    "adminSignInShort": "Administrateur",
     "back": "Retour",
     "settings": {
       "title": "Coordonnées de l'entreprise",
