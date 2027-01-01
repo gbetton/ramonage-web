@@ -2,7 +2,8 @@
 
 The personal data that the app processes: why, on which legal basis, for how long, and who receives it. The company
 fills in its record of processing activities from this page, and the privacy policy says the same in plain words. The
-record itself is kept by the company, outside this public repository.
+record itself is kept by the company, outside this public repository. After a data breach, follow
+[DATA_BREACH.md](DATA_BREACH.md).
 
 **Keep it up to date:** a change that adds a personal data, a recipient or a place where data is kept updates this page
 in the same pull request.
@@ -95,10 +96,11 @@ map, and does not send it: only the parts of the map around it are asked for.
 
 ## Technical logs
 
-- **Requests, in Google Cloud:** the date, the IP address, the browser and the full address of each request. That
-  address holds what is searched: the name of a customer in the list or the history, the postal address or the town
-  typed in a form. It also holds the Google address of an administrator who is renamed or removed. What is sent in a
-  form, such as a callback request, is not in it.
+- **Requests, in Google Cloud:** the date, the browser and the full address of each request, with the IP address of the
+  proxy of Firebase Hosting, or the one of a client that calls the back end directly, without the site. The full address
+  holds what is searched: the name of a customer in the list or the history, the postal address or the town typed in a
+  form. It also holds the Google address of an administrator who is renamed or removed. What is sent in a form, such as a
+  callback request, is not in it.
 - **Back end, in Google Cloud:** the identifiers of the customers and appointments that could not be sent to Google,
   without their name or contact details, and the Google address of an account that is refused or signed out, but
   never the one of a customer. A message that could not be sent to a phone is logged without the identifier of the phone.
