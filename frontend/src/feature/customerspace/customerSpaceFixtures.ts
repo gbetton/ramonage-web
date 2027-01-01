@@ -6,6 +6,7 @@ export const spaceCustomer: SpaceCustomer = {
   firstName: 'Camille',
   lastName: 'Durand',
   phone: '06 39 98 45 67',
+  email: 'camille.durand@exemple.fr',
   address: '12 Rue des Lilas 74000 Annecy',
   inserts: ['wood'],
   fluePipe: true,

@@ -231,12 +231,22 @@ describe('CustomerSpacePage', () => {
     expect(screen.queryByRole('link', { name: /rendez-vous passés/ })).not.toBeInTheDocument();
   });
 
-  it('shows the phone number and the address of the customer', async () => {
+  it('shows the phone number, the email address and the address of the customer', async () => {
     renderPage(['customer']);
 
-    expect(await screen.findByRole('heading', { name: 'Vos coordonnées' })).toBeInTheDocument();
-    expect(valueIn('Vos coordonnées', 'Téléphone')).toHaveTextContent('06 39 98 45 67');
-    expect(valueIn('Vos coordonnées', 'Adresse')).toHaveTextContent('12 Rue des Lilas 74000 Annecy');
+    expect(await screen.findByRole('heading', { name: 'Votre compte' })).toBeInTheDocument();
+    expect(valueIn('Votre compte', 'Téléphone')).toHaveTextContent('06 39 98 45 67');
+    expect(valueIn('Votre compte', 'E-mail')).toHaveTextContent('camille.durand@exemple.fr');
+    expect(valueIn('Votre compte', 'Adresse')).toHaveTextContent('12 Rue des Lilas 74000 Annecy');
+  });
+
+  it('shows no email address to a customer recorded without one', async () => {
+    renderPage(['customer'], {
+      'GET /customer-space/me': () => Response.json({ ...spaceCustomer, email: undefined }),
+    });
+
+    const card = await screen.findByRole('region', { name: 'Votre compte' });
+    expect(within(card).queryByText('E-mail')).not.toBeInTheDocument();
   });
 
   describe('changing the contact details', () => {
@@ -264,6 +274,7 @@ describe('CustomerSpacePage', () => {
       });
       expect(phone).toHaveValue('06 39 98 45 67');
       expect(phone).toHaveFocus();
+      expect(screen.queryByRole('button', { name: 'Supprimer mon compte' })).not.toBeInTheDocument();
 
       await userEvent.clear(phone);
       await userEvent.type(phone, '0450112233');
@@ -274,8 +285,8 @@ describe('CustomerSpacePage', () => {
 
       expect(await screen.findByRole('button', { name: 'Modifier vos coordonnées' })).toHaveFocus();
       expect(sent).toEqual([{ phone: '04 50 11 22 33', address: '3 Avenue de Genève 74000 Annecy' }]);
-      expect(valueIn('Vos coordonnées', 'Téléphone')).toHaveTextContent('04 50 11 22 33');
-      expect(valueIn('Vos coordonnées', 'Adresse')).toHaveTextContent('3 Avenue de Genève 74000 Annecy');
+      expect(valueIn('Votre compte', 'Téléphone')).toHaveTextContent('04 50 11 22 33');
+      expect(valueIn('Votre compte', 'Adresse')).toHaveTextContent('3 Avenue de Genève 74000 Annecy');
     });
 
     it('refuses a number that is not valid and an empty address, under their fields', async () => {
@@ -299,7 +310,7 @@ describe('CustomerSpacePage', () => {
       await userEvent.clear(phone);
       await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
 
-      expect(valueIn('Vos coordonnées', 'Téléphone')).toHaveTextContent('06 39 98 45 67');
+      expect(valueIn('Votre compte', 'Téléphone')).toHaveTextContent('06 39 98 45 67');
       expect(screen.getByRole('button', { name: 'Modifier vos coordonnées' })).toHaveFocus();
     });
 
@@ -530,8 +541,8 @@ describe('CustomerSpacePage', () => {
   it('leads to the privacy policy, in a new tab to keep what is typed in the space', async () => {
     renderPage(['customer']);
 
-    const card = await screen.findByRole('region', { name: 'Votre compte' });
-    const policy = within(card).getByRole('link', { name: 'Politique de confidentialité' });
+    const footer = await screen.findByRole('contentinfo');
+    const policy = within(footer).getByRole('link', { name: 'Politique de confidentialité' });
     expect(policy).toHaveAttribute('href', '/confidentialite');
     expect(policy).toHaveAttribute('target', '_blank');
   });

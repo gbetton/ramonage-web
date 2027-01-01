@@ -9,6 +9,7 @@ import { useSession } from '../auth/useSession';
 import { useSignOut } from '../auth/useSignOut';
 import { CUSTOMER_SIGN_IN_PATH } from '../customersignin/customerSignInPaths';
 import styles from './SpaceScreen.module.css';
+import { SpaceFooter } from './SpaceFooter';
 import { useSpaceCustomer, type SpaceCustomer } from './useSpaceCustomer';
 
 interface SpaceScreenProps {
@@ -68,6 +69,7 @@ function Screen({ band, children }: SpaceScreenProps) {
             </p>
           )}
           {children(customer)}
+          <SpaceFooter />
         </div>
       </main>
     </div>
