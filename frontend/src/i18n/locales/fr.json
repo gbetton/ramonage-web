@@ -19,6 +19,7 @@
         "picture": "Un homme encordé chasse les feuilles d'un toit avec un souffleur"
       }
     },
+    "legalNotice": "Mentions légales",
     "adminSignIn": "Accès administrateur",
     "back": "Retour",
     "settings": {
@@ -95,6 +96,34 @@
         "title": "Être rappelé",
         "text": "Laissez votre numéro, nous vous rappelons."
       }
+    }
+  },
+  "legal": {
+    "title": "Mentions légales",
+    "phone": "Téléphone :",
+    "email": "Email :",
+    "publisher": {
+      "title": "Éditeur du site",
+      "identity": "Jérôme Betton, entrepreneur individuel (EI)",
+      "address": "61 43 rue Pré Conta, 07430 Vernosc-lès-Annonay",
+      "phone": "06 07 41 35 37",
+      "email": "ramonage.jerome.betton@gmail.com",
+      "siret": "SIRET : 809 360 266 00013, inscrit au registre national des entreprises (RNE)",
+      "vat": "TVA intracommunautaire : FR90809360266"
+    },
+    "director": {
+      "title": "Directeur de la publication",
+      "name": "Jérôme Betton"
+    },
+    "host": {
+      "title": "Hébergeur",
+      "name": "Google Cloud France",
+      "address": "8 rue de Londres, 75009 Paris",
+      "phone": "01 42 68 53 00"
+    },
+    "mediator": {
+      "title": "Médiateur de la consommation",
+      "missing": "À compléter"
     }
   },
   "password": {

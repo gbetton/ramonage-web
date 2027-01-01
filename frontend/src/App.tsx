@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { createBrowserRouter, Outlet, RouterProvider } from 'react-router';
+import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration } from 'react-router';
 import { lazyArea } from './common/area';
 import { HOME_PATH } from './common/homePath';
+import { LEGAL_NOTICE_PATH } from './common/legalNoticePath';
 import { ADMINS_PATH } from './feature/admin/adminPaths';
 import { APPOINTMENTS_PATH } from './feature/appointment/appointmentPaths';
 import { SIGN_IN_PATH } from './feature/auth/signInPath';
@@ -50,6 +51,8 @@ const router = createBrowserRouter([
             lazy: publicSite(({ RequirePublicSite }) => ({
               element: (
                 <RequirePublicSite appPath={CUSTOMERS_PATH}>
+                  {/* A page opened from the footer shows its top. */}
+                  <ScrollRestoration />
                   <Outlet />
                 </RequirePublicSite>
               ),
@@ -60,6 +63,10 @@ const router = createBrowserRouter([
                 lazy: publicSite(({ HomePage }) => ({
                   element: <HomePage appPath={CUSTOMERS_PATH} customerSignInPath={CUSTOMER_SIGN_IN_PATH} />,
                 })),
+              },
+              {
+                path: LEGAL_NOTICE_PATH,
+                lazy: publicSite(({ LegalNoticePage }) => ({ Component: LegalNoticePage })),
               },
             ],
           },

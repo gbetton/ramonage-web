@@ -5,11 +5,11 @@ import { forAppointment, useAppointmentPurpose } from '../../common/appointmentP
 import { HOME_PATH } from '../../common/homePath';
 import { useCompany } from '../../common/useCompany';
 import { Activities } from '../../ui/Activities';
-import { AdminAccess } from '../../ui/AdminAccess';
 import { CompanyBrand } from '../../ui/CompanyBrand';
 import { CompanyPanelLayout } from '../../ui/CompanyPanelLayout';
 import { CompanyTitle } from '../../ui/CompanyTitle';
 import { PersonIcon } from '../../ui/PersonIcon';
+import { SiteFooter } from '../../ui/SiteFooter';
 import { SIGN_IN_PATH } from '../auth/signInPath';
 import { useSession } from '../auth/useSession';
 import { AppointmentPanel } from './AppointmentPanel';
@@ -78,7 +78,7 @@ function Start({ customerSignInPath, backFromPanel }: StartProps) {
       <div className={styles.activities}>
         <Activities />
       </div>
-      <AdminAccess path={SIGN_IN_PATH} dark />
+      <SiteFooter adminSignInPath={SIGN_IN_PATH} dark />
     </main>
   );
 }
