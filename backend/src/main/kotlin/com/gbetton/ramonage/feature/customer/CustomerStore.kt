@@ -52,9 +52,9 @@ interface CustomerStore {
     fun find(id: UUID): StoredCustomer?
 
     /**
-     * Like [find], and makes whoever else changes the customer wait until the end of the transaction, so that changing
-     * some of the details does not bring back the previous value of the others, and that the history tells what
-     * really changed.
+     * Like [find], and makes whoever else changes or deletes the customer wait until the end of the transaction, so
+     * that changing some of the details does not bring back the previous value of the others, that the history tells
+     * what really changed, and that what is written about a customer goes with them.
      */
     fun findToChange(id: UUID): StoredCustomer?
 

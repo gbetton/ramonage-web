@@ -51,6 +51,9 @@ data class AppointmentTime(
     val durationMinutes: Int,
 )
 
+/** What the history holds in place of the name of a deleted customer. */
+const val FORGOTTEN_NAME = ""
+
 /** A creation, change or deletion of a customer or an appointment. */
 data class Change(
     val subject: ChangeSubject,
@@ -58,7 +61,7 @@ data class Change(
     val recordId: UUID,
     /** Whom the change is about, or null for an older one whose customer is not known. */
     val customerId: UUID?,
-    /** The name of the customer at the time of the change. */
+    /** The name of the customer at the time of the change, or [FORGOTTEN_NAME] once the customer is deleted. */
     val customerName: String,
     val action: ChangeAction,
     /** The fields that an update changed. */
@@ -122,6 +125,12 @@ interface ChangeLog {
     /** The change of this [id], or null once forgotten. */
     fun find(id: Long): Change?
 
+    /**
+     * Forgets the name of a customer, in the changes and in what was sent to Google. Called once they are deleted, in
+     * the same transaction: what was written about them meanwhile is then there too.
+     */
+    fun forgetNameOf(customerId: UUID)
+
     /** Forgets the changes older than [RETENTION]. */
     fun forgetOld()
 
@@ -134,10 +143,7 @@ interface ChangeLog {
     fun suggestions(): HistorySuggestions
 
     companion object {
-        /**
-         * How long a change is kept, and the synchronization with Google Contacts shown with it: they hold the name of
-         * a customer, who may have been deleted since.
-         */
+        /** How long a change is kept, and its synchronization with Google shown with it. */
         val RETENTION: Duration = Duration.ofDays(90)
     }
 }

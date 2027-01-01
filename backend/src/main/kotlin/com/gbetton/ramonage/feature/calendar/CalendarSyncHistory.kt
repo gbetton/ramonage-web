@@ -2,8 +2,10 @@ package com.gbetton.ramonage.feature.calendar
 
 import com.gbetton.ramonage.feature.appointment.StoredAppointment
 import com.gbetton.ramonage.feature.contacts.SyncFailureReason
+import com.gbetton.ramonage.feature.customer.CustomerStore
 import com.gbetton.ramonage.feature.customer.fullName
 import com.gbetton.ramonage.feature.history.ChangeLog
+import com.gbetton.ramonage.feature.history.FORGOTTEN_NAME
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
@@ -19,7 +21,10 @@ interface CalendarSyncHistory {
      */
     fun succeeded(sent: QueuedAppointment)
 
-    /** Keeps why [sent] did not reach the calendar. [appointment] is as it is now, or null once deleted. */
+    /**
+     * Keeps why [sent] did not reach the calendar. [appointment] is as it was when sent, or null once deleted; its
+     * customer is not named if deleted meanwhile.
+     */
     fun failed(
         sent: QueuedAppointment,
         appointment: StoredAppointment?,
@@ -36,6 +41,7 @@ interface CalendarSyncHistory {
 @Repository
 class JdbcCalendarSyncHistory(
     private val jdbcClient: JdbcClient,
+    private val customers: CustomerStore,
 ) : CalendarSyncHistory {
     @Transactional
     override fun succeeded(sent: QueuedAppointment) {
@@ -104,6 +110,13 @@ class JdbcCalendarSyncHistory(
         appointment: StoredAppointment,
         failure: SyncFailureReason,
     ) {
+        val customer = appointment.customer
+        val name =
+            if (customers.findToChange(customer.id) == null) {
+                FORGOTTEN_NAME
+            } else {
+                fullName(customer.firstName, customer.lastName)
+            }
         jdbcClient
             .sql(
                 """
@@ -112,9 +125,9 @@ class JdbcCalendarSyncHistory(
                 VALUES (:appointmentId, :customerId, :failure, :customerName, :startsAt, :durationMinutes, :by)
                 """.trimIndent(),
             ).param("appointmentId", sent.appointmentId)
-            .param("customerId", appointment.fields.customerId)
+            .param("customerId", customer.id)
             .param("failure", failure.value)
-            .param("customerName", fullName(appointment.customer.firstName, appointment.customer.lastName))
+            .param("customerName", name)
             .param("startsAt", OffsetDateTime.ofInstant(appointment.fields.startsAt, ZoneOffset.UTC))
             .param("durationMinutes", appointment.fields.durationMinutes)
             .param("by", sent.by)

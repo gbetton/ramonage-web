@@ -1,8 +1,11 @@
 package com.gbetton.ramonage.feature.contacts
 
+import com.gbetton.ramonage.feature.customer.CustomerStore
 import com.gbetton.ramonage.feature.history.ChangeLog
+import com.gbetton.ramonage.feature.history.FORGOTTEN_NAME
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
 import java.sql.ResultSet
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -34,7 +37,7 @@ data class SyncOperation(
 /** A customer change to keep in the history once sent to Google Contacts. */
 data class SentChange(
     val customerId: UUID,
-    /** The name of the customer at the time of the change. */
+    /** The name of the customer at the time of the change; [FORGOTTEN_NAME] for a deletion. */
     val customerName: String,
     val action: SyncAction,
     /** The administrator who made the change. */
@@ -47,7 +50,7 @@ data class SentChange(
 interface ContactSyncHistory {
     /**
      * Keeps what became of a change: in place of the customer's latest operation when it is a failure of the same
-     * change, sent again, so that each attempt does not add one.
+     * change, sent again, so that each attempt does not add one. Without the name of a customer deleted meanwhile.
      */
     fun add(
         change: SentChange,
@@ -67,11 +70,21 @@ interface ContactSyncHistory {
 @Repository
 class JdbcContactSyncHistory(
     private val jdbcClient: JdbcClient,
+    private val customers: CustomerStore,
 ) : ContactSyncHistory {
+    @Transactional
     override fun add(
         change: SentChange,
         failure: SyncFailureReason?,
     ) {
+        val customerName =
+            if (customers.findToChange(change.customerId) ==
+                null
+            ) {
+                FORGOTTEN_NAME
+            } else {
+                change.customerName
+            }
         val replaced =
             jdbcClient
                 .sql(
@@ -85,13 +98,13 @@ class JdbcContactSyncHistory(
                     AND failure IS NOT NULL AND action = :action AND change_id IS NOT DISTINCT FROM CAST(:changeId AS BIGINT)
                     """.trimIndent(),
                 ).param("customerId", change.customerId)
-                .param("customerName", change.customerName)
+                .param("customerName", customerName)
                 .param("action", change.action.value)
                 .param("failure", failure?.value)
                 .param("by", change.by)
                 .param("changeId", change.changeId)
                 .update()
-        if (replaced == 0) insert(change, failure)
+        if (replaced == 0) insert(change, customerName, failure)
     }
 
     override fun forgetOld() {
@@ -103,6 +116,7 @@ class JdbcContactSyncHistory(
 
     private fun insert(
         change: SentChange,
+        customerName: String,
         failure: SyncFailureReason?,
     ) {
         jdbcClient
@@ -112,7 +126,7 @@ class JdbcContactSyncHistory(
                 VALUES (:customerId, :customerName, :action, :failure, :by, :changeId)
                 """.trimIndent(),
             ).param("customerId", change.customerId)
-            .param("customerName", change.customerName)
+            .param("customerName", customerName)
             .param("action", change.action.value)
             .param("failure", failure?.value)
             .param("by", change.by)

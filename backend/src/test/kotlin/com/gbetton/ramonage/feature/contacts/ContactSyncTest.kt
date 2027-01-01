@@ -206,7 +206,7 @@ class ContactSyncTest {
         assertNull(links.find(camille.id))
         assertEquals(SyncAction.DELETE, last().action)
         assertNull(last().failure)
-        assertEquals("Camille Durand", last().customerName)
+        assertEquals("", last().customerName)
         assertEquals("admin@example.com", last().doneBy)
         // Shown with the deletion it ends.
         assertEquals(7L, last().changeId)
@@ -235,10 +235,12 @@ class ContactSyncTest {
         links.save(camille.id, "people/c1")
         every { people.delete("ya29.access", "people/c1") } returns Unit
 
-        send(Change.DELETED)
+        sync.sendDeletion(camille.id, "admin@example.com", changeId = 7)
 
         assertNull(links.find(camille.id))
         assertEquals(SyncAction.DELETE, last().action)
+        assertEquals("", last().customerName)
+        assertEquals(7L, last().changeId)
         assertNull(last().failure)
     }
 

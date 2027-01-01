@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.history
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import java.time.Instant
+import java.util.UUID
 
 /** The history of the changes, in memory, with what became of those sent to Google Contacts, by change id. */
 class InMemoryChangeLog : ChangeLog {
@@ -21,6 +22,10 @@ class InMemoryChangeLog : ChangeLog {
     }
 
     override fun find(id: Long): Change? = changes.getOrNull(id.toInt() - 1)
+
+    override fun forgetNameOf(customerId: UUID) {
+        changes.replaceAll { if (it.customerId == customerId) it.copy(customerName = FORGOTTEN_NAME) else it }
+    }
 
     override fun forgetOld() = error("Only the database forgets the old changes")
 
@@ -41,7 +46,12 @@ class InMemoryChangeLog : ChangeLog {
 
     override fun suggestions() =
         HistorySuggestions(
-            customers = changes.map { it.customerName }.distinct().sorted(),
+            customers =
+                changes
+                    .map { it.customerName }
+                    .filter { it != FORGOTTEN_NAME }
+                    .distinct()
+                    .sorted(),
             admins = changes.map { it.by }.distinct().sorted(),
         )
 }

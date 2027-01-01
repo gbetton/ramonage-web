@@ -101,6 +101,30 @@ class JdbcContactSyncQueueStoreTest(
     }
 
     @Test
+    fun `puts the deletion of a customer in place of their changes, one on its way included`() {
+        val now = Instant.now()
+        val (camille, paul) =
+            List(2) {
+                CustomerChanged(
+                    StoredCustomer(UUID.randomUUID(), camilleFields, now, now),
+                    CustomerChanged.Change.UPDATED,
+                    "admin@example.com",
+                )
+            }
+        listOf(camille, paul, camille).forEach(store::addChange)
+        val onItsWay = checkNotNull(store.next())
+
+        store.addDeletion(camille.customer.id, "customer", changeId = 42)
+        store.addDeletion(paul.customer.id, "admin@example.com", changeId = null)
+
+        assertEquals(0, store.failed(onItsWay.id))
+        assertEquals(
+            listOf(Triple(camille.customer.id, "customer", 42L), Triple(paul.customer.id, "admin@example.com", null)),
+            takeAll().map { it as QueuedSync.Deletion }.map { Triple(it.customerId, it.by, it.changeId) },
+        )
+    }
+
+    @Test
     fun `counts the failed attempts of each`() {
         store.addDeleteOrphans()
         store.addCatchUp("admin@example.com")

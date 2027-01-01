@@ -245,8 +245,10 @@ single transaction.
   outlive the customer has no foreign key, holds neither a name nor contact details, and says why in its migration.
 - **The history** finds the lines of a customer by their identifier, never by their name, which another customer may
   share. The migration that adds the column fills it: from the line itself for a change of a customer, from
-  `appointment` for a change of an appointment. An appointment already deleted cannot be linked any more: its lines lose
-  their name at once.
+  `appointment` for a change of an appointment. An appointment already deleted cannot be linked any more, nor can a line
+  written before its appointment was given to another customer: these lines lose their name at once. What is written
+  about a customer outside of their own transaction, such as what became of a change sent to Google, first checks that
+  they are still there with `CustomerStore.findToChange`.
 - **The queues** only hold the identifier of a deleted customer. That is enough to delete the Google contact, through
   `google_contact_link`, and the calendar events. The changes of the same customer that still wait are dropped.
 - **The sessions** are closed after the transaction. Since one may be opened meanwhile, each request of a customer also
