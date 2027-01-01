@@ -31,7 +31,8 @@ decided but not built yet is marked **planned**, with its issue.
 | **Customer accounts:** the email address of the record, password hash and last sign-in | Let customers follow their appointments and invoices | Contract | As long as the customer's record, and deleted with it, or once the record has another address. The hash of a link by email works for 1 hour, and is deleted the next night; an address typed to get a link, a customer's or not, is deleted within seconds: in place | Google Cloud, Neon, Google (sign-in), the email provider |
 | **Invoices:** **planned** (#192, #194). Read from the invoicing tool, never stored by the app | Give customers their invoices | Legal obligation | 10 years from the end of the financial year, in the invoicing tool | The invoicing tool, Google Cloud |
 
-The notes are free text: they must only hold what is factual and useful, since a customer can ask to read them (#225).
+The notes are free text: they must only hold what is factual and useful, since a customer reads them in the file of
+their personal data, downloaded from their space (#199, #225).
 
 ### Why these periods
 

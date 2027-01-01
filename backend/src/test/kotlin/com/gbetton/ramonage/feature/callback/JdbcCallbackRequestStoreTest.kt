@@ -38,6 +38,9 @@ class JdbcCallbackRequestStoreTest(
     @Autowired private val customers: CustomerBook,
     @Autowired private val runs: BackgroundRuns,
 ) {
+    @Autowired
+    private lateinit var customerRequests: CustomerCallbackRequests
+
     // Nothing runs in the background meanwhile: the test does the daily work itself.
     @Suppress("UnusedPrivateProperty")
     @MockkBean(relaxed = true)
@@ -73,6 +76,8 @@ class JdbcCallbackRequestStoreTest(
         val camille = PhoneCustomer(customer.id, "Camille", "Durand")
         assertEquals(listOf(toHandle, handled).map { it.copy(phoneCustomer = camille) }, store.findAll())
         assertEquals(1, store.countToHandle())
+        // The other one only has the phone number of the customer: nothing tells that it is theirs.
+        assertEquals(listOf(handled.copy(phoneCustomer = camille)), customerRequests.of(customer.id))
         customers.delete(customer.id, Author.Admin("admin@example.com"))
     }
 

@@ -108,6 +108,7 @@ class FeatureDependenciesTest {
                         "appointmentrequest",
                         "auth",
                         "availability",
+                        "callback",
                         "customer",
                         "customeraccount",
                         "invoice",

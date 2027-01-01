@@ -14,6 +14,8 @@ import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -42,6 +44,9 @@ class CustomerAccountsTest(
 ) {
     @Autowired
     private lateinit var googleAccounts: CustomerGoogleAccounts
+
+    @Autowired
+    private lateinit var signIns: CustomerSignInDates
 
     @MockkBean
     private lateinit var sender: EmailSender
@@ -283,6 +288,18 @@ class CustomerAccountsTest(
         assertTrue(encoder.matches(PASSWORD, hash))
         googleAccounts.signIn(CAMILLE)
         assertEquals(hash, passwordHash(camille))
+    }
+
+    @Test
+    fun `tells when a customer last signed in, or nothing when it is not known`() {
+        val camille = customer()
+        assertNull(signIns.lastSignIn(camille))
+        passwords.choose(receiveToken(), PASSWORD)
+        assertNull(signIns.lastSignIn(camille))
+
+        googleAccounts.signIn(CAMILLE)
+
+        assertNotNull(signIns.lastSignIn(camille))
     }
 
     @Test

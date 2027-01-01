@@ -28,6 +28,12 @@ data class StoredAppointmentRequest(
     val state: RequestState,
 )
 
+/** A request, whatever became of it, with when it was sent. */
+data class SentAppointmentRequest(
+    val stored: StoredAppointmentRequest,
+    val sentAt: Instant,
+)
+
 /** A request, whatever became of it, with the customer who sent it. */
 data class OwnedAppointmentRequest(
     val customerId: UUID,
@@ -64,6 +70,9 @@ interface AppointmentRequestStore {
 
     /** The last request that the customer sent, whatever became of it. */
     fun findLatest(customerId: UUID): StoredAppointmentRequest?
+
+    /** All the requests that the customer sent, whatever became of them, the last one first. */
+    fun findByCustomer(customerId: UUID): List<SentAppointmentRequest>
 
     /**
      * The request, or null if it is not there. Nobody else can answer or cancel it until the end of the transaction, so

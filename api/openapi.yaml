@@ -45,6 +45,9 @@ tags:
     description: How a signed-in customer deletes their account, closed like the rest of their space.
   - name: customer-visits
     description: The appointments that a signed-in customer has had. Closed like the rest of the customer space.
+  - name: customer-data
+    description: >-
+      The data kept about a signed-in customer, for their right of access. Closed like the rest of the customer space.
   - name: sign-in
     description: >-
       Signing in from the Android app, with a Google ID token obtained by Credential Manager ("Sign in with Google").
@@ -345,6 +348,25 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/SpaceAppointment'
+        '401':
+          description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
+        '403':
+          description: An administrator is signed in, not a customer.
+  /customer-space/personal-data:
+    get:
+      tags: [customer-data]
+      operationId: getSpacePersonalData
+      summary: Get the data kept about the signed-in customer, the notes included
+      description: >-
+        For the file that the customer downloads. Unlike the rest of the customer space, it gives the notes of the
+        administrators, which the customer has the right to read. It names no administrator.
+      responses:
+        '200':
+          description: The data of the customer of the session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpacePersonalData'
         '401':
           description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
         '403':
@@ -2816,6 +2838,10 @@ components:
           example: Durand
         phone:
           $ref: '#/components/schemas/FrenchPhone'
+        email:
+          type: string
+          description: The address the customer signs in with. Absent when the record has none.
+          example: camille.durand@exemple.fr
         address:
           type: string
           description: The postal address on one line.
@@ -3034,6 +3060,163 @@ components:
           type: string
           description: What the customer added, as plain text. Absent without any.
           example: Le portail est au fond de la cour.
+    SpacePersonalData:
+      type: object
+      description: The data kept about the signed-in customer, and nothing about anyone else.
+      required: [lastName, phone, address, inserts, fluePipe, heatingSystems, appointments, appointmentRequests, callbackRequests]
+      properties:
+        firstName:
+          type: string
+          description: Absent when the record has none.
+          example: Camille
+        lastName:
+          type: string
+          example: Durand
+        phone:
+          $ref: '#/components/schemas/FrenchPhone'
+        email:
+          type: string
+          description: Absent when the record has none.
+          example: camille.durand@exemple.fr
+        address:
+          type: string
+          description: The postal address on one line.
+          example: 12 Rue des Lilas 74000 Annecy
+        inserts:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/InsertType'
+          description: The insert types, in the order of the enumeration; empty for a customer without any.
+          example: [wood]
+        fluePipe:
+          type: boolean
+          description: Whether a connecting flue pipe is present.
+          example: true
+        heatingSystems:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/HeatingSystemType'
+          description: The heating systems, in the order of the enumeration; empty for a customer without any.
+          example: [wood-stove, insert]
+        notes:
+          type: string
+          description: What the administrators wrote about the customer, as plain text. Absent without any.
+          example: Accès par le portail arrière.
+        appointments:
+          type: array
+          description: All of them, past and to come, the most recent first.
+          items:
+            $ref: '#/components/schemas/SpaceKeptAppointment'
+        appointmentRequests:
+          type: array
+          description: All of them, whatever became of them, the last one sent first.
+          items:
+            $ref: '#/components/schemas/SpaceKeptRequest'
+        callbackRequests:
+          type: array
+          description: >-
+            Those that the record of the customer was created from, while they are kept, the last one sent first; empty
+            for a customer recorded otherwise.
+          items:
+            $ref: '#/components/schemas/SpaceKeptCallbackRequest'
+        lastSignInAt:
+          type: string
+          format: date-time
+          description: >-
+            When the customer last signed in with their password or with Google. Absent when it was before the app kept
+            it.
+          example: '2027-01-01T20:10:00+01:00'
+    SpaceKeptAppointment:
+      type: object
+      description: An appointment as it is kept, the notes of the administrators included.
+      required: [startsAt, endsAt, services]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          example: '2026-12-10T09:00:00+01:00'
+        endsAt:
+          type: string
+          format: date-time
+          example: '2026-12-10T10:00:00+01:00'
+        services:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ServiceKind'
+          description: In the order of the enumeration.
+          example: [chimney-sweeping]
+        notes:
+          type: string
+          description: As plain text. Absent without any.
+          example: Prévoir la grande échelle.
+    SpaceKeptRequest:
+      type: object
+      description: An appointment request as it is kept, without the administrator who answered it.
+      required: [sentAt, state, services, slots]
+      properties:
+        sentAt:
+          type: string
+          format: date-time
+          example: '2026-12-01T18:30:00+01:00'
+        state:
+          type: string
+          enum: [waiting, accepted, refused, cancelled]
+        services:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ServiceKind'
+          description: In the order of the enumeration.
+          example: [chimney-sweeping]
+        slots:
+          type: array
+          items:
+            type: string
+            format: date-time
+          description: When the slots asked for start, one to three, in order of preference.
+          example: ['2026-12-10T09:00:00+01:00']
+        message:
+          type: string
+          description: What the customer added, as plain text. Absent without any.
+          example: Le portail est au fond de la cour.
+    SpaceKeptCallbackRequest:
+      type: object
+      description: What the customer gave on the public site to be called back, as it is kept.
+      required: [sentAt, services, inserts, lastName, firstName, phone, town]
+      properties:
+        sentAt:
+          type: string
+          format: date-time
+          example: '2026-11-20T18:30:00+01:00'
+        services:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ServiceKind'
+          description: In the order of the enumeration.
+          example: [chimney-sweeping]
+        inserts:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/InsertType'
+          description: In the order of the enumeration; empty without an answer.
+          example: [wood]
+        lastName:
+          type: string
+          example: Durand
+        firstName:
+          type: string
+          example: Camille
+        phone:
+          $ref: '#/components/schemas/FrenchPhone'
+        town:
+          type: string
+          description: As typed.
+          example: Annecy
     SpaceRequestConflict:
       type: object
       required: [code]

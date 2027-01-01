@@ -118,6 +118,9 @@ class AppointmentRequests(
                 )
             }
 
+    /** All the requests that the customer sent, whatever became of them, the last one first. */
+    fun sentBy(customerId: UUID): List<SentAppointmentRequest> = store.findByCustomer(customerId)
+
     /**
      * The requests that wait for an answer, the oldest first. A slot in an absence stays free: an administrator can
      * book it.

@@ -19,6 +19,7 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.UUID
 
 // Skipped on machines without Docker; CI always runs it.
@@ -74,6 +75,31 @@ class JdbcAppointmentRequestStoreTest(
         assertEquals(RequestState.REFUSED, store.findLatest(customerId)?.state)
         assertTrue(store.insert(customerId, other))
         assertEquals(StoredAppointmentRequest(other, RequestState.WAITING), store.findLatest(customerId))
+    }
+
+    @Test
+    fun `finds all the requests of the customer only, whatever became of them, the last one first`() {
+        val other = AppointmentRequest(setOf(ServiceKind.ROOF_CLEANING), listOf(first.plusSeconds(3600)))
+        val sentAt = Instant.parse("2026-12-01T10:00:00Z")
+        store.insert(customerId, request)
+        answer(RequestState.REFUSED)
+        jdbcClient
+            .sql("UPDATE appointment_request SET sent_at = :sentAt")
+            .param("sentAt", sentAt.atOffset(ZoneOffset.UTC))
+            .update()
+        store.insert(customerId, other)
+        store.insert(insertAnother("Martin"), request)
+
+        val sent = store.findByCustomer(customerId)
+
+        assertEquals(
+            listOf(
+                StoredAppointmentRequest(other, RequestState.WAITING),
+                StoredAppointmentRequest(request, RequestState.REFUSED),
+            ),
+            sent.map { it.stored },
+        )
+        assertEquals(sentAt, sent.last().sentAt)
     }
 
     @Test
