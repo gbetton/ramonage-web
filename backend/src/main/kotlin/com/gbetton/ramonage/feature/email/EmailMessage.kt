@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.email
 
 import com.gbetton.ramonage.common.EmailAddress
+import com.gbetton.ramonage.feature.contacts.SyncFailure
 import java.util.Base64
 import java.util.UUID
 
@@ -62,3 +63,20 @@ interface EmailWriter {
 fun interface EmailSender {
     fun send(email: EmailMessage)
 }
+
+/**
+ * Sends the email that [write] gives, if any, and returns why it could not, in a form that can be logged; null once
+ * done.
+ */
+fun EmailSender.failureOf(write: () -> EmailMessage?): String? =
+    try {
+        write()?.let(::send)
+        null
+    } catch (failure: SyncFailure) {
+        failure.reason.value
+    } catch (
+        // Anything else, such as a kind that nobody writes any more. Its message may hold the address.
+        @Suppress("TooGenericExceptionCaught") error: Exception,
+    ) {
+        error.javaClass.simpleName
+    }
