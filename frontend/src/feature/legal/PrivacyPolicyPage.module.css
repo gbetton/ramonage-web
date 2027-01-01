@@ -1,0 +1,164 @@
+.card {
+  composes: card from './LegalPage.module.css';
+}
+
+.essentials {
+  composes: card;
+  margin-bottom: 16px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+
+.essentialsTitle {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px 32px;
+}
+
+.pointTitle {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ember-dark);
+}
+
+.text {
+  composes: text from './LegalPage.module.css';
+}
+
+.part + .part {
+  border-top: 1px solid var(--color-stone-200);
+}
+
+.summary {
+  box-sizing: border-box;
+  min-height: 60px;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+/* Safari draws its own arrow. */
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.partTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.arrow {
+  flex: 0 0 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--color-ember-dark);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.part[open] .arrow {
+  transform: rotate(180deg);
+}
+
+.body {
+  padding-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.65;
+  color: var(--color-stone-700);
+  overflow-wrap: anywhere;
+}
+
+.body p,
+.body ul {
+  margin: 0;
+}
+
+.body ul {
+  padding-left: 22px;
+}
+
+.body li {
+  padding: 2px 0;
+}
+
+.body strong {
+  font-weight: 600;
+  color: var(--color-soot);
+}
+
+.body section + section {
+  margin-top: 14px;
+}
+
+.useTitle {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-soot);
+}
+
+.lines {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 16px;
+}
+
+.lines dt {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-stone-600);
+}
+
+.lines dd {
+  margin: 0;
+}
+
+/* On a phone, each label goes above its text. */
+@media (max-width: 480px) {
+  .lines {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .lines dd + dt {
+    margin-top: 6px;
+  }
+}
+
+.aside {
+  color: var(--color-stone-600);
+}
+
+.body .note {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--color-stone-600);
+}
+
+.link {
+  composes: link from '../../ui/TextLink.module.css';
+}

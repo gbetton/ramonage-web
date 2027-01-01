@@ -8,11 +8,13 @@ import styles from './LegalPage.module.css';
 
 interface LegalPageProps {
   title: string;
+  /** Under the title, such as the date of the text. */
+  subtitle?: string;
   children: ReactNode;
 }
 
 /** The frame of the legal texts: the company, the way back to the home page, the title and the footer. */
-export function LegalPage({ title, children }: LegalPageProps) {
+export function LegalPage({ title, subtitle, children }: LegalPageProps) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -20,7 +22,10 @@ export function LegalPage({ title, children }: LegalPageProps) {
       </header>
       <main className={styles.content}>
         <BackLink to={HOME_PATH} />
-        <h1 className={styles.title}>{title}</h1>
+        <div className={styles.heading}>
+          <h1 className={styles.title}>{title}</h1>
+          {subtitle !== undefined && <p className={styles.subtitle}>{subtitle}</p>}
+        </div>
         {children}
       </main>
       <div className={styles.footer}>

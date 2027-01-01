@@ -95,24 +95,29 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/connexion');
   });
 
-  it('leads from the home page to the top of the legal notice, signed out, and back', async () => {
-    const scrollTo = vi.spyOn(window, 'scrollTo');
-    await openSite('/', { 'GET /session': signedInAs('nobody') });
-    await userEvent.click(await screen.findByRole('link', { name: 'Mentions légales' }));
+  describe.each([
+    { name: 'Mentions légales', path: '/mentions-legales' },
+    { name: 'Politique de confidentialité', path: '/confidentialite' },
+  ])('the page "$name"', ({ name, path }) => {
+    it('opens at its top from the home page, signed out, and leads back', async () => {
+      const scrollTo = vi.spyOn(window, 'scrollTo');
+      await openSite('/', { 'GET /session': signedInAs('nobody') });
+      await userEvent.click(await screen.findByRole('link', { name }));
 
-    expect(await screen.findByRole('heading', { name: 'Mentions légales' })).toBeInTheDocument();
-    expect(window.location.pathname).toBe('/mentions-legales');
-    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+      expect(await screen.findByRole('heading', { name })).toBeInTheDocument();
+      expect(window.location.pathname).toBe(path);
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
 
-    await userEvent.click(screen.getByRole('link', { name: 'Retour' }));
-    expect(await screen.findByRole('heading', homePageTitle)).toBeInTheDocument();
-  });
+      await userEvent.click(screen.getByRole('link', { name: 'Retour' }));
+      expect(await screen.findByRole('heading', homePageTitle)).toBeInTheDocument();
+    });
 
-  it('keeps the legal notice closed with the public site', async () => {
-    await openSite('/mentions-legales', { 'GET /session': closedSite('nobody'), 'GET /me': notSignedIn });
+    it('stays closed with the public site', async () => {
+      await openSite(path, { 'GET /session': closedSite('nobody'), 'GET /me': notSignedIn });
 
-    expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Mentions légales' })).not.toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Bienvenue' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name })).not.toBeInTheDocument();
+    });
   });
 
   it('goes from the sign-in straight to the app, without the home page', async () => {
