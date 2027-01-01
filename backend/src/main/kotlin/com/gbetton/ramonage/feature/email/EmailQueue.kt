@@ -3,7 +3,6 @@ package com.gbetton.ramonage.feature.email
 import com.gbetton.ramonage.feature.background.BackgroundDispatcher
 import com.gbetton.ramonage.feature.background.BackgroundWork
 import com.gbetton.ramonage.feature.background.BackgroundWorker
-import com.gbetton.ramonage.feature.contacts.SyncFailure
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.ApplicationEventPublisher
@@ -73,19 +72,8 @@ class EmailQueue(
         return true
     }
 
-    /** Sends the email, and returns why it could not, in a form that can be logged; null once done. */
     private fun failureOf(email: QueuedEmail): String? =
-        try {
-            writers.first { it.kind == email.kind }.write(email.customerId, email.changeId)?.let(sender::send)
-            null
-        } catch (failure: SyncFailure) {
-            failure.reason.value
-        } catch (
-            // Anything else, such as a kind that nobody writes any more. Its message may hold the address.
-            @Suppress("TooGenericExceptionCaught") error: Exception,
-        ) {
-            error.javaClass.simpleName
-        }
+        sender.failureOf { writers.first { it.kind == email.kind }.write(email.customerId, email.changeId) }
 
     private companion object {
         // About 40 minutes with the delays of Cloud Tasks, between 10 s and 10 minutes.
