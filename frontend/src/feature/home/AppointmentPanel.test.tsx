@@ -82,6 +82,18 @@ describe('AppointmentPanel', () => {
     expect(screen.getByText('Accueil')).toBeInTheDocument();
   });
 
+  it('tells what the data is for before sending, with the privacy policy in a new tab to keep what was typed', async () => {
+    renderPanel();
+    await openForm();
+
+    expect(
+      screen.getByText(/^Ces informations servent seulement à vous rappeler et à convenir d'un rendez-vous\./),
+    ).toBeVisible();
+    const policy = screen.getByRole('link', { name: 'Politique de confidentialité' });
+    expect(policy).toHaveAttribute('href', '/confidentialite');
+    expect(policy).toHaveAttribute('target', '_blank');
+  });
+
   it('sends both services, in the same order whichever is chosen first', async () => {
     const sent = renderPanel();
     await openForm();

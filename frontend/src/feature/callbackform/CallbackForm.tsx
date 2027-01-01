@@ -1,6 +1,8 @@
 import { useId, useState, type SubmitEvent } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { MAX_FRENCH_PHONE_LENGTH } from '../../common/frenchPhone';
+import { PRIVACY_POLICY_PATH } from '../../common/privacyPolicyPath';
 import buttons from '../../ui/Button.module.css';
 import formCard from '../../ui/FormCard.module.css';
 import { formFields } from '../../ui/formFields';
@@ -8,6 +10,7 @@ import fieldStyles from '../../ui/FormFields.module.css';
 import { PhoneInput } from '../../ui/PhoneInput';
 import { StepTitle } from '../../ui/StepTitle';
 import textField from '../../ui/TextField.module.css';
+import textLink from '../../ui/TextLink.module.css';
 import hidden from '../../ui/VisuallyHidden.module.css';
 import { ServiceChoice } from '../../ui/ServiceChoice';
 import { TownInput } from '../address/TownInput';
@@ -174,6 +177,13 @@ export function CallbackForm({ companyPhone, onSent }: CallbackFormProps) {
           }}
         />
       </div>
+      {/* The policy opens in a new tab, so that what is typed in the form stays. */}
+      <p className={styles.dataUse}>
+        <Trans
+          i18nKey="callback.dataUse"
+          components={{ policy: <Link to={PRIVACY_POLICY_PATH} target="_blank" className={textLink.link} /> }}
+        />
+      </p>
       {tooMany && <TooManyRequests companyPhone={companyPhone} />}
       {requestCallback.isError && !tooMany && (
         <p role="alert" className={formCard.error}>
