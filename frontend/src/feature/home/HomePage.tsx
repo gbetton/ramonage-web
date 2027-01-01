@@ -8,6 +8,7 @@ import { Activities } from '../../ui/Activities';
 import { AdminAccess } from '../../ui/AdminAccess';
 import { CompanyBrand } from '../../ui/CompanyBrand';
 import { CompanyPanelLayout } from '../../ui/CompanyPanelLayout';
+import { CompanyTitle } from '../../ui/CompanyTitle';
 import { PersonIcon } from '../../ui/PersonIcon';
 import { SIGN_IN_PATH } from '../auth/signInPath';
 import { useSession } from '../auth/useSession';
@@ -56,7 +57,9 @@ function Start({ customerSignInPath, backFromPanel }: StartProps) {
       <div className={styles.brand}>
         <CompanyBrand />
       </div>
-      <h1 className={styles.title}>{t('company.title')}</h1>
+      <div className={styles.title}>
+        <CompanyTitle />
+      </div>
       <div className={styles.actions}>
         {customerSignInPath !== undefined && (
           <Link className={styles.customerSpace} to={customerSignInPath}>

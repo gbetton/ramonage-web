@@ -35,6 +35,7 @@ describe('HomePage', () => {
     });
     expect(screen.getByRole('heading', { name: 'Ramonage et nettoyage de toit' })).toBeInTheDocument();
     expect(screen.getByText(fr.company.name)).toBeInTheDocument();
+    expect(screen.getByText('Annonay et alentours')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: fr.company.name })).not.toBeInTheDocument();
     expect(screen.queryByText(/06 39 98 12 34/)).not.toBeInTheDocument();
     expect(document.body).toHaveFocus();
@@ -49,6 +50,7 @@ describe('HomePage', () => {
     expect(screen.getByRole('heading', { name: 'Prendre un rendez-vous' })).toHaveFocus();
     expect(await screen.findByRole('link', { name: /^Appeler/ })).toHaveAttribute('href', 'tel:0639981234');
     expect(screen.getByRole('link', { name: 'Accès administrateur' })).toBeInTheDocument();
+    expect(screen.getByText('Annonay et alentours')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('link', { name: 'Retour' }));
     expect(router.state.location.search).toBe('');

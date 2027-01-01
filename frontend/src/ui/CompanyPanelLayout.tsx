@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { HOME_PATH } from '../common/homePath';
 import { Activities } from './Activities';
 import { AdminAccess } from './AdminAccess';
 import { CompanyBrand } from './CompanyBrand';
+import { CompanyTitle } from './CompanyTitle';
 import styles from './CompanyPanelLayout.module.css';
 
 interface CompanyPanelLayoutProps {
@@ -18,13 +18,14 @@ interface CompanyPanelLayoutProps {
  * sign-in of the customers share it, so that going from one to the other only changes the panel.
  */
 export function CompanyPanelLayout({ adminSignInPath, children }: CompanyPanelLayoutProps) {
-  const { t } = useTranslation();
   return (
     <main className={styles.page}>
       <div className={styles.presentation}>
         <CompanyBrand homePath={HOME_PATH} />
         <div className={styles.content}>
-          <h1 className={styles.title}>{t('company.title')}</h1>
+          <div className={styles.title}>
+            <CompanyTitle />
+          </div>
           <div className={styles.activities}>
             <Activities />
           </div>

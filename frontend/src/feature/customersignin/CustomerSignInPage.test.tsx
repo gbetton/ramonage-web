@@ -47,6 +47,7 @@ describe('CustomerSignInPage', () => {
 
   it('signs in within a session, then opens the space', async () => {
     const { fetchMock } = await renderPage();
+    expect(screen.getByText('Annonay et alentours')).toBeInTheDocument();
     expect(email()).toHaveAttribute('autocomplete', 'username');
     expect(password()).toHaveAttribute('autocomplete', 'current-password');
 

@@ -107,12 +107,12 @@ The main features are described here, with screenshots and made-up data, as they
 ### Home page
 
 While the [public site](#administrators) is open, anyone who opens the site sees its public page, with the name of the
-company and its two activities, chimney sweeping and roof cleaning. Two buttons, at the top, or under the title on a
-phone, lead to the [customer space](#customer-space) and to an appointment. **Accès administrateur**, at the bottom,
-leads to the sign-in of the administrators; it does not show on a phone, where they use the mobile app. An administrator
-already signed in goes straight to the app instead.
+company, the area it serves and its two activities, chimney sweeping and roof cleaning. Two buttons, at the top, or
+under the title on a phone, lead to the [customer space](#customer-space) and to an appointment. **Accès
+administrateur**, at the bottom, leads to the sign-in of the administrators; it does not show on a phone, where they use
+the mobile app. An administrator already signed in goes straight to the app instead.
 
-![The public home page, all on a dark background: the buttons to open the customer space and to make an appointment at the top right, then the title and the two activities with their pictures](docs/images/home.png)
+![The public home page, all on a dark background: the buttons to open the customer space and to make an appointment at the top right, then the title, the area served and the two activities with their pictures](docs/images/home.png)
 
 **Prendre un rendez-vous** opens a white panel beside the activities, with the ways to get one:
 
