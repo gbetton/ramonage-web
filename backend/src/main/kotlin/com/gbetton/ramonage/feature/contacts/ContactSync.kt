@@ -8,6 +8,7 @@ import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.gbetton.ramonage.feature.customer.CustomerChanged
 import com.gbetton.ramonage.feature.customer.StoredCustomer
 import com.gbetton.ramonage.feature.customer.fullName
+import com.gbetton.ramonage.feature.history.FORGOTTEN_NAME
 import com.gbetton.ramonage.feature.sample.SampleCustomers
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
@@ -28,6 +29,20 @@ class ContactSync(
     fun send(change: CustomerChanged): SyncFailureReason? = sent(change)
 
     /**
+     * Deletes the contact of a customer deleted by [by], keeps it in the history with the change [changeId], and
+     * returns why it failed, or null.
+     */
+    fun sendDeletion(
+        customerId: UUID,
+        by: String,
+        changeId: Long?,
+    ): SyncFailureReason? {
+        val failure = attempt(customerId) { token -> delete(token, customerId) }
+        history.add(SentChange(customerId, FORGOTTEN_NAME, SyncAction.DELETE, by, changeId), failure)
+        return failure
+    }
+
+    /**
      * Deletes the contact of a customer deleted while Google could not be reached, in the name of whoever deleted it,
      * as the history last tells, and returns why it failed, or null.
      */
@@ -35,17 +50,17 @@ class ContactSync(
 
     private fun sent(change: CustomerChanged): SyncFailureReason? {
         val customer = change.customer
-        val failure =
-            attempt(customer.id) { token ->
-                when (change.change) {
-                    CustomerChanged.Change.DELETED -> delete(token, customer.id)
-                    else -> save(token, customer)
-                }
+        val action =
+            when (change.change) {
+                CustomerChanged.Change.CREATED -> SyncAction.CREATE
+
+                CustomerChanged.Change.UPDATED -> SyncAction.UPDATE
+
+                // Queued whole by the version of the back end before this one, while it was being replaced.
+                CustomerChanged.Change.DELETED -> return sendDeletion(customer.id, change.by, change.changeId)
             }
-        history.add(
-            SentChange(customer.id, customer.fields.fullName(), change.change.action(), change.by, change.changeId),
-            failure,
-        )
+        val failure = attempt(customer.id) { token -> save(token, customer) }
+        history.add(SentChange(customer.id, customer.fields.fullName(), action, change.by, change.changeId), failure)
         return failure
     }
 
@@ -56,7 +71,7 @@ class ContactSync(
             .last(customerId)
             ?.let {
                 history.add(
-                    SentChange(customerId, it.customerName, SyncAction.DELETE, it.doneBy, it.changeId),
+                    SentChange(customerId, FORGOTTEN_NAME, SyncAction.DELETE, it.doneBy, it.changeId),
                     failure,
                 )
             }
@@ -127,13 +142,6 @@ class ContactSync(
         links.find(customerId)?.let { people.delete(token, it) }
         links.delete(customerId)
     }
-
-    private fun CustomerChanged.Change.action() =
-        when (this) {
-            CustomerChanged.Change.CREATED -> SyncAction.CREATE
-            CustomerChanged.Change.UPDATED -> SyncAction.UPDATE
-            CustomerChanged.Change.DELETED -> SyncAction.DELETE
-        }
 
     private companion object {
         val log = LoggerFactory.getLogger(ContactSync::class.java)
@@ -211,8 +219,9 @@ class ContactCatchUp(
  * for Google. The changes wait in the database, in the same transaction as the customer, and go one at a time, in
  * order, so that a contact is created before it is changed or deleted, with a pause between two: many changes at once,
  * such as sample customers generated, stay within the requests Google accepts. A change Google refuses for too many
- * requests, or cannot take for now, waits for the next run, [MAX_ATTEMPTS] times at most. The changes of the sample
- * customers of a local test instance are not sent.
+ * requests, or cannot take for now, waits for the next run, [MAX_ATTEMPTS] times at most. A deletion waits as the
+ * identifier of the customer alone, and their changes before it are dropped. The changes of the sample customers of a
+ * local test instance are not sent.
  */
 @Component
 class ContactSyncQueue(
@@ -230,7 +239,12 @@ class ContactSyncQueue(
     // In the transaction of the change, so that a change rolled back never reaches Google.
     @EventListener
     fun queue(change: CustomerChanged) {
-        if (!samples.isSample(change.customer.id)) queue.addChange(change)
+        val customerId = change.customer.id
+        when {
+            samples.isSample(customerId) -> Unit
+            change.change == CustomerChanged.Change.DELETED -> queue.addDeletion(customerId, change.by, change.changeId)
+            else -> queue.addChange(change)
+        }
     }
 
     /**
@@ -300,6 +314,12 @@ class ContactSyncQueue(
                     sync.send(next.change).let { SendingPass(if (it == null) 1 else 0, it) }
                 }
 
+                is QueuedSync.Deletion -> {
+                    sync
+                        .sendDeletion(next.customerId, next.by, next.changeId)
+                        .let { SendingPass(if (it == null) 1 else 0, it) }
+                }
+
                 is QueuedSync.CatchUp -> {
                     catchUp.catchUp(next.by)
                 }
@@ -325,6 +345,7 @@ class ContactSyncQueue(
     private fun QueuedSync.describe() =
         when (this) {
             is QueuedSync.Change -> "Customer ${change.customer.id}"
+            is QueuedSync.Deletion -> "Deleted customer $customerId"
             is QueuedSync.CatchUp -> "Customers without a contact"
             is QueuedSync.DeleteOrphans -> "Contacts of deleted customers"
             is QueuedSync.Unreadable -> "Entry $id"

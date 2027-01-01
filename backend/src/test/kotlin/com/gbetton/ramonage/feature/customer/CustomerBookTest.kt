@@ -6,6 +6,7 @@ import com.gbetton.ramonage.feature.history.Change
 import com.gbetton.ramonage.feature.history.ChangeAction
 import com.gbetton.ramonage.feature.history.ChangeSubject
 import com.gbetton.ramonage.feature.history.ChangedField
+import com.gbetton.ramonage.feature.history.FORGOTTEN_NAME
 import com.gbetton.ramonage.feature.history.InMemoryChangeLog
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -405,7 +406,7 @@ class CustomerBookTest {
     }
 
     @Test
-    fun `keeps each change in the history, with the fields an update changed`() {
+    fun `keeps each change in the history, with the fields an update changed, and no name once deleted`() {
         val created = customers.create(camille, by = Author.Admin("admin@example.com"))
         customers.update(
             created.id,
@@ -418,7 +419,7 @@ class CustomerBookTest {
             action: ChangeAction,
             by: String,
             changedFields: Set<ChangedField> = emptySet(),
-        ) = Change(ChangeSubject.CUSTOMER, created.id, created.id, "Camille Durand", action, changedFields, by = by)
+        ) = Change(ChangeSubject.CUSTOMER, created.id, created.id, FORGOTTEN_NAME, action, changedFields, by = by)
         assertEquals(
             listOf(
                 change(ChangeAction.CREATE, "admin@example.com"),

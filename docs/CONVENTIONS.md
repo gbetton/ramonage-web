@@ -197,9 +197,10 @@ Details:
   be reached (also at each start of the back end), and sends the customers without a contact yet, one every 3 seconds
   to stay within Google's per-minute quotas; it stops if the account cannot be reached. A customer is linked to the
   contact it created, or to an existing contact with the same e-mail or phone that no other customer is linked to, so
-  nothing is duplicated and deleting a customer never deletes another's contact. Each operation and its failure are
-  kept in the history for 90 days, since they hold the names of customers who may have been deleted; a failure is not
-  retried at once: the customer is sent again at its next change. A revoked access disconnects the account, unless it
+  nothing is duplicated and deleting a customer never deletes another's contact. The deletion of a customer waits as
+  their identifier alone, and drops their changes that still wait, which hold the whole record. Each operation and its
+  failure are kept in the history for 90 days, without the name of a customer deleted since; a failure is not retried at
+  once: the customer is sent again at its next change. A revoked access disconnects the account, unless it
   was connected again meanwhile.
 - **Renewal of the consent:** while the OAuth app is in "Testing", Google ends the access 7 days after the consent, so the
   account is asked again at its first sign-in on the web from 5 days after the last one. Not at every sign-in: Google

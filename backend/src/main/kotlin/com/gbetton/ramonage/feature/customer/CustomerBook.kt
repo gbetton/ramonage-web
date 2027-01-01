@@ -8,6 +8,7 @@ import com.gbetton.ramonage.feature.history.ChangeAction
 import com.gbetton.ramonage.feature.history.ChangeLog
 import com.gbetton.ramonage.feature.history.ChangeSubject
 import com.gbetton.ramonage.feature.history.ChangedField
+import com.gbetton.ramonage.feature.history.FORGOTTEN_NAME
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
@@ -142,7 +143,7 @@ class CustomerBook(
         return updated
     }
 
-    /** Deletes a customer, on behalf of [by]. */
+    /** Deletes a customer, on behalf of [by], and their name from the history, which tells the deletion without it. */
     @Transactional
     fun delete(
         id: UUID,
@@ -150,6 +151,7 @@ class CustomerBook(
     ) {
         events.publishEvent(CustomerDeleting(id, by.recorded))
         val deleted = store.delete(id) ?: throw UnknownCustomerException(id)
+        changes.forgetNameOf(id)
         published(deleted, CustomerChanged.Change.DELETED, emptySet(), by)
     }
 
@@ -165,7 +167,8 @@ class CustomerBook(
                     subject = ChangeSubject.CUSTOMER,
                     recordId = customer.id,
                     customerId = customer.id,
-                    customerName = customer.fields.fullName(),
+                    customerName =
+                        if (change == CustomerChanged.Change.DELETED) FORGOTTEN_NAME else customer.fields.fullName(),
                     action =
                         when (change) {
                             CustomerChanged.Change.CREATED -> ChangeAction.CREATE

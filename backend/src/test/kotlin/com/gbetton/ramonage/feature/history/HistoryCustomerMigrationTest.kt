@@ -154,6 +154,68 @@ class HistoryCustomerMigrationTest {
         assertEquals(listOf(camille, null, paul, null, camille, null, null), customersOf("calendar_sync"))
     }
 
+    private fun namesIn(table: String): List<String?> =
+        jdbcClient
+            .sql("SELECT customer_name FROM $table ORDER BY id")
+            .query { rs, _ -> rs.getString(1) }
+            .list()
+
+    @Test
+    fun `forgets the names of the customers deleted, and those of the lines linked to nobody`() {
+        failureWithoutChange(visit, "Camille Durand")
+        failureWithoutChange(deletedVisit, "Camille Durand")
+        listOf(camille to "Camille Durand", deletedCustomer to "Marc Durand").forEach { (id, name) ->
+            jdbcClient
+                .sql(
+                    """
+                    INSERT INTO contact_sync (customer_id, customer_name, action, done_by)
+                    VALUES (:id, :name, 'create', 'a@b.fr')
+                    """,
+                ).param("id", id)
+                .param("name", name)
+                .update()
+        }
+
+        flyway("59").migrate()
+
+        assertEquals(listOf("Camille Durand", "", "Camille Durand", "", "Paul Durand", ""), namesIn("change_log"))
+        assertEquals(listOf("Camille Durand", ""), namesIn("contact_sync"))
+        assertEquals(listOf("Camille Durand", ""), namesIn("calendar_sync").filterNotNull())
+    }
+
+    @Test
+    fun `keeps only the identifier of a deleted customer that waits for Google, and what waits for the others`() {
+        fun queued(
+            id: UUID,
+            change: String,
+        ) = jdbcClient
+            .sql("INSERT INTO contact_sync_queue (kind, change) VALUES ('change', CAST(:change AS JSONB))")
+            .param(
+                "change",
+                """{"customer": {"id": "$id"}, "change": "$change", "by": "admin@example.com", "changeId": 42}""",
+            ).update()
+        queued(camille, "UPDATED")
+        queued(deletedCustomer, "UPDATED")
+        queued(deletedCustomer, "DELETED")
+        jdbcClient.sql("INSERT INTO contact_sync_queue (kind, done_by) VALUES ('catch-up', 'a@b.fr')").update()
+
+        flyway("59").migrate()
+
+        assertEquals(
+            listOf(
+                listOf("change", null, null, null, true),
+                listOf("deletion", deletedCustomer, "admin@example.com", 42L, false),
+                listOf("catch-up", null, "a@b.fr", null, false),
+            ),
+            jdbcClient
+                .sql("SELECT * FROM contact_sync_queue ORDER BY id")
+                .query { rs, _ ->
+                    listOf("kind", "customer_id", "done_by", "change_id").map { rs.getObject(it) } +
+                        (rs.getString("change") != null)
+                }.list(),
+        )
+    }
+
     private companion object {
         @Container
         @JvmStatic

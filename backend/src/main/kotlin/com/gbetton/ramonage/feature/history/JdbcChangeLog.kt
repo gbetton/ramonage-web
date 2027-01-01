@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.history
 
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
 import java.sql.ResultSet
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -54,6 +55,19 @@ class JdbcChangeLog(
             .query { rs, _ -> rs.toChange() }
             .optional()
             .orElse(null)
+
+    @Transactional
+    override fun forgetNameOf(customerId: UUID) {
+        listOf("change_log", "contact_sync", "calendar_sync").forEach { table ->
+            jdbcClient
+                .sql(
+                    "UPDATE $table SET customer_name = :forgotten " +
+                        "WHERE customer_id = :id AND customer_name <> :forgotten",
+                ).param("forgotten", FORGOTTEN_NAME)
+                .param("id", customerId)
+                .update()
+        }
+    }
 
     override fun forgetOld() {
         jdbcClient
@@ -116,7 +130,7 @@ class JdbcChangeLog(
             admins = distinct("done_by"),
         )
 
-    /** The values of [column] in the changes and the synchronizations, sorted. */
+    /** The values of [column] in the changes and the synchronizations, sorted, without the names forgotten. */
     private fun distinct(column: String): List<String> =
         jdbcClient
             .sql(
@@ -124,6 +138,7 @@ class JdbcChangeLog(
                     "SELECT $column FROM calendar_sync WHERE change_id IS NULL ORDER BY 1",
             ).query { rs, _ -> rs.getString(1) }
             .list()
+            .filter { it != FORGOTTEN_NAME }
 
     private fun ResultSet.toEntry() =
         HistoryEntry(

@@ -13,6 +13,9 @@ import com.gbetton.ramonage.feature.contacts.JdbcContactSyncHistory
 import com.gbetton.ramonage.feature.contacts.SentChange
 import com.gbetton.ramonage.feature.contacts.SyncAction
 import com.gbetton.ramonage.feature.contacts.SyncFailureReason
+import com.gbetton.ramonage.feature.customer.CustomerStore
+import com.gbetton.ramonage.feature.customer.anotherPhone
+import com.gbetton.ramonage.feature.customer.camilleFields
 import com.ninjasquad.springmockk.MockkBean
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -48,8 +51,13 @@ class JdbcChangeLogTest(
     @Autowired
     private lateinit var waiting: CalendarSyncQueueStore
 
-    private val camille = UUID.randomUUID()
-    private val paul = UUID.randomUUID()
+    @Autowired
+    private lateinit var customers: CustomerStore
+
+    private lateinit var camille: UUID
+    private lateinit var paul: UUID
+
+    private fun customer() = customers.insert(camilleFields.copy(phone = anotherPhone()), "admin@example.com").id
 
     private fun customerChange(
         id: UUID,
@@ -66,6 +74,8 @@ class JdbcChangeLogTest(
         jdbcClient.sql("DELETE FROM contact_sync").update()
         jdbcClient.sql("DELETE FROM calendar_sync").update()
         jdbcClient.sql("DELETE FROM calendar_sync_queue").update()
+        camille = customer()
+        paul = customer()
     }
 
     @Test
@@ -151,8 +161,8 @@ class JdbcChangeLogTest(
         val appointment =
             StoredAppointment(
                 late,
-                AppointmentFields(camilleCustomer.id, Instant.parse("2026-12-12T13:00:00Z"), 30, notes = null),
-                camilleCustomer,
+                AppointmentFields(camille, Instant.parse("2026-12-12T13:00:00Z"), 30, notes = null),
+                camilleCustomer.copy(id = camille),
             )
         calendar.failed(QueuedAppointment(3, late, null, "secretariat@example.com"), appointment, failure)
 
@@ -174,7 +184,7 @@ class JdbcChangeLogTest(
         assertEquals(listOf("admin@example.com", "secretariat@example.com"), changes.suggestions().admins)
         // Each line tells whom it is about, like the change it sent, or the appointment without one.
         assertEquals(
-            listOf(sent.customerId, failed.customerId, camilleCustomer.id),
+            listOf(sent.customerId, failed.customerId, camille),
             jdbcClient.sql("SELECT customer_id FROM calendar_sync ORDER BY id").query(UUID::class.java).list(),
         )
 
@@ -269,7 +279,7 @@ class JdbcChangeLogTest(
             name: String,
             age: String,
         ) {
-            val id = UUID.randomUUID()
+            val id = customer()
             val change = changes.add(customerChange(id, name, ChangeAction.UPDATE))
             syncs.add(SentChange(id, name, SyncAction.UPDATE, "admin@example.com", change), null)
             calendar.succeeded(QueuedAppointment(1, id, change, "admin@example.com"))

@@ -113,6 +113,24 @@ class ContactSyncQueueTest {
     }
 
     @Test
+    fun `sends the deletion of a customer in place of their changes that wait`() {
+        val (created, other) = listOf("Durand", "Lefèvre").map(::change)
+        val id = created.customer.id
+        every { sync.send(other) } returns null
+        every { sync.sendDeletion(id, "admin@example.com", 7) } returns SyncFailureReason.GOOGLE_UNAVAILABLE andThen
+            null
+
+        listOf(created, other).forEach(::publish)
+        publish(created.copy(change = CustomerChanged.Change.DELETED, changeId = 7))
+        assertThrows<GoogleUnavailableException> { queue.run() }
+        queue.run()
+
+        verify(exactly = 0) { sync.send(created) }
+        verify(exactly = 2) { sync.sendDeletion(id, "admin@example.com", 7) }
+        assertNull(store.next())
+    }
+
+    @Test
     fun `never sends the changes of a sample customer`() {
         val (sample, real) = listOf("Exemple", "Durand").map(::change)
         val deleted = change("Exemple", CustomerChanged.Change.DELETED)
@@ -123,7 +141,7 @@ class ContactSyncQueueTest {
         queue.run()
 
         verify(exactly = 0) { sync.send(sample) }
-        verify(exactly = 0) { sync.send(deleted) }
+        verify(exactly = 0) { sync.sendDeletion(any(), any(), any()) }
         verify { sync.send(real) }
         assertEquals(listOf(BackgroundWork.CONTACT_SYNC), dispatched)
     }
@@ -237,6 +255,15 @@ class InMemoryContactSyncQueueStore : ContactSyncQueueStore {
 
     override fun addChange(change: CustomerChanged) {
         waiting += QueuedSync.Change(nextId++, change)
+    }
+
+    override fun addDeletion(
+        customerId: UUID,
+        by: String,
+        changeId: Long?,
+    ) {
+        waiting.removeIf { it is QueuedSync.Change && it.change.customer.id == customerId }
+        waiting += QueuedSync.Deletion(nextId++, customerId, by, changeId)
     }
 
     override fun addCatchUp(by: String) {
