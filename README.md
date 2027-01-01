@@ -142,7 +142,8 @@ confirmation shows what was sent. The administrators find the request in [Demand
 
 **Mentions légales**, at the bottom of the home page, of the panel to make an appointment and of the sign-in of the
 customers, opens a page that tells who runs the site and how to reach them, who is responsible for what it publishes,
-who hosts it, and the consumer mediator. **Retour** goes to the home page.
+who hosts it, and the consumer mediator. From the panel and the sign-in, it opens in a new tab, and so does the privacy
+policy: what was typed stays. **Retour** goes to the home page.
 
 ![The legal notice: under a dark bar with the name of the company, a white card with a part for the company, one for the person responsible for the publication, one for the host and one for the consumer mediator](docs/images/legal-notice.png)
 

@@ -8,18 +8,21 @@ interface SiteFooterProps {
   /** Where the administrators sign in. */
   adminSignInPath: string;
   dark?: boolean;
+  /** Opens the legal texts in a new tab: beside a form, so that what is typed stays. */
+  legalInNewTab?: boolean;
 }
 
 /** At the bottom of what everybody sees: the legal notice and the privacy policy, then the discreet way to the sign-in of the administrators. */
-export function SiteFooter({ adminSignInPath, dark = false }: SiteFooterProps) {
+export function SiteFooter({ adminSignInPath, dark = false, legalInNewTab = false }: SiteFooterProps) {
   const { t } = useTranslation();
+  const target = legalInNewTab ? '_blank' : undefined;
   return (
     <footer className={dark ? styles.dark : styles.light}>
       <div className={styles.legal}>
-        <Link className={styles.link} to={LEGAL_NOTICE_PATH}>
+        <Link className={styles.link} to={LEGAL_NOTICE_PATH} target={target}>
           {t('company.legalNotice')}
         </Link>
-        <Link className={styles.link} to={PRIVACY_POLICY_PATH}>
+        <Link className={styles.link} to={PRIVACY_POLICY_PATH} target={target}>
           {t('company.privacyPolicy')}
         </Link>
       </div>
