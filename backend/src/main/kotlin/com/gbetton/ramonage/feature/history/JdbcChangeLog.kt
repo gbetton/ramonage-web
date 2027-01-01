@@ -16,14 +16,15 @@ class JdbcChangeLog(
         jdbcClient
             .sql(
                 """
-                INSERT INTO change_log (subject, record_id, customer_name, action, changed_fields, starts_at,
-                    duration_minutes, previous_starts_at, previous_duration_minutes, done_by)
-                VALUES (:subject, :recordId, :customerName, :action, :changedFields, :startsAt, :durationMinutes,
-                    :previousStartsAt, :previousDurationMinutes, :by)
+                INSERT INTO change_log (subject, record_id, customer_id, customer_name, action, changed_fields,
+                    starts_at, duration_minutes, previous_starts_at, previous_duration_minutes, done_by)
+                VALUES (:subject, :recordId, :customerId, :customerName, :action, :changedFields, :startsAt,
+                    :durationMinutes, :previousStartsAt, :previousDurationMinutes, :by)
                 RETURNING id
                 """.trimIndent(),
             ).param("subject", change.subject.value)
             .param("recordId", change.recordId)
+            .param("customerId", change.customerId)
             .param("customerName", change.customerName)
             .param("action", change.action.value)
             // In the order of the enum, so that the same fields are always stored the same way.
@@ -45,8 +46,8 @@ class JdbcChangeLog(
         jdbcClient
             .sql(
                 """
-                SELECT subject, record_id, customer_name, action, changed_fields, starts_at, duration_minutes,
-                    previous_starts_at, previous_duration_minutes, done_by
+                SELECT subject, record_id, customer_id, customer_name, action, changed_fields, starts_at,
+                    duration_minutes, previous_starts_at, previous_duration_minutes, done_by
                 FROM change_log WHERE id = :id
                 """.trimIndent(),
             ).param("id", id)
@@ -155,8 +156,8 @@ class JdbcChangeLog(
         // The changes, each with the latest synchronization that sent it.
         const val CHANGES =
             """
-            SELECT 'change-' || c.id AS key, c.subject, c.record_id, c.customer_name, c.action, c.changed_fields,
-                c.starts_at, c.duration_minutes, c.previous_starts_at, c.previous_duration_minutes,
+            SELECT 'change-' || c.id AS key, c.subject, c.record_id, c.customer_id, c.customer_name, c.action,
+                c.changed_fields, c.starts_at, c.duration_minutes, c.previous_starts_at, c.previous_duration_minutes,
                 s.id IS NOT NULL OR g.id IS NOT NULL AS synced, coalesce(s.failure, g.failure) AS failure,
                 g.failure IS NOT NULL AND EXISTS (
                     SELECT 1 FROM calendar_sync_queue WHERE appointment_id = g.appointment_id
@@ -172,8 +173,9 @@ class JdbcChangeLog(
         // The customers sent to Google Contacts without a change, in the same columns.
         const val SYNCS_WITHOUT_CHANGE =
             """
-            SELECT 'sync-' || id AS key, 'customer' AS subject, customer_id AS record_id, customer_name, action,
-                '{}'::TEXT[] AS changed_fields, NULL::TIMESTAMPTZ AS starts_at, NULL::INTEGER AS duration_minutes,
+            SELECT 'sync-' || id AS key, 'customer' AS subject, customer_id AS record_id, customer_id, customer_name,
+                action, '{}'::TEXT[] AS changed_fields,
+                NULL::TIMESTAMPTZ AS starts_at, NULL::INTEGER AS duration_minutes,
                 NULL::TIMESTAMPTZ AS previous_starts_at, NULL::INTEGER AS previous_duration_minutes,
                 true AS synced, failure, false AS retrying, done_by, done_at, id
             FROM contact_sync WHERE change_id IS NULL
@@ -184,7 +186,8 @@ class JdbcChangeLog(
         const val CALENDAR_FAILURES_WITHOUT_CHANGE =
             """
             SELECT 'calendar-' || g.id AS key, 'appointment' AS subject, g.appointment_id AS record_id,
-                g.customer_name, 'create' AS action, '{}'::TEXT[] AS changed_fields, g.starts_at, g.duration_minutes,
+                g.customer_id, g.customer_name, 'create' AS action, '{}'::TEXT[] AS changed_fields,
+                g.starts_at, g.duration_minutes,
                 NULL::TIMESTAMPTZ AS previous_starts_at, NULL::INTEGER AS previous_duration_minutes,
                 true AS synced, g.failure,
                 EXISTS (SELECT 1 FROM calendar_sync_queue WHERE appointment_id = g.appointment_id) AS retrying,
@@ -201,6 +204,7 @@ private fun ResultSet.toChange() =
     Change(
         subject = ChangeSubject.entries.single { it.value == getString("subject") },
         recordId = getObject("record_id", UUID::class.java),
+        customerId = getObject("customer_id", UUID::class.java),
         customerName = getString("customer_name"),
         action = ChangeAction.entries.single { it.value == getString("action") },
         changedFields =
