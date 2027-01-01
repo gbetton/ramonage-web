@@ -452,7 +452,7 @@ shows as one line until it is sent, for about forty minutes at most; a customer 
 again at its next change, or, if it has no contact yet, at the next connection of the account. The contact of a customer
 deleted while Google could not be reached is deleted at the next connection or start of the app. An appointment that
 failed goes again by itself in the same cases, or at once with **Réessayer** on its line. The customers copied
-when the account connects are listed too. Changes are kept for 90 days, even once the customer or the appointment is
+when the account connects are listed too. Changes are kept for 6 months, even once the customer or the appointment is
 deleted; deleting a customer lists the deletion of each of its appointments too. The name of a deleted customer is
 removed at once from all their changes, which then read "Client supprimé".
 

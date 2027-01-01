@@ -114,7 +114,7 @@ tags:
       and comes back to the app, or to /historique when the connection fails.
   - name: history
     description: >-
-      The history of the creations, changes and deletions of the customers and the appointments, kept 90 days, with
+      The history of the creations, changes and deletions of the customers and the appointments, kept 6 months, with
       what became of each customer change sent to Google Contacts.
   - name: sign-out
     description: >-
@@ -2431,7 +2431,7 @@ components:
           type: string
           format: date-time
           description: >-
-            When a customer change last reached Google Contacts; absent when none did in the 90 days the history keeps.
+            When a customer change last reached Google Contacts; absent when none did in the 6 months the history keeps.
     HistoryEntry:
       type: object
       required: [id, subject, customerName, action, changedFields, doneBy, doneAt]

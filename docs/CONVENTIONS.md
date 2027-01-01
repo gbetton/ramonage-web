@@ -199,7 +199,7 @@ Details:
   contact it created, or to an existing contact with the same e-mail or phone that no other customer is linked to, so
   nothing is duplicated and deleting a customer never deletes another's contact. The deletion of a customer waits as
   their identifier alone, and drops their changes that still wait, which hold the whole record. Each operation and its
-  failure are kept in the history for 90 days, without the name of a customer deleted since; a failure is not retried at
+  failure are kept in the history for 6 months, without the name of a customer deleted since; a failure is not retried at
   once: the customer is sent again at its next change. A revoked access disconnects the account, unless it
   was connected again meanwhile.
 - **Renewal of the consent:** while the OAuth app is in "Testing", Google ends the access 7 days after the consent, so the
@@ -217,7 +217,7 @@ Details:
   those that failed are sent. A calendar deleted by its owner is created again, with the upcoming appointments. The
   times are sent in UTC with the time zone of France. The sample appointments of a local test instance are sent too,
   unlike its sample customers, so that the calendar shows the same as the app. Only the failures and the changes are
-  kept in the history (`calendar_sync`), for 90 days. If Google creates the calendar but its answer is lost, an empty
+  kept in the history (`calendar_sync`), for 6 months. If Google creates the calendar but its answer is lost, an empty
   calendar stays in the account, to delete by hand: the scope does not let the app list the calendars.
 - **Emails:** a feature asks for one with `EmailQueue.add`, in the transaction of what causes it, and has an
   `EmailWriter` that writes it when it is sent. The deployment sets `RAMONAGE_EMAIL_SEND=true` and

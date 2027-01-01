@@ -728,7 +728,7 @@
   },
   "history": {
     "title": "Historique",
-    "intro": "Chaque client et rendez-vous créé, modifié ou supprimé, et sa copie dans Google Contacts ou Google Agenda. Gardé 90 jours. Le nom d'un client supprimé est effacé aussitôt.",
+    "intro": "Chaque client et rendez-vous créé, modifié ou supprimé, et sa copie dans Google Contacts ou Google Agenda. Gardé 6 mois. Le nom d'un client supprimé est effacé aussitôt.",
     "loadError": "L'historique n'a pas pu être chargé. Rechargez la page.",
     "connection": {
       "otherAccount": "{{account}} ne peut pas être relié : déconnectez-vous puis reconnectez-vous en choisissant {{expected}}.",
