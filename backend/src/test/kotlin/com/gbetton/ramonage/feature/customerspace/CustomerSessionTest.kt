@@ -238,6 +238,43 @@ class CustomerSessionTest(
     }
 
     @Test
+    fun `deletes the customer at their request, signed out of every device`() {
+        // Another address, as the count of the sign-ins with each one outlasts a test.
+        val email = "zoe@example.com"
+        val zoe = customers.create(input(email), Author.Admin(ADMIN)).id
+        saveAccount(zoe)
+        val devices =
+            List(2) {
+                cookies.clear()
+                assertEquals(204, signIn(email))
+                cookies.toMap()
+            }
+
+        assertEquals(204, call("/customer-space/account", "", method = "DELETE").statusCode())
+
+        assertEquals(listOf(camille), customers.list().map { it.id })
+        assertEquals(0, jdbcClient.sql("SELECT count(*) FROM spring_session").query(Int::class.java).single())
+        val statuses =
+            devices.map {
+                cookies.putAll(it)
+                call("/customer-space/me").statusCode()
+            }
+        assertEquals(listOf(401, 401), statuses)
+        cookies.clear()
+        assertEquals(401, signIn(email))
+        // The history tells who deleted the customer, not their name.
+        val deletions =
+            jdbcClient
+                .sql(
+                    "SELECT done_by || ':' || customer_name FROM change_log " +
+                        "WHERE customer_id = :id AND action = 'delete'",
+                ).param("id", zoe)
+                .query(String::class.java)
+                .list()
+        assertEquals(listOf("customer:"), deletions)
+    }
+
+    @Test
     fun `signs the customer out once their record has another address`() {
         assertEquals(204, signIn())
         assertEquals(200, call("/customer-space/me").statusCode())

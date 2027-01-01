@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { AccountCard } from './AccountCard';
 import { ContactDetailsCard } from './ContactDetailsCard';
 import styles from './CustomerSpacePage.module.css';
 import { APPOINTMENT_REQUEST_PATH, CUSTOMER_SPACE_PATH } from './customerSpacePaths';
@@ -72,6 +73,7 @@ export function CustomerSpacePage() {
             <ContactDetailsCard contactDetails={customer} nextAppointment={customer.nextAppointment} />
             <InstallationCard installation={customer} />
           </div>
+          <AccountCard />
         </>
       )}
     </SpaceScreen>

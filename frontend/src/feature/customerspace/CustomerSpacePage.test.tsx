@@ -1,10 +1,11 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fr from '../../i18n/locales/fr.json';
 import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import { RequireCustomerAccount } from '../auth/RequireCustomerAccount';
 import { spaceCustomer, waitingRequest } from './customerSpaceFixtures';
+import { AccountDeletedPage } from './AccountDeletedPage';
 import { CustomerSpacePage } from './CustomerSpacePage';
 
 const camille = () => Response.json(spaceCustomer);
@@ -34,6 +35,14 @@ function renderPage(sessions: string[], responses: ApiResponses = {}) {
         element: (
           <RequireCustomerAccount homePath="/">
             <CustomerSpacePage />
+          </RequireCustomerAccount>
+        ),
+      },
+      {
+        path: '/espace-client/compte-supprime',
+        element: (
+          <RequireCustomerAccount homePath="/">
+            <AccountDeletedPage />
           </RequireCustomerAccount>
         ),
       },
@@ -516,5 +525,69 @@ describe('CustomerSpacePage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
 
     expect(await screen.findByText('Connexion')).toBeInTheDocument();
+  });
+
+  describe('deleting the account', () => {
+    /** Opens the confirmation of the card, and gives it. */
+    async function askDeletion() {
+      const card = await screen.findByRole('region', { name: 'Votre compte' });
+      await userEvent.click(within(card).getByRole('button', { name: 'Supprimer mon compte' }));
+      return screen.getByRole('dialog', { name: 'Supprimer votre compte ?' });
+    }
+
+    it('deletes the account once confirmed, then tells it, signed out', async () => {
+      const deletion = vi.fn(() => new Response(null, { status: 204 }));
+      const router = renderPage(['customer', 'nobody'], { 'DELETE /customer-space/account': deletion });
+
+      const dialog = await askDeletion();
+      expect(dialog).toHaveTextContent('vos rendez-vous prévus sont annulés');
+      expect(deletion).not.toHaveBeenCalled();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer mon compte' }));
+
+      expect(await screen.findByRole('heading', { name: 'Votre compte est supprimé' })).toBeInTheDocument();
+      expect(deletion).toHaveBeenCalledOnce();
+      await userEvent.click(screen.getByRole('link', { name: "Retour à l'accueil" }));
+      expect(router.state.location.pathname).toBe('/');
+    });
+
+    it('deletes nothing when the customer keeps their account', async () => {
+      const deletion = vi.fn(() => new Response(null, { status: 204 }));
+      renderPage(['customer'], { 'DELETE /customer-space/account': deletion });
+
+      await userEvent.click(within(await askDeletion()).getByRole('button', { name: 'Garder mon compte' }));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(deletion).not.toHaveBeenCalled();
+    });
+
+    it('tells when the deletion failed', async () => {
+      renderPage(['customer'], { 'DELETE /customer-space/account': () => new Response(null, { status: 500 }) });
+
+      const dialog = await askDeletion();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer mon compte' }));
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent("La suppression n'a pas abouti. Réessayez.");
+    });
+
+    it('leads to the sign-in when the session has ended meanwhile', async () => {
+      renderPage(['customer', 'nobody'], {
+        'DELETE /customer-space/account': () => new Response(null, { status: 401 }),
+      });
+
+      const dialog = await askDeletion();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer mon compte' }));
+
+      expect(await screen.findByText('Connexion')).toBeInTheDocument();
+    });
+
+    it('leads to the space when the last page is opened without any deletion', async () => {
+      const router = renderPage(['customer']);
+      await screen.findByRole('region', { name: 'Votre compte' });
+
+      await act(() => router.navigate('/espace-client/compte-supprime'));
+
+      expect(await screen.findByRole('region', { name: 'Votre compte' })).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/espace-client');
+    });
   });
 });

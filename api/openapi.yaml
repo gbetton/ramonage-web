@@ -41,6 +41,8 @@ tags:
     description: >-
       The appointments that a signed-in customer asks for. A request takes nothing in the agenda: an administrator
       answers it. Closed like the rest of the customer space.
+  - name: customer-deletion
+    description: How a signed-in customer deletes their account, closed like the rest of their space.
   - name: customer-visits
     description: The appointments that a signed-in customer has had. Closed like the rest of the customer space.
   - name: sign-in
@@ -307,6 +309,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SpaceCustomer'
+        '401':
+          description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
+        '403':
+          description: An administrator is signed in, not a customer.
+  /customer-space/account:
+    delete:
+      tags: [customer-deletion]
+      operationId: deleteSpaceCustomer
+      summary: Delete the account of the signed-in customer, with all that is known of them
+      description: >-
+        Their record, their appointments, even planned, and their requests go with it, as when an administrator deletes
+        the customer. They are signed out on all their devices.
+      responses:
+        '204':
+          description: The customer is deleted, and the session is over.
         '401':
           description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
         '403':
