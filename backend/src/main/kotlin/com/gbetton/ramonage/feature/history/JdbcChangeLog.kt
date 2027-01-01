@@ -98,17 +98,12 @@ class JdbcChangeLog(
         filter.until?.let { where("e.done_at < :until", "until" to it.atUtc()) }
         filter.subject?.let { where("e.subject = :subject", "subject" to it.value) }
         filter.customer?.let { where("e.customer_name ILIKE :customer", "customer" to it.containing()) }
+        if (filter.customerDeleted) {
+            where("e.customer_name = :forgotten AND e.customer_id IS NOT NULL", "forgotten" to FORGOTTEN_NAME)
+        }
         filter.by?.let { where("e.done_by ILIKE :by", "by" to it.containing()) }
         filter.action?.let { where(it.condition()) }
-        filter.sync?.let {
-            where(
-                when (it) {
-                    SyncFilter.SUCCEEDED -> "e.synced AND e.failure IS NULL"
-                    SyncFilter.FAILED -> "e.failure IS NOT NULL"
-                    SyncFilter.NONE -> "NOT e.synced"
-                },
-            )
-        }
+        filter.sync?.let { where(it.condition()) }
         val whereClause = if (conditions.isEmpty()) "" else "WHERE " + conditions.joinToString(" AND ")
 
         // Each part filtered and cut on its own, so that it reads only its latest lines from its index.
@@ -127,6 +122,7 @@ class JdbcChangeLog(
     override fun suggestions(): HistorySuggestions =
         HistorySuggestions(
             customers = distinct("customer_name"),
+            customersDeleted = latest(1, HistoryFilter(customerDeleted = true)).isNotEmpty(),
             admins = distinct("done_by"),
         )
 
@@ -211,6 +207,13 @@ class JdbcChangeLog(
             """
     }
 }
+
+private fun SyncFilter.condition() =
+    when (this) {
+        SyncFilter.SUCCEEDED -> "e.synced AND e.failure IS NULL"
+        SyncFilter.FAILED -> "e.failure IS NOT NULL"
+        SyncFilter.NONE -> "NOT e.synced"
+    }
 
 /** A pattern matching the texts that contain this one, whatever its own `%` and `_`. */
 private fun String.containing() = "%" + replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"

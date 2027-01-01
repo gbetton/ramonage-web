@@ -1462,6 +1462,11 @@ paths:
             type: string
             maxLength: 201
           example: Durand
+        - name: customerDeleted
+          in: query
+          description: true for the changes of the customers deleted since only, which no name finds any more.
+          schema:
+            type: boolean
         - name: action
           in: query
           description: >-
@@ -2423,8 +2428,13 @@ components:
           enum: [customer, appointment]
         customerName:
           type: string
-          description: The name of the customer at the time of the change.
+          description: The name of the customer at the time of the change; empty once it is forgotten.
           example: Camille Durand
+        customerDeleted:
+          type: boolean
+          description: >-
+            Whether the name is forgotten because the customer is deleted; absent otherwise, even for an older change
+            whose customer is not known.
         action:
           type: string
           enum: [create, update, delete]
@@ -2474,7 +2484,7 @@ components:
           description: When the change was made.
     HistorySuggestions:
       type: object
-      required: [customers, admins]
+      required: [customers, customersDeleted, admins]
       properties:
         customers:
           type: array
@@ -2482,6 +2492,9 @@ components:
           items:
             type: string
           example: [Camille Durand, Élise Martin]
+        customersDeleted:
+          type: boolean
+          description: Whether the history holds changes of customers deleted since.
         admins:
           type: array
           description: >-
