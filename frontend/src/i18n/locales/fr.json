@@ -446,7 +446,8 @@
     "closeDetails": "Fermer la fiche de {{name}}",
     "deleteDialog": {
       "title": "Supprimer ce client ?",
-      "text": "La fiche de {{name}} sera supprimée définitivement.",
+      "text": "La fiche de {{name}}, son compte, ses rendez-vous et ses demandes sont supprimés immédiatement, et son nom est retiré de l'historique. Toutes ses données seront définitivement effacées sous un mois.",
+      "appointment": "Son rendez-vous du {{date}} à {{time}} sera annulé, sans e-mail pour le prévenir.",
       "error": "La suppression n'a pas abouti. Réessayez."
     },
     "new": "+ Nouveau client",
