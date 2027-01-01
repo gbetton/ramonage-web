@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import fr from '../../i18n/locales/fr.json';
 import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
 import { RequireCustomerAccount } from '../auth/RequireCustomerAccount';
-import { spaceCustomer, waitingRequest } from './customerSpaceFixtures';
+import { personalData, spaceCustomer, waitingRequest } from './customerSpaceFixtures';
 import { AccountDeletedPage } from './AccountDeletedPage';
 import { CustomerSpacePage } from './CustomerSpacePage';
 
@@ -545,6 +545,60 @@ describe('CustomerSpacePage', () => {
     const policy = within(footer).getByRole('link', { name: 'Politique de confidentialité' });
     expect(policy).toHaveAttribute('href', '/confidentialite');
     expect(policy).toHaveAttribute('target', '_blank');
+  });
+
+  describe('downloading the personal data', () => {
+    const download = async () =>
+      userEvent.click(await screen.findByRole('button', { name: 'Télécharger mes données' }));
+
+    it('saves a page with the data kept about the customer', async () => {
+      const files: Blob[] = [];
+      const saved: string[] = [];
+      vi.stubGlobal(
+        'URL',
+        Object.assign(class extends URL {}, {
+          createObjectURL: (file: Blob) => `blob:${String(files.push(file))}`,
+          revokeObjectURL: vi.fn(),
+        }),
+      );
+      // jsdom follows no link: what the browser would save.
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        saved.push(`${this.href} ${this.download}`);
+      });
+      renderPage(['customer'], { 'GET /customer-space/personal-data': () => Response.json(personalData) });
+
+      await download();
+
+      await vi.waitFor(() => {
+        expect(saved).toEqual(['blob:1 mes-donnees-personnelles.html']);
+      });
+      expect(files[0]?.type).toBe('text/html');
+      expect(await files[0]?.text()).toContain('Accès par le portail arrière.');
+      click.mockRestore();
+    });
+
+    it('tells when the download failed, to try again', async () => {
+      renderPage(['customer'], { 'GET /customer-space/personal-data': () => new Response(null, { status: 500 }) });
+
+      await download();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "Vos données n'ont pas pu être téléchargées. Réessayez.",
+      );
+      expect(screen.getByRole('button', { name: 'Télécharger mes données' })).toBeEnabled();
+    });
+
+    it('leads to the sign-in when the session has ended meanwhile', async () => {
+      renderPage(['customer', 'nobody'], {
+        'GET /customer-space/personal-data': () => new Response(null, { status: 401 }),
+      });
+
+      await download();
+
+      expect(await screen.findByText('Connexion')).toBeInTheDocument();
+    });
   });
 
   describe('deleting the account', () => {
