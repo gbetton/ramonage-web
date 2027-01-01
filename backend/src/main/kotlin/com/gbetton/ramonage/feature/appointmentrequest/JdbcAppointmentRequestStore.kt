@@ -83,6 +83,17 @@ class JdbcAppointmentRequestStore(
             .optional()
             .orElse(null)
 
+    override fun findByCustomer(customerId: UUID): List<SentAppointmentRequest> =
+        jdbcClient
+            .sql(
+                """
+                SELECT r.services, r.message, r.state, r.sent_at, $SLOTS FROM appointment_request r
+                WHERE r.customer_id = :customerId ORDER BY r.sent_at DESC, r.id
+                """.trimIndent(),
+            ).param("customerId", customerId)
+            .query { rs, _ -> SentAppointmentRequest(rs.toStoredRequest(), rs.getSentAt()) }
+            .list()
+
     override fun lock(id: UUID): OwnedAppointmentRequest? =
         jdbcClient
             .sql(
@@ -152,7 +163,7 @@ class JdbcAppointmentRequestStore(
                             hasEmail = rs.getBoolean("has_email"),
                         ),
                     request = rs.toRequest(),
-                    sentAt = rs.getObject("sent_at", OffsetDateTime::class.java).toInstant(),
+                    sentAt = rs.getSentAt(),
                 )
             }.list()
 
@@ -174,6 +185,8 @@ private fun ResultSet.toStoredRequest(): StoredAppointmentRequest {
     val state = getString("state")
     return StoredAppointmentRequest(toRequest(), RequestState.entries.single { it.value == state })
 }
+
+private fun ResultSet.getSentAt(): Instant = getObject("sent_at", OffsetDateTime::class.java).toInstant()
 
 private fun ResultSet.toRequest() =
     AppointmentRequest(

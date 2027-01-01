@@ -10,6 +10,19 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
 
+// With the customer who has the number, one at most: national_phone() and its unique index come from V54.
+internal const val SELECT_CALLBACK_REQUEST =
+    """
+    SELECT id, services, inserts, last_name, first_name, phone, town, sent_at, handled_at, customer_id,
+        phone_customer_id, phone_customer_first_name, phone_customer_last_name
+    FROM callback_request
+    LEFT JOIN (
+        SELECT id AS phone_customer_id, first_name AS phone_customer_first_name,
+            last_name AS phone_customer_last_name, national_phone(phone) AS customer_phone
+        FROM customer
+    ) AS phone_customer ON customer_phone = national_phone(phone)
+    """
+
 @Repository
 class JdbcCallbackRequestStore(
     private val jdbcClient: JdbcClient,
@@ -53,7 +66,7 @@ class JdbcCallbackRequestStore(
 
     override fun findAll(): List<StoredCallbackRequest> =
         jdbcClient
-            .sql("$SELECT ORDER BY $ORDER")
+            .sql("$SELECT_CALLBACK_REQUEST ORDER BY $ORDER")
             .query { rs, _ -> rs.toRequest() }
             .list()
 
@@ -64,7 +77,7 @@ class JdbcCallbackRequestStore(
     ): StoredCallbackPage {
         val requests =
             jdbcClient
-                .sql("$SELECT WHERE $MATCHES ORDER BY $ORDER LIMIT :limit OFFSET :offset")
+                .sql("$SELECT_CALLBACK_REQUEST WHERE $MATCHES ORDER BY $ORDER LIMIT :limit OFFSET :offset")
                 .param("search", search)
                 .param("limit", limit)
                 .param("offset", offset)
@@ -89,7 +102,7 @@ class JdbcCallbackRequestStore(
 
     override fun find(id: UUID): StoredCallbackRequest? =
         jdbcClient
-            .sql("$SELECT WHERE id = :id")
+            .sql("$SELECT_CALLBACK_REQUEST WHERE id = :id")
             .param("id", id)
             .query { rs, _ -> rs.toRequest() }
             .optional()
@@ -133,19 +146,6 @@ class JdbcCallbackRequestStore(
     }
 
     private companion object {
-        // With the customer who has the number, one at most: national_phone() and its unique index come from V54.
-        const val SELECT =
-            """
-            SELECT id, services, inserts, last_name, first_name, phone, town, sent_at, handled_at, customer_id,
-                phone_customer_id, phone_customer_first_name, phone_customer_last_name
-            FROM callback_request
-            LEFT JOIN (
-                SELECT id AS phone_customer_id, first_name AS phone_customer_first_name,
-                    last_name AS phone_customer_last_name, national_phone(phone) AS customer_phone
-                FROM customer
-            ) AS phone_customer ON customer_phone = national_phone(phone)
-            """
-
         const val ORDER = "handled_at DESC NULLS FIRST, sent_at, id"
 
         // The name both ways, as the list shows it and as it is said; simplified() comes from V25.
@@ -163,7 +163,7 @@ class JdbcCallbackRequestStore(
 
 private fun <T : Enum<T>> Set<T>.stored(value: (T) -> String): Array<String> = sorted().map(value).toTypedArray()
 
-private fun ResultSet.toRequest() =
+internal fun ResultSet.toRequest() =
     StoredCallbackRequest(
         id = getObject("id", UUID::class.java),
         request =

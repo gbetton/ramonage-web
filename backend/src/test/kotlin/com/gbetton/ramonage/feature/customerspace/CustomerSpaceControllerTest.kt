@@ -132,7 +132,8 @@ class CustomerSpaceControllerTest(
         assertAnswers(
             """
             {
-              "firstName": "Camille", "lastName": "Durand", "phone": "06 39 98 45 67", "address": "Annecy",
+              "firstName": "Camille", "lastName": "Durand", "phone": "06 39 98 45 67",
+              "email": "camille@example.com", "address": "Annecy",
               "inserts": ["wood", "oil"], "fluePipe": true, "heatingSystems": ["wood-stove", "open-fireplace"],
               "nextAppointment": {
                 "startsAt": "2027-01-14T08:00:00Z", "services": ["chimney-sweeping", "roof-cleaning"]
@@ -145,12 +146,13 @@ class CustomerSpaceControllerTest(
 
     @Test
     fun `gives a record with nothing optional`() {
-        every { customers.find(camille) } returns stored(fields(null))
+        every { customers.find(camille) } returns stored(fields(null).copy(email = null))
         every { appointments.visitsOf(camille) } returns CustomerVisits(next = null, past = emptyList())
         assertAnswers(
             """
             {
-              "lastName": "Durand", "phone": "06 39 98 45 67", "address": "Annecy",
+              "lastName": "Durand", "phone": "06 39 98 45 67",
+              "address": "Annecy",
               "inserts": [], "fluePipe": false, "heatingSystems": []
             }
             """,
@@ -168,7 +170,8 @@ class CustomerSpaceControllerTest(
             assertAnswers(
                 """
                 {
-                  "lastName": "Durand", "phone": "06 39 98 45 67", "address": "Annecy",
+                  "lastName": "Durand", "phone": "06 39 98 45 67",
+                  "email": "camille@example.com", "address": "Annecy",
                   "inserts": [], "fluePipe": false, "heatingSystems": [],
                   "appointmentRequest": {
                     "state": "${state.value}", "services": ["chimney-sweeping", "roof-cleaning"],
@@ -198,7 +201,8 @@ class CustomerSpaceControllerTest(
                 json(
                     """
                     {
-                      "firstName": "Camille", "lastName": "Durand", "phone": "04 50 11 22 33", "address": "Thônes",
+                      "firstName": "Camille", "lastName": "Durand", "phone": "04 50 11 22 33",
+                      "email": "camille@example.com", "address": "Thônes",
                       "inserts": [], "fluePipe": false, "heatingSystems": []
                     }
                     """,

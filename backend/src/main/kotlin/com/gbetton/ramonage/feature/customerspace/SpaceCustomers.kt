@@ -30,6 +30,7 @@ class SpaceCustomers(
             firstName = customer.firstName,
             lastName = customer.lastName,
             phone = customer.phone,
+            email = customer.email,
             address = customer.address,
             inserts = customer.inserts.toInsertTypes(),
             fluePipe = customer.fluePipe,

@@ -106,7 +106,7 @@ administrators' phones.
 
 ```mermaid
 flowchart TD
-  customerspace --> customer & appointment & appointmentrequest & availability & invoice & customeraccount & address
+  customerspace --> customer & appointment & appointmentrequest & availability & callback & invoice & customeraccount & address
   appointmentemail --> appointment & email & history
   appointmentrequest --> appointment & availability & email
   availability --> appointment & absence & workinghours & location
@@ -158,6 +158,10 @@ flowchart TD
   administrators are not opened to the customers for that: they give and take the whole record, the notes included.
 - **The past appointments apart:** `GET /api/customer-space/past-appointments` gives all of them, only when the customer
   opens their page (#285), since the list grows with each visit and the home of the space shows the last one only.
+- **The personal data apart:** `GET /api/customer-space/personal-data` gives what is kept about the customer, for the
+  file they download (#199). It is the only answer of the customer space with the notes, which a customer has the
+  right to read; the front end writes the file from it. Hence its link to `callback`: a record created from a callback
+  request is given with it.
 - **Suggestions of addresses:** a customer who changes their address gets those of `GET /api/customer-space/addresses`,
   the same search as `GET /api/addresses`, which stays for the administrators.
 - **One set of rules:** a customer changes their record through `CustomerBook`, and an accepted request becomes an
