@@ -15,6 +15,14 @@ export class SpacePhoneUsedError extends Error {
   }
 }
 
+/** Too many phone numbers were tried by the customer or from here: it works again within an hour. */
+export class TooManySpacePhonesError extends Error {
+  constructor() {
+    super('Too many changes of the phone number');
+    this.name = 'TooManySpacePhonesError';
+  }
+}
+
 /** The address cannot be changed: the customer has an appointment planned. */
 export class SpaceAppointmentPlannedError extends Error {
   constructor() {
@@ -59,6 +67,9 @@ export function useSaveContactDetails() {
     }
     if (answer.error?.code === 'appointment_planned') {
       throw new SpaceAppointmentPlannedError();
+    }
+    if (answer.response.status === 429) {
+      throw new TooManySpacePhonesError();
     }
     return answer;
   });

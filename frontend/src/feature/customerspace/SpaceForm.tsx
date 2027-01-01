@@ -8,13 +8,15 @@ import styles from './SpaceCard.module.css';
 interface SpaceFormProps {
   /** Whether what was sent is being saved, and whether that failed. */
   saving: { isPending: boolean; isError: boolean };
+  /** Why saving failed, when it is known. */
+  failure?: string | undefined;
   onSubmit: () => void;
   onCancel: () => void;
   children: ReactNode;
 }
 
 /** The form of a card: its fields, then "Annuler" and "Enregistrer". What is typed stays when saving fails. */
-export function SpaceForm({ saving, onSubmit, onCancel, children }: SpaceFormProps) {
+export function SpaceForm({ saving, failure, onSubmit, onCancel, children }: SpaceFormProps) {
   const { t } = useTranslation();
   const form = useRef<HTMLFormElement>(null);
 
@@ -36,7 +38,7 @@ export function SpaceForm({ saving, onSubmit, onCancel, children }: SpaceFormPro
       {children}
       {saving.isError && (
         <p role="alert" className={formCard.error}>
-          {t('customers.form.saveError')}
+          {failure ?? t('customers.form.saveError')}
         </p>
       )}
       <div className={styles.buttons}>

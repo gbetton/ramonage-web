@@ -376,6 +376,23 @@ describe('CustomerSpacePage', () => {
       expect(phone).toHaveAttribute('aria-invalid', 'false');
     });
 
+    it('tells to wait after too many numbers, and keeps what was typed', async () => {
+      const { phone, address } = await edit({
+        'PUT /customer-space/contact-details': () => new Response(null, { status: 429 }),
+      });
+
+      await userEvent.clear(phone);
+      await userEvent.type(phone, '0450112233');
+      await userEvent.type(address, ' Cedex');
+      await save();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Trop de changements de numéro. Réessayez dans une heure.',
+      );
+      expect(phone).toHaveValue('04 50 11 22 33');
+      expect(address).toHaveValue('12 Rue des Lilas 74000 Annecy Cedex');
+    });
+
     it('leads to the sign-in when the session had ended', async () => {
       await edit({ 'PUT /customer-space/contact-details': () => new Response(null, { status: 403 }) }, [
         'customer',
