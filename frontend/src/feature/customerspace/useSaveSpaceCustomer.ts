@@ -23,10 +23,10 @@ export class TooManySpacePhonesError extends Error {
   }
 }
 
-/** The address cannot be changed: the customer has an appointment planned. */
+/** The address cannot be changed, nor the account deleted: the customer has an appointment planned. */
 export class SpaceAppointmentPlannedError extends Error {
   constructor() {
-    super('The address cannot be changed while an appointment is planned');
+    super('The customer has an appointment planned');
     this.name = 'SpaceAppointmentPlannedError';
   }
 }

@@ -203,7 +203,7 @@ class CustomerErasureTest(
             tablesWithTraces(),
         )
 
-        customers.delete(customer, Author.Customer)
+        customers.delete(customer, admin)
 
         assertEquals(emptyList<String>(), tablesWithTraces())
         TO_GOOGLE.forEach { work -> assertThrows<RuntimeException> { runs.runAlone(work) } }
@@ -224,11 +224,11 @@ class CustomerErasureTest(
     fun `still tells that a customer was deleted, when and by whom, and keeps the name of another one with the same`() {
         val namesake = customers.create(details.copy(phone = "06 39 98 33 44", email = null), admin).id
 
-        customers.delete(customer, Author.Customer)
+        customers.delete(customer, admin)
 
         val latest = history.latest(20).map { it.change }
         assertEquals(
-            listOf(ChangeSubject.CUSTOMER to "customer", ChangeSubject.APPOINTMENT to "customer"),
+            listOf(ChangeSubject.CUSTOMER to admin.email, ChangeSubject.APPOINTMENT to admin.email),
             latest.filter { it.action == ChangeAction.DELETE }.map { it.subject to it.by },
         )
         assertEquals(setOf(""), latest.filter { it.customerId == customer }.map { it.customerName }.toSet())

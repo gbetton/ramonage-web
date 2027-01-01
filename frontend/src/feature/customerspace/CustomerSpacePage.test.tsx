@@ -537,10 +537,10 @@ describe('CustomerSpacePage', () => {
 
     it('deletes the account once confirmed, then tells it, signed out', async () => {
       const deletion = vi.fn(() => new Response(null, { status: 204 }));
-      const router = renderPage(['customer', 'nobody'], { 'DELETE /customer-space/account': deletion });
+      const router = renderPage(['customer', 'nobody'], { ...free, 'DELETE /customer-space/account': deletion });
 
       const dialog = await askDeletion();
-      expect(dialog).toHaveTextContent('vos rendez-vous prévus sont annulés');
+      expect(dialog).toHaveTextContent('vos rendez-vous passés et vos demandes sont supprimés');
       expect(deletion).not.toHaveBeenCalled();
       await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer mon compte' }));
 
@@ -552,7 +552,7 @@ describe('CustomerSpacePage', () => {
 
     it('deletes nothing when the customer keeps their account', async () => {
       const deletion = vi.fn(() => new Response(null, { status: 204 }));
-      renderPage(['customer'], { 'DELETE /customer-space/account': deletion });
+      renderPage(['customer'], { ...free, 'DELETE /customer-space/account': deletion });
 
       await userEvent.click(within(await askDeletion()).getByRole('button', { name: 'Garder mon compte' }));
 
@@ -561,7 +561,10 @@ describe('CustomerSpacePage', () => {
     });
 
     it('tells when the deletion failed', async () => {
-      renderPage(['customer'], { 'DELETE /customer-space/account': () => new Response(null, { status: 500 }) });
+      renderPage(['customer'], {
+        ...free,
+        'DELETE /customer-space/account': () => new Response(null, { status: 500 }),
+      });
 
       const dialog = await askDeletion();
       await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer mon compte' }));
@@ -571,6 +574,7 @@ describe('CustomerSpacePage', () => {
 
     it('leads to the sign-in when the session has ended meanwhile', async () => {
       renderPage(['customer', 'nobody'], {
+        ...free,
         'DELETE /customer-space/account': () => new Response(null, { status: 401 }),
       });
 
@@ -578,6 +582,45 @@ describe('CustomerSpacePage', () => {
       await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer mon compte' }));
 
       expect(await screen.findByText('Connexion')).toBeInTheDocument();
+    });
+
+    /** Checks the dialog that says why the account stays, then closes it. */
+    async function readReason() {
+      const dialog = await screen.findByRole('dialog', { name: 'Un rendez-vous est prévu' });
+      expect(dialog).toHaveTextContent(
+        'Votre rendez-vous du jeudi 14 janvier 2027 à 9 h est prévu. ' +
+          'Pour supprimer votre compte, appelez-nous pour annuler ce rendez-vous.',
+      );
+      expect(within(dialog).queryByRole('button', { name: 'Supprimer mon compte' })).not.toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Fermer' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    }
+
+    it('tells to call while an appointment is planned, and deletes nothing', async () => {
+      const deletion = vi.fn(() => new Response(null, { status: 204 }));
+      renderPage(['customer'], { 'DELETE /customer-space/account': deletion });
+
+      const card = await screen.findByRole('region', { name: 'Votre compte' });
+      await userEvent.click(within(card).getByRole('button', { name: 'Supprimer mon compte' }));
+
+      await readReason();
+      expect(deletion).not.toHaveBeenCalled();
+    });
+
+    it('tells which appointment was planned meanwhile', async () => {
+      let planned = false;
+      renderPage(['customer'], {
+        'GET /customer-space/me': () => Response.json(planned ? spaceCustomer : withoutAppointment),
+        'DELETE /customer-space/account': () => {
+          planned = true;
+          return new Response(null, { status: 409 });
+        },
+      });
+
+      const dialog = await askDeletion();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer mon compte' }));
+
+      await readReason();
     });
 
     it('leads to the space when the last page is opened without any deletion', async () => {

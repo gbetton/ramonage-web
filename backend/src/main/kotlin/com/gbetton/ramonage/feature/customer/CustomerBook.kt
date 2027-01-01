@@ -143,12 +143,20 @@ class CustomerBook(
         return updated
     }
 
-    /** Deletes a customer, on behalf of [by], and their name from the history, which tells the deletion without it. */
+    /**
+     * Deletes a customer, on behalf of [by], and their name from the history, which tells the deletion without it. The
+     * customer cannot do it while an appointment is planned, as nobody would be told that it is cancelled; an
+     * administrator can.
+     */
     @Transactional
     fun delete(
         id: UUID,
         by: Author,
     ) {
+        if (by == Author.Customer) {
+            store.findToChange(id) ?: throw UnknownCustomerException(id)
+            conflicts.checkNothingPlanned(id)
+        }
         events.publishEvent(CustomerDeleting(id, by.recorded))
         val deleted = store.delete(id) ?: throw UnknownCustomerException(id)
         changes.forgetNameOf(id)

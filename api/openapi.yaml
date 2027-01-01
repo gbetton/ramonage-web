@@ -319,8 +319,8 @@ paths:
       operationId: deleteSpaceCustomer
       summary: Delete the account of the signed-in customer, with all that is known of them
       description: >-
-        Their record, their appointments, even planned, and their requests go with it, as when an administrator deletes
-        the customer. They are signed out on all their devices.
+        Their record, their past appointments and their requests go with it, as when an administrator deletes the
+        customer. They are signed out on all their devices. Refused while an appointment is planned, or in progress.
       responses:
         '204':
           description: The customer is deleted, and the session is over.
@@ -328,6 +328,8 @@ paths:
           description: Nobody is signed in, or the account of the customer is gone, or the customer accounts are closed.
         '403':
           description: An administrator is signed in, not a customer.
+        '409':
+          description: An appointment of the customer is planned, or in progress. Nothing is deleted.
   /customer-space/past-appointments:
     get:
       tags: [customer-visits]

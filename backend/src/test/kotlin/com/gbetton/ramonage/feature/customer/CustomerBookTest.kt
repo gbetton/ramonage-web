@@ -376,6 +376,35 @@ class CustomerBookTest {
     }
 
     @Test
+    fun `lets a customer delete their account only once no appointment is planned`() {
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
+        val end = Instant.parse("2027-01-14T09:00:00Z")
+        appointments.plan(stored.id, end)
+        conflicts.clock = Clock.fixed(end.minusSeconds(1), ZoneOffset.UTC)
+        changes.clear()
+
+        assertThrows<CustomerAppointmentPlannedException> { customers.delete(stored.id, Author.Customer) }
+
+        assertEquals(listOf(stored), customers.list())
+        assertTrue(changes.isEmpty() && storedAtDeleting.isEmpty())
+
+        // Once it is over.
+        conflicts.clock = Clock.fixed(end, ZoneOffset.UTC)
+        customers.delete(stored.id, Author.Customer)
+        assertTrue(customers.list().isEmpty())
+    }
+
+    @Test
+    fun `lets an administrator delete a customer whose appointment is planned`() {
+        val stored = customers.create(camille, by = Author.Admin("admin@example.com"))
+        appointments.plan(stored.id, Instant.MAX)
+
+        customers.delete(stored.id, by = Author.Admin("admin@example.com"))
+
+        assertTrue(customers.list().isEmpty())
+    }
+
+    @Test
     fun `tells each change, with the customer and who made it`() {
         val created = customers.create(camille, by = Author.Admin("admin@example.com"))
         val updated =

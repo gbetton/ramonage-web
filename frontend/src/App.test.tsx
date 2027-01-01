@@ -160,7 +160,7 @@ describe('App', () => {
     let signedInAs = 'customer';
     await openSite('/espace-client', {
       'GET /session': () => Response.json({ signedInAs, publicSiteOpen: true, customerAccountOpen: true }),
-      'GET /customer-space/me': () => Response.json(spaceCustomer),
+      'GET /customer-space/me': () => Response.json({ ...spaceCustomer, nextAppointment: undefined }),
       'DELETE /customer-space/account': () => {
         signedInAs = 'nobody';
         return new Response(null, { status: 204 });
