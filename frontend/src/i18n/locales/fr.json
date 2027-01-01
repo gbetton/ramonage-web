@@ -612,6 +612,7 @@
       "email": "E-mail",
       "address": "Adresse",
       "notes": "Notes",
+      "notesHint": "Le client peut lire ces notes : n'écrivez que ce qui est exact et utile.",
       "appliances": "Appareils",
       "inserts": "Inserts",
       "heatingSystems": "Systèmes de chauffage",

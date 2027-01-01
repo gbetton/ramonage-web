@@ -292,6 +292,9 @@ client.", and **‹ Retour au client** comes back to the details.
 
 ![The appointments of a customer, the most recent first](docs/images/customer-appointments.png)
 
+The customer can read the notes of their record and of their appointments, in the file of their
+[personal data](#customer-space): the forms say so above the notes, which must only hold what is exact and useful.
+
 When customers share the same e-mail address, a notice above the list says how many: none of them can open a customer
 account until one of the records is corrected. **Afficher ces clients** shows only them, those with the same address one
 after the other, and **Afficher tous les clients** comes back to the whole list.

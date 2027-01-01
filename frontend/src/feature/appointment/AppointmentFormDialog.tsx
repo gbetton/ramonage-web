@@ -348,8 +348,12 @@ export function AppointmentFormDialog({
           </div>
           <div className={`${dialogStyles.field} ${dialogStyles.wide}`}>
             <label htmlFor={`${formId}-notes`}>{t('appointments.form.notes')}</label>
+            <span id={`${formId}-notes-hint`} className={dialogStyles.hint}>
+              {t('customers.field.notesHint')}
+            </span>
             <textarea
               id={`${formId}-notes`}
+              aria-describedby={`${formId}-notes-hint`}
               className={dialogStyles.textarea}
               rows={3}
               maxLength={MAX_NOTES_LENGTH}

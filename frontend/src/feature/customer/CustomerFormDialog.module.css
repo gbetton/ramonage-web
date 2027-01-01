@@ -102,6 +102,19 @@
   resize: vertical;
 }
 
+/* Under the title of a field, before what is typed. */
+.hint {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-stone-600);
+}
+
+/* The title of a section already leaves room under it. */
+.legend + .hint {
+  margin-top: -12px;
+}
+
 .error {
   font-size: 13px;
   font-weight: 500;

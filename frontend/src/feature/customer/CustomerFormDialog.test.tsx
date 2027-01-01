@@ -210,7 +210,11 @@ describe('CustomerFormDialog', () => {
     const dialog = screen.getByRole('dialog', { name: 'Modifier le client' });
     expect(within(dialog).getByLabelText('Prénom')).toHaveValue('Camille');
     expect(within(dialog).getByRole('combobox', { name: 'Adresse *' })).toHaveValue('12 Rue des Lilas 74000 Annecy');
-    await userEvent.type(within(dialog).getByLabelText('Notes'), 'Chien dans le jardin.');
+    const notes = within(dialog).getByLabelText('Notes');
+    expect(notes).toHaveAccessibleDescription(
+      "Le client peut lire ces notes : n'écrivez que ce qui est exact et utile.",
+    );
+    await userEvent.type(notes, 'Chien dans le jardin.');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
     expect(await screen.findByText('Chien dans le jardin.')).toBeInTheDocument();
