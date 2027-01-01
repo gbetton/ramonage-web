@@ -2,3 +2,4 @@
 export { RequirePublicSite } from './feature/auth/RequirePublicSite';
 export { HomePage } from './feature/home/HomePage';
 export { LegalNoticePage } from './feature/legal/LegalNoticePage';
+export { PrivacyPolicyPage } from './feature/legal/PrivacyPolicyPage';

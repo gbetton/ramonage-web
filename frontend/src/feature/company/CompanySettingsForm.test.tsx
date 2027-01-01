@@ -81,7 +81,7 @@ describe('CompanySettingsForm', () => {
     const card = renderForm();
 
     const email = await findEmail(card);
-    expect(email).toHaveAccessibleDescription(/Affichée dans l'espace client/);
+    expect(email).toHaveAccessibleDescription(/Affichée dans la politique de confidentialité, l'espace client/);
     await userEvent.type(email, 'Contact@Example.com{Enter}');
 
     expect(await card.findByRole('status')).toHaveTextContent('Coordonnées enregistrées.');

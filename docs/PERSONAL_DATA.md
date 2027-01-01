@@ -6,7 +6,8 @@ record itself is kept by the company, outside this public repository. After a da
 [DATA_BREACH.md](DATA_BREACH.md).
 
 **Keep it up to date:** a change that adds a personal data, a recipient or a place where data is kept updates this page
-in the same pull request.
+in the same pull request. When the visitors or the customers are concerned, it also updates the text of the privacy
+policy, under `privacy` in `frontend/src/i18n/locales/fr.json`, with the date shown under its title.
 
 It describes the code of the `main` branch, for both instances. The test instance only holds made-up customers. What is
 decided but not built yet is marked **planned**, with its issue.

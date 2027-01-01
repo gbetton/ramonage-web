@@ -90,7 +90,9 @@ administrators' phones.
   deployment: it is asked from `GET /api/company`, and shows once the back end answers. Setting it at build time, which
   would show it at once, was left out by the owner (#152). The name of the company, its activities and the area served
   are fixed texts of the front end, which show at once (#209, #244). So is the legal notice, with its own phone number
-  and address: what the administrators set can be empty, and the law wants them there (#153).
+  and address: what the administrators set can be empty, and the law wants them there (#153). The privacy policy is a
+  fixed text too, except the address to write to, which is the contact address set by the administrators (#223); until
+  it is known, or when none is set, the page gives the postal address of the legal notice (#196).
 - `GET /api/session`, public, says who is signed in, nobody, an administrator or a customer, and whether the public site
   and the customer account are open. It replaces `/api/me` as the first question of the home page, since `/api/me`
   answers 403 to a customer. It never opens a session.

@@ -112,8 +112,9 @@ While the [public site](#administrators) is open, anyone who opens the site sees
 company, the area it serves and its two activities, chimney sweeping and roof cleaning. Two buttons, at the top, or
 under the title on a phone, lead to the [customer space](#customer-space) and to an appointment. **Accès
 administrateur**, at the bottom, leads to the sign-in of the administrators; it does not show on a phone, where they use
-the mobile app. **Mentions légales**, on the left, opens the [legal notice](#legal-notice). An administrator already
-signed in goes straight to the app instead.
+the mobile app. **Mentions légales** and **Politique de confidentialité**, on the left, open the
+[legal notice](#legal-notice) and the [privacy policy](#privacy-policy). An administrator already signed in goes straight
+to the app instead.
 
 ![The public home page, all on a dark background: the buttons to open the customer space and to make an appointment at the top right, then the title, the area served and the two activities with their pictures](docs/images/home.png)
 
@@ -143,6 +144,18 @@ customers, opens a page that tells who runs the site and how to reach them, who 
 who hosts it, and the consumer mediator. **Retour** goes to the home page.
 
 ![The legal notice: under a dark bar with the name of the company, a white card with a part for the company, one for the person responsible for the publication, one for the host and one for the consumer mediator](docs/images/legal-notice.png)
+
+### Privacy policy
+
+**Politique de confidentialité**, beside **Mentions légales**, opens a page that tells how the data of the visitors and
+of the customers is used. **L'essentiel** sums up why, for how long, what is never done and the rights. Below, each part
+unfolds under its title: who is responsible, what is used in each situation, who receives it, the transfers outside the
+European Union, the cookies, the rights, and how to complain to the CNIL.
+
+The address to write to is the one set in [Coordonnées de l'entreprise](#administrators); without it, the page only
+gives the postal address. **Retour** goes to the home page.
+
+![The privacy policy: a white card that sums up the essentials, then a second one whose parts unfold, the first one being open](docs/images/privacy-policy.png)
 
 ### Customer space
 
@@ -500,7 +513,8 @@ Under it, **Coordonnées de l'entreprise** sets how to reach the company, the sa
 **Enregistrer**. A field left empty shows nothing.
 
 - **Numéro de téléphone:** the number that the [home page](#home-page) shows to the visitors.
-- **Adresse e-mail de contact:** where the customers write, shown in their space and in its emails.
+- **Adresse e-mail de contact:** where the customers write, shown in the
+  [privacy policy](#privacy-policy), in their space and in its emails.
 
 Under them, **Horaires de travail** sets the morning and the afternoon in which appointments are scheduled,
 8 h 00 to 12 h 00 and 13 h 00 to 18 h 00 for a new instance: choose the start and the end of each, every half hour

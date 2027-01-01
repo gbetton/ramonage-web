@@ -39,6 +39,10 @@ describe('HomePage', () => {
     expect(screen.queryByRole('link', { name: fr.company.name })).not.toBeInTheDocument();
     expect(screen.queryByText(/06 39 98 12 34/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Mentions légales' })).toHaveAttribute('href', '/mentions-legales');
+    expect(screen.getByRole('link', { name: 'Politique de confidentialité' })).toHaveAttribute(
+      'href',
+      '/confidentialite',
+    );
     expect(document.body).toHaveFocus();
   });
 

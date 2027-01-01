@@ -3,6 +3,7 @@ import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration } from '
 import { lazyArea } from './common/area';
 import { HOME_PATH } from './common/homePath';
 import { LEGAL_NOTICE_PATH } from './common/legalNoticePath';
+import { PRIVACY_POLICY_PATH } from './common/privacyPolicyPath';
 import { ADMINS_PATH } from './feature/admin/adminPaths';
 import { APPOINTMENTS_PATH } from './feature/appointment/appointmentPaths';
 import { SIGN_IN_PATH } from './feature/auth/signInPath';
@@ -67,6 +68,10 @@ const router = createBrowserRouter([
               {
                 path: LEGAL_NOTICE_PATH,
                 lazy: publicSite(({ LegalNoticePage }) => ({ Component: LegalNoticePage })),
+              },
+              {
+                path: PRIVACY_POLICY_PATH,
+                lazy: publicSite(({ PrivacyPolicyPage }) => ({ Component: PrivacyPolicyPage })),
               },
             ],
           },

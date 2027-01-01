@@ -22,12 +22,22 @@
   flex-direction: column;
 }
 
-.title {
+.heading {
   margin: 8px 0 24px;
+}
+
+.title {
+  margin: 0;
   font-size: 32px;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-stone-600);
 }
 
 .card {
@@ -39,4 +49,11 @@
 
 .footer {
   padding: 0 clamp(20px, 3.2vw, 40px) 20px;
+}
+
+.text {
+  margin: 0;
+  line-height: 1.65;
+  color: var(--color-stone-700);
+  overflow-wrap: anywhere;
 }

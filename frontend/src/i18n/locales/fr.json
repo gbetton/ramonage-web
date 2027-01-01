@@ -20,6 +20,7 @@
       }
     },
     "legalNotice": "Mentions légales",
+    "privacyPolicy": "Politique de confidentialité",
     "adminSignIn": "Accès administrateur",
     "back": "Retour",
     "settings": {
@@ -29,7 +30,7 @@
       "phoneHint": "Affiché sur la page d'accueil, avec un bouton pour appeler. Laissez vide pour ne rien afficher.",
       "phoneInvalid": "Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.",
       "email": "Adresse e-mail de contact",
-      "emailHint": "Affichée dans l'espace client et dans ses e-mails, pour nous écrire. Laissez vide pour ne rien afficher.",
+      "emailHint": "Affichée dans la politique de confidentialité, l'espace client et ses e-mails, pour nous écrire. Laissez vide pour ne rien afficher.",
       "emailInvalid": "Saisissez une adresse comme nom@exemple.fr.",
       "submit": "Enregistrer",
       "saved": "Coordonnées enregistrées.",
@@ -124,6 +125,104 @@
     "mediator": {
       "title": "Médiateur de la consommation",
       "missing": "À compléter"
+    }
+  },
+  "privacy": {
+    "title": "Politique de confidentialité",
+    "updated": "Dernière mise à jour : janvier 2027",
+    "essentials": {
+      "title": "L'essentiel",
+      "why": {
+        "title": "Pourquoi",
+        "text": "Vous rappeler, préparer nos visites, vous ouvrir un espace client et protéger le site."
+      },
+      "period": {
+        "title": "Combien de temps",
+        "text": "6 mois pour une demande de rappel, 3 ans après le dernier rendez-vous ou la dernière connexion pour un client."
+      },
+      "never": {
+        "title": "Jamais",
+        "text": "Ni vente de données, ni publicité, ni mesure d'audience."
+      },
+      "rights": {
+        "title": "Vos droits",
+        "text": "Consulter, corriger ou effacer vos données : écrivez à <email>{{email}}</email>.",
+        "textWithoutEmail": "Consulter, corriger ou effacer vos données : écrivez-nous par courrier, à l'adresse ci-dessous."
+      }
+    },
+    "controller": {
+      "title": "Qui est responsable de vos données",
+      "contact": "Pour toute question sur vos données, écrivez à <email>{{email}}</email>, ou par courrier à cette adresse.",
+      "contactWithoutEmail": "Pour toute question sur vos données, écrivez par courrier à cette adresse."
+    },
+    "uses": {
+      "title": "Ce que nous utilisons, pourquoi et combien de temps",
+      "data": "Données",
+      "purpose": "Pourquoi",
+      "period": "Durée",
+      "callback": {
+        "title": "Vous demandez à être rappelé",
+        "data": "Nom, prénom, téléphone, commune, prestation souhaitée et types d'insert.",
+        "purpose": "Vous rappeler et convenir d'un rendez-vous.",
+        "basis": "Base légale : votre demande, avant un éventuel contrat.",
+        "period": "6 mois après votre demande.",
+        "note": "Seuls les types d'insert sont facultatifs : sans le reste, nous ne pouvons pas vous rappeler."
+      },
+      "customer": {
+        "title": "Vous êtes client",
+        "data": "Nom, téléphone, adresse e-mail, adresse et sa position sur la carte, appareils et conduits, rendez-vous, demandes de rendez-vous et notes utiles à nos visites.",
+        "purpose": "Préparer nos visites et intervenir chez vous.",
+        "basis": "Base légale : le contrat qui nous lie.",
+        "period": "3 ans après votre dernier rendez-vous ou votre dernière connexion.",
+        "note": "Sans vos coordonnées ni votre adresse, nous ne pouvons pas intervenir."
+      },
+      "account": {
+        "title": "Vous avez un espace client",
+        "data": "Adresse e-mail, mot de passe, enregistré sous une forme que personne ne peut lire, et date de votre dernière connexion.",
+        "purpose": "Vous laisser suivre vos rendez-vous et en demander.",
+        "basis": "Base légale : le contrat qui nous lie.",
+        "period": "Aussi longtemps que votre fiche client.",
+        "note": "L'espace client est facultatif. Si vous vous connectez avec Google, Google applique aussi ses propres règles."
+      },
+      "site": {
+        "title": "Vous utilisez le site",
+        "data": "Adresse IP, date, navigateur et pages demandées. Pour un client, aussi la liste des changements faits sur sa fiche et ses rendez-vous.",
+        "purpose": "Repérer les pannes et les attaques, corriger une erreur.",
+        "basis": "Base légale : notre intérêt légitime à protéger le site et vos données.",
+        "period": "30 jours pour les journaux du site, quelques mois pour ceux de son hébergeur, 6 mois pour la liste des changements."
+      }
+    },
+    "recipients": {
+      "title": "Qui y a accès",
+      "text": "Jérôme Betton et les personnes qu'il autorise. Nos prestataires reçoivent seulement ce dont ils ont besoin :",
+      "google": "<name>Google</name> : hébergement du site, agenda, contacts, e-mails, itinéraires et sauvegardes chiffrées.",
+      "neon": "<name>Neon (Databricks)</name> : base de données.",
+      "ign": "<name>IGN</name>, un service public : recherche d'adresses et carte. Il reçoit des adresses, jamais votre nom ni votre téléphone."
+    },
+    "transfers": {
+      "title": "Hors de l'Union européenne",
+      "places": "Le site est hébergé en Belgique et la base de données en Allemagne. Google et certains sous-traitants de Neon peuvent aussi traiter des données hors de l'Union européenne, notamment aux États-Unis.",
+      "safeguards": "Ces transferts sont encadrés par l'accord entre l'Union européenne et les États-Unis (Data Privacy Framework) pour Google, et par les clauses contractuelles types de la Commission européenne pour Databricks. Vous pouvez nous en demander une copie."
+    },
+    "cookies": {
+      "title": "Cookies",
+      "text": "Aucun cookie pour visiter le site. Si vous vous connectez à votre espace client, deux cookies servent à vous garder connecté en sécurité, et à rien d'autre."
+    },
+    "rights": {
+      "title": "Vos droits",
+      "intro": "Vous pouvez nous demander :",
+      "access": "de consulter vos données et d'en recevoir une copie",
+      "erasure": "de les corriger ou de les effacer",
+      "restriction": "d'en limiter l'utilisation, ou de vous y opposer",
+      "portability": "de les récupérer dans un format réutilisable ailleurs",
+      "death": "de suivre vos consignes sur vos données après votre décès",
+      "how": "Écrivez à <email>{{email}}</email>. C'est gratuit, et nous répondons sous un mois. Dans votre espace client, vous pouvez aussi corriger vos coordonnées et supprimer votre compte vous-même.",
+      "howWithoutEmail": "Écrivez-nous par courrier. C'est gratuit, et nous répondons sous un mois. Dans votre espace client, vous pouvez aussi corriger vos coordonnées et supprimer votre compte vous-même.",
+      "afterwards": "Après un effacement, nos sauvegardes gardent encore vos données 30 jours. Les e-mails déjà envoyés restent dans notre messagerie jusqu'à ce que nous les supprimions, ou que vous le demandiez."
+    },
+    "complaint": {
+      "title": "Réclamation à la CNIL",
+      "text": "Si vous pensez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL, <cnil>en ligne</cnil> ou par courrier : CNIL, Service des plaintes, 3 place de Fontenoy, 75007 Paris."
     }
   },
   "password": {
