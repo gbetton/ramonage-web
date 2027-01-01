@@ -16,11 +16,12 @@ import java.time.Duration
  * `erreur=trop-de-tentatives` for a browser on its return from Google, the one of the customers for a customer. Every
  * attempt counts, whatever its outcome.
  */
-class ClientLimitFilter : OncePerRequestFilter() {
+class ClientLimitFilter(
+    repeated: RepeatedAttempts,
+) : OncePerRequestFilter() {
     /** What is counted together, on [routes], with a count of its own. */
     private class Limit(
-        val what: String,
-        val attempts: ClientAttempts,
+        val client: ClientLimit,
         vararg val routes: PathPatternRequestMatcher,
     )
 
@@ -29,19 +30,32 @@ class ClientLimitFilter : OncePerRequestFilter() {
             // So that a robot does not try passwords, on one account or on many. First, as the return of a customer
             // from Google is also one of those below.
             Limit(
-                "sign-in of a customer",
-                ClientAttempts(MAX_CUSTOMER_SIGN_INS, CUSTOMER_SIGN_IN_PERIOD),
+                ClientLimit(LimitedAttempt.CUSTOMER_SIGN_IN, MAX_CUSTOMER_SIGN_INS, CUSTOMER_SIGN_IN_PERIOD, repeated),
                 CUSTOMER_SIGN_IN,
                 CUSTOMER_WEB_RETURN,
             ),
             // So that nobody can have Google limit the OAuth client of the instance with made-up codes.
-            Limit("Google sign-in", ClientAttempts(MAX_SIGN_INS, SIGN_IN_PERIOD), WEB_RETURN, APP_SIGN_IN),
+            Limit(
+                ClientLimit(LimitedAttempt.ADMIN_SIGN_IN, MAX_SIGN_INS, SIGN_IN_PERIOD, repeated),
+                WEB_RETURN,
+                APP_SIGN_IN,
+            ),
             // So that a robot does not fill the list of the visitors to call back.
-            Limit("callback request", ClientAttempts(MAX_CALLBACK_REQUESTS, CALLBACK_PERIOD), CALLBACK),
+            Limit(
+                ClientLimit(LimitedAttempt.CALLBACK_REQUEST, MAX_CALLBACK_REQUESTS, CALLBACK_PERIOD, repeated),
+                CALLBACK,
+            ),
             // So that nobody can have the public geocoding service refuse the back end.
-            Limit("search for places", ClientAttempts(MAX_PLACE_SEARCHES, PLACE_PERIOD), TOWNS, CUSTOMER_ADDRESSES),
+            Limit(
+                ClientLimit(LimitedAttempt.PLACE_SEARCH, MAX_PLACE_SEARCHES, PLACE_PERIOD, repeated),
+                TOWNS,
+                CUSTOMER_ADDRESSES,
+            ),
             // So that a robot does not have the company write to all its customers, nor try many addresses.
-            Limit("link for a customer", ClientAttempts(MAX_CUSTOMER_LINKS, CUSTOMER_LINK_PERIOD), CUSTOMER_LINK),
+            Limit(
+                ClientLimit(LimitedAttempt.CUSTOMER_LINK, MAX_CUSTOMER_LINKS, CUSTOMER_LINK_PERIOD, repeated),
+                CUSTOMER_LINK,
+            ),
         )
 
     override fun doFilterInternal(
@@ -50,11 +64,11 @@ class ClientLimitFilter : OncePerRequestFilter() {
         filterChain: FilterChain,
     ) {
         val limit = limits.find { limit -> limit.routes.any { it.matches(request) } }
-        if (limit == null || limit.attempts.allow(clientNetwork(request))) {
+        if (limit == null || limit.client.allow(request)) {
             filterChain.doFilter(request, response)
             return
         }
-        log.warn("Refused a {}: too many attempts from the same client", limit.what)
+        log.warn("Refused, too many attempts from the same client: {}", limit.client.attempt)
         if (CUSTOMER_WEB_RETURN.matches(request)) {
             response.sendRedirect(CustomerGoogleSignIn.signInPage(CustomerGoogleSignIn.TOO_MANY_ATTEMPTS))
         } else if (WEB_RETURN.matches(request)) {

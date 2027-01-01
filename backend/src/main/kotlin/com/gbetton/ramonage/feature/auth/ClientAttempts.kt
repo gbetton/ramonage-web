@@ -19,16 +19,15 @@ class ClientAttempts(
     private val periods = LinkedHashMap<String, Period>()
 
     /** Counts an attempt of [client]; false beyond the limit. */
+    fun allow(client: String): Boolean = count(client) <= max
+
+    /** Counts an attempt of [client], and returns how many it made in the period, those beyond the limit included. */
     @Synchronized
-    fun allow(client: String): Boolean {
+    fun count(client: String): Int {
         val now = clock.instant()
         forgetEndedPeriods(now)
         val current = periods[client] ?: start(client, now)
-        if (current.attempts >= max) {
-            return false
-        }
-        current.attempts++
-        return true
+        return ++current.attempts
     }
 
     /** Starts the count of [client] again, as if it had not tried yet. */
