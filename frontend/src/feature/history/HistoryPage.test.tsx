@@ -227,7 +227,11 @@ describe('HistoryPage filters', () => {
         return Response.json([moved, edited, booked, failed].filter((entry) => entry.customerName.includes(customer)));
       },
       'GET /history/suggestions': () =>
-        Response.json({ customers: ['Camille Durand', 'Élise Martin'], admins: ['admin@example.com'] }),
+        Response.json({
+          customers: ['Camille Durand', 'Élise Martin'],
+          customersDeleted: false,
+          admins: ['admin@example.com'],
+        }),
     });
     renderRoutes([{ path: '/historique', element: <HistoryPage /> }], '/historique');
     const queries = () =>
@@ -248,17 +252,18 @@ describe('HistoryPage filters', () => {
         asked.push(new URL(request.url).searchParams.get('by'));
         return Response.json([byCustomer]);
       },
-      'GET /history/suggestions': () => Response.json({ customers: [], admins: ['leon@example.com', 'customer'] }),
+      'GET /history/suggestions': () =>
+        Response.json({ customers: [], customersDeleted: false, admins: ['leon@example.com', 'customer'] }),
     });
     renderRoutes([{ path: '/historique', element: <HistoryPage /> }], '/historique');
 
-    expect((await rows())[0]?.at(-1)).toBe('Le client');
+    expect((await rows())[0]?.at(-1)).toBe('Client');
     await user.click(screen.getByRole('button', { name: 'Filtres' }));
     await waitFor(() => {
-      expect(document.querySelector('#history-admins option:last-child')).toHaveValue('Le client');
+      expect(document.querySelector('#history-admins option:last-child')).toHaveValue('Client');
     });
     const filter = screen.getByLabelText('Filtrer par auteur');
-    await user.type(filter, 'le client');
+    await user.type(filter, 'client');
     await waitFor(() => {
       expect(asked.at(-1)).toBe('customer');
     });
@@ -269,9 +274,49 @@ describe('HistoryPage filters', () => {
     await waitFor(() => {
       expect(asked.at(-1)).toBe('le');
     });
-    await user.type(filter, ' cli');
+    await user.clear(filter);
+    await user.type(filter, 'cli');
     await waitFor(() => {
       expect(asked.at(-1)).toBe('customer');
+    });
+  });
+
+  it('says that a customer is deleted, without their name, and finds the changes of the deleted ones', async () => {
+    const user = userEvent.setup();
+    const deleted: HistoryEntry = { ...edited, customerName: '', customerDeleted: true };
+    const unknown: HistoryEntry = { ...booked, customerName: '' };
+    const asked: string[] = [];
+    stubApi({
+      'GET /contact-sync': () => Response.json(account),
+      'GET /history': (request) => {
+        asked.push(new URL(request.url).search);
+        return Response.json([deleted, unknown]);
+      },
+      'GET /history/suggestions': () =>
+        Response.json({ customers: ['Clio Martin'], customersDeleted: true, admins: [] }),
+    });
+    renderRoutes([{ path: '/historique', element: <HistoryPage /> }], '/historique');
+
+    expect((await rows()).map((cells) => cells[2])).toEqual(['Client supprimé', '—']);
+    await user.click(screen.getByRole('button', { name: 'Filtres' }));
+    await waitFor(() => {
+      expect(document.querySelector('#history-customers option:last-child')).toHaveValue('Client supprimé');
+    });
+    const filter = screen.getByLabelText('Filtrer par client');
+    await user.type(filter, 'client supprimé');
+    await waitFor(() => {
+      expect(asked.at(-1)).toBe('?customerDeleted=true');
+    });
+
+    // A part of it is enough, unless it is also in the name of a customer.
+    await user.clear(filter);
+    await user.type(filter, 'cli');
+    await waitFor(() => {
+      expect(asked.at(-1)).toBe('?customer=cli');
+    });
+    await user.type(filter, 'ent');
+    await waitFor(() => {
+      expect(asked.at(-1)).toBe('?customerDeleted=true');
     });
   });
 

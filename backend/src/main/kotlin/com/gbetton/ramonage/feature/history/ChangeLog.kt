@@ -72,7 +72,10 @@ data class Change(
     val previousTime: AppointmentTime? = null,
     /** Who made the change, as [Author.recorded]. */
     val by: String,
-)
+) {
+    /** Whether the name is forgotten with its customer, rather than for an older change whose customer is not known. */
+    val isOfDeletedCustomer: Boolean get() = customerName == FORGOTTEN_NAME && customerId != null
+}
 
 /** What became of a customer change sent to Google Contacts, or of an appointment sent to Google Calendar. */
 enum class SyncResult { SUCCEEDED, FAILED }
@@ -106,6 +109,8 @@ data class HistoryFilter(
     val until: Instant? = null,
     val subject: ChangeSubject? = null,
     val customer: String? = null,
+    /** Only the changes of the customers deleted since: see [Change.isOfDeletedCustomer]. */
+    val customerDeleted: Boolean = false,
     val action: ActionFilter? = null,
     val sync: SyncFilter? = null,
     val by: String? = null,
@@ -114,6 +119,8 @@ data class HistoryFilter(
 /** The customers and the administrators named in the history, sorted, for the filters to suggest. */
 data class HistorySuggestions(
     val customers: List<String>,
+    /** Whether there are changes of customers deleted since. */
+    val customersDeleted: Boolean,
     val admins: List<String>,
 )
 

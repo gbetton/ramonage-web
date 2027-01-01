@@ -140,6 +140,34 @@ class HistoryControllerTest(
     }
 
     @Test
+    fun `tells which changes are about a customer deleted since, and finds them`() {
+        val deleted = UUID.randomUUID()
+        changes.add(Change(ChangeSubject.CUSTOMER, deleted, deleted, "Hugo Roux", ChangeAction.CREATE, by = "a@b.fr"))
+        changes.forgetNameOf(deleted)
+        // Written before the customer of each change was kept.
+        changes.add(
+            Change(ChangeSubject.APPOINTMENT, UUID.randomUUID(), null, "", ChangeAction.DELETE, by = "a@b.fr"),
+        )
+
+        mockMvc
+            .get("/api/history") {
+                with(admin)
+                param("customerDeleted", "true")
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$[0].customerName") { value("") }
+                jsonPath("$[0].customerDeleted") { doesNotExist() }
+                jsonPath("$[1].customerName") { value("") }
+                jsonPath("$[1].customerDeleted") { value(true) }
+            }
+        assertEquals(HistoryFilter(customerDeleted = true), changes.lastFilter)
+        mockMvc.get("/api/history/suggestions") { with(admin) }.andExpect {
+            jsonPath("$.customers") { isEmpty() }
+            jsonPath("$.customersDeleted") { value(true) }
+        }
+    }
+
+    @Test
     fun `ignores the empty text filters`() {
         mockMvc
             .get("/api/history") {
@@ -175,6 +203,7 @@ class HistoryControllerTest(
             status { isOk() }
             jsonPath("$.customers[0]") { value("Camille Durand") }
             jsonPath("$.customers[1]") { value("Élise Martin") }
+            jsonPath("$.customersDeleted") { value(false) }
             jsonPath("$.admins[0]") { value("admin@example.com") }
         }
     }

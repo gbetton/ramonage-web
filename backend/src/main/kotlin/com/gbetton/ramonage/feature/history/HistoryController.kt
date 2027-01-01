@@ -21,6 +21,7 @@ class HistoryController(
         to: LocalDate?,
         subject: String?,
         customer: String?,
+        customerDeleted: Boolean?,
         action: String?,
         sync: String?,
         by: String?,
@@ -31,6 +32,7 @@ class HistoryController(
                 until = to?.plusDays(1)?.atStartOfDay(FRANCE)?.toInstant(),
                 subject = subject?.let { value -> ChangeSubject.entries.parsed(value) { it.value } },
                 customer = customer?.trim()?.takeIf { it.isNotEmpty() },
+                customerDeleted = customerDeleted == true,
                 action = action?.let { value -> ActionFilter.entries.parsed(value) { it.name.lowercase() } },
                 sync = sync?.let { value -> SyncFilter.entries.parsed(value) { it.name.lowercase() } },
                 by = by?.trim()?.takeIf { it.isNotEmpty() },
@@ -40,7 +42,13 @@ class HistoryController(
 
     override fun getHistorySuggestions(): ResponseEntity<ApiSuggestions> {
         val suggestions = changes.suggestions()
-        return ResponseEntity.ok(ApiSuggestions(customers = suggestions.customers, admins = suggestions.admins))
+        return ResponseEntity.ok(
+            ApiSuggestions(
+                customers = suggestions.customers,
+                customersDeleted = suggestions.customersDeleted,
+                admins = suggestions.admins,
+            ),
+        )
     }
 
     @ExceptionHandler(InvalidHistoryFilterException::class)
@@ -57,6 +65,7 @@ class HistoryController(
             id = id,
             subject = ApiEntry.Subject.entries.single { it.value == change.subject.value },
             customerName = change.customerName,
+            customerDeleted = true.takeIf { change.isOfDeletedCustomer },
             action = ApiEntry.Action.entries.single { it.value == change.action.value },
             changedFields =
                 change.changedFields.map { field ->

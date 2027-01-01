@@ -175,6 +175,11 @@ select.filter {
   white-space: nowrap;
 }
 
+.forgotten {
+  color: var(--color-stone-500);
+  white-space: nowrap;
+}
+
 .subject,
 .appointment {
   font-size: 13px;

@@ -52,6 +52,7 @@ class InMemoryChangeLog : ChangeLog {
                     .filter { it != FORGOTTEN_NAME }
                     .distinct()
                     .sorted(),
+            customersDeleted = changes.any { it.isOfDeletedCustomer },
             admins = changes.map { it.by }.distinct().sorted(),
         )
 }

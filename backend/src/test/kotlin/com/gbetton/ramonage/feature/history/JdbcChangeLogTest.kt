@@ -267,10 +267,31 @@ class JdbcChangeLogTest(
         assertEquals(
             HistorySuggestions(
                 customers = listOf("Camille Durand", "Paul Lefèvre"),
+                customersDeleted = false,
                 admins = listOf("admin@example.com", "secretariat@example.com"),
             ),
             changes.suggestions(),
         )
+    }
+
+    @Test
+    fun `finds the changes of the deleted customers, without those whose customer is not known`() {
+        changes.add(customerChange(camille, "Camille Durand", ChangeAction.CREATE))
+        syncs.add(SentChange(camille, "Camille Durand", SyncAction.UPDATE, "admin@example.com"), null)
+        changes.add(customerChange(paul, "Paul Lefèvre", ChangeAction.CREATE))
+        // Written before the customer of each change was kept.
+        changes.add(customerChange(camille, FORGOTTEN_NAME, ChangeAction.DELETE).copy(customerId = null))
+        val deleted = HistoryFilter(customerDeleted = true)
+        assertEquals(emptyList<HistoryEntry>(), changes.latest(10, deleted))
+
+        changes.forgetNameOf(camille)
+
+        assertEquals(
+            listOf(camille to ChangeAction.UPDATE, camille to ChangeAction.CREATE),
+            changes.latest(10, deleted).map { it.change.customerId to it.change.action },
+        )
+        assertEquals(listOf("Paul Lefèvre"), changes.suggestions().customers)
+        assertTrue(changes.suggestions().customersDeleted)
     }
 
     @Test

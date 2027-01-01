@@ -151,7 +151,7 @@ They stay signed in when they reload the page; **Se déconnecter** ends the sess
 **Modifier** turns **Vos coordonnées** into a form in place, to change the phone number and the address, suggested while
 typing, and **Vos appareils**, to choose the insert types, the heating systems and whether there is a connecting flue
 pipe, with the buttons of the customer record. The administrators then see the new values in the record, and the change
-in the [history](#history), made by "Le client". While an appointment is planned, until it ends, the address cannot be
+in the [history](#history), made by "Client". While an appointment is planned, until it ends, the address cannot be
 changed, since the visit takes place there: the form shows it as a text, and suggests cancelling the appointment or
 calling.
 
@@ -435,8 +435,8 @@ calendar deleted in Google Calendar is created again at the next appointment cha
 
 **Historique**, in the sidebar, lists the latest changes to the customers and the appointments, the latest first: when,
 **Client** or **Rendez-vous**, the customer, the action (**Création**, **Modification**, **Déplacé** for an appointment
-moved to another time, **Suppression**), who made it, "Le client" for one who changed their own record in the
-[customer space](#customer-space), and a **Détail**: the fields a change touched, such as "téléphone,
+moved to another time, **Suppression**), who made it, "Client" for one who changed their own record or deleted
+their account in the [customer space](#customer-space), and a **Détail**: the fields a change touched, such as "téléphone,
 adresse", or when an appointment takes place, with its old and new start once moved. The **Synchro** column
 reads "Réussie" or "Échec". Many changes at once, such as generated customers, are sent one every few seconds. A
 change that Google could not take for now, or refused for too many requests, is sent again a few minutes later, and
@@ -445,15 +445,16 @@ again at its next change, or, if it has no contact yet, at the next connection o
 deleted while Google could not be reached is deleted at the next connection or start of the app. An appointment that
 failed goes again by itself in the same cases, or at once with **Réessayer** on its line. The customers copied
 when the account connects are listed too. Changes are kept for 90 days, even once the customer or the appointment is
-deleted; deleting a customer lists the deletion of each of its appointments too.
+deleted; deleting a customer lists the deletion of each of its appointments too. The name of a deleted customer is
+removed at once from all their changes, which then read "Client supprimé".
 
 ![The history page: the latest changes to the customers and the appointments, with their synchronization](docs/images/history.png)
 
 **Filtres**, above the table, shows a filter under each column header but **Détail**: two dates, **Du** and **Au**, both
 included; a list for **Type**, **Action** and **Synchro** ("Non envoyé" for a change that Google never received, such as
 the one of a sample customer); a text for **Client** and **Par**, which matches any part of the name or address and
-suggests those of the history. The filters search the whole history kept, not only the lines shown, and the button hides
-them again, which clears them.
+suggests those of the history; "Client supprimé" finds the changes of the deleted customers. The filters search the
+whole history kept, not only the lines shown, and the button hides them again, which clears them.
 
 ![The history filters: only the appointments](docs/images/history-filters.png)
 

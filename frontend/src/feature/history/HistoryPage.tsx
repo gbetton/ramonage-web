@@ -9,7 +9,7 @@ import pageHeader from '../../ui/PageHeader.module.css';
 import styles from './HistoryPage.module.css';
 import { shortDateTime } from '../contacts/syncDates';
 import { useContactSync } from '../contacts/useContactSync';
-import { actionText, authorQuery, authorText, detailText } from './historyText';
+import { actionText, asksDeletedCustomers, authorQuery, authorText, detailText } from './historyText';
 import { ACTIONS, historyQuery, NO_FILTERS, SUBJECTS, SYNCS, type HistoryFilters } from './historyFilters';
 import { useHistory, useHistorySuggestions, useRetryCalendarSync, type HistoryEntry } from './useHistory';
 
@@ -65,6 +65,19 @@ function RetryButton({ appointmentId, retrying }: { appointmentId: string; retry
   );
 }
 
+/** The customer of a change, or that they are deleted since; a dash for an older change whose customer is not known. */
+function CustomerCell({ entry }: { entry: HistoryEntry }) {
+  const { t } = useTranslation();
+  if (entry.customerName !== '') {
+    return <td className={styles.customer}>{entry.customerName}</td>;
+  }
+  return (
+    <td className={styles.forgotten}>
+      {t(entry.customerDeleted === true ? 'history.operations.deletedCustomer' : 'history.operations.none')}
+    </td>
+  );
+}
+
 function EntryRow({ entry }: { entry: HistoryEntry }) {
   const { t } = useTranslation();
   const none = t('history.operations.none');
@@ -74,7 +87,7 @@ function EntryRow({ entry }: { entry: HistoryEntry }) {
       <td className={entry.subject === 'appointment' ? styles.appointment : styles.subject}>
         {t(`history.operations.subject.${entry.subject}`)}
       </td>
-      <td className={styles.customer}>{entry.customerName}</td>
+      <CustomerCell entry={entry} />
       <td>{actionText(t, entry)}</td>
       <td className={styles.detail}>{detailText(t, entry) ?? none}</td>
       <td>
@@ -193,7 +206,10 @@ export function HistoryPage() {
   const [filters, setFilters] = useState(NO_FILTERS);
   const settled = useDebouncedValue(filters, FILTER_DELAY_MS);
   const suggestions = useHistorySuggestions(showFilters);
-  const query = historyQuery({ ...settled, by: authorQuery(t, settled.by, suggestions.data?.admins ?? []) });
+  const query = historyQuery(
+    { ...settled, by: authorQuery(t, settled.by, suggestions.data?.admins ?? []) },
+    asksDeletedCustomers(t, settled.customer, suggestions.data?.customers ?? []),
+  );
   const history = useHistory(query);
   const filtered = Object.keys(query).length > 0;
 
@@ -290,7 +306,12 @@ export function HistoryPage() {
                           id="history-customers"
                           label={t('history.filters.customer')}
                           value={filters.customer}
-                          suggestions={suggestions.data?.customers}
+                          suggestions={
+                            suggestions.data && [
+                              ...suggestions.data.customers,
+                              ...(suggestions.data.customersDeleted ? [t('history.operations.deletedCustomer')] : []),
+                            ]
+                          }
                           onChange={change('customer')}
                         />,
                       )}

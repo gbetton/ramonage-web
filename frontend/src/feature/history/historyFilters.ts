@@ -28,13 +28,14 @@ export const SUBJECTS = ['customer', 'appointment'] as const;
 export const ACTIONS = ['create', 'update', 'move', 'delete'] as const;
 export const SYNCS = ['succeeded', 'failed', 'none'] as const;
 
-/** The query that asks for the filters, without the empty ones. */
-export function historyQuery(filters: HistoryFilters): HistoryQuery {
+/** The query that asks for the filters, without the empty ones; with [customerDeleted], for no name. */
+export function historyQuery(filters: HistoryFilters, customerDeleted = false): HistoryQuery {
   const query: HistoryQuery = {};
   if (filters.from !== '') query.from = filters.from;
   if (filters.to !== '') query.to = filters.to;
   if (filters.subject !== '') query.subject = filters.subject;
-  if (filters.customer.trim() !== '') query.customer = filters.customer.trim();
+  if (customerDeleted) query.customerDeleted = true;
+  else if (filters.customer.trim() !== '') query.customer = filters.customer.trim();
   if (filters.action !== '') query.action = filters.action;
   if (filters.sync !== '') query.sync = filters.sync;
   if (filters.by.trim() !== '') query.by = filters.by.trim();
