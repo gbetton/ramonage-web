@@ -64,6 +64,8 @@ class SecurityConfig(
             .addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
             .addFilterAfter(ClosedCustomerGoogleSignInFilter(customerAccounts), CsrfFilter::class.java)
             .addFilterAfter(clientLimits, CsrfFilter::class.java)
+            // Last, so that a refused request opens no session.
+            .addFilterAfter(AppointmentPurposeFilter(), CsrfFilter::class.java)
             .build()
     }
 
