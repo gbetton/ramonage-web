@@ -16,6 +16,7 @@ enum class BackgroundWork(
     EMAILS("emails"),
     CUSTOMER_LINKS("customer-links"),
     PHONE_MESSAGES("phone-messages"),
+    ATTEMPT_ALERTS("attempt-alerts"),
 
     /**
      * What is done once a day, even when nobody uses the app, such as deleting what is too old: each feature has a

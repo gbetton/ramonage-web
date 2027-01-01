@@ -25,6 +25,7 @@ decided but not built yet is marked **planned**, with its issue.
 | **Phones of the administrators:** Firebase installation ID of the Android app, Google address of the administrator, date it was registered | Tell them about a new request | Legitimate interest: answer the customers quickly | Until they sign out of the app, lose their access, or Firebase no longer knows the phone, which is found out at the next message: in place | Google Cloud, Neon, Firebase Cloud Messaging |
 | **Sessions** of the administrators and of the customers: Google identity, or identifier of the customer, dates of the session | Stay signed in | Legitimate interest: secure the app | Ended after 30 minutes without use, the expired ones being deleted every night: in place | Google Cloud, Neon |
 | **Technical logs:** see [below](#technical-logs) | Find failures and abuse | Legitimate interest: security | 30 days in Google Cloud, "a few months" in Firebase Hosting: in place | Google Cloud, Firebase |
+| **Alerts on repeated attempts:** IP address, kind of attempt, time, and the customer if one is signed in; never what was typed | Tell the administrators of a possible attack | Legitimate interest: security | A day, then deleted the next night: in place. The email stays in the mailboxes of the administrators, and in the "Sent" folder of the connected account, until someone deletes it | Google Cloud, Neon, Gmail |
 | **Customer accounts:** the email address of the record, password hash and last sign-in | Let customers follow their appointments and invoices | Contract | As long as the customer's record, and deleted with it, or once the record has another address. The hash of a link by email works for 1 hour, and is deleted the next night; an address typed to get a link, a customer's or not, is deleted within seconds: in place | Google Cloud, Neon, Google (sign-in), the email provider |
 | **Invoices:** **planned** (#192, #194). Read from the invoicing tool, never stored by the app | Give customers their invoices | Legal obligation | 10 years from the end of the financial year, in the invoicing tool | The invoicing tool, Google Cloud |
 
@@ -75,7 +76,7 @@ and `XSRF-TOKEN`).
 | **Google sign-in** | The Google account of the administrators, and of the customers who choose it, when they sign in | Worldwide | **Missing:** Google handles the account of each person under its own [privacy policy](https://policies.google.com/privacy) |
 | **Address service** (IGN Géoplateforme, a French public body) | The addresses and towns typed, the customers' addresses, and the positions between which a road is measured, and the parts of the map shown; never a name nor a phone number, nor the IP address of the person | Not stated in its [terms](https://cartes.gouv.fr/cgu/) | **Missing:** the terms of this open service offer none |
 | **Google Maps** | From the Android app, the address of a customer or the stops of a round, when the administrator opens the route in it | Worldwide | **Missing:** Google handles it under its own [privacy policy](https://policies.google.com/privacy) |
-| **Gmail** | The email address of a customer and the text of the email, kept in the "Sent" folder of the connected account until someone deletes it | Worldwide | [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), to accept with the account (#214, #221) |
+| **Gmail** | The email address of a customer, or of an administrator for an alert, and the text of the email, kept in the "Sent" folder of the connected account until someone deletes it | Worldwide | [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), to accept with the account (#214, #221) |
 | **Invoicing tool:** **planned**, not chosen (#219) | Name, contact details and invoices of the customers | To check when it is chosen: in the European Union | **Missing** until the tool is chosen (#219, #221) |
 
 **Outside the European Union:** Google relies on the
@@ -100,5 +101,7 @@ map, and does not send it: only the parts of the map around it are asked for.
   never the one of a customer. A message that could not be sent to a phone is logged without the identifier of the phone.
 - **Firebase Hosting:** the IP addresses, [for a few months](https://firebase.google.com/support/privacy).
 - **Limits against abuse:** the IP address of a client, the email address typed to sign in or to get a link, and the
-  identifier of a customer who changes their phone number, are counted in memory only, for an hour at most. What is typed
-  is never written.
+  identifier of a customer who changes their phone number, are counted in memory only, for an hour at most. What is
+  typed is never written.
+- **Alert on repeated attempts:** the log tells which kind of attempt goes on far beyond a limit, without the IP
+  address. The back end also remembers in memory, for a day at most, that it told of this address.

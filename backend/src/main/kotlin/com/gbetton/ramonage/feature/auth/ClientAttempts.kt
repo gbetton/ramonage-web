@@ -30,6 +30,13 @@ class ClientAttempts(
         return ++current.attempts
     }
 
+    /** Whether [client] already made all the attempts of the period; counts none. */
+    @Synchronized
+    fun reached(client: String): Boolean {
+        forgetEndedPeriods(clock.instant())
+        return (periods[client]?.attempts ?: 0) >= max
+    }
+
     /** Starts the count of [client] again, as if it had not tried yet. */
     @Synchronized
     fun forget(client: String) {

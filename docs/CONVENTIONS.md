@@ -133,6 +133,12 @@ Details:
   Cloud Run, which anyone can also call directly, adds the address of its caller at the end. So the last address is the
   client, or the one before when the last is a proxy of Firebase Hosting. An attack from very many addresses stays
   possible.
+- **Alert on repeated attempts:** when a client address reaches twice one of these limits, each administrator gets an
+  e-mail from the app, as a person stops once told to wait and a robot goes on. The `alert` feature sends it in the
+  background, once a day for each address and kind of attempt, and 20 times a day at most in all, so that an attack from
+  many addresses does not use up what Gmail lets the app send. It tells the kind of attempt, the time, the address and
+  the signed-in customer, never what was typed; the log tells only the kind. Cloud Monitoring, which tells of a failed
+  backup, was left out: Google plans to charge for each alert from September 2027.
 - **Hidden field:** the callback form has a `subject` field that visitors do not see; a robot that fills it in gets 400,
   and the form shows its usual message of a failed sending, so that a visitor whose browser filled it knows it.
 - **Administrators:** an account can sign in if it is the primary administrator of the instance's configuration or
@@ -148,25 +154,24 @@ Details:
   `api-adresse.data.gouv.fr` in January 2026) for at most five addresses, and gives up after three seconds: the
   address can always be typed in full. The front end waits for a pause in the typing before asking.
 - **Background work:** what there is to do waits in the database, and each run does all of it: the addresses not located
-  yet, and the `contact_sync_queue`, `calendar_sync_queue`, `email_queue` and `phone_message_queue` tables for Google
-  Contacts, Google Calendar, the emails and the messages to the phones, written in the same transaction as the customer,
-  the appointment or the request, and `customer_link_request` for
-  the addresses that asked for a link. Locally, the work runs in the back
-  end itself, on one thread per kind of work. On Cloud Run, which barely runs the back end once a response is sent, a
-  queue set by `ramonage.background.cloud-tasks.*` has it done: each change creates a Cloud Tasks task (through its REST
-  API, with the token of the service account that Cloud Run runs the back end as), which calls `POST /tasks/<work>` with
-  an ID token of the tasks' service account; the back end checks that token with Google's library, and answers once the
-  work is done, so that Cloud Run keeps it running meanwhile. A failed call is tried again by Cloud Tasks, which waits
-  up to 30 minutes for an answer (`dispatchDeadline`), the longest it allows; the Cloud Run service must let a request
-  last as long (`gcloud run deploy --timeout=1800`, set by the deployment), else a long catch-up is cut after 5 minutes.
-  A run holds a PostgreSQL advisory lock on a connection of its own, so that a kind of work never runs twice at once,
-  even when Cloud Tasks calls again during a long run: such a call is answered 409, and tried again later. A task that
-  cannot be created leaves the work waiting for the next change, start or night. Each start asks for all that waits
+  yet, and the `contact_sync_queue`, `calendar_sync_queue`, `email_queue`, `phone_message_queue` and
+  `attempt_alert_email` tables for Google Contacts, Google Calendar, the emails, the messages to the phones and the
+  alerts to the administrators, written in the same transaction as the customer, the appointment or the request, and
+  `customer_link_request` for the addresses that asked for a link. Locally, the work runs in the back end itself, on one
+  thread per kind of work. On Cloud Run, which barely runs the back end once a response is sent, a queue set by
+  `ramonage.background.cloud-tasks.*` has it done: each change creates a Cloud Tasks task (through its REST API, with
+  the token of the service account that Cloud Run runs the back end as), which calls `POST /tasks/<work>` with an ID
+  token of the tasks' service account; the back end checks that token with Google's library, and answers once the work
+  is done, so that Cloud Run keeps it running meanwhile. A failed call is tried again by Cloud Tasks, which waits up to
+  30 minutes for an answer (`dispatchDeadline`), the longest it allows; the Cloud Run service must let a request last as
+  long (`gcloud run deploy --timeout=1800`, set by the deployment), else a long catch-up is cut after 5 minutes. A run
+  holds a PostgreSQL advisory lock on a connection of its own, so that a kind of work never runs twice at once, even
+  when Cloud Tasks calls again during a long run: such a call is answered 409, and tried again later. A task that cannot
+  be created leaves the work waiting for the next change, start or night. Each start asks for all that waits
   (`BackgroundCatchUp`) before the web server opens its port: Cloud Run then takes the back end for started, and leaves
   it too little CPU to reach Cloud Tasks. These tasks call the back end 30 seconds later, once it answers; the first one
-  that cannot be created ends the catch-up, so as not to hold back the start. The nightly job
-  asks again for all that waits, with the daily work, which fails when Cloud Tasks still cannot be reached: the job then
-  tries again.
+  that cannot be created ends the catch-up, so as not to hold back the start. The nightly job asks again for all that
+  waits, with the daily work, which fails when Cloud Tasks still cannot be reached: the job then tries again.
 - **Daily work:** each feature that has something to do every day has a `BackgroundWorker` of its own for
   `BackgroundWork.DAILY`; one that fails does not stop the others. On Cloud Run, the nightly job
   ([`backup.sh`](../backup/backup.sh)) calls `POST /tasks/daily` before the backup, with an ID token of its own service

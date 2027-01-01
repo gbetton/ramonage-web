@@ -109,6 +109,7 @@ flowchart TD
   phone --> appointmentrequest & callback & background & admin
   sample --> callback & services
   appointment --> services
+  alert --> admin & background & customer & email
   email --> background & contacts & admin & company & customer
 ```
 
@@ -129,6 +130,7 @@ flowchart TD
 | `waiting` | How many callback and appointment requests wait for the administrators, for the menu of the app: no table |
 | `phone` | The phones of the administrators, and the messages that tell them about a new callback or appointment request |
 | `email` | The queue of the emails, and their sending through the connection of `contacts` to Google; `admin` tells whom a test may write to. Also what the emails about the visits share: the address of the customer, the links to their space and the contact address of the company |
+| `alert` | The emails that tell the administrators of a client that goes on far beyond a limit |
 | `invoice` | The link between a customer and the invoicing tool, and what is read from it |
 | `notice` | What the administrators are told until they dismiss it |
 | `retention` | The customers inactive for too long |
@@ -136,7 +138,7 @@ flowchart TD
 - **Dependencies (tested):** `FeatureDependenciesTest` lists which features each feature may import. A new feature, or
   a new dependency, is added there and here. Nothing depends on `customerspace`. To be told of a change, listen to its
   event (`CustomerChanged`, `CustomerDeleting`, `AppointmentChanged`, `CallbackRequested`, `AppointmentRequested`,
-  `AdminRemoved`) rather than have the feature call you.
+  `AdminRemoved`, `AttemptsRepeated`) rather than have the feature call you.
 - **Customer routes (tested):** `customerspace` never imports an answer of the administrators, only the `Space...`
   models of the contract. The customer comes from the session (`signedInCustomer()`), and anything that is not theirs
   answers 404.
@@ -189,6 +191,8 @@ erDiagram
   admin_notice
   email_queue
   admin_phone ||--o{ phone_message_queue : "is told by"
+  customer |o--o{ attempt_alert : "is signed in for"
+  attempt_alert ||--o{ attempt_alert_email : "is told by"
   customer_link_request
   service_duration
   customer_nearness
@@ -210,6 +214,7 @@ erDiagram
 | `email_queue` | The kind of email, the customer, and the change of the history that it tells, if any; never the address nor the text | Deleted (cascade) |
 | `admin_phone` | The Firebase installation ID of a phone, and the administrator who signed in on it | Does not apply |
 | `phone_message_queue` | The kind of request and the phone to tell, nothing about the customer | Does not apply: emptied once sent |
+| `attempt_alert`, `attempt_alert_email` | The kind of attempt, the IP address, when, and the signed-in customer, for a day; the administrators still to be told | Deleted if they were signed in (cascade) |
 | `change_log`, `contact_sync`, `calendar_sync` | The identifier of the customer, new in `change_log` and `calendar_sync`, without a foreign key | Kept without the name, which is erased by that identifier (#205) |
 | `company_settings` | A single row: the phone number and the contact address of the company | Does not apply |
 | `site_opening` | A single row: whether the public site and the customer account are open, and who last changed them | Does not apply |
@@ -340,8 +345,8 @@ single transaction.
 ## Background and daily work
 
 - What is new follows the existing way: the work waits in a table, written in the same transaction as its cause, and a
-  `BackgroundWorker` does it all. Four kinds are added to `BackgroundWork`: `EMAILS`, `CUSTOMER_LINKS`,
-  `PHONE_MESSAGES` and `DAILY`.
+  `BackgroundWorker` does it all. Five kinds are added to `BackgroundWork`: `EMAILS`, `CUSTOMER_LINKS`,
+  `PHONE_MESSAGES`, `ATTEMPT_ALERTS` and `DAILY`.
 - **Emails:** `email_queue` keeps the kind, the customer and the change of the history to tell, if any, and the text is
   written when it is sent, by the feature that asked for it: its `EmailWriter`. A failure is tried again, up to 10 times
   in all, then logged without the address or the text. Except in production, an email only goes to the address of an
@@ -355,8 +360,8 @@ single transaction.
   knows is removed, and so are those of an administrator who loses their access, which is checked again at each sending.
   Without a Firebase project, as locally by default, the messages are only logged.
 - **Every day,** each feature removes what is too old, in a worker of its own for `DAILY`: the history (#206), the
-  callback requests (#203), the expired links, the expired sessions (#264), the inactive customers
-  (#204). One that fails does not stop the others. Locally, it runs when the back end starts.
+  callback requests (#203), the expired links, the expired sessions (#264), the alerts on repeated attempts (#321), the
+  inactive customers (#204). One that fails does not stop the others. Locally, it runs when the back end starts.
 - The periods, decided by the owner (#220), are constants of the code, listed in [PERSONAL_DATA.md](PERSONAL_DATA.md).
 
 ## Limits against abuse
@@ -372,6 +377,10 @@ limits already accepted in CONVENTIONS.md ("Limits by client"). What is counted 
 | Passwords, and returns from Google | Client address, and email address for the passwords | 20 and 10 in an hour, in place |
 | Links by email | Client address, and email address | 5 and 3 in an hour, in place |
 | Changes of phone number by the customers | Client address, and customer | 20 and 5 in an hour, in place |
+
+`ClientLimit`, in `auth`, counts by address, and publishes `AttemptsRepeated` once an address reaches twice its limit.
+The `alert` feature then emails the administrators, as chosen by the owner (#321): see CONVENTIONS.md, "Alert on
+repeated attempts".
 
 The count of the passwords by email address, a customer's or not, stops an attack on an account that comes from many
 network addresses. It also lets someone keep a customer from signing in for up to an hour. The customer has a way out:

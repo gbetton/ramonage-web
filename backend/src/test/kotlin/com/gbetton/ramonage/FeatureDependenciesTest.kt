@@ -86,6 +86,7 @@ class FeatureDependenciesTest {
                 "absence" to setOf("auth"),
                 "address" to emptySet(),
                 "admin" to setOf("auth", "instance"),
+                "alert" to setOf("admin", "auth", "background", "customer", "email"),
                 "appointment" to setOf("auth", "customer", "history", "location", "services"),
                 "appointmentemail" to setOf("appointment", "email", "history"),
                 "appointmentrequest" to
