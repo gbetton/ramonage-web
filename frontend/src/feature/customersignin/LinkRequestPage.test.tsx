@@ -83,6 +83,39 @@ describe('LinkRequestPage', () => {
     expect(calls(fetchMock)).toEqual(['GET /api/company']);
   });
 
+  it('tells whoever types a Gmail address that Google needs no password, until the link is sent', async () => {
+    renderPage({ 'POST /customer-sign-in/link': accepted });
+    const field = screen.getByLabelText('Adresse e-mail');
+
+    await userEvent.type(field, 'camille@gmail.co');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await userEvent.type(field, 'm');
+
+    expect(screen.getByRole('status')).toHaveTextContent('Vous avez une adresse Gmail');
+    expect(screen.getByRole('link', { name: 'Se connecter avec Google' })).toHaveAttribute(
+      'href',
+      '/oauth2/authorization/google-customer',
+    );
+
+    await userEvent.type(field, '{Enter}');
+    expect(await screen.findByText(/un lien vient d'y être envoyé/)).toBeInTheDocument();
+    expect(screen.queryByText(/adresse Gmail/)).not.toBeInTheDocument();
+  });
+
+  it('says nothing of Google to a customer who forgot their password', async () => {
+    renderPage({}, <LinkRequestPage forgotten />);
+
+    await userEvent.type(screen.getByLabelText('Adresse e-mail'), 'camille@gmail.com');
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('leads back to the sign-in', () => {
+    renderPage({});
+
+    expect(screen.getByRole('link', { name: 'Retour' })).toHaveAttribute('href', '/espace-client/connexion');
+  });
+
   it('tells to wait after too many links', async () => {
     renderPage({ 'POST /customer-sign-in/link': () => new Response(null, { status: 429 }) });
     await screen.findByRole('link', { name: /Écrire/ });

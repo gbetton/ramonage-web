@@ -76,6 +76,11 @@ administrators' phones.
   visit; `App.tsx` itself only imports the addresses of the pages **(tested)**. When that file cannot be downloaded,
   `AreaErrorScreen` offers to try again.
 - What two areas need moves to `ui/` (a component) or `common/` (logic); it is not imported from one area by another.
+- The appointment panel of the home page and the sign-in of the customers share `CompanyPanelLayout`, as chosen by the
+  owner (#296): going from one to the other only changes the white panel. `?pour=rendez-vous` in the address opens that
+  panel, and tells the sign-in that the customer wants an appointment, to lead them to the free slots rather than to
+  their space (`common/appointmentPurpose.ts`). Through Google, the session keeps it (`AppointmentPurpose`), since
+  Google only sends back what Spring Security gave it.
 - `RequirePublicSite` goes around every public page: it asks `GET /api/session` whether the public site is open, and
   sends everybody to the administrators' app while it is closed. The pages wait for that answer, under the logo and the
   name of the company, even when the back end is asleep: keeping the last answer in the browser could show a closed site

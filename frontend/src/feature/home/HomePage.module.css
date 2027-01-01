@@ -1,99 +1,98 @@
-/* On a wide screen, the company on the dark side and the panel beside it; below it on a phone. */
+/* The name and the buttons at the top, then the title and the activities across the whole width. */
 .page {
   min-height: 100vh;
-  display: flex;
-  flex-wrap: wrap;
+  box-sizing: border-box;
+  padding: 32px clamp(20px, 4vw, 56px) 20px;
+  display: grid;
+  grid-template:
+    'brand actions' auto
+    'title title' 1fr
+    'activities activities' auto
+    'admin admin' 1fr / 1fr auto;
+  gap: 32px 24px;
   background: var(--color-soot);
   color: var(--color-stone-50);
 }
 
-.presentation {
-  flex: 999 1 520px;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: clamp(24px, 4vw, 48px) clamp(20px, 4vw, 56px);
-  display: flex;
-  flex-direction: column;
-  gap: 36px;
+.page > :last-child {
+  grid-area: admin;
+  align-self: end;
 }
 
-.content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 36px;
+.brand {
+  grid-area: brand;
+  align-self: center;
 }
 
 .title {
-  margin: 0 0 16px;
-  max-width: 14em;
-  font-size: clamp(36px, 4.4vw, 56px);
+  grid-area: title;
+  align-self: end;
+  margin: 0;
+  font-size: clamp(36px, 4.2vw, 54px);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
-.intro {
-  margin: 0;
-  max-width: 46ch;
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--color-stone-300);
+.actions {
+  grid-area: actions;
+  display: flex;
+  gap: 12px;
 }
 
-.side {
-  flex: 1 1 440px;
-  min-width: 0;
+.activities {
+  grid-area: activities;
+}
+
+/* Two links that look like buttons, of the same size. */
+.action {
   box-sizing: border-box;
-  padding: clamp(20px, 3vw, 32px) clamp(20px, 3.5vw, 48px);
+  flex: 0 0 272px;
   display: flex;
-  flex-direction: column;
-  gap: 24px;
-  background: #ffffff;
-  color: var(--color-soot);
-}
-
-.panel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.footer {
-  padding-top: 12px;
-  border-top: 1px solid var(--color-stone-300);
-  display: flex;
-  justify-content: flex-end;
-}
-
-/*
- * On a phone, upright or sideways: the administrators use the mobile app there. A touch screen as the main pointer, so
- * that a narrow window on a computer keeps the link; small on one side, so that a tablet keeps it too.
- */
-@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
-  .footer {
-    display: none;
-  }
-}
-
-.adminLink {
-  min-height: var(--size-touch);
-  display: inline-flex;
   align-items: center;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-stone-700);
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
 }
 
-.adminLink:hover {
-  color: var(--color-soot);
+.appointment {
+  composes: action;
+  composes: primaryLarge from '../../ui/Button.module.css';
 }
 
-.adminLink:focus-visible {
-  outline: 3px solid var(--color-ember-light);
-  outline-offset: 2px;
-  border-radius: 4px;
+.customerSpace {
+  composes: action;
+  composes: outlineLarge from '../../ui/Button.module.css';
+}
+
+.customerSpace svg {
+  flex: none;
+  color: var(--color-ember-bright);
+}
+
+/* The buttons no longer fit beside the name: they go under the title, the appointment first. */
+@media (max-width: 940px) {
+  .page {
+    grid-template:
+      'brand' auto
+      'title' auto
+      'actions' auto
+      'activities' auto
+      'admin' 1fr / minmax(0, 1fr);
+    padding-top: 24px;
+    gap: 28px;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .action {
+    flex: 1 1 272px;
+  }
+
+  .appointment {
+    order: -1;
+  }
 }

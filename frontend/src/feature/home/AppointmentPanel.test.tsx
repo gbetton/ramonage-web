@@ -2,14 +2,15 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
-import { HomePanel } from './HomePanel';
+import { AppointmentPanel } from './AppointmentPanel';
 
 const stored = () => new Response(null, { status: 204 });
 
 function renderPanel({
   callback = stored,
   phone,
-}: { callback?: ApiResponses[string]; phone?: string | undefined } = {}) {
+  signInPath,
+}: { callback?: ApiResponses[string]; phone?: string | undefined; signInPath?: string } = {}) {
   const sent: unknown[] = [];
   stubApi({
     'POST /callback': async (request) => {
@@ -17,16 +18,19 @@ function renderPanel({
       return callback(request);
     },
   });
-  renderRoutes([{ path: '/', element: <HomePanel companyPhone={phone} customerSignInPath={undefined} /> }], '/');
+  renderRoutes(
+    [
+      { path: '/panneau', element: <AppointmentPanel companyPhone={phone} customerSignInPath={signInPath} /> },
+      { path: '/', element: <p>Accueil</p> },
+    ],
+    '/panneau',
+  );
   return sent;
 }
 
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 
-async function openForm() {
-  await click('Prendre un rendez-vous');
-  await click(/Je suis un nouveau client/);
-}
+const openForm = () => click(/Être rappelé/);
 
 async function fill({
   services = ['Ramonage'],
@@ -44,7 +48,7 @@ async function fill({
   await userEvent.type(screen.getByLabelText('Commune'), town);
 }
 
-describe('HomePanel', () => {
+describe('AppointmentPanel', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -75,7 +79,7 @@ describe('HomePanel', () => {
     ]);
 
     await click('Fermer');
-    expect(screen.getByRole('button', { name: 'Prendre un rendez-vous' })).toHaveFocus();
+    expect(screen.getByText('Accueil')).toBeInTheDocument();
   });
 
   it('sends both services, in the same order whichever is chosen first', async () => {
@@ -238,32 +242,40 @@ describe('HomePanel', () => {
     );
   });
 
-  it('offers to call only when the number is known', async () => {
+  it('offers to call only when the number is known', () => {
     renderPanel({ phone: '06 39 98 12 34' });
-    await click('Prendre un rendez-vous');
 
-    const call = screen.getByRole('link', { name: /Je préfère appeler/ });
+    const call = screen.getByRole('link', { name: /Appeler/ });
     expect(call).toHaveAttribute('href', 'tel:0639981234');
     expect(within(call).getByText('06 39 98 12 34')).toBeInTheDocument();
   });
 
-  it('goes back one step at a time, and keeps the focus in the panel', async () => {
-    renderPanel();
-    await click('Prendre un rendez-vous');
-    expect(screen.getByRole('heading', { name: 'Prendre un rendez-vous' })).toHaveFocus();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  it('offers to sign in first, for an appointment, while the customers can', () => {
+    renderPanel({ phone: '06 39 98 12 34', signInPath: '/espace-client/connexion' });
 
-    await click(/Je suis un nouveau client/);
-    expect(screen.getByRole('heading', { name: 'Nouveau client ? On vous appelle' })).toHaveFocus();
-
-    await click('Retour');
-    await click('Retour');
-    expect(screen.getByRole('button', { name: 'Prendre un rendez-vous' })).toHaveFocus();
+    const [, signIn, call] = screen.getAllByRole('link');
+    expect(signIn).toHaveAccessibleName(/^Me connecter/);
+    expect(signIn).toHaveAttribute('href', '/espace-client/connexion?pour=rendez-vous');
+    expect(call).toHaveAccessibleName(/^Appeler/);
   });
 
-  it('does not take the focus when the page opens', () => {
+  it('only offers to be called back without a sign-in nor a number', () => {
     renderPanel();
 
-    expect(document.body).toHaveFocus();
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Retour']);
+    expect(screen.getByRole('button', { name: /Être rappelé/ })).toBeInTheDocument();
+  });
+
+  it('goes back one step at a time, and keeps the focus in the panel', async () => {
+    renderPanel();
+    expect(screen.getByRole('heading', { name: 'Prendre un rendez-vous' })).toHaveFocus();
+
+    await openForm();
+    expect(screen.getByRole('heading', { name: 'Être rappelé' })).toHaveFocus();
+
+    await click('Retour');
+    expect(screen.getByRole('heading', { name: 'Prendre un rendez-vous' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('link', { name: 'Retour' }));
+    expect(screen.getByText('Accueil')).toBeInTheDocument();
   });
 });

@@ -9,9 +9,10 @@
   flex: 1;
   min-width: 0;
   box-sizing: border-box;
-  padding: 48px 56px;
+  padding: 46px clamp(20px, 4vw, 56px);
   display: flex;
   flex-direction: column;
+  gap: 36px;
 }
 
 .content {
@@ -19,36 +20,40 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 16px;
+  gap: 36px;
 }
 
 .title {
   margin: 0;
-  max-width: 8em;
-  font-size: 54px;
+  max-width: 14em;
+  font-size: clamp(36px, 4.2vw, 54px);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
-}
-
-.intro {
-  margin: 0;
-  max-width: 46ch;
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--color-stone-300);
   text-wrap: balance;
 }
 
+.activities {
+  max-width: 800px;
+}
+
 .side {
-  flex: 0 0 500px;
+  flex: 0 0 440px;
   box-sizing: border-box;
-  padding: 48px;
+  padding: 32px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  background: #ffffff;
+  color: var(--color-soot);
+}
+
+.panel {
+  flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: #ffffff;
-  color: var(--color-soot);
+  gap: 16px;
 }
 
 /* On a phone, only the name of the company stays above the panel; the title is still read by screen readers. */
@@ -63,7 +68,7 @@
   }
 
   .content {
-    /* As ui/VisuallyHidden.module.css, which cannot be used for a width only. */
+    /* As VisuallyHidden.module.css, which cannot be used for a width only. */
     position: absolute;
     width: 1px;
     height: 1px;
@@ -72,9 +77,16 @@
     white-space: nowrap;
   }
 
+  .activities {
+    display: none;
+  }
+
   .side {
     flex: 1;
-    padding: 32px 20px;
+    padding: 20px 20px 32px;
+  }
+
+  .panel {
     justify-content: flex-start;
   }
 }

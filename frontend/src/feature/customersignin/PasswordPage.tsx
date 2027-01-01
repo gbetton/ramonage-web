@@ -25,7 +25,7 @@ export function PasswordPage({ forgotten = false }: { forgotten?: boolean }) {
     return <LinkRequestPage forgotten={forgotten} />;
   }
   return (
-    <CustomerSignInLayout>
+    <CustomerSignInLayout backPath={CUSTOMER_SIGN_IN_PATH}>
       {/* Another link opened in the same tab starts again. */}
       <PasswordForm
         key={token}
