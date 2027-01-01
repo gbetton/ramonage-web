@@ -66,6 +66,18 @@ describe('PrivacyPolicyPage', () => {
     );
   });
 
+  it('tells what the record of processing activities says of the customers', () => {
+    renderPage({});
+
+    const uses = part('Ce que nous utilisons, pourquoi et combien de temps');
+    expect(uses).toHaveTextContent("ou après la création de votre fiche s'il n'y a ni l'un ni l'autre");
+    expect(uses).toHaveTextContent(
+      'la prestation convenue avec vous, même sans contrat écrit, ou votre demande avant celle-ci',
+    );
+    expect(part("Hors de l'Union européenne")).toHaveTextContent('sur son accord de traitement des données');
+    expect(screen.getByText(/sauf si un rendez-vous est prévu ou en cours/)).toBeInTheDocument();
+  });
+
   it('asks to write by post while no contact address is set', () => {
     renderPage({});
 

@@ -164,7 +164,7 @@
         "title": "Vous demandez à être rappelé",
         "data": "Nom, prénom, téléphone, commune, prestation souhaitée et types d'insert.",
         "purpose": "Vous rappeler et convenir d'un rendez-vous.",
-        "basis": "Base légale : votre demande, avant un éventuel contrat.",
+        "basis": "Base légale : votre demande, avant une éventuelle prestation.",
         "period": "6 mois après votre demande.",
         "note": "Seuls les types d'insert sont facultatifs : sans le reste, nous ne pouvons pas vous rappeler."
       },
@@ -172,15 +172,15 @@
         "title": "Vous êtes client",
         "data": "Nom, téléphone, adresse e-mail, adresse et sa position sur la carte, appareils et conduits, rendez-vous, demandes de rendez-vous et notes utiles à nos visites.",
         "purpose": "Préparer nos visites et intervenir chez vous.",
-        "basis": "Base légale : le contrat qui nous lie.",
-        "period": "3 ans après votre dernier rendez-vous ou votre dernière connexion.",
+        "basis": "Base légale : la prestation convenue avec vous, même sans contrat écrit, ou votre demande avant celle-ci.",
+        "period": "3 ans après votre dernier rendez-vous ou votre dernière connexion, ou après la création de votre fiche s'il n'y a ni l'un ni l'autre.",
         "note": "Sans vos coordonnées ni votre adresse, nous ne pouvons pas intervenir."
       },
       "account": {
         "title": "Vous avez un espace client",
         "data": "Adresse e-mail, mot de passe, enregistré sous une forme que personne ne peut lire, et date de votre dernière connexion.",
         "purpose": "Vous laisser suivre vos rendez-vous et en demander.",
-        "basis": "Base légale : le contrat qui nous lie.",
+        "basis": "Base légale : la prestation convenue avec vous, même sans contrat écrit.",
         "period": "Aussi longtemps que votre fiche client.",
         "note": "L'espace client est facultatif. Si vous vous connectez avec Google, Google applique aussi ses propres règles."
       },
@@ -202,7 +202,7 @@
     "transfers": {
       "title": "Hors de l'Union européenne",
       "places": "Le site est hébergé en Belgique et la base de données en Allemagne. Google et certains sous-traitants de Neon peuvent aussi traiter des données hors de l'Union européenne, notamment aux États-Unis.",
-      "safeguards": "Ces transferts sont encadrés par l'accord entre l'Union européenne et les États-Unis (Data Privacy Framework) pour Google, et par les clauses contractuelles types de la Commission européenne pour Databricks. Vous pouvez nous en demander une copie."
+      "safeguards": "Ces transferts sont encadrés. Google s'appuie sur l'accord entre l'Union européenne et les États-Unis (Data Privacy Framework) et, pour les autres pays, sur son accord de traitement des données. Databricks s'appuie sur les clauses contractuelles types de la Commission européenne. Vous pouvez nous en demander une copie."
     },
     "cookies": {
       "title": "Cookies",
@@ -216,8 +216,8 @@
       "restriction": "d'en limiter l'utilisation, ou de vous y opposer",
       "portability": "de les récupérer dans un format réutilisable ailleurs",
       "death": "de suivre vos consignes sur vos données après votre décès",
-      "how": "Écrivez à <email>{{email}}</email>. C'est gratuit, et nous répondons sous un mois. Dans votre espace client, vous pouvez aussi corriger vos coordonnées et supprimer votre compte vous-même.",
-      "howWithoutEmail": "Écrivez-nous par courrier. C'est gratuit, et nous répondons sous un mois. Dans votre espace client, vous pouvez aussi corriger vos coordonnées et supprimer votre compte vous-même.",
+      "how": "Écrivez à <email>{{email}}</email>. C'est gratuit, et nous répondons sous un mois. Dans votre espace client, vous pouvez aussi corriger vos coordonnées et supprimer votre compte vous-même, sauf si un rendez-vous est prévu ou en cours : contactez-nous alors.",
+      "howWithoutEmail": "Écrivez-nous par courrier. C'est gratuit, et nous répondons sous un mois. Dans votre espace client, vous pouvez aussi corriger vos coordonnées et supprimer votre compte vous-même, sauf si un rendez-vous est prévu ou en cours : contactez-nous alors.",
       "afterwards": "Après un effacement, nos sauvegardes gardent encore vos données 30 jours. Les e-mails déjà envoyés restent dans notre messagerie jusqu'à ce que nous les supprimions, ou que vous le demandiez."
     },
     "complaint": {
