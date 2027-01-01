@@ -1,24 +1,6 @@
-/* On one line, or the button under the title when both do not fit. */
-.card {
-  box-sizing: border-box;
-  padding: 20px 24px;
+/* Side by side, or one under the other when both do not fit. */
+.actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
-  background: #ffffff;
-  border: 1px solid var(--color-stone-200);
-  border-radius: 14px;
-}
-
-.heading {
-  display: flex;
-  flex-direction: column;
-}
-
-.title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  gap: 10px;
 }

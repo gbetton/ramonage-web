@@ -171,11 +171,12 @@ wrong password.
 ![The sign-in of the customers: the button to sign in with Google, the email address, the password, the link for a forgotten password, and the one to activate an account for the first sign-in](docs/images/customer-sign-in.png)
 
 The customer space greets the customer and shows the date, the time, the services and the address of their next
-appointment, when the last one took place and what for, then what their record holds: the phone number and the address
-under **Vos coordonnées**, the insert types, the heating systems and the connecting flue pipe under **Vos appareils**.
-They stay signed in when they reload the page; **Se déconnecter** ends the session, as do 30 minutes without use.
+appointment, when the last one took place and what for, then what their record holds: the phone number, the email address
+and the address under **Votre compte**, the insert types, the heating systems and the connecting flue pipe under **Vos
+appareils**. They stay signed in when they reload the page; **Se déconnecter** ends the session, as do 30 minutes without
+use.
 
-**Modifier** turns **Vos coordonnées** into a form in place, to change the phone number and the address, suggested while
+**Modifier** turns **Votre compte** into a form in place, to change the phone number and the address, suggested while
 typing, and **Vos appareils**, to choose the insert types, the heating systems and whether there is a connecting flue
 pipe, with the buttons of the customer record. The administrators then see the new values in the record, and the change
 in the [history](#history), made by "Client". While an appointment is planned, until it ends, the address cannot be
@@ -184,7 +185,7 @@ calling.
 
 The name of the company, at the top of the customer space and of its sign-in, leads back to the home page.
 
-![The customer space: the bar with the company and the sign-out button, the greeting and the button to ask for an appointment on a dark band, the last appointment with the link to all the past ones, then the contact details and the installation of the customer](docs/images/customer-space.png)
+![The customer space: the bar with the company and the sign-out button, the greeting and the button to ask for an appointment on a dark band, the last appointment with the link to all the past ones, then the account of the customer, with their contact details, and their appliances](docs/images/customer-space.png)
 
 **Tous vos rendez-vous passés**, under the last appointment, opens the list of all of them, the most recent first, by
 year, each with its day, its time and its services. The link only shows once an appointment has taken place.
@@ -234,10 +235,10 @@ chooses **Activer mon compte** receives an email that says so, and leads to **Mo
 A customer whose record gets another address is signed out, and signs in with the Google account of the new address, or
 chooses a password again with it.
 
-At the bottom of the space, under **Votre compte**, **Politique de confidentialité** opens the
-[privacy policy](#privacy-policy) in a new tab.
+**Politique de confidentialité**, at the bottom of each page of the space, opens the [privacy policy](#privacy-policy)
+in a new tab.
 
-**Supprimer mon compte**, beside it, deletes the account once confirmed, with the record, the
+**Supprimer mon compte**, under **Votre compte**, deletes the account once confirmed, with the record, the
 past appointments and the requests of the customer. The customer is signed out on all their devices, and a page says
 that the account is deleted. While an appointment is planned, the account cannot be deleted: a message gives its date,
 and asks to call to cancel it first.

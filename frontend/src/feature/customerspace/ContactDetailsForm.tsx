@@ -6,8 +6,6 @@ import { formFields } from '../../ui/formFields';
 import fieldStyles from '../../ui/FormFields.module.css';
 import { PhoneInput } from '../../ui/PhoneInput';
 import { SpaceAddressInput } from '../address/AddressInput';
-import { EditableCard } from './EditableCard';
-import { SpaceField } from './SpaceCard';
 import { SpaceForm } from './SpaceForm';
 import {
   SpaceAppointmentPlannedError,
@@ -18,33 +16,6 @@ import {
 } from './useSaveSpaceCustomer';
 import type { SpaceCustomer } from './useSpaceCustomer';
 import { visitInSentence } from './visitText';
-
-interface ContactDetailsCardProps {
-  contactDetails: ContactDetails;
-  /** The appointment that keeps the address from being changed, until it ends. */
-  nextAppointment: SpaceCustomer['nextAppointment'];
-}
-
-/** How to reach the customer and where to go, which they can change. */
-export function ContactDetailsCard({ contactDetails, nextAppointment }: ContactDetailsCardProps) {
-  const { t } = useTranslation();
-  const { phone, address } = contactDetails;
-  return (
-    <EditableCard
-      title={t('customerSpace.contactDetails')}
-      editLabel={t('customerSpace.editContactDetails')}
-      fields={
-        <>
-          <SpaceField label={t('customers.field.phone')}>{phone}</SpaceField>
-          <SpaceField label={t('customers.field.address')}>{address}</SpaceField>
-        </>
-      }
-      form={(close) => (
-        <ContactDetailsForm initial={{ phone, address }} nextAppointment={nextAppointment} onClose={close} />
-      )}
-    />
-  );
-}
 
 const FIELD_ORDER = ['phone', 'address'] as const;
 type Field = (typeof FIELD_ORDER)[number];
@@ -76,11 +47,13 @@ function validate(values: ContactDetails): Partial<Record<Field, FieldError>> {
 
 interface ContactDetailsFormProps {
   initial: ContactDetails;
+  /** The appointment that keeps the address from being changed, until it ends. */
   nextAppointment: SpaceCustomer['nextAppointment'];
   onClose: () => void;
 }
 
-function ContactDetailsForm({ initial, nextAppointment, onClose }: ContactDetailsFormProps) {
+/** How to reach the customer and where to go, as they change it. */
+export function ContactDetailsForm({ initial, nextAppointment, onClose }: ContactDetailsFormProps) {
   const { t } = useTranslation();
   const formId = useId();
   const [typed, setTyped] = useState(initial);
