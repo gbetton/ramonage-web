@@ -11,6 +11,13 @@
   color: var(--color-stone-600);
 }
 
+.dataUse {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-stone-600);
+}
+
 .sent {
   display: flex;
   flex-direction: column;

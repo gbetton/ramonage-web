@@ -132,8 +132,9 @@ to the app instead.
 
 To be called back, check **Ramonage**, **Nettoyage de toit** or both, give a last name, a first name, a phone number and
 a town, then choose **Demander un appel**. With **Ramonage**, the form also asks for the insert types, wood, gas or oil:
-the answer is optional. Towns are suggested while typing, with their department. The confirmation shows what was sent.
-The administrators find the request in [Demandes de rappel](#callback-requests).
+the answer is optional. Towns are suggested while typing, with their department. Above the button, a sentence tells what
+the data is for, with a link to the [privacy policy](#privacy-policy), which opens in a new tab: what was typed stays. The
+confirmation shows what was sent. The administrators find the request in [Demandes de rappel](#callback-requests).
 
 ![The form to be called back, in the panel of the home page: the services needed, with the insert types under chimney sweeping, then the last name and the first name](docs/images/callback-form.png)
 

@@ -403,6 +403,7 @@
     "phoneHint": "Par exemple 06 12 34 56 78",
     "town": "Commune",
     "trap": "Laissez ce champ vide",
+    "dataUse": "Ces informations servent seulement à vous rappeler et à convenir d'un rendez-vous. <policy>Politique de confidentialité</policy>",
     "submit": "Demander un appel",
     "error": {
       "servicesMissing": "Choisissez au moins un service.",
