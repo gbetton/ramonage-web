@@ -59,6 +59,18 @@
   background: var(--color-ember-wash);
 }
 
+/* Not worked, a public holiday or an absence of the whole day: a gray cell, kept when the day is chosen. */
+.day.notWorked,
+.day.notWorked.chosen,
+.day.notWorked.chosen:hover:not(:disabled) {
+  background: var(--color-stone-200);
+  color: var(--color-stone-600);
+}
+
+.day.notWorked:hover:not(:disabled) {
+  background: var(--color-stone-300);
+}
+
 .bars {
   display: flex;
   gap: 3px;

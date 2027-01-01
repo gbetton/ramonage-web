@@ -316,7 +316,9 @@ when it comes later, by the same rule as the colors below. A click on one choose
 calendar shows its month. When an appointment is changed, its own slot is not proposed. Then choose the day in the
 calendar, which opens on the month of the day proposed: **‹** and **›** change month. Under each day, a bar for its
 morning and one for its afternoon tell how busy it is: green when free, orange when it already has appointments, gray
-when it has no free time left; a day with no free time left at all is circled in gray. Once the customer is chosen, the
+when it has no free time left; a day with no free time left at all is circled in gray. A public holiday, or a day with an
+[absence](#administrators) of a whole day, is a gray cell without bars, whether a customer is chosen or not, but can
+still be chosen. Once the customer is chosen, the
 colors also tell where a visit would be near another one: a bar is green when the half-day has a free slot next to an
 appointment of that customer or of a customer near it, and orange when it has free slots but none near; a morning or an
 afternoon without any appointment is green, free for the visit, and a day with a green bar is circled in green. For the
@@ -348,7 +350,7 @@ both dates. When the customer has no email address, the confirmation says so, be
 phone number to call.
 
 ![The appointment form: the services, two free slots proposed, the availability calendar colored by
-proximity, and the chosen day with its free slots, near or not, a training absence grayed, its appointments with the
+proximity, with a day of absence and Christmas in gray, and the chosen day with its free slots, near or not, a training absence grayed, its appointments with the
 road to the next one and, next to a free slot, to the customer](docs/images/appointment-form.png)
 
 ### Appointment requests

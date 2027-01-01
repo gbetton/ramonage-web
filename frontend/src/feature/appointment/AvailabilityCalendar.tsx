@@ -26,7 +26,7 @@ interface AvailabilityCalendarProps {
   nearness: number;
 }
 
-/** The availability of a day, without proximity until a customer is chosen. */
+/** The availability of a day that is worked, without proximity until a customer is chosen. */
 interface DayState {
   morning: FreePeriod['availability'] | PeriodProximity;
   afternoon: FreePeriod['availability'] | PeriodProximity;
@@ -40,7 +40,8 @@ const SUNDAY = 0;
  * afternoon, green when free, orange when it already has appointments and gray when it has no free time left. Once a
  * customer is chosen, a bar is green when the half-day has a free slot near another appointment, and orange when it
  * has free slots but none near; a day with a near slot is circled in green. A day without free time is circled in
- * gray. Sundays cannot be chosen.
+ * gray. A day that is not worked, a public holiday or an absence of the whole day, is a gray cell without bars, and can
+ * still be chosen. Sundays cannot be chosen.
  */
 export function AvailabilityCalendar({
   id,
@@ -77,7 +78,9 @@ export function AvailabilityCalendar({
   // Only the roads that can change the colors: none for a day gone by, nor for a full half-day.
   const shownDates = new Set(days.filter(isShown).map(toIsoDate));
   const shownDays = (freeDays ?? []).filter(({ date }) => shownDates.has(date));
-  const others = customersBesideFreeSlots(shownDays);
+  // Nor for a day that is not worked, gray whatever its appointments.
+  const workedDays = shownDays.filter(({ worked }) => worked);
+  const others = customersBesideFreeSlots(workedDays);
   const isNear = useNearness(customerId, others, nearness);
   // Monday first: the days of the previous month are left blank.
   const blanks = (month.getDay() + 6) % 7;
@@ -87,8 +90,10 @@ export function AvailabilityCalendar({
   // Where the focus goes when the date is missing: the chosen day, or else the first one that can be chosen.
   const focusable = days.find(isChosen) ?? days.find((day) => !isDisabled(day));
 
+  const isNotWorked = (day: Date) => shownDays.some(({ date, worked }) => !worked && date === toIsoDate(day));
+
   function stateOf(day: Date): DayState | undefined {
-    const freeDay = shownDays.find(({ date }) => date === toIsoDate(day));
+    const freeDay = workedDays.find(({ date }) => date === toIsoDate(day));
     if (freeDay === undefined) {
       return undefined;
     }
@@ -98,7 +103,10 @@ export function AvailabilityCalendar({
     return { morning, afternoon, full: morning === 'full' && afternoon === 'full' };
   }
 
-  function availabilityText(availability: DayState | undefined) {
+  function availabilityText(day: Date, availability: DayState | undefined) {
+    if (isNotWorked(day)) {
+      return t('appointments.calendar.notWorked');
+    }
     if (availability === undefined) {
       return '';
     }
@@ -130,12 +138,13 @@ export function AvailabilityCalendar({
             styles.day,
             isChosen(day) ? styles.chosen : '',
             sameDay(day, today) ? styles.today : '',
+            isNotWorked(day) ? styles.notWorked : '',
             availability?.full === true ? styles.full : '',
             availability?.morning === 'near' || availability?.afternoon === 'near' ? styles.near : '',
           ].join(' ');
           const label = isSunday
             ? t('appointments.calendar.closed', { date: longDateText(day) })
-            : [longDateText(day), availabilityText(availability)].filter((text) => text !== '').join(' : ');
+            : [longDateText(day), availabilityText(day, availability)].filter((text) => text !== '').join(' : ');
           return (
             <button
               type="button"

@@ -232,6 +232,63 @@ describe('AvailabilityCalendar', () => {
     expect(new URL(request?.url ?? '').searchParams.getAll('to')).toEqual(['c5']);
   });
 
+  it('shows in gray, without bars, a day that is not worked, which can still be chosen', async () => {
+    stubApi({
+      'GET /free-slots': freeDaysOf([
+        freeDay('2026-12-24', { morning: fullPeriod, afternoon: fullPeriod, worked: false }),
+        freeDay('2026-12-25', { worked: false }),
+        freeDay('2026-12-28', {
+          morning: { availability: 'free', slots: slotsBetween('08:00', '12:00', { absence: {}, suggested: false }) },
+        }),
+      ]),
+    });
+    const onChange = vi.fn();
+    const calendar = renderCalendar('2026-12-08', onChange);
+
+    const christmas = await within(calendar).findByRole('button', {
+      name: 'vendredi 25 décembre 2026 : non travaillé',
+    });
+    expect(christmas.className).toMatch(/notWorked/);
+    expect(christmas.querySelector('[aria-hidden="true"]')).toBeNull();
+    // Even full of appointments.
+    const full = within(calendar).getByRole('button', { name: 'jeudi 24 décembre 2026 : non travaillé' });
+    expect(full.className).toMatch(/notWorked/);
+    expect(full.className).not.toMatch(/full/);
+    // An absence of a few hours changes nothing.
+    const partly = within(calendar).getByRole('button', {
+      name: 'lundi 28 décembre 2026 : matin libre, après-midi libre',
+    });
+    expect(partly.className).not.toMatch(/notWorked/);
+
+    await userEvent.click(christmas);
+    expect(onChange).toHaveBeenCalledWith('2026-12-25');
+  });
+
+  it('once a customer is chosen, keeps in gray a day that is not worked, without asking its roads', async () => {
+    const fetchMock = stubApi({
+      'GET /free-slots': freeDaysOf([
+        freeDay('2026-12-10', { morning: morningOf('c1') }),
+        freeDay('2026-12-24', { morning: morningOf('c3'), worked: false }),
+        freeDay('2026-12-25', { worked: false }),
+      ]),
+      'GET /customers/c2/distances': () => Response.json([{ customerId: 'c1', meters: 5000, seconds: 400 }]),
+      'GET /planning-settings': () => Response.json(defaultPlanningSettings),
+    });
+    const calendar = renderCalendar('2026-12-08', vi.fn(), undefined, 'c2');
+
+    await within(calendar).findByRole('button', {
+      name: 'jeudi 10 décembre 2026 : matin avec un créneau proche, après-midi avec un créneau proche',
+    });
+    for (const name of ['jeudi 24 décembre 2026 : non travaillé', 'vendredi 25 décembre 2026 : non travaillé']) {
+      const day = within(calendar).getByRole('button', { name });
+      expect(day.className).toMatch(/notWorked/);
+      expect(day.className).not.toMatch(/near/);
+      expect(day.querySelector('[aria-hidden="true"]')).toBeNull();
+    }
+    const request = fetchMock.mock.calls.find(([candidate]) => candidate.url.includes('/distances'))?.[0];
+    expect(new URL(request?.url ?? '').searchParams.getAll('to')).toEqual(['c1']);
+  });
+
   it('chooses a day, but never a Sunday', async () => {
     stubApi({ 'GET /free-slots': freeDaysOf() });
     const onChange = vi.fn();
