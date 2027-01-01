@@ -18,6 +18,8 @@ import org.springframework.web.filter.OncePerRequestFilter
  * administrator (see [signedInAdmin]). On failure, the browser goes back to the sign-in screen of the customers, which
  * shows why: `erreur=compte-inconnu` for an account that is no customer's, `erreur=echec` for any other failure, and
  * `erreur=trop-de-tentatives`, sent by [ClientLimitFilter], beyond the limit. The address is neither sent nor logged.
+ * A customer who came for an appointment (see [AppointmentPurposeFilter]) goes to the free slots rather than to the
+ * space, and still does when they try again after a failure.
  */
 class CustomerGoogleSignIn(
     private val customers: GoogleCustomers,
@@ -28,16 +30,17 @@ class CustomerGoogleSignIn(
         response: HttpServletResponse,
         authentication: Authentication,
     ) {
+        val wantsAppointment = AppointmentPurpose.takeFrom(request)
         val email = (authentication.principal as? OidcUser)?.takeIf { it.emailVerified == true }?.email
         val customerId = email?.let(customers::signIn)
         if (customerId == null) {
             log.warn("Refused the sign-in of a customer with Google: no record, or several, with this address")
-            response.sendRedirect(signInPage(UNKNOWN_ACCOUNT))
+            response.sendRedirect(signInPage(UNKNOWN_ACCOUNT, wantsAppointment))
             return
         }
         val customer = SignedInCustomer(customerId)
         openSession(UsernamePasswordAuthenticationToken.authenticated(customer, null, emptyList()), request, response)
-        response.sendRedirect(SPACE_PAGE)
+        response.sendRedirect(if (wantsAppointment) APPOINTMENT_REQUEST_PAGE else SPACE_PAGE)
     }
 
     override fun onAuthenticationFailure(
@@ -46,7 +49,7 @@ class CustomerGoogleSignIn(
         exception: AuthenticationException,
     ) {
         log.warn("The sign-in of a customer with Google failed: {}", exception.message)
-        response.sendRedirect(signInPage(FAILED))
+        response.sendRedirect(signInPage(FAILED, AppointmentPurpose.takeFrom(request)))
     }
 
     companion object {
@@ -57,8 +60,9 @@ class CustomerGoogleSignIn(
         const val START_PATH = "/oauth2/authorization/$REGISTRATION"
         const val RETURN_PATH = "/login/oauth2/code/$REGISTRATION"
 
-        /** The customer space, and its sign-in: the front end has the same addresses. */
+        /** The customer space, its free slots and its sign-in: the front end has the same addresses. */
         const val SPACE_PAGE = "/espace-client"
+        const val APPOINTMENT_REQUEST_PAGE = "/espace-client/rendez-vous"
         const val SIGN_IN_PAGE = "/espace-client/connexion"
 
         /** No customer record, or several, with the address of the account. */
@@ -70,8 +74,56 @@ class CustomerGoogleSignIn(
 
         private val log = LoggerFactory.getLogger(CustomerGoogleSignIn::class.java)
 
-        /** The sign-in screen of the customers, telling the [error]. */
-        fun signInPage(error: String): String = "$SIGN_IN_PAGE?erreur=$error"
+        /** The sign-in screen of the customers, telling the [error], and that they want an appointment if they do. */
+        fun signInPage(
+            error: String,
+            wantsAppointment: Boolean = false,
+        ): String = "$SIGN_IN_PAGE?erreur=$error" + if (wantsAppointment) "&${AppointmentPurpose.QUERY}" else ""
+    }
+}
+
+/**
+ * Whether a customer signs in to get an appointment. Google only sends back what Spring Security gave it, so the
+ * session keeps it meanwhile, like the state of the sign-in.
+ */
+object AppointmentPurpose {
+    private const val PARAMETER = "pour"
+    private const val APPOINTMENT = "rendez-vous"
+    private const val ATTRIBUTE = "customerWantsAppointment"
+
+    /** What tells it in an address: the front end reads and writes the same (appointmentPurpose.ts). */
+    const val QUERY = "$PARAMETER=$APPOINTMENT"
+
+    /** Keeps what the address of the [request] tells, in place of what an earlier sign-in left unfinished. */
+    fun keepFrom(request: HttpServletRequest) {
+        if (request.getParameter(PARAMETER) == APPOINTMENT) {
+            request.session.setAttribute(ATTRIBUTE, true)
+        } else {
+            request.getSession(false)?.removeAttribute(ATTRIBUTE)
+        }
+    }
+
+    /** What was kept, which is then forgotten. */
+    fun takeFrom(request: HttpServletRequest): Boolean {
+        val session = request.getSession(false) ?: return false
+        val kept = session.getAttribute(ATTRIBUTE) == true
+        session.removeAttribute(ATTRIBUTE)
+        return kept
+    }
+}
+
+/** Keeps why a customer signs in as they leave for Google (see [AppointmentPurpose]). */
+class AppointmentPurposeFilter : OncePerRequestFilter() {
+    override fun shouldNotFilter(request: HttpServletRequest): Boolean =
+        request.requestURI != CustomerGoogleSignIn.START_PATH
+
+    override fun doFilterInternal(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        filterChain: FilterChain,
+    ) {
+        AppointmentPurpose.keepFrom(request)
+        filterChain.doFilter(request, response)
     }
 }
 

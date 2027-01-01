@@ -137,8 +137,13 @@ class CustomerSessionTest(
     private fun signInWithGoogle(
         email: String,
         verified: Boolean = true,
+        purpose: String = "",
     ): String {
-        val consent = UriComponentsBuilder.fromUriString(redirectionOf(CustomerGoogleSignIn.START_PATH)).build()
+        val consent =
+            UriComponentsBuilder
+                .fromUriString(
+                    redirectionOf(CustomerGoogleSignIn.START_PATH + purpose),
+                ).build()
         val asked = consent.queryParams.toSingleValueMap()
         // Never the contacts, the calendar nor the emails, which only an administrator is asked for.
         assertEquals(setOf("openid", "profile", "email"), asked["scope"]?.split("%20")?.toSet())
@@ -287,6 +292,23 @@ class CustomerSessionTest(
         // The token given to the browser is the one the session keeps.
         assertEquals(204, call("/logout", "").statusCode())
         assertEquals(401, signIn("admin@example.com", ""))
+    }
+
+    @Test
+    fun `leads a customer who came for an appointment to the free slots, even after a failure, and only then`() {
+        val purpose = "?pour=rendez-vous"
+
+        assertEquals(
+            "/espace-client/connexion?erreur=compte-inconnu&pour=rendez-vous",
+            signInWithGoogle("guest@example.com", purpose = purpose),
+        )
+        assertEquals("/espace-client/rendez-vous", signInWithGoogle(EMAIL, purpose = purpose))
+        assertEquals(200, call("/customer-space/me").statusCode())
+
+        // Left unfinished, then started again from the space itself.
+        cookies.clear()
+        redirectionOf(CustomerGoogleSignIn.START_PATH + purpose)
+        assertEquals("/espace-client", signInWithGoogle(EMAIL, purpose = "?pour=autre-chose"))
     }
 
     @Test
