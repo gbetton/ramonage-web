@@ -222,9 +222,10 @@ For the first sign-in, whoever types a Gmail address is offered to sign in with 
 The link opens the page where the customer types their password twice; the eye shows what is typed. It has at least 8
 characters, of 3 kinds among lower case, upper case, digits and special characters. When several records share the
 address, the email asks to write to the company instead: an administrator corrects one of them, found from the
-[list of customers](#customers).
+[list of customers](#customers). For the first sign-in, a sentence above the button tells what the data is for, with a
+link to the [privacy policy](#privacy-policy), which opens in a new tab: what was typed stays.
 
-![The page to choose a password, typed twice, with the rule it follows](docs/images/customer-password.png)
+![The page to choose a first password, typed twice, with the rule it follows, then what the data is for](docs/images/customer-password.png)
 
 Changing a forgotten password signs the customer out on all their devices. A customer who already has a password but
 chooses **Activer mon compte** receives an email that says so, and leads to **Mot de passe oublié**.

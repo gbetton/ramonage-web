@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRoutes, stubApi, type ApiResponses } from '../../test/api';
@@ -47,6 +47,25 @@ describe('PasswordPage', () => {
     expect(await fetchMock.mock.lastCall?.[0].json()).toEqual({ token: 'the-token', password: 'Ramonage7' });
     await userEvent.click(screen.getByRole('link', { name: 'Se connecter' }));
     expect(screen.getByText('Connexion')).toBeInTheDocument();
+  });
+
+  it('tells what the data is for before a first password, with the privacy policy in a new tab to keep what was typed', () => {
+    renderPage('#the-token');
+
+    const sentence = screen.getByText(
+      /^Nous utilisons vos données pour préparer nos visites et vous laisser suivre vos rendez-vous\./,
+    );
+    expect(sentence).toBeVisible();
+    const policy = within(sentence).getByRole('link', { name: 'Politique de confidentialité' });
+    expect(policy).toHaveAttribute('href', '/confidentialite');
+    expect(policy).toHaveAttribute('target', '_blank');
+  });
+
+  it('does not tell it again in place of a forgotten password', () => {
+    renderPage('#the-token', saved, '/espace-client/mot-de-passe-oublie');
+
+    expect(password()).toBeInTheDocument();
+    expect(screen.queryByText(/^Nous utilisons vos données/)).not.toBeInTheDocument();
   });
 
   it('sends nothing until the password follows the rule and is typed twice', async () => {
