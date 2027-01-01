@@ -12,6 +12,7 @@ import { SpaceForm } from './SpaceForm';
 import {
   SpaceAppointmentPlannedError,
   SpacePhoneUsedError,
+  TooManySpacePhonesError,
   useSaveContactDetails,
   type ContactDetails,
 } from './useSaveSpaceCustomer';
@@ -142,8 +143,15 @@ function ContactDetailsForm({ initial, nextAppointment, onClose }: ContactDetail
     (saving.error instanceof SpaceAppointmentPlannedError && addressGivenUp);
   const failed = saving.isError && !saidUnderField;
 
+  const tooMany = saving.error instanceof TooManySpacePhonesError;
+
   return (
-    <SpaceForm saving={{ isPending: saving.isPending, isError: failed }} onSubmit={submit} onCancel={onClose}>
+    <SpaceForm
+      saving={{ isPending: saving.isPending, isError: failed }}
+      failure={tooMany ? t('customerSpace.error.tooManyPhones') : undefined}
+      onSubmit={submit}
+      onCancel={onClose}
+    >
       <div className={fieldStyles.field}>
         <label htmlFor={`${formId}-phone`} className={fieldStyles.label}>
           {t('customers.field.phone')}
