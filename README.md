@@ -312,6 +312,9 @@ the right place: the form shows it as a text, with a link that opens the appoint
 appointments and their requests, and removes their name from the [history](#history). The confirmation says so, and
 gives the appointment planned, if any: it is cancelled, without any email to the customer.
 
+A customer without an appointment or a sign-in to their space for 3 years is deleted in the same way by the app, the
+night after, without a confirmation, unless they were added less than 3 years ago.
+
 ![The customer form, with address suggestions](docs/images/customer-form.png)
 
 Below the address, the form records the customer's appliances, as buttons highlighted in orange when selected:

@@ -383,7 +383,10 @@ class CustomerBookTest {
         conflicts.clock = Clock.fixed(end.minusSeconds(1), ZoneOffset.UTC)
         changes.clear()
 
-        assertThrows<CustomerAppointmentPlannedException> { customers.delete(stored.id, Author.Customer) }
+        // Nor does the end of the retention period.
+        listOf(Author.Customer, Author.Automatic).forEach { author ->
+            assertThrows<CustomerAppointmentPlannedException> { customers.delete(stored.id, author) }
+        }
 
         assertEquals(listOf(stored), customers.list())
         assertTrue(changes.isEmpty() && storedAtDeleting.isEmpty())

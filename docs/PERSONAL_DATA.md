@@ -19,7 +19,7 @@ decided but not built yet is marked **planned**, with its issue.
 | Data | Purpose | Legal basis | Kept for | Recipients |
 | --- | --- | --- | --- | --- |
 | **Callback requests:** last name, first name, phone number, town, services needed, insert types | Call back a visitor who asks for it | Steps taken at the person's request before a contract | 6 months after they are sent, handled or not, or until the customer created from them is deleted: in place | Google Cloud, Neon |
-| **Customers:** name, phone number, email address, address and its position on the map, inserts, flue pipe and heating systems, notes | Know whom to visit, where, and for which appliances | Contract | 3 years after the last appointment or sign-in, or after the record was created if there is neither: **planned** (#204). In place: until an administrator deletes the customer | Google Cloud, Neon, Google Contacts, the address service, Google Maps |
+| **Customers:** name, phone number, email address, address and its position on the map, inserts, flue pipe and heating systems, notes | Know whom to visit, where, and for which appliances | Contract | 3 years after the last appointment or sign-in, or after the record was created if that is later, or until the customer or an administrator deletes it: in place | Google Cloud, Neon, Google Contacts, the address service, Google Maps |
 | **Appointments:** customer, date, duration, services, notes, road to the next one | Plan the visits and the rounds | Contract | As long as the customer, and deleted with them: in place | Google Cloud, Neon, Google Calendar, the address service, Google Maps |
 | **Appointment requests:** customer, services, one to three slots asked for, message, date sent, answer, with the address of the administrator who gave it and when | Let a customer ask for a visit | Steps taken at the person's request before a contract | As long as the customer, and deleted with them: in place | Google Cloud, Neon |
 | **History** of the changes to the customers and appointments, and of their sending to Google: name of the customer, fields changed (not their values), dates of the appointment, administrator | Know who changed what, and correct a mistake | Legitimate interest: security and traceability | 6 months after the change, the older entries being deleted every night: in place. The name of a deleted customer leaves at once, with them: in place | Google Cloud, Neon |
@@ -42,7 +42,7 @@ They were approved by the company ([#220](https://github.com/gbetton/ramonage-we
   3 years for a prospect
   ([commercial management, section 7](https://www.cnil.fr/sites/default/files/atoms/files/referentiel_traitements-donnees-caractere-personnel_gestion-activites-commerciales.pdf)).
 - **Inactive customers and their account, 3 years** from the last appointment or sign-in, or from the creation of the
-  record if there is neither: the period of the same section. The CNIL finds 2 years proportionate for an inactive
+  record if that is later: the period of the same section. The CNIL finds 2 years proportionate for an inactive
   online account. The account is kept as long as the record, because it only gives access to that record: deleting it
   earlier would erase almost nothing, and would shut out a customer whose data is still there.
 - **History, 6 months** from the change: the CNIL recommends
@@ -59,8 +59,8 @@ They were approved by the company ([#220](https://github.com/gbetton/ramonage-we
   [30 days](https://neon.com/docs/security/compliance), for its own recovery: the app cannot restore them.
 - **The technical logs** keep for 30 days what they already hold, including a name that was searched (#263).
 - **The history** still tells that a customer was deleted, when and by whom ("the customer", without more, when they did
-  it), and when their appointments were, without their name. The identifier it keeps leads to nobody once the record is
-  gone, except in a backup.
+  it, and "automatic" at the end of their period), and when their appointments were, without their name. The identifier
+  it keeps leads to nobody once the record is gone, except in a backup.
 - **Google Contacts and Google Calendar** are updated in the background, a few seconds later. When Google cannot be
   reached, or the account is no longer connected, the contact and the events stay until the app reaches it again.
 

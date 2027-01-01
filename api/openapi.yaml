@@ -2517,7 +2517,9 @@ components:
           description: Whether an appointment that failed waits to be sent again; absent otherwise.
         doneBy:
           type: string
-          description: The address of the administrator who made the change, or `customer` when the customer did.
+          description: >-
+            The address of the administrator who made the change, `customer` when the customer did, or `automatic` when
+            the app did by itself, such as at the end of a retention period.
           example: admin@example.com
         doneAt:
           type: string
@@ -2540,7 +2542,7 @@ components:
           type: array
           description: >-
             The addresses of the administrators who made the changes in the history, with `customer` when a customer made
-            one.
+            one, and `automatic` when the app did by itself.
           items:
             type: string
           example: [admin@example.com]

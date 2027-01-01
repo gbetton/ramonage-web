@@ -143,7 +143,7 @@ flowchart TD
 | `alert` | The emails that tell the administrators of a client that goes on far beyond a limit |
 | `invoice` | The link between a customer and the invoicing tool, and what is read from it |
 | `notice` | What the administrators are told until they dismiss it |
-| `retention` | The customers inactive for too long |
+| `retention` | The customers inactive for too long, deleted every night: no table, no route |
 
 - **Dependencies (tested):** `FeatureDependenciesTest` lists which features each feature may import. A new feature, or
   a new dependency, is added there and here. Nothing depends on `customerspace`. To be told of a change, listen to its
@@ -167,10 +167,10 @@ flowchart TD
 - **One set of rules:** a customer changes their record through `CustomerBook`, and an accepted request becomes an
   appointment through `AppointmentBook`. The checks, the history, Google Contacts and Google Calendar then follow
   without new code.
-- **Who made a change:** the services take an `Author`, an administrator (their address) or the customer, instead of
-  the address alone. In the columns that hold an address (`done_by`, `updated_by`), the customer is the word
-  `customer`, which is no address and names nobody. In the API, `doneBy` then holds `customer`, which the installed
-  Android apps show as it is.
+- **Who made a change:** the services take an `Author`, an administrator (their address), the customer or the app by
+  itself, instead of the address alone. In the columns that hold an address (`done_by`, `updated_by`), the customer is the word
+  `customer`, which is no address and names nobody, and the app by itself (#204) is the word `automatic`. In the API,
+  `doneBy` then holds this word, which the installed Android apps show as it is.
 
 ### Routes
 
@@ -188,7 +188,7 @@ at once on the instance of the back end that receives it, and within 10 seconds 
 | Everyone | `GET /api/session` |
 | Everyone, while the customer account is open | `POST /api/customer-sign-in`, `POST /api/customer-sign-in/link`, `POST /api/customer-sign-in/password` |
 | Customers, while the customer account is open | `/api/customer-space/...`: `me`, `past-appointments`, `contact-details`, `installation`, `addresses`, `free-slots`, `appointment-request`, `invoices`, `personal-data`, `account` |
-| Administrators | `/api/company-settings`, `/api/site-opening` (changed by the primary one only), `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/customer-nearness`, `/api/notices`, `/api/waiting-counts`, `/api/phones`, `/api/phones/removal`, `/api/inactive-customers`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
+| Administrators | `/api/company-settings`, `/api/site-opening` (changed by the primary one only), `/api/callback-requests`, `/api/appointment-requests`, `/api/free-slots`, `/api/service-durations`, `/api/customer-nearness`, `/api/notices`, `/api/waiting-counts`, `/api/phones`, `/api/phones/removal`, `/api/customers/{id}/invoicing`, `/api/invoicing-customers` |
 
 ## Data
 
@@ -252,6 +252,9 @@ single transaction.
 
 - **A planned appointment** keeps a customer from deleting their account (#201), by the same rule as their address
   (#175): nobody would be told of the visit cancelled. An administrator still can, and is told of it before confirming.
+- **The retention period** (#204) deletes a customer by itself, as decided by the owner: no administrator is told
+  before, nor can keep someone. Whether they are still inactive is checked again once their record is locked, so that an
+  appointment or a sign-in of the last moment keeps them.
 - **A new table that holds something about a customer** has a `customer_id` with `ON DELETE CASCADE`. A table that must
   outlive the customer has no foreign key, holds neither a name nor contact details, and says why in its migration.
 - **The history** finds the lines of a customer by their identifier, never by their name, which another customer may
