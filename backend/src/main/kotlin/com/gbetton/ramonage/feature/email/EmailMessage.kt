@@ -2,10 +2,12 @@ package com.gbetton.ramonage.feature.email
 
 import com.gbetton.ramonage.common.EmailAddress
 import com.gbetton.ramonage.feature.contacts.SyncFailure
+import org.springframework.web.util.HtmlUtils
+import java.net.URI
 import java.util.Base64
 import java.util.UUID
 
-/** An email in plain text, to one person. */
+/** An email to one person: a text, without any layout. */
 data class EmailMessage(
     val to: String,
     val subject: String,
@@ -17,22 +19,56 @@ data class EmailMessage(
         require(EmailAddress.isValid(to) && to == to.trim()) { "Not a valid address" }
     }
 
-    /** The email as it goes over the Internet (RFC 5322), in ASCII: the subject and the text are encoded. */
-    internal fun toMime(sender: String): String =
+    /**
+     * The email as it goes over the Internet (RFC 5322), in ASCII: the subject and the text are encoded. The text
+     * goes twice, plain and in HTML, which the mailboxes show: Gmail cuts the lines of a plain text that it sends at
+     * about 78 characters, in the middle of the sentences. Only the addresses of the [site] become links.
+     */
+    internal fun toMime(
+        sender: String,
+        site: URI,
+    ): String =
         listOf(
             "From: $sender",
             "To: $to",
             "Subject: ${encodedWords(subject)}",
             "MIME-Version: 1.0",
-            "Content-Type: text/plain; charset=UTF-8",
+            "Content-Type: multipart/alternative; boundary=\"$BOUNDARY\"",
+            "",
+            part("plain", text),
+            part("html", html(site)),
+            "--$BOUNDARY--",
+            "",
+        ).joinToString("\r\n")
+
+    private fun part(
+        type: String,
+        content: String,
+    ): String =
+        listOf(
+            "--$BOUNDARY",
+            "Content-Type: text/$type; charset=UTF-8",
             "Content-Transfer-Encoding: base64",
             "",
-            Base64.getMimeEncoder().encodeToString(text.toByteArray()),
+            Base64.getMimeEncoder().encodeToString(content.toByteArray()),
         ).joinToString("\r\n")
+
+    /** The same text, with its line breaks and its links: never to an address that a customer typed, as their name. */
+    private fun html(site: URI): String {
+        // With the "/" after the host: else another host could start with the same letters. Of what is escaped, only
+        // "&" is part of an address.
+        val link = Regex(Regex.escape(HtmlUtils.htmlEscape("${site.resolve("/")}")) + "(?:[^\\s<&]|&amp;)*")
+        val lines = HtmlUtils.htmlEscape(text.trimEnd(), "UTF-8").replace("\n", "<br>\n")
+        val content = link.replace(lines, "<a href=\"$0\">$0</a>")
+        return "<!DOCTYPE html>\n<html lang=\"fr\"><body>\n$content\n</body></html>\n"
+    }
 
     private companion object {
         /** At most 44 bytes of UTF-8, so that an encoded word stays under the 75 characters of RFC 2047. */
         const val CODE_POINTS_PER_WORD = 11
+
+        /** Between the parts: never in them, as base64 has no "_". */
+        const val BOUNDARY = "=_ramonage"
 
         fun encodedWords(text: String): String =
             text
