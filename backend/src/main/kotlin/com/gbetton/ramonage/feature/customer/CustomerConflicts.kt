@@ -32,16 +32,24 @@ class CustomerConflicts(
     }
 
     /**
-     * The [address] must be the one of [previous] while the customer has an appointment planned. They must be locked by
-     * [CustomerStore.findToChange]: an appointment added meanwhile waits, and is then planned at the new address.
+     * The [address] must be the one of [previous] while the customer has an appointment planned: see
+     * [checkNothingPlanned]. An appointment added meanwhile is then planned at the new address.
      */
     fun checkAddress(
         address: String,
         previous: StoredCustomer,
     ) {
         if (address == previous.fields.address) return
-        val planned = appointments.datesOf(previous.id, clock.instant()).planned
-        if (planned != null) throw CustomerAppointmentPlannedException(previous.id)
+        checkNothingPlanned(previous.id)
+    }
+
+    /**
+     * The customer must have no appointment planned, the one in progress included. They must be locked by
+     * [CustomerStore.findToChange], so that an appointment added meanwhile waits.
+     */
+    fun checkNothingPlanned(id: UUID) {
+        val planned = appointments.datesOf(id, clock.instant()).planned
+        if (planned != null) throw CustomerAppointmentPlannedException(id)
     }
 }
 
@@ -53,7 +61,7 @@ class CustomerPhoneUsedException(
 /** Without the address: the message may be logged. */
 class CustomerEmailUsedException : RuntimeException("The e-mail address is already the one of another customer")
 
-/** The address of the customer cannot change while an appointment is planned. */
+/** The address of the customer cannot change, nor can they delete their account, while an appointment is planned. */
 class CustomerAppointmentPlannedException(
     id: UUID,
 ) : RuntimeException("The customer $id has an appointment planned")

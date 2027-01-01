@@ -4,9 +4,11 @@ import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.feature.auth.CustomerSessions
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
+import com.gbetton.ramonage.feature.customer.CustomerAppointmentPlannedException
 import com.gbetton.ramonage.feature.customer.CustomerBook
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.Called
+import io.mockk.every
 import io.mockk.verify
 import io.mockk.verifyOrder
 import org.junit.jupiter.api.Test
@@ -50,6 +52,19 @@ class SpaceDeletionControllerTest(
             customers.delete(camille, Author.Customer)
             sessions.close(camille)
         }
+    }
+
+    @Test
+    fun `keeps the customer signed in when an appointment is planned`() {
+        every { customers.delete(camille, Author.Customer) } throws CustomerAppointmentPlannedException(camille)
+
+        mockMvc
+            .delete("/api/customer-space/account") {
+                with(signedIn)
+                with(csrf())
+            }.andExpect { status { isConflict() } }
+
+        verify { sessions wasNot Called }
     }
 
     @Test

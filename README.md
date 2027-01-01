@@ -207,10 +207,11 @@ A customer whose record gets another address is signed out, and signs in with th
 chooses a password again with it.
 
 **Supprimer mon compte**, at the bottom of the space, deletes the account once confirmed, with the record, the
-appointments and the requests of the customer: the appointments planned are cancelled, and leave the agenda. The
-customer is signed out on all their devices, and a page says that the account is deleted.
+past appointments and the requests of the customer. The customer is signed out on all their devices, and a page says
+that the account is deleted. While an appointment is planned, the account cannot be deleted: a message gives its date,
+and asks to call to cancel it first.
 
-![The confirmation to delete one's account: what is deleted at once, what is cancelled, and when nothing is left](docs/images/customer-delete-account.png)
+![The confirmation to delete one's account: what is deleted at once, and when nothing is left](docs/images/customer-delete-account.png)
 
 ### Signing in
 

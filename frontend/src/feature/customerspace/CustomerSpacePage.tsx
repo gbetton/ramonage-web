@@ -73,7 +73,7 @@ export function CustomerSpacePage() {
             <ContactDetailsCard contactDetails={customer} nextAppointment={customer.nextAppointment} />
             <InstallationCard installation={customer} />
           </div>
-          <AccountCard />
+          <AccountCard nextAppointment={customer.nextAppointment} />
         </>
       )}
     </SpaceScreen>

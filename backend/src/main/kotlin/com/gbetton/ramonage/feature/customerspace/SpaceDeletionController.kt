@@ -4,8 +4,11 @@ import com.gbetton.ramonage.api.CustomerDeletionApi
 import com.gbetton.ramonage.common.Author
 import com.gbetton.ramonage.feature.auth.CustomerSessions
 import com.gbetton.ramonage.feature.auth.signedInCustomer
+import com.gbetton.ramonage.feature.customer.CustomerAppointmentPlannedException
 import com.gbetton.ramonage.feature.customer.CustomerBook
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
@@ -24,4 +27,7 @@ class SpaceDeletionController(
         sessions.close(id)
         return ResponseEntity.noContent().build()
     }
+
+    @ExceptionHandler(CustomerAppointmentPlannedException::class)
+    fun appointmentPlanned(): ResponseEntity<Unit> = ResponseEntity.status(HttpStatus.CONFLICT).build()
 }

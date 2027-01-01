@@ -241,6 +241,8 @@ erDiagram
 The customer (#200), an administrator, and the retention period (#204) all delete through `CustomerBook.delete`, in a
 single transaction.
 
+- **A planned appointment** keeps a customer from deleting their account (#201), by the same rule as their address
+  (#175): nobody would be told of the visit cancelled. An administrator still can, and is told of it before confirming.
 - **A new table that holds something about a customer** has a `customer_id` with `ON DELETE CASCADE`. A table that must
   outlive the customer has no foreign key, holds neither a name nor contact details, and says why in its migration.
 - **The history** finds the lines of a customer by their identifier, never by their name, which another customer may

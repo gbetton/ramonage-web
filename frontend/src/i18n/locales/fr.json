@@ -233,12 +233,13 @@
     },
     "account": {
       "title": "Votre compte",
-      "text": "Vous pouvez supprimer votre compte et vos données à tout moment.",
       "delete": "Supprimer mon compte",
       "deleteTitle": "Supprimer votre compte ?",
-      "deleteText": "Votre compte, votre fiche, vos rendez-vous et vos demandes sont supprimés immédiatement, et vos rendez-vous prévus sont annulés. Toutes vos données seront définitivement effacées sous un mois.",
+      "deleteText": "Votre compte, votre fiche, vos rendez-vous passés et vos demandes sont supprimés immédiatement. Toutes vos données seront définitivement effacées sous un mois.",
       "keep": "Garder mon compte",
       "deleteError": "La suppression n'a pas abouti. Réessayez.",
+      "plannedTitle": "Un rendez-vous est prévu",
+      "plannedText": "Votre rendez-vous du {{visit}} est prévu. Pour supprimer votre compte, appelez-nous pour annuler ce rendez-vous.",
       "deletedTitle": "Votre compte est supprimé",
       "deletedText": "Vos données sont effacées et vous êtes déconnecté de tous vos appareils.",
       "home": "Retour à l'accueil"

@@ -1,4 +1,4 @@
-/* On one line, or the button under the text on a phone. */
+/* On one line, or the button under the title when both do not fit. */
 .card {
   box-sizing: border-box;
   padding: 20px 24px;
@@ -12,19 +12,8 @@
   border-radius: 14px;
 }
 
-.about {
-  flex: 1 1 280px;
-}
-
 .title {
   margin: 0;
   font-size: 18px;
   font-weight: 700;
-}
-
-.text {
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-stone-600);
 }
