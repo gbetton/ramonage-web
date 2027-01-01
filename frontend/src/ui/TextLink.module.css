@@ -14,3 +14,14 @@
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* The same, alone on its line: as tall as a button, so that a finger reaches it. */
+.alone {
+  composes: link;
+  align-self: flex-start;
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}

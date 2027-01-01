@@ -527,6 +527,15 @@ describe('CustomerSpacePage', () => {
     expect(await screen.findByText('Connexion')).toBeInTheDocument();
   });
 
+  it('leads to the privacy policy, in a new tab to keep what is typed in the space', async () => {
+    renderPage(['customer']);
+
+    const card = await screen.findByRole('region', { name: 'Votre compte' });
+    const policy = within(card).getByRole('link', { name: 'Politique de confidentialité' });
+    expect(policy).toHaveAttribute('href', '/confidentialite');
+    expect(policy).toHaveAttribute('target', '_blank');
+  });
+
   describe('deleting the account', () => {
     /** Opens the confirmation of the card, and gives it. */
     async function askDeletion() {

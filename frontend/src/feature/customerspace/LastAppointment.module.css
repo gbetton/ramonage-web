@@ -13,14 +13,3 @@
   flex-direction: column;
   gap: 8px;
 }
-
-/* As tall as a button, so that a finger reaches it. */
-.link {
-  composes: link from '../../ui/TextLink.module.css';
-  align-self: flex-start;
-  min-height: var(--size-touch);
-  display: inline-flex;
-  align-items: center;
-  font-size: 15px;
-  font-weight: 600;
-}

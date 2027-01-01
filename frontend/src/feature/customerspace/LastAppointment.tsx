@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { CalendarIcon } from '../../ui/CalendarIcon';
 import { Tags } from '../../ui/Tags';
+import textLink from '../../ui/TextLink.module.css';
 import { PAST_APPOINTMENTS_PATH } from './customerSpacePaths';
 import styles from './LastAppointment.module.css';
 import type { SpaceCustomer } from './useSpaceCustomer';
@@ -25,7 +26,7 @@ export function LastAppointment({ appointment }: { appointment: SpaceCustomer['l
         )}
       </div>
       {appointment !== undefined && (
-        <Link to={PAST_APPOINTMENTS_PATH} className={styles.link}>
+        <Link to={PAST_APPOINTMENTS_PATH} className={textLink.alone}>
           {t('customerSpace.past.open')}
         </Link>
       )}

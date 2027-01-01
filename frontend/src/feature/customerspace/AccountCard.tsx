@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { PRIVACY_POLICY_PATH } from '../../common/privacyPolicyPath';
 import buttons from '../../ui/Button.module.css';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Modal } from '../../ui/Modal';
+import textLink from '../../ui/TextLink.module.css';
 import styles from './AccountCard.module.css';
 import { useDeleteAccount } from './useDeleteAccount';
 import type { SpaceCustomer } from './useSpaceCustomer';
@@ -14,8 +17,8 @@ interface AccountCardProps {
 }
 
 /**
- * At the end of the space: the customer deletes their account themselves, once they have confirmed it. While an
- * appointment is planned, they are told which one instead, and to call.
+ * At the end of the space: the customer reads how their data is used, and deletes their account themselves, once they
+ * have confirmed it. While an appointment is planned, they are told which one instead, and to call.
  */
 export function AccountCard({ nextAppointment }: AccountCardProps) {
   const { t } = useTranslation();
@@ -29,9 +32,15 @@ export function AccountCard({ nextAppointment }: AccountCardProps) {
 
   return (
     <section className={styles.card} aria-labelledby="account-title">
-      <h2 id="account-title" className={styles.title}>
-        {t('customerSpace.account.title')}
-      </h2>
+      <div className={styles.heading}>
+        <h2 id="account-title" className={styles.title}>
+          {t('customerSpace.account.title')}
+        </h2>
+        {/* In a new tab, so that what is typed in another card of the space stays. */}
+        <Link to={PRIVACY_POLICY_PATH} target="_blank" className={textLink.alone}>
+          {t('company.privacyPolicy')}
+        </Link>
+      </div>
       <button
         type="button"
         className={buttons.dangerOutline}
