@@ -245,7 +245,9 @@ Details:
   half hours of the working hours (06:00 to 22:00), stored as a date and times without a zone, in the time of France,
   with an optional text of 200 characters at most. Appointments are never checked against the absences: a slot during
   an absence stays bookable, only grayed in the appointment form, which gets it with the free slots of the month
-  (`GET /api/free-slots?from=...&to=...`). The administrators page lists the absences from today on.
+  (`GET /api/free-slots?from=...&to=...`). Its `worked` field tells the days that are not worked, a Sunday, a public
+  holiday or an absence of a whole day, gray in the calendar of the form. The administrators page lists the absences
+  from today on.
 - **Instances:** the `test` profile is the default; production must be chosen explicitly with
   `SPRING_PROFILES_ACTIVE=production`. Each profile sets the instance id in `application-<profile>.yaml`; the account of
   the instance (`DEFAULT_ADMIN_EMAIL`: its primary administrator, whose contacts receive the customers and calendar the

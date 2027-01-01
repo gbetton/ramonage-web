@@ -621,6 +621,7 @@
         "far": "après-midi sans créneau proche"
       },
       "full": "complet",
+      "notWorked": "non travaillé",
       "closed": "{{date}} : fermé"
     },
     "nextSlots": {
