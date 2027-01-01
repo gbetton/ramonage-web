@@ -3435,12 +3435,17 @@ components:
           example: 10
     FreeDay:
       type: object
-      required: [date, morning, afternoon]
+      required: [date, worked, morning, afternoon]
       properties:
         date:
           type: string
           format: date
           example: '2026-12-10'
+        worked:
+          type: boolean
+          description: >-
+            Whether the day is worked: not a Sunday nor a public holiday, and without an absence of the whole day. An
+            administrator can still book the free slots of a day that is not.
         morning:
           $ref: '#/components/schemas/FreePeriod'
         afternoon:

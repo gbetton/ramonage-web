@@ -21,23 +21,24 @@ export function busyWith(...slots: FreeSlot[][]): FreePeriod {
 
 export const fullPeriod: FreePeriod = { availability: 'full', slots: [] };
 
-/** A day without any appointment, with the default working hours, but for the half-days given. */
-export function freeDay(date: string, periods: Partial<Pick<FreeDay, 'morning' | 'afternoon'>> = {}): FreeDay {
+/** A day without any appointment, with the default working hours, but for what is given. */
+export function freeDay(date: string, rest: Partial<Omit<FreeDay, 'date'>> = {}): FreeDay {
   return {
     date,
+    worked: true,
     morning: { availability: 'free', slots: slotsBetween('08:00', '12:00') },
     afternoon: { availability: 'free', slots: slotsBetween('13:00', '18:00') },
-    ...periods,
+    ...rest,
   };
 }
 
 /** A day whose free slots can be booked, but are not suggested: gone by, or a Sunday. */
-export function notSuggested({ date, morning, afternoon }: FreeDay): FreeDay {
+export function notSuggested({ date, worked, morning, afternoon }: FreeDay): FreeDay {
   const period = ({ availability, slots }: FreePeriod): FreePeriod => ({
     availability,
     slots: slots.map((slot) => ({ ...slot, suggested: false })),
   });
-  return { date, morning: period(morning), afternoon: period(afternoon) };
+  return { date, worked, morning: period(morning), afternoon: period(afternoon) };
 }
 
 /**
@@ -57,7 +58,7 @@ export function freeDaysOf(days: FreeDay[] = [], other: (date: string) => FreeDa
         const date = new Date(from + index * 86_400_000);
         const iso = date.toISOString().slice(0, 10);
         const day = days.find((given) => given.date === iso) ?? other(iso);
-        return date.getUTCDay() === 0 ? notSuggested(day) : day;
+        return date.getUTCDay() === 0 ? { ...notSuggested(day), worked: false } : day;
       }),
     );
   };

@@ -30,6 +30,8 @@ data class FreePeriod(
 
 data class FreeDay(
     val date: LocalDate,
+    /** Whether the day is worked: not closed, and without an absence of the whole day. It can still be booked. */
+    val worked: Boolean,
     val morning: FreePeriod,
     val afternoon: FreePeriod,
 ) {
@@ -67,6 +69,7 @@ class FreeDays(
     fun on(date: LocalDate): FreeDay =
         FreeDay(
             date,
+            worked = !date.isClosed() && absences[date].orEmpty().none { it.slot == null },
             morning = periodOf(date, agenda.hours.morning),
             afternoon = periodOf(date, agenda.hours.afternoon),
         )

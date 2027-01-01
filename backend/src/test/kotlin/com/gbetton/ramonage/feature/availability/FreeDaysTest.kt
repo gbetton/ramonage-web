@@ -4,6 +4,7 @@ import com.gbetton.ramonage.feature.absence.AbsenceFields
 import com.gbetton.ramonage.feature.absence.AbsenceSlot
 import com.gbetton.ramonage.feature.workinghours.InMemoryWorkingHoursStore
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -141,6 +142,29 @@ class FreeDaysTest {
         assertEquals("11:00", partly.suggested().first())
         assertEquals(6, partly.slots.count { it.absence?.text == "Formation" })
         assertTrue(day(absences = listOf(absence(tuesday))).slots.all { it.absence != null && !it.suggested })
+    }
+
+    @Test
+    fun `tells which days are not worked, a Sunday, a public holiday or an absence of the whole day`() {
+        val christmas = LocalDate.of(2026, 12, 25)
+
+        assertTrue(day().worked)
+        assertFalse(day(date = LocalDate.of(2026, 12, 20)).worked)
+        assertFalse(day(date = christmas).worked)
+        assertFalse(day(absences = listOf(absence(tuesday))).worked)
+        // Even without any free slot left.
+        assertFalse(day(at("08:00", 600, date = christmas), date = christmas).worked)
+    }
+
+    @Test
+    fun `keeps as worked a day gone by, full, or with absences of a few hours only`() {
+        val morning = AbsenceSlot(LocalTime.of(8, 0), LocalTime.of(12, 0))
+        val afternoon = AbsenceSlot(LocalTime.of(13, 0), LocalTime.of(18, 0))
+
+        assertTrue(day(date = monday.minusDays(3)).worked)
+        assertTrue(day(at("08:00", 600)).worked)
+        assertTrue(day(absences = listOf(absence(tuesday, morning), absence(tuesday, afternoon))).worked)
+        assertTrue(day(absences = listOf(absence(monday))).worked)
     }
 
     @Test
