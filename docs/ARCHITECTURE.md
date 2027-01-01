@@ -77,7 +77,8 @@ administrators' phones.
   `AreaErrorScreen` offers to try again.
 - What two areas need moves to `ui/` (a component) or `common/` (logic); it is not imported from one area by another.
 - The appointment panel of the home page and the sign-in of the customers share `CompanyPanelLayout`, as chosen by the
-  owner (#296): going from one to the other only changes the white panel. `?pour=rendez-vous` in the address opens that
+  owner (#296): going from one to the other only changes the white panel. Its dark side has the same title and area
+  served as the home page (`CompanyTitle`, #244). `?pour=rendez-vous` in the address opens that
   panel, and tells the sign-in that the customer wants an appointment, to lead them to the free slots rather than to
   their space (`common/appointmentPurpose.ts`). Through Google, the session keeps it (`AppointmentPurpose`), since
   Google only sends back what Spring Security gave it.
@@ -85,9 +86,10 @@ administrators' phones.
   sends everybody to the administrators' app while it is closed. The pages wait for that answer, under the logo and the
   name of the company, even when the back end is asleep: keeping the last answer in the browser could show a closed site
   again for a moment, and a public file on Cloud Storage is one more service per instance (#249).
-- What the public pages say of the company (phone, contact address, area served) is set by the administrators in the app, so that it changes without a deployment: it is asked from
-  `GET /api/company`, and shows once the back end answers. Setting it at build time, which would show it at once, was
-  left out by the owner (#152).
+- How to reach the company (phone, contact address) is set by the administrators in the app, so that it changes without a
+  deployment: it is asked from `GET /api/company`, and shows once the back end answers. Setting it at build time, which
+  would show it at once, was left out by the owner (#152). The name of the company, its activities and the area served
+  are fixed texts of the front end, which show at once (#209, #244).
 - `GET /api/session`, public, says who is signed in, nobody, an administrator or a customer, and whether the public site
   and the customer account are open. It replaces `/api/me` as the first question of the home page, since `/api/me`
   answers 403 to a customer. It never opens a session.
@@ -124,7 +126,7 @@ flowchart TD
 | New feature | What it does |
 | --- | --- |
 | `services` | The kinds of service (`chimney-sweeping`, `roof-cleaning`) and how long each takes |
-| `company` | What the public pages say of the company: its phone number, shown by the home page, its contact address, shown by the customer space and its emails, later the area served (#244) |
+| `company` | What the public pages say of the company: its phone number, shown by the home page, and its contact address, shown by the customer space and its emails |
 | `opening` | What the primary administrator opened to the visitors: the public site and the customer account |
 | `callback` | The callback requests: sent by a visitor, listed and handled by the administrators, who create a customer from them |
 | `customeraccount` | The accounts, the links by email, the sign-in with a password or Google |

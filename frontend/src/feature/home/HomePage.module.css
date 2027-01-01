@@ -1,4 +1,8 @@
-/* The name and the buttons at the top, then the title and the activities across the whole width. */
+/*
+ * The name and the buttons at the top, then the title and the activities across the whole width. The row of the title has
+ * a larger share of the space left than the last one, which is not as tall: with equal shares, the last one would grow as
+ * tall as the title and the area served, and the page would scroll on a small screen.
+ */
 .page {
   min-height: 100vh;
   box-sizing: border-box;
@@ -6,7 +10,7 @@
   display: grid;
   grid-template:
     'brand actions' auto
-    'title title' 1fr
+    'title title' 1.7fr
     'activities activities' auto
     'admin admin' 1fr / 1fr auto;
   gap: 32px 24px;
@@ -27,12 +31,6 @@
 .title {
   grid-area: title;
   align-self: end;
-  margin: 0;
-  font-size: clamp(36px, 4.2vw, 54px);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
 }
 
 .actions {

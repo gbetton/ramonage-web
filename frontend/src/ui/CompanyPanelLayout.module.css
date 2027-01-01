@@ -23,14 +23,9 @@
   gap: 36px;
 }
 
+/* On two lines, even on a wide screen. */
 .title {
-  margin: 0;
-  max-width: 14em;
-  font-size: clamp(36px, 4.2vw, 54px);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+  max-width: 756px;
 }
 
 .activities {
@@ -56,7 +51,10 @@
   gap: 16px;
 }
 
-/* On a phone, only the name of the company stays above the panel; the title is still read by screen readers. */
+/*
+ * On a phone, only the name of the company stays above the panel; the title and the area served are still read by screen
+ * readers.
+ */
 @media (max-width: 860px) {
   .page {
     flex-direction: column;
