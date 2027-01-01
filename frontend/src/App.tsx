@@ -13,6 +13,7 @@ import {
   CUSTOMER_SIGN_IN_PATH,
 } from './feature/customersignin/customerSignInPaths';
 import {
+  ACCOUNT_DELETED_PATH,
   APPOINTMENT_REQUEST_PATH,
   CUSTOMER_SPACE_PATH,
   PAST_APPOINTMENTS_PATH,
@@ -86,6 +87,10 @@ const router = createBrowserRouter([
               {
                 path: PAST_APPOINTMENTS_PATH,
                 lazy: customerSpace((space) => ({ Component: space.PastAppointmentsPage })),
+              },
+              {
+                path: ACCOUNT_DELETED_PATH,
+                lazy: customerSpace((space) => ({ Component: space.AccountDeletedPage })),
               },
               {
                 path: CUSTOMER_SIGN_IN_PATH,

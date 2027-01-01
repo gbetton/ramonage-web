@@ -206,6 +206,12 @@ chooses **Activer mon compte** receives an email that says so, and leads to **Mo
 A customer whose record gets another address is signed out, and signs in with the Google account of the new address, or
 chooses a password again with it.
 
+**Supprimer mon compte**, at the bottom of the space, deletes the account once confirmed, with the record, the
+appointments and the requests of the customer: the appointments planned are cancelled, and leave the agenda. The
+customer is signed out on all their devices, and a page says that the account is deleted.
+
+![The confirmation to delete one's account: what is deleted at once, what is cancelled, and when nothing is left](docs/images/customer-delete-account.png)
+
 ### Signing in
 
 Choose **Accès administrateur** on the home page, except on a phone, or open any page of the app, then choose **Se

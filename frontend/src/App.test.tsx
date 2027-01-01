@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Outlet } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -154,6 +154,27 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Se connecter' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/espace-client/connexion');
     expect(fetchMock.mock.calls.filter(([request]) => request.url.endsWith('/customer-space/me'))).toHaveLength(1);
+  });
+
+  it('tells a customer that their account is deleted, then closes their space', async () => {
+    let signedInAs = 'customer';
+    await openSite('/espace-client', {
+      'GET /session': () => Response.json({ signedInAs, publicSiteOpen: true, customerAccountOpen: true }),
+      'GET /customer-space/me': () => Response.json(spaceCustomer),
+      'DELETE /customer-space/account': () => {
+        signedInAs = 'nobody';
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer mon compte' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer mon compte' }));
+    expect(await screen.findByRole('heading', { name: 'Votre compte est supprimé' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/espace-client/compte-supprime');
+
+    await userEvent.click(screen.getByRole('link', { name: "Retour à l'accueil" }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Mon espace client' }));
+    expect(await screen.findByRole('heading', { name: 'Se connecter' })).toBeInTheDocument();
   });
 
   it('leads a signed-in customer who changed their password to the sign-in, not to their closed space', async () => {

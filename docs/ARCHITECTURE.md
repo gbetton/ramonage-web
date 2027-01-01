@@ -66,7 +66,7 @@ administrators' phones.
 | Area | Addresses | Features | Who |
 | --- | --- | --- | --- |
 | Public site | `/`, `/mentions-legales`, `/confidentialite` | `home`, `callbackform`, `legal` | Everyone |
-| Customer space | `/espace-client`, `/espace-client/rendez-vous`, `/espace-client/rendez-vous-passes`, `/espace-client/connexion`, `/espace-client/mot-de-passe`, `/espace-client/mot-de-passe-oublie` | `customersignin`, `customerspace` | Customers |
+| Customer space | `/espace-client`, `/espace-client/rendez-vous`, `/espace-client/rendez-vous-passes`, `/espace-client/compte-supprime`, `/espace-client/connexion`, `/espace-client/mot-de-passe`, `/espace-client/mot-de-passe-oublie` | `customersignin`, `customerspace` | Customers |
 | Administrators' app | The current ones, unchanged | The current ones, `requests`, `invoice`, `notice`, `company` | Administrators |
 
 - Each area has its own layout and is loaded on its first visit. The public site and the customer space only import
@@ -296,7 +296,7 @@ single transaction.
   `CustomerBook` announces a changed address with `CustomerEmailChanged`, and the account and its links go with the
   previous one. A link keeps the address it was sent to, and only works while the record still has it.
 - **Closing the sessions** of a customer deletes those of their id, by which Spring Session indexes them
-  (`FindByIndexNameSessionRepository`), when the password changes (`CustomerSessions`). When the address of the record
+  (`FindByIndexNameSessionRepository`), when the password changes or the customer deletes their account (`CustomerSessions`). When the address of the record
   changes, the account goes, and the customer opens it again with the new one; when the customer is deleted, it goes
   too. Without an account, `RemovedCustomerFilter` ends the session at its next request.
 - **Who can have one,** as decided by the owner (#213): only the customers already recorded. An address shared by two

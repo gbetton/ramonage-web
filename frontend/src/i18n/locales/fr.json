@@ -231,6 +231,18 @@
       "loadError": "Les créneaux libres n'ont pas pu être chargés.",
       "sendError": "La demande n'a pas pu être envoyée. Réessayez."
     },
+    "account": {
+      "title": "Votre compte",
+      "text": "Vous pouvez supprimer votre compte et vos données à tout moment.",
+      "delete": "Supprimer mon compte",
+      "deleteTitle": "Supprimer votre compte ?",
+      "deleteText": "Votre compte, votre fiche, vos rendez-vous et vos demandes sont supprimés immédiatement, et vos rendez-vous prévus sont annulés. Toutes vos données seront définitivement effacées sous un mois.",
+      "keep": "Garder mon compte",
+      "deleteError": "La suppression n'a pas abouti. Réessayez.",
+      "deletedTitle": "Votre compte est supprimé",
+      "deletedText": "Vos données sont effacées et vous êtes déconnecté de tous vos appareils.",
+      "home": "Retour à l'accueil"
+    },
     "contactDetails": "Vos coordonnées",
     "installation": "Vos appareils",
     "fluePipe": "Tuyau de raccordement",
