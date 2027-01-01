@@ -281,6 +281,28 @@ describe('HistoryPage filters', () => {
     });
   });
 
+  it('says that the app deleted a customer by itself, and finds these changes', async () => {
+    const user = userEvent.setup();
+    const asked: (string | null)[] = [];
+    stubApi({
+      'GET /contact-sync': () => Response.json(account),
+      'GET /history': (request) => {
+        asked.push(new URL(request.url).searchParams.get('by'));
+        return Response.json([{ ...edited, action: 'delete', changedFields: [], doneBy: 'automatic' }]);
+      },
+      'GET /history/suggestions': () =>
+        Response.json({ customers: [], customersDeleted: true, admins: ['leon@example.com', 'automatic'] }),
+    });
+    renderRoutes([{ path: '/historique', element: <HistoryPage /> }], '/historique');
+
+    expect((await rows())[0]?.at(-1)).toBe('Automatique');
+    await user.click(screen.getByRole('button', { name: 'Filtres' }));
+    await user.type(screen.getByLabelText('Filtrer par auteur'), 'automatique');
+    await waitFor(() => {
+      expect(asked.at(-1)).toBe('automatic');
+    });
+  });
+
   it('says that a customer is deleted, without their name, and finds the changes of the deleted ones', async () => {
     const user = userEvent.setup();
     const deleted: HistoryEntry = { ...edited, customerName: '', customerDeleted: true };

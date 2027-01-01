@@ -912,6 +912,7 @@
         "by": "Par"
       },
       "byCustomer": "Client",
+      "byApp": "Automatique",
       "deletedCustomer": "Client supprimé",
       "action": {
         "create": "Création",

@@ -485,18 +485,18 @@ calendar deleted in Google Calendar is created again at the next appointment cha
 
 **Historique**, in the sidebar, lists the latest changes to the customers and the appointments, the latest first: when,
 **Client** or **Rendez-vous**, the customer, the action (**Création**, **Modification**, **Déplacé** for an appointment
-moved to another time, **Suppression**), who made it, "Client" for one who changed their own record or deleted
-their account in the [customer space](#customer-space), and a **Détail**: the fields a change touched, such as "téléphone,
-adresse", or when an appointment takes place, with its old and new start once moved. The **Synchro** column
-reads "Réussie" or "Échec". Many changes at once, such as generated customers, are sent one every few seconds. A
-change that Google could not take for now, or refused for too many requests, is sent again a few minutes later, and
-shows as one line until it is sent, for about forty minutes at most; a customer that Google refused otherwise is sent
-again at its next change, or, if it has no contact yet, at the next connection of the account. The contact of a customer
-deleted while Google could not be reached is deleted at the next connection or start of the app. An appointment that
-failed goes again by itself in the same cases, or at once with **Réessayer** on its line. The customers copied
-when the account connects are listed too. Changes are kept for 6 months, even once the customer or the appointment is
-deleted; deleting a customer lists the deletion of each of its appointments too. The name of a deleted customer is
-removed at once from all their changes, which then read "Client supprimé".
+moved to another time, **Suppression**), who made it, "Client" for one who changed their own record or deleted their
+account in the [customer space](#customer-space), "Automatique" for an inactive customer deleted by the app, and a
+**Détail**: the fields a change touched, such as "téléphone, adresse", or when an appointment takes place, with its old
+and new start once moved. The **Synchro** column reads "Réussie" or "Échec". Many changes at once, such as generated
+customers, are sent one every few seconds. A change that Google could not take for now, or refused for too many
+requests, is sent again a few minutes later, and shows as one line until it is sent, for about forty minutes at most; a
+customer that Google refused otherwise is sent again at its next change, or, if it has no contact yet, at the next
+connection of the account. The contact of a customer deleted while Google could not be reached is deleted at the next
+connection or start of the app. An appointment that failed goes again by itself in the same cases, or at once with
+**Réessayer** on its line. The customers copied when the account connects are listed too. Changes are kept for 6 months,
+even once the customer or the appointment is deleted; deleting a customer lists the deletion of each of its appointments
+too. The name of a deleted customer is removed at once from all their changes, which then read "Client supprimé".
 
 ![The history page: the latest changes to the customers and the appointments, with their synchronization](docs/images/history.png)
 
