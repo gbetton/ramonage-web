@@ -389,7 +389,10 @@ describe('CustomersPage', () => {
     const details = await screen.findByRole('region', { name: 'Camille Durand' });
     await userEvent.click(within(details).getByRole('button', { name: 'Supprimer' }));
     const dialog = screen.getByRole('dialog', { name: 'Supprimer ce client ?' });
-    expect(dialog).toHaveTextContent('La fiche de Camille Durand sera supprimée définitivement.');
+    expect(dialog).toHaveTextContent(
+      'La fiche de Camille Durand, son compte, ses rendez-vous et ses demandes sont supprimés immédiatement',
+    );
+    expect(dialog).not.toHaveTextContent('sera annulé');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
 
     expect(await screen.findByText('Lefèvre Paul')).toBeInTheDocument();
@@ -399,6 +402,23 @@ describe('CustomersPage', () => {
     expect(router.state.location.pathname).toBe('/clients');
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.map(([request]) => request.method)).toContain('DELETE');
+  });
+
+  it('warns that the planned appointment of a deleted customer is cancelled without telling them', async () => {
+    stubCustomers([camille], {
+      [`GET /customers/${camille.id}/appointment-dates`]: () =>
+        Response.json({ planned: { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', startsAt: '2027-01-14T08:00:00Z' } }),
+    });
+    renderPage(`/clients/${camille.id}`);
+
+    const details = await screen.findByRole('region', { name: 'Camille Durand' });
+    await userEvent.click(within(details).getByRole('button', { name: 'Supprimer' }));
+
+    expect(
+      await screen.findByText(
+        'Son rendez-vous du jeudi 14 janvier 2027 à 9 h sera annulé, sans e-mail pour le prévenir.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('keeps the customer when the deletion is cancelled or fails', async () => {

@@ -260,7 +260,9 @@ when something is wrong. While you type the address,
 addresses from the Base Adresse Nationale are suggested: pick one with a click, or with the arrows and **Entrée**.
 While the customer has an appointment planned, until it ends, the address cannot be changed, so that the visit stays at
 the right place: the form shows it as a text, with a link that opens the appointment in a new tab.
-**Enregistrer** saves at once. **Supprimer** deletes the customer shown, after a confirmation.
+**Enregistrer** saves at once. **Supprimer** deletes the customer shown, with their account, their
+appointments and their requests, and removes their name from the [history](#history). The confirmation says so, and
+gives the appointment planned, if any: it is cancelled, without any email to the customer.
 
 ![The customer form, with address suggestions](docs/images/customer-form.png)
 

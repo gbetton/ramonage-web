@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { inFrance } from '../../common/franceTime';
 import { CalendarIcon } from '../../ui/CalendarIcon';
-import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { LoadingNotice } from '../../ui/LoadingNotice';
 import { Pager } from '../../ui/Pager';
 import { SearchField } from '../../ui/SearchField';
@@ -14,6 +13,7 @@ import { dateAndTime } from '../appointment/appointmentText';
 import type { AppointmentDate } from '../appointment/useAppointments';
 import { CustomerDetails } from './CustomerDetails';
 import { CustomerRowsSkeleton } from './CustomerRowsSkeleton';
+import { DeleteCustomerDialog } from './DeleteCustomerDialog';
 import { SaveCustomerDialog } from './SaveCustomerDialog';
 import { SharedEmailNotice } from './SharedEmailNotice';
 import { customerPath, CUSTOMERS_PATH } from './customerPaths';
@@ -27,7 +27,7 @@ import { INSERT_TYPES } from '../../common/insertTypes';
 import { fullName, sortName } from './customerText';
 import { useDebouncedValue } from '../../common/useDebouncedValue';
 import { usePage } from '../../common/usePage';
-import { useCustomer, useCustomerPage, useDeleteCustomer, type Customer } from './useCustomers';
+import { useCustomer, useCustomerPage, type Customer } from './useCustomers';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -39,7 +39,6 @@ export function CustomersPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { customerId } = useParams();
-  const deleteCustomer = useDeleteCustomer();
   const [search, setSearch] = useState('');
   // Searched once the typing pauses, not at every key.
   const searched = useDebouncedValue(search, SEARCH_DELAY_MS);
@@ -77,11 +76,6 @@ export function CustomersPage() {
   // rendering, as React advises for a state that follows another.
   if (customers.isSuccess && !customers.isPlaceholderData && page > pages) {
     setPage(pages);
-  }
-
-  function closeDeleteDialog() {
-    setDeleting(false);
-    deleteCustomer.reset();
   }
 
   return (
@@ -247,26 +241,18 @@ export function CustomersPage() {
           }}
         />
       )}
-      <ConfirmDialog
-        open={deleting && selected !== undefined}
-        title={t('customers.deleteDialog.title')}
-        confirmLabel={t('customers.delete')}
-        pending={deleteCustomer.isPending}
-        error={deleteCustomer.isError ? t('customers.deleteDialog.error') : null}
-        onCancel={closeDeleteDialog}
-        onConfirm={() => {
-          if (selected !== undefined) {
-            deleteCustomer.mutate(selected.id, {
-              onSuccess: () => {
-                closeDeleteDialog();
-                void navigate(CUSTOMERS_PATH);
-              },
-            });
-          }
-        }}
-      >
-        {selected !== undefined && t('customers.deleteDialog.text', { name: fullName(selected) })}
-      </ConfirmDialog>
+      {deleting && selected !== undefined && (
+        <DeleteCustomerDialog
+          customer={selected}
+          onClose={() => {
+            setDeleting(false);
+          }}
+          onDeleted={() => {
+            setDeleting(false);
+            void navigate(CUSTOMERS_PATH);
+          }}
+        />
+      )}
     </>
   );
 }
