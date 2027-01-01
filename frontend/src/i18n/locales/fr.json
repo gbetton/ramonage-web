@@ -4,12 +4,12 @@
     "shortTitle": "Ramonage"
   },
   "company": {
-    "name": "TBD",
+    "name": "Jérôme Betton",
     "title": "Ramonage et nettoyage de toit",
     "activities": {
       "chimneySweeping": {
         "name": "Ramonage",
-        "text": "Conduits et foyers : poêle à bois, insert, cheminée ouverte, fourneau, poêle ou chaudière à mazout.",
+        "text": "Conduits et foyers : poêle à bois, insert, cheminée ouverte, fourneau, poêle ou chaudière à mazout ou à gaz.",
         "picture": "Un ramoneur passe le hérisson dans un conduit, sur un toit de tuiles"
       },
       "roofCleaning": {
