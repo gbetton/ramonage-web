@@ -43,6 +43,7 @@ describe('HomePage', () => {
       'href',
       '/confidentialite',
     );
+    expect(screen.getByRole('link', { name: 'Mentions légales' })).not.toHaveAttribute('target');
     expect(document.body).toHaveFocus();
   });
 
@@ -55,7 +56,10 @@ describe('HomePage', () => {
     expect(screen.getByRole('heading', { name: 'Prendre un rendez-vous' })).toHaveFocus();
     expect(await screen.findByRole('link', { name: /^Appeler/ })).toHaveAttribute('href', 'tel:0639981234');
     expect(screen.getByRole('link', { name: 'Accès administrateur' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Mentions légales' })).toBeInTheDocument();
+    // In a new tab, so that what is typed in the panel stays.
+    for (const name of ['Mentions légales', 'Politique de confidentialité']) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('target', '_blank');
+    }
     expect(screen.getByText('Annonay et alentours')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('link', { name: 'Retour' }));
