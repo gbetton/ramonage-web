@@ -53,7 +53,8 @@ They were approved by the company ([#220](https://github.com/gbetton/ramonage-we
 
 - **The backups** hold the deleted data until they are deleted themselves, after 30 days by default. A backup that is
   restored brings back what was deleted since: delete it again.
-- **Neon** can go back 6 hours on its Free plan.
+- **Neon** can go back 6 hours on its Free plan. It also keeps the previous versions of its storage files for
+  [30 days](https://neon.com/docs/security/compliance), for its own recovery: the app cannot restore them.
 - **The technical logs** keep for 30 days what they already hold, including a name that was searched (#263).
 - **The history** still tells that a customer was deleted, when and by whom ("the customer", without more, when they did
   it), and when their appointments were, without their name. The identifier it keeps leads to nobody once the record is
@@ -74,21 +75,24 @@ and `XSRF-TOKEN`).
 | **Firebase Hosting** | Every request on its way to the back end, and the IP address of every visitor | Worldwide: [no region can be chosen](https://firebase.google.com/support/privacy#data_storage_and_processing_locations) | [Firebase Data Processing and Security Terms](https://firebase.google.com/terms/data-processing-terms) |
 | **Firebase Cloud Messaging** | The installation ID of the phone of each administrator, and the kind of the new request, callback or appointment: nothing about the visitor or the customer | Worldwide: [no region can be chosen](https://firebase.google.com/support/privacy#data_storage_and_processing_locations) | [Firebase Data Processing and Security Terms](https://firebase.google.com/terms/data-processing-terms) |
 | **Neon** (Databricks) | The whole database | Germany (Frankfurt, `aws-eu-central-1`); some [subprocessors](https://www.databricks.com/legal/databricks-subprocessors) are elsewhere, including the United States | [Databricks DPA](https://www.databricks.com/legal/dpa), part of the [Neon Platform Terms](https://neon.com/platform-terms) |
-| **Google Contacts** | Name, phone number, email address, address and notes of each customer | Worldwide | Production: [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), once the instance uses a Google Workspace account (#221). **Missing** for a personal Google account, such as the one of the test instance |
+| **Google Contacts** | Name, phone number, email address, address and notes of each customer | Worldwide | Production: [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), once the instance uses a Google Workspace account (#340). **Missing** for a personal Google account, such as the one of the test instance |
 | **Google Calendar** | Name, phone number and address of the customer, date and notes of each appointment | Worldwide | Same as Google Contacts |
 | **Google Drive** | The nightly backups of the whole database, encrypted: Google does not hold the key. The app only reaches the files it creates there | Worldwide | Same as Google Contacts |
 | **Google sign-in** | The Google account of the administrators, and of the customers who choose it, when they sign in | Worldwide | **Missing:** Google handles the account of each person under its own [privacy policy](https://policies.google.com/privacy) |
 | **Address service** (IGN Géoplateforme, a French public body) | The addresses and towns typed, the customers' addresses, and the positions between which a road is measured, and the parts of the map shown; never a name nor a phone number, nor the IP address of the person | Not stated in its [terms](https://cartes.gouv.fr/cgu/) | **Missing:** the terms of this open service offer none |
 | **Google Maps** | From the Android app, the address of a customer or the stops of a round, when the administrator opens the route in it | Worldwide | **Missing:** Google handles it under its own [privacy policy](https://policies.google.com/privacy) |
-| **Gmail** | The email address of a customer, or of an administrator for an alert, and the text of the email, kept in the "Sent" folder of the connected account until someone deletes it | Worldwide | [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), to accept with the account (#214, #221) |
-| **Invoicing tool:** **planned**, not chosen (#219) | Name, contact details and invoices of the customers | To check when it is chosen: in the European Union | **Missing** until the tool is chosen (#219, #221) |
+| **Gmail** | The email address of a customer, or of an administrator for an alert, and the text of the email, kept in the "Sent" folder of the connected account until someone deletes it | Worldwide | [Cloud Data Processing Addendum](https://workspace.google.com/terms/dpa_terms.html), once the instance uses a Google Workspace account (#340) |
+| **Invoicing tool:** **planned**, not chosen (#219) | Name, contact details and invoices of the customers | To check when it is chosen: in the European Union | **Missing:** to get from the publisher of the tool (#219) |
 
 **Outside the European Union:** Google relies on the
 [EU-U.S. Data Privacy Framework](https://firebase.google.com/support/privacy) and on its agreement, Databricks on the
 standard contractual clauses of its own.
 
-An agreement listed here is the one the provider offers: that the company has accepted it, and keeps a copy, is checked
-in [#221](https://github.com/gbetton/ramonage-web/issues/221).
+The agreements of Google Cloud, Firebase, Google Workspace and Neon are part of their terms of service: whoever opens the
+account accepts them, without a separate signature
+([#221](https://github.com/gbetton/ramonage-web/issues/221)). They only cover the holder of the account, so the accounts
+of production are opened in the company's name, and the company keeps a copy of each agreement
+([#340](https://github.com/gbetton/ramonage-web/issues/340)).
 
 The administrators see all the data in the app, on the web and on Android. The Android app keeps on the phone the
 session and the account last signed in, both encrypted, but no customer. It uses the position of the car to draw the
