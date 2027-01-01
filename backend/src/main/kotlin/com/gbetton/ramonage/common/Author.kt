@@ -16,4 +16,9 @@ sealed interface Author {
     data object Customer : Author {
         override val recorded = "customer"
     }
+
+    /** The app by itself, such as at the end of a retention period: a word too. */
+    data object Automatic : Author {
+        override val recorded = "automatic"
+    }
 }

@@ -175,7 +175,7 @@
         "data": "Nom, téléphone, adresse e-mail, adresse et sa position sur la carte, appareils et conduits, rendez-vous, demandes de rendez-vous et notes utiles à nos visites.",
         "purpose": "Préparer nos visites et intervenir chez vous.",
         "basis": "Base légale : la prestation convenue avec vous, même sans contrat écrit, ou votre demande avant celle-ci.",
-        "period": "3 ans après votre dernier rendez-vous ou votre dernière connexion, ou après la création de votre fiche s'il n'y a ni l'un ni l'autre.",
+        "period": "3 ans après votre dernier rendez-vous ou votre dernière connexion, ou après la création de votre fiche si elle est plus récente.",
         "note": "Sans vos coordonnées ni votre adresse, nous ne pouvons pas intervenir."
       },
       "account": {
