@@ -279,6 +279,7 @@
       "password": "Mot de passe",
       "repeated": "Le même, une seconde fois",
       "rule": "Au moins 8 caractères, avec 3 types parmi : minuscules, majuscules, chiffres, caractères spéciaux.",
+      "dataUse": "Nous utilisons vos données pour préparer nos visites et vous laisser suivre vos rendez-vous. <policy>Politique de confidentialité</policy>",
       "submit": "Enregistrer le mot de passe",
       "error": {
         "passwordTooShort": "Saisissez au moins 8 caractères.",

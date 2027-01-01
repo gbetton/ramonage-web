@@ -8,7 +8,7 @@ import textLink from './TextLink.module.css';
  * Above the button of a form, what the data typed is for, as the text [textKey] says it. The privacy policy it links to
  * opens in a new tab, so that what is typed stays.
  */
-export function DataUse({ textKey }: { textKey: 'callback.dataUse' }) {
+export function DataUse({ textKey }: { textKey: 'callback.dataUse' | 'customerSignIn.password.dataUse' }) {
   return (
     <p className={styles.text}>
       <Trans
