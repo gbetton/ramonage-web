@@ -295,7 +295,7 @@ class JdbcChangeLogTest(
     }
 
     @Test
-    fun `forgets every day what is older than 90 days, without a new change`() {
+    fun `forgets every day what is older than 6 months, without a new change`() {
         fun visitOf(
             name: String,
             age: String,
@@ -313,8 +313,8 @@ class JdbcChangeLogTest(
                         .update()
                 }
         }
-        visitOf("Paul Lefèvre", "91 days")
-        visitOf("Camille Durand", "89 days")
+        visitOf("Paul Lefèvre", "6 months 1 day")
+        visitOf("Camille Durand", "6 months -1 day")
 
         assertTrue(runs.runAlone(BackgroundWork.DAILY))
 

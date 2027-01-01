@@ -71,8 +71,8 @@ class JdbcChangeLog(
 
     override fun forgetOld() {
         jdbcClient
-            .sql("DELETE FROM change_log WHERE done_at < now() - :retention * interval '1 day'")
-            .param("retention", ChangeLog.RETENTION.toDays())
+            .sql("DELETE FROM change_log WHERE done_at < now() - make_interval(months => :months)")
+            .param("months", ChangeLog.RETENTION.months)
             .update()
     }
 

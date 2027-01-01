@@ -1,8 +1,8 @@
 package com.gbetton.ramonage.feature.history
 
 import com.gbetton.ramonage.common.Author
-import java.time.Duration
 import java.time.Instant
+import java.time.Period
 import java.util.UUID
 
 /** What a change is about, as stored and exposed by the API. */
@@ -150,7 +150,7 @@ interface ChangeLog {
     fun suggestions(): HistorySuggestions
 
     companion object {
-        /** How long a change is kept, and its synchronization with Google shown with it. */
-        val RETENTION: Duration = Duration.ofDays(90)
+        /** How long a change is kept, and its synchronization with Google shown with it: see docs/PERSONAL_DATA.md. */
+        val RETENTION: Period = Period.ofMonths(6)
     }
 }
