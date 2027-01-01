@@ -26,21 +26,33 @@ function slotText(t: TFunction, startsAt: string, durationMinutes: number): stri
   );
 }
 
-/** How the API names the customer who changed their own record, where it gives the address of an administrator. */
-const CUSTOMER_AUTHOR = 'customer';
+/**
+ * How the API names who is no administrator, where it gives the address of one: the customer who changed their own
+ * record, and the app by itself, such as when it deletes an inactive customer.
+ */
+const NAMED_AUTHORS = {
+  customer: 'history.operations.byCustomer',
+  automatic: 'history.operations.byApp',
+} as const;
 
-/** Who made a change: the address of an administrator, or "Client". */
+function isNamedAuthor(author: string): author is keyof typeof NAMED_AUTHORS {
+  return Object.hasOwn(NAMED_AUTHORS, author);
+}
+
+/** Who made a change: the address of an administrator, "Client" or "Automatique". */
 export function authorText(t: TFunction, author: string): string {
-  return author === CUSTOMER_AUTHOR ? t('history.operations.byCustomer') : author;
+  return isNamedAuthor(author) ? t(NAMED_AUTHORS[author]) : author;
 }
 
 /**
  * The author to ask the API for, from the text of the filter: {@link authorText} the other way round. As the API does
- * for an address, a part of "Client" is enough, unless the address of one of the known authors holds it too.
+ * for an address, a part of "Client" or "Automatique" is enough, unless the address of one of the known authors holds
+ * it too.
  */
 export function authorQuery(t: TFunction, text: string, authors: readonly string[]): string {
-  const addresses = authors.filter((author) => author !== CUSTOMER_AUTHOR);
-  return meansLabel(text, t('history.operations.byCustomer'), addresses) ? CUSTOMER_AUTHOR : text;
+  const addresses = authors.filter((author) => !isNamedAuthor(author));
+  const named = Object.keys(NAMED_AUTHORS).find((author) => meansLabel(text, authorText(t, author), addresses));
+  return named ?? text;
 }
 
 /** Whether the text of the filter asks for the deleted customers: a part of "Client supprimé" that no known name holds. */
