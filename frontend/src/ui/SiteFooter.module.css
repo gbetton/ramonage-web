@@ -1,30 +1,22 @@
-.access {
+.footer {
   padding-top: 12px;
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 28px;
   border-top: 1px solid;
 }
 
 .light {
-  composes: access;
+  composes: footer;
   border-color: var(--color-stone-300);
   color: var(--color-stone-700);
 }
 
 .dark {
-  composes: access;
+  composes: footer;
   border-color: var(--color-soot-border);
   color: var(--color-stone-300);
-}
-
-/*
- * On a phone, upright or sideways: the administrators use the mobile app there. A touch screen as the main pointer, so
- * that a narrow window on a computer keeps the link; small on one side, so that a tablet keeps it too.
- */
-@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
-  .access {
-    display: none;
-  }
 }
 
 .link {
@@ -34,6 +26,20 @@
   font-size: 15px;
   font-weight: 600;
   color: inherit;
+}
+
+.adminLink {
+  composes: link;
+}
+
+/*
+ * On a phone, upright or sideways: the administrators use the mobile app there. A touch screen as the main pointer, so
+ * that a narrow window on a computer keeps the link; small on one side, so that a tablet keeps it too.
+ */
+@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  .adminLink {
+    display: none;
+  }
 }
 
 .light .link:hover {

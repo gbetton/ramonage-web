@@ -15,3 +15,4 @@ Element.prototype.releasePointerCapture = () => undefined;
 
 // jsdom has no layout: nothing to scroll.
 Element.prototype.scrollIntoView = () => undefined;
+window.scrollTo = () => undefined;

@@ -12,14 +12,14 @@
     'brand actions' auto
     'title title' 1.7fr
     'activities activities' auto
-    'admin admin' 1fr / 1fr auto;
+    'footer footer' 1fr / 1fr auto;
   gap: 32px 24px;
   background: var(--color-soot);
   color: var(--color-stone-50);
 }
 
 .page > :last-child {
-  grid-area: admin;
+  grid-area: footer;
   align-self: end;
 }
 
@@ -77,7 +77,7 @@
       'title' auto
       'actions' auto
       'activities' auto
-      'admin' 1fr / minmax(0, 1fr);
+      'footer' 1fr / minmax(0, 1fr);
     padding-top: 24px;
     gap: 28px;
   }

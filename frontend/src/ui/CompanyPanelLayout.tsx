@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { HOME_PATH } from '../common/homePath';
 import { Activities } from './Activities';
-import { AdminAccess } from './AdminAccess';
 import { CompanyBrand } from './CompanyBrand';
 import { CompanyTitle } from './CompanyTitle';
 import styles from './CompanyPanelLayout.module.css';
+import { SiteFooter } from './SiteFooter';
 
 interface CompanyPanelLayoutProps {
   /** Where the administrators sign in. */
@@ -33,7 +33,7 @@ export function CompanyPanelLayout({ adminSignInPath, children }: CompanyPanelLa
       </div>
       <div className={styles.side}>
         <div className={styles.panel}>{children}</div>
-        <AdminAccess path={adminSignInPath} />
+        <SiteFooter adminSignInPath={adminSignInPath} />
       </div>
     </main>
   );
