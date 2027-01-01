@@ -1,0 +1,42 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-stone-100);
+}
+
+.header {
+  padding: 14px clamp(20px, 3.2vw, 40px);
+  background: var(--color-soot);
+  color: var(--color-stone-50);
+}
+
+.content {
+  flex: 1;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 20px clamp(20px, 3.2vw, 40px) 40px;
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  margin: 8px 0 24px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.card {
+  padding: 4px clamp(20px, 2.5vw, 32px);
+  border: 1px solid var(--color-stone-200);
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.footer {
+  padding: 0 clamp(20px, 3.2vw, 40px) 20px;
+}
