@@ -238,10 +238,16 @@ chooses a password again with it.
 **Politique de confidentialité**, at the bottom of each page of the space, opens the [privacy policy](#privacy-policy)
 in a new tab.
 
-**Supprimer mon compte**, under **Votre compte**, deletes the account once confirmed, with the record, the
-past appointments and the requests of the customer. The customer is signed out on all their devices, and a page says
-that the account is deleted. While an appointment is planned, the account cannot be deleted: a message gives its date,
-and asks to call to cancel it first.
+**Télécharger mes données**, under **Votre compte**, saves what is kept about the customer in a file that opens in any
+browser and prints: their contact details, their appliances, the notes of the administrators, all their appointments and
+requests, and their last sign-in. The file holds the same data as JSON, for software.
+
+![The downloaded file: the contact details, the appliances, the notes and the appointments of the customer, on a white page made to be printed](docs/images/customer-personal-data.png)
+
+**Supprimer mon compte**, under it, deletes the account once confirmed, with the record, the past appointments and the
+requests of the customer. The customer is signed out on all their devices, and a page says that the account is deleted.
+While an appointment is planned, the account cannot be deleted: a message gives its date, and asks to call to cancel it
+first.
 
 ![The confirmation to delete one's account: what is deleted at once, and when nothing is left](docs/images/customer-delete-account.png)
 

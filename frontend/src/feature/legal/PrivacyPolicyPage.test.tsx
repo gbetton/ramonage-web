@@ -34,6 +34,17 @@ describe('PrivacyPolicyPage', () => {
     expect(screen.getByText(/^6 mois pour une demande de rappel, 3 ans/)).toBeInTheDocument();
   });
 
+  it.each([{ email: 'contact@example.com' }, {}])(
+    'tells the customers where to download their data, with %o',
+    async (company) => {
+      renderPage(company);
+
+      expect(
+        await screen.findByText(/vous pouvez aussi télécharger vos données depuis votre espace client\.$/),
+      ).toBeInTheDocument();
+    },
+  );
+
   it('unfolds each part, the first one being open', async () => {
     renderPage({ email: 'contact@example.com' });
 

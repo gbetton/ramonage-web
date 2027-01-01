@@ -148,8 +148,8 @@
       },
       "rights": {
         "title": "Vos droits",
-        "text": "Consulter, corriger ou effacer vos données : écrivez à <email>{{email}}</email>.",
-        "textWithoutEmail": "Consulter, corriger ou effacer vos données : écrivez-nous par courrier, à l'adresse ci-dessous."
+        "text": "Consulter, corriger ou effacer vos données : écrivez à <email>{{email}}</email>. Si vous avez un compte, vous pouvez aussi télécharger vos données depuis votre espace client.",
+        "textWithoutEmail": "Consulter, corriger ou effacer vos données : écrivez-nous par courrier, à l'adresse ci-dessous. Si vous avez un compte, vous pouvez aussi télécharger vos données depuis votre espace client."
       }
     },
     "controller": {
@@ -375,6 +375,36 @@
       "deletedTitle": "Votre compte est supprimé",
       "deletedText": "Vos données sont effacées et vous êtes déconnecté de tous vos appareils.",
       "home": "Retour à l'accueil"
+    },
+    "personalData": {
+      "download": "Télécharger mes données",
+      "error": "Vos données n'ont pas pu être téléchargées. Réessayez.",
+      "fileName": "mes-donnees-personnelles.html",
+      "title": "Vos données personnelles",
+      "createdAt": "{{name}} · fichier créé le {{date}}",
+      "none": "Rien d'enregistré.",
+      "contactDetails": "Vos coordonnées",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "notes": "Nos notes à votre sujet",
+      "appointments": "Vos rendez-vous",
+      "date": "Date",
+      "services": "Prestations",
+      "appointmentNotes": "Notes",
+      "appointmentRequests": "Vos demandes de rendez-vous",
+      "sentAt": "Envoyée le",
+      "slots": "Créneaux demandés",
+      "message": "Message",
+      "answer": "Réponse",
+      "state": {
+        "waiting": "En attente",
+        "accepted": "Acceptée",
+        "refused": "Refusée",
+        "cancelled": "Annulée par vous"
+      },
+      "callbackRequest": "Votre demande de rappel",
+      "town": "Commune",
+      "lastSignInAt": "Dernière connexion"
     },
     "installation": "Vos appareils",
     "fluePipe": "Tuyau de raccordement",

@@ -1,9 +1,12 @@
 import { useTranslation } from 'react-i18next';
+import { DownloadIcon } from '../../ui/DownloadIcon';
+import formCard from '../../ui/FormCard.module.css';
 import styles from './AccountCard.module.css';
 import { ContactDetailsForm } from './ContactDetailsForm';
 import { DeleteAccount } from './DeleteAccount';
 import { EditableCard } from './EditableCard';
 import { SpaceField } from './SpaceCard';
+import { useDownloadPersonalData } from './useDownloadPersonalData';
 import type { SpaceCustomer } from './useSpaceCustomer';
 
 /**
@@ -12,6 +15,7 @@ import type { SpaceCustomer } from './useSpaceCustomer';
  */
 export function AccountCard({ customer }: { customer: SpaceCustomer }) {
   const { t } = useTranslation();
+  const download = useDownloadPersonalData();
   const { phone, email, address, nextAppointment } = customer;
   return (
     <EditableCard
@@ -25,9 +29,27 @@ export function AccountCard({ customer }: { customer: SpaceCustomer }) {
         </>
       }
       footer={
-        <div className={styles.actions}>
-          <DeleteAccount nextAppointment={nextAppointment} />
-        </div>
+        <>
+          {download.isError && (
+            <p role="alert" className={formCard.error}>
+              {t('customerSpace.personalData.error')}
+            </p>
+          )}
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.download}
+              disabled={download.isPending}
+              onClick={() => {
+                download.mutate();
+              }}
+            >
+              <DownloadIcon />
+              {t('customerSpace.personalData.download')}
+            </button>
+            <DeleteAccount nextAppointment={nextAppointment} />
+          </div>
+        </>
       }
       form={(close) => (
         <ContactDetailsForm initial={{ phone, address }} nextAppointment={nextAppointment} onClose={close} />

@@ -4,3 +4,10 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+.download {
+  composes: secondary from '../../ui/Button.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
