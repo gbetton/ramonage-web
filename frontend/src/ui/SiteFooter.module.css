@@ -19,7 +19,12 @@
   color: var(--color-stone-300);
 }
 
-/* Close enough to stay side by side in the white panel of an appointment. */
+/* The three links on one line in the white panel, evenly spaced. */
+.panel {
+  composes: light;
+  column-gap: 24px;
+}
+
 .legal {
   display: flex;
   flex-wrap: wrap;
@@ -33,6 +38,14 @@
   font-size: 15px;
   font-weight: 600;
   color: inherit;
+}
+
+.panel .legal {
+  column-gap: 24px;
+}
+
+.panel .link {
+  font-size: 13px;
 }
 
 .adminLink {

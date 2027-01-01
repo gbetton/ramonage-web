@@ -55,9 +55,9 @@ describe('HomePage', () => {
     expect(router.state.location.search).toBe('?pour=rendez-vous');
     expect(screen.getByRole('heading', { name: 'Prendre un rendez-vous' })).toHaveFocus();
     expect(await screen.findByRole('link', { name: /^Appeler/ })).toHaveAttribute('href', 'tel:0639981234');
-    expect(screen.getByRole('link', { name: 'Accès administrateur' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Administrateur' })).toBeInTheDocument();
     // In a new tab, so that what is typed in the panel stays.
-    for (const name of ['Mentions légales', 'Politique de confidentialité']) {
+    for (const name of ['Mentions légales', 'Confidentialité']) {
       expect(screen.getByRole('link', { name })).toHaveAttribute('target', '_blank');
     }
     expect(screen.getByText('Annonay et alentours')).toBeInTheDocument();
