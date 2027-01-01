@@ -61,11 +61,24 @@ describe('PasswordPage', () => {
     expect(policy).toHaveAttribute('target', '_blank');
   });
 
+  it('links to the privacy policy once: at the bottom again when the sentence has gone', async () => {
+    renderPage('#the-token');
+    expect(screen.getByRole('link', { name: 'Mentions légales' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Confidentialité' })).not.toBeInTheDocument();
+
+    await choose('Ramonage7');
+
+    await screen.findByRole('heading', { name: 'Mot de passe enregistré' });
+    expect(screen.queryByText(/^Nous utilisons vos données/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Confidentialité' })).toHaveAttribute('href', '/confidentialite');
+  });
+
   it('does not tell it again in place of a forgotten password', () => {
     renderPage('#the-token', saved, '/espace-client/mot-de-passe-oublie');
 
     expect(password()).toBeInTheDocument();
     expect(screen.queryByText(/^Nous utilisons vos données/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Confidentialité' })).toBeInTheDocument();
   });
 
   it('sends nothing until the password follows the rule and is typed twice', async () => {

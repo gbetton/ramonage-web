@@ -13,10 +13,12 @@ interface SiteFooterProps {
    * typed in the form above stays.
    */
   inPanel?: boolean;
+  /** Leaves the privacy policy out, when what is above already links to it. */
+  policyLinked?: boolean;
 }
 
 /** At the bottom of what everybody sees: the legal notice and the privacy policy, then the discreet way to the sign-in of the administrators. */
-export function SiteFooter({ adminSignInPath, dark = false, inPanel = false }: SiteFooterProps) {
+export function SiteFooter({ adminSignInPath, dark = false, inPanel = false, policyLinked = false }: SiteFooterProps) {
   const { t } = useTranslation();
   const target = inPanel ? '_blank' : undefined;
   return (
@@ -25,9 +27,11 @@ export function SiteFooter({ adminSignInPath, dark = false, inPanel = false }: S
         <Link className={styles.link} to={LEGAL_NOTICE_PATH} target={target}>
           {t('company.legalNotice')}
         </Link>
-        <Link className={styles.link} to={PRIVACY_POLICY_PATH} target={target}>
-          {t(inPanel ? 'company.privacyPolicyShort' : 'company.privacyPolicy')}
-        </Link>
+        {!policyLinked && (
+          <Link className={styles.link} to={PRIVACY_POLICY_PATH} target={target}>
+            {t(inPanel ? 'company.privacyPolicyShort' : 'company.privacyPolicy')}
+          </Link>
+        )}
       </div>
       <Link className={styles.adminLink} to={adminSignInPath}>
         {t(inPanel ? 'company.adminSignInShort' : 'company.adminSignIn')}
