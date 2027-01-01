@@ -55,7 +55,8 @@ class GmailSender(
             log.info("Email not sent: the {} instance only writes to its administrators", instance.id.value)
             return
         }
-        val raw = Base64.getUrlEncoder().encodeToString(email.toMime(properties.sender).toByteArray())
+        val mime = email.toMime(properties.sender, properties.linkTo("/"))
+        val raw = Base64.getUrlEncoder().encodeToString(mime.toByteArray())
         val token = tokens.currentForEmail()
         try {
             callGoogle {
