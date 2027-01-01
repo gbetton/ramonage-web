@@ -255,6 +255,7 @@ class CustomerBookTest {
             Change(
                 ChangeSubject.CUSTOMER,
                 stored.id,
+                stored.id,
                 "Camille Durand",
                 ChangeAction.UPDATE,
                 setOf(ChangedField.PHONE, ChangedField.ADDRESS),
@@ -417,7 +418,7 @@ class CustomerBookTest {
             action: ChangeAction,
             by: String,
             changedFields: Set<ChangedField> = emptySet(),
-        ) = Change(ChangeSubject.CUSTOMER, created.id, "Camille Durand", action, changedFields, by = by)
+        ) = Change(ChangeSubject.CUSTOMER, created.id, created.id, "Camille Durand", action, changedFields, by = by)
         assertEquals(
             listOf(
                 change(ChangeAction.CREATE, "admin@example.com"),

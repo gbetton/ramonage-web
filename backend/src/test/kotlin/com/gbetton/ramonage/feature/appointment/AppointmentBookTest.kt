@@ -293,6 +293,7 @@ class AppointmentBookTest {
                 Change(
                     subject = ChangeSubject.APPOINTMENT,
                     recordId = stored.id,
+                    customerId = camilleCustomer.id,
                     customerName = "Camille Durand",
                     action = ChangeAction.CREATE,
                     time = before,
@@ -301,6 +302,7 @@ class AppointmentBookTest {
                 Change(
                     subject = ChangeSubject.APPOINTMENT,
                     recordId = stored.id,
+                    customerId = paulCustomer.id,
                     customerName = "Paul Lefèvre",
                     action = ChangeAction.UPDATE,
                     changedFields = setOf(ChangedField.CUSTOMER, ChangedField.STARTS_AT, ChangedField.DURATION_MINUTES),
@@ -311,6 +313,7 @@ class AppointmentBookTest {
                 Change(
                     subject = ChangeSubject.APPOINTMENT,
                     recordId = stored.id,
+                    customerId = paulCustomer.id,
                     customerName = "Paul Lefèvre",
                     action = ChangeAction.DELETE,
                     time = after,

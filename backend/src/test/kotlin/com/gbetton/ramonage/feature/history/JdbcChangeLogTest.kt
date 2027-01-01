@@ -56,7 +56,7 @@ class JdbcChangeLogTest(
         name: String,
         action: ChangeAction,
         changedFields: Set<ChangedField> = emptySet(),
-    ) = Change(ChangeSubject.CUSTOMER, id, name, action, changedFields, by = "admin@example.com")
+    ) = Change(ChangeSubject.CUSTOMER, id, id, name, action, changedFields, by = "admin@example.com")
 
     private val failure = SyncFailureReason.GOOGLE_UNAVAILABLE
 
@@ -74,6 +74,7 @@ class JdbcChangeLogTest(
             Change(
                 subject = ChangeSubject.APPOINTMENT,
                 recordId = UUID.randomUUID(),
+                customerId = camille,
                 customerName = "Camille Durand",
                 action = ChangeAction.UPDATE,
                 changedFields = setOf(ChangedField.STARTS_AT, ChangedField.NOTES),
@@ -134,6 +135,7 @@ class JdbcChangeLogTest(
             Change(
                 ChangeSubject.APPOINTMENT,
                 UUID.randomUUID(),
+                UUID.randomUUID(),
                 name,
                 ChangeAction.CREATE,
                 time = AppointmentTime(Instant.parse("2026-12-11T13:00:00Z"), 60),
@@ -170,6 +172,11 @@ class JdbcChangeLogTest(
                 .change.time,
         )
         assertEquals(listOf("admin@example.com", "secretariat@example.com"), changes.suggestions().admins)
+        // Each line tells whom it is about, like the change it sent, or the appointment without one.
+        assertEquals(
+            listOf(sent.customerId, failed.customerId, camilleCustomer.id),
+            jdbcClient.sql("SELECT customer_id FROM calendar_sync ORDER BY id").query(UUID::class.java).list(),
+        )
 
         listOf(failed.recordId, late).forEach { waiting.add(it, null, "admin@example.com") }
 
@@ -192,6 +199,7 @@ class JdbcChangeLogTest(
         ) = Change(
             ChangeSubject.APPOINTMENT,
             appointment,
+            camille,
             "Camille Durand",
             action,
             changedFields,

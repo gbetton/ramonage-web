@@ -71,6 +71,7 @@ class AppointmentEmailsTest {
             Change(
                 subject = ChangeSubject.APPOINTMENT,
                 recordId = UUID.randomUUID(),
+                customerId = camille,
                 customerName = "Camille Durand",
                 action = action,
                 time = time,

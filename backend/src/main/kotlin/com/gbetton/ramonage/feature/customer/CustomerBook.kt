@@ -164,6 +164,7 @@ class CustomerBook(
                 Change(
                     subject = ChangeSubject.CUSTOMER,
                     recordId = customer.id,
+                    customerId = customer.id,
                     customerName = customer.fields.fullName(),
                     action =
                         when (change) {

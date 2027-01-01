@@ -75,8 +75,10 @@ class JdbcCalendarSyncHistory(
         jdbcClient
             .sql(
                 """
-                INSERT INTO calendar_sync (appointment_id, change_id, failure, done_by)
-                VALUES (:appointmentId, :changeId, :failure, :by)
+                INSERT INTO calendar_sync (appointment_id, customer_id, change_id, failure, done_by)
+                VALUES (
+                    :appointmentId, (SELECT customer_id FROM change_log WHERE id = :changeId), :changeId, :failure, :by
+                )
                 ON CONFLICT (change_id) DO UPDATE SET failure = :failure, done_at = now()
                 """.trimIndent(),
             ).param("appointmentId", sent.appointmentId)
@@ -106,10 +108,11 @@ class JdbcCalendarSyncHistory(
             .sql(
                 """
                 INSERT INTO calendar_sync
-                    (appointment_id, failure, customer_name, starts_at, duration_minutes, done_by)
-                VALUES (:appointmentId, :failure, :customerName, :startsAt, :durationMinutes, :by)
+                    (appointment_id, customer_id, failure, customer_name, starts_at, duration_minutes, done_by)
+                VALUES (:appointmentId, :customerId, :failure, :customerName, :startsAt, :durationMinutes, :by)
                 """.trimIndent(),
             ).param("appointmentId", sent.appointmentId)
+            .param("customerId", appointment.fields.customerId)
             .param("failure", failure.value)
             .param("customerName", fullName(appointment.customer.firstName, appointment.customer.lastName))
             .param("startsAt", OffsetDateTime.ofInstant(appointment.fields.startsAt, ZoneOffset.UTC))

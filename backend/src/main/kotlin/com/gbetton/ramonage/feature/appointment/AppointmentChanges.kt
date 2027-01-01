@@ -55,6 +55,7 @@ class AppointmentChanges(
                 Change(
                     subject = ChangeSubject.APPOINTMENT,
                     recordId = appointment.id,
+                    customerId = fields.customerId,
                     customerName = fullName(appointment.customer.firstName, appointment.customer.lastName),
                     action = action,
                     changedFields = previous?.let { fields.changedFrom(it) } ?: emptySet(),

@@ -56,6 +56,8 @@ data class Change(
     val subject: ChangeSubject,
     /** The customer or the appointment. */
     val recordId: UUID,
+    /** Whom the change is about, or null for an older one whose customer is not known. */
+    val customerId: UUID?,
     /** The name of the customer at the time of the change. */
     val customerName: String,
     val action: ChangeAction,

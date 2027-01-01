@@ -39,6 +39,7 @@ class HistoryControllerTest(
             Change(
                 subject = ChangeSubject.CUSTOMER,
                 recordId = UUID.randomUUID(),
+                customerId = UUID.randomUUID(),
                 customerName = "Élise Martin",
                 action = ChangeAction.UPDATE,
                 changedFields = setOf(ChangedField.PHONE, ChangedField.ADDRESS),
@@ -50,6 +51,7 @@ class HistoryControllerTest(
             Change(
                 subject = ChangeSubject.APPOINTMENT,
                 recordId = UUID.randomUUID(),
+                customerId = UUID.randomUUID(),
                 customerName = "Camille Durand",
                 action = ChangeAction.UPDATE,
                 changedFields = setOf(ChangedField.STARTS_AT),
@@ -85,9 +87,17 @@ class HistoryControllerTest(
     @Test
     fun `tells which appointment failed, and whether it waits to be sent again`() {
         val appointment = UUID.randomUUID()
+        val customer = UUID.randomUUID()
         repeat(2) {
             changes.add(
-                Change(ChangeSubject.APPOINTMENT, appointment, "Hugo Roux", ChangeAction.CREATE, by = "a@b.fr"),
+                Change(
+                    ChangeSubject.APPOINTMENT,
+                    appointment,
+                    customer,
+                    "Hugo Roux",
+                    ChangeAction.CREATE,
+                    by = "a@b.fr",
+                ),
             )
             changes.syncs[it + 1L] = SyncResult.FAILED
         }
@@ -155,8 +165,9 @@ class HistoryControllerTest(
     @Test
     fun `suggests the customers and administrators of the history`() {
         listOf("Élise Martin" to "secretariat@example.com", "Camille Durand" to "admin@example.com").forEach {
+            val customer = UUID.randomUUID()
             changes.add(
-                Change(ChangeSubject.CUSTOMER, UUID.randomUUID(), it.first, ChangeAction.CREATE, by = it.second),
+                Change(ChangeSubject.CUSTOMER, customer, customer, it.first, ChangeAction.CREATE, by = it.second),
             )
         }
 
