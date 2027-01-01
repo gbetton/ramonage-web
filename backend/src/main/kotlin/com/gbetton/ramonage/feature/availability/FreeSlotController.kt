@@ -29,7 +29,8 @@ class FreeSlotController(
     fun invalid(): ResponseEntity<Unit> = ResponseEntity.badRequest().build()
 }
 
-private fun FreeDay.toApi() = ApiFreeDay(date = date, morning = morning.toApi(), afternoon = afternoon.toApi())
+private fun FreeDay.toApi() =
+    ApiFreeDay(date = date, worked = worked, morning = morning.toApi(), afternoon = afternoon.toApi())
 
 private fun FreePeriod.toApi() =
     ApiFreePeriod(

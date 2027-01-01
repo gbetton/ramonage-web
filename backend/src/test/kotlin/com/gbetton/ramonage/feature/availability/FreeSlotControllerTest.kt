@@ -39,6 +39,7 @@ class FreeSlotControllerTest(
             listOf(
                 FreeDay(
                     thursday,
+                    worked = false,
                     morning = FreePeriod(PeriodAvailability.BUSY, listOf(morning)),
                     afternoon = FreePeriod(PeriodAvailability.FREE, listOf(afternoon)),
                 ),
@@ -53,6 +54,7 @@ class FreeSlotControllerTest(
                         """
                         [{
                           "date": "2026-12-10",
+                          "worked": false,
                           "morning": {"availability": "busy", "slots": [
                             {"time": "08:00", "besideCustomerIds": ["$camille"], "suggested": true}
                           ]},
