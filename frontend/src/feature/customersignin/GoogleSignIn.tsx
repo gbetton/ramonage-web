@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useAppointmentPurpose } from '../../common/appointmentPurpose';
 import { useCompany } from '../../common/useCompany';
 import buttons from '../../ui/Button.module.css';
 import formCard from '../../ui/FormCard.module.css';
@@ -38,11 +39,12 @@ function GoogleSignInError({ error }: { error: string }) {
 /** The sign-in of the customers with Google, above the one with a password, with the [error] of the last one. */
 export function GoogleSignIn({ error }: { error: string | null }) {
   const { t } = useTranslation();
+  const { keepPurpose } = useAppointmentPurpose();
   return (
     <>
       {error !== null && <GoogleSignInError error={error} />}
       {/* A link, not a fetch: the browser itself goes to Google and back. */}
-      <a className={`${buttons.secondary} ${styles.action}`} href={CUSTOMER_GOOGLE_SIGN_IN_URL}>
+      <a className={`${buttons.secondary} ${styles.action}`} href={keepPurpose(CUSTOMER_GOOGLE_SIGN_IN_URL)}>
         <GoogleIcon />
         {t('customerSignIn.google.signIn')}
       </a>

@@ -34,12 +34,25 @@
   font-weight: 600;
 }
 
-/* The title of what comes under the form. */
-.subtitle {
+/* For a first sign-in, under the form, on one line. */
+.first {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.2;
+  padding-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 8px;
+  border-top: 1px solid var(--color-stone-200);
+  font-size: 15px;
+}
+
+.firstLink {
+  composes: link from '../../ui/TextLink.module.css';
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
 }
 
 /* What to do when the form is not enough, under it. */
@@ -83,6 +96,14 @@
   margin: 0;
   font-size: 15px;
   line-height: 1.5;
+}
+
+/* A link at the end of a notice, as tall as a finger: the margin takes back what this adds under the text. */
+.noticeLink {
+  composes: firstLink;
+  align-self: flex-start;
+  margin: -8px 0;
+  font-size: 15px;
 }
 
 .icon {

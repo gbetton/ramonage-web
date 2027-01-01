@@ -18,9 +18,9 @@ export function Activities() {
     <div className={styles.activities}>
       {ACTIVITIES.map(({ key, picture }) => (
         <article key={key} className={styles.activity}>
-          <img className={styles.picture} src={picture} alt={t(`home.activities.${key}.picture`)} />
-          <h2 className={styles.name}>{t(`home.activities.${key}.name`)}</h2>
-          <p className={styles.text}>{t(`home.activities.${key}.text`)}</p>
+          <img className={styles.picture} src={picture} alt={t(`company.activities.${key}.picture`)} />
+          <h2 className={styles.name}>{t(`company.activities.${key}.name`)}</h2>
+          <p className={styles.text}>{t(`company.activities.${key}.text`)}</p>
         </article>
       ))}
     </div>

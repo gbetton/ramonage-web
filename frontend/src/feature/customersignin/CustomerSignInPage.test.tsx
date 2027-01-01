@@ -15,12 +15,13 @@ async function renderPage(signIn: ApiResponses[string] = signedIn, signedInAs = 
     'GET /company': () => Response.json({ email: 'contact@example.com' }),
     'POST /customer-sign-in': signIn,
   });
-  renderRoutes(
+  const router = renderRoutes(
     [
       { path: '/espace-client/connexion', element: <CustomerSignInPage /> },
       { path: '/espace-client/mot-de-passe', element: <p>Demande de lien</p> },
       { path: '/espace-client/mot-de-passe-oublie', element: <p>Demande de nouveau mot de passe</p> },
       { path: '/espace-client', element: <p>Espace du client</p> },
+      { path: '/espace-client/rendez-vous', element: <p>Créneaux libres</p> },
       { path: '/', element: <p>Accueil</p> },
     ],
     `/espace-client/connexion${search}`,
@@ -28,7 +29,7 @@ async function renderPage(signIn: ApiResponses[string] = signedIn, signedInAs = 
   await vi.waitFor(() => {
     expect(fetchMock).toHaveBeenCalled();
   });
-  return fetchMock;
+  return { fetchMock, router };
 }
 
 const email = () => screen.getByLabelText('Adresse e-mail');
@@ -45,7 +46,7 @@ describe('CustomerSignInPage', () => {
   });
 
   it('signs in within a session, then opens the space', async () => {
-    const fetchMock = await renderPage();
+    const { fetchMock } = await renderPage();
     expect(email()).toHaveAttribute('autocomplete', 'username');
     expect(password()).toHaveAttribute('autocomplete', 'current-password');
 
@@ -89,7 +90,7 @@ describe('CustomerSignInPage', () => {
   });
 
   it('sends nothing without an address and a password', async () => {
-    const fetchMock = await renderPage();
+    const { fetchMock } = await renderPage();
 
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 
@@ -133,7 +134,7 @@ describe('CustomerSignInPage', () => {
   it('leads a customer without a password to where they choose it', async () => {
     await renderPage();
 
-    await userEvent.click(screen.getByRole('link', { name: 'Choisir mon mot de passe' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Activer mon compte' }));
 
     expect(screen.getByText('Demande de lien')).toBeInTheDocument();
   });
@@ -152,6 +153,33 @@ describe('CustomerSignInPage', () => {
     await userEvent.click(screen.getByRole('link', { name: fr.company.name }));
 
     expect(screen.getByText('Accueil')).toBeInTheDocument();
+  });
+
+  it('leads back to the home page with "Retour"', async () => {
+    const { router } = await renderPage();
+
+    await userEvent.click(screen.getByRole('link', { name: 'Retour' }));
+
+    expect(router.state.location).toMatchObject({ pathname: '/', search: '' });
+  });
+
+  it('opens the free slots for a customer who signs in to get an appointment', async () => {
+    await renderPage(signedIn, 'nobody', '?pour=rendez-vous');
+
+    await signInWith('camille@example.com', 'Ramonage7');
+
+    expect(await screen.findByText('Créneaux libres')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Retour', '/?pour=rendez-vous'],
+    ['Se connecter avec Google', '/oauth2/authorization/google-customer?pour=rendez-vous'],
+    ['Mot de passe oublié ?', '/espace-client/mot-de-passe-oublie?pour=rendez-vous'],
+    ['Activer mon compte', '/espace-client/mot-de-passe?pour=rendez-vous'],
+  ])('keeps in mind, through "%s", that the customer wants an appointment', async (name, address) => {
+    await renderPage(signedIn, 'nobody', '?pour=rendez-vous');
+
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', address);
   });
 
   it('opens the space at once for a customer already signed in', async () => {

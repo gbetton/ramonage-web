@@ -5,6 +5,21 @@
   },
   "company": {
     "name": "TBD",
+    "title": "Ramonage et nettoyage de toit",
+    "activities": {
+      "chimneySweeping": {
+        "name": "Ramonage",
+        "text": "Conduits et foyers : poêle à bois, insert, cheminée ouverte, fourneau, poêle ou chaudière à mazout.",
+        "picture": "Un ramoneur passe le hérisson dans un conduit, sur un toit de tuiles"
+      },
+      "roofCleaning": {
+        "name": "Nettoyage de toit",
+        "text": "Mousses, lichens et feuilles retirés de votre toiture, pour des tuiles propres.",
+        "picture": "Un homme encordé chasse les feuilles d'un toit avec un souffleur"
+      }
+    },
+    "adminSignIn": "Accès administrateur",
+    "back": "Retour",
     "settings": {
       "title": "Coordonnées de l'entreprise",
       "loadError": "Les coordonnées n'ont pas pu être chargées. Rechargez la page.",
@@ -66,47 +81,26 @@
     }
   },
   "home": {
-    "title": "Ramonage et nettoyage de toit",
-    "intro": "De la cheminée à la toiture, nous entretenons le haut de votre maison.",
-    "call": "Appeler le {{phone}}",
-    "activities": {
-      "chimneySweeping": {
-        "name": "Ramonage",
-        "text": "Conduits et foyers : poêle à bois, insert, cheminée ouverte, fourneau, poêle ou chaudière à mazout.",
-        "picture": "Un ramoneur passe le hérisson dans un conduit, sur un toit de tuiles"
+    "appointment": "Prendre un rendez-vous",
+    "customerSpace": "Mon espace client",
+    "choice": {
+      "title": "Prendre un rendez-vous",
+      "signIn": {
+        "title": "Me connecter",
+        "text": "Déjà client ? Connectez-vous pour voir les rendez-vous que nous vous proposons."
       },
-      "roofCleaning": {
-        "name": "Nettoyage de toit",
-        "text": "Mousses, lichens et feuilles retirés de votre toiture, pour des tuiles propres.",
-        "picture": "Un homme encordé chasse les feuilles d'un toit avec un souffleur"
-      }
-    },
-    "panel": {
-      "title": "Besoin de nos services ?",
-      "text": "Ramonage, nettoyage de toit ou les deux.",
-      "open": "Prendre un rendez-vous",
-      "choiceTitle": "Prendre un rendez-vous",
-      "back": "Retour",
-      "newCustomer": {
-        "title": "Je suis un nouveau client",
+      "call": "Appeler",
+      "callback": {
+        "title": "Être rappelé",
         "text": "Laissez votre numéro, nous vous rappelons."
-      },
-      "call": "Je préfère appeler",
-      "customer": {
-        "title": "Déjà client ?",
-        "text": "Retrouvez vos rendez-vous dans votre espace.",
-        "open": "Ouvrir mon espace client"
       }
-    },
-    "adminSignIn": "Accès administrateur"
+    }
   },
   "password": {
     "show": "Afficher le mot de passe",
     "hide": "Masquer le mot de passe"
   },
   "customerSignIn": {
-    "title": "Votre espace client",
-    "intro": "Retrouvez vos rendez-vous de ramonage et de nettoyage de toit.",
     "write": "Écrire à {{email}}",
     "failed": "Une erreur est survenue. Réessayez dans un instant.",
     "google": {
@@ -130,17 +124,17 @@
       },
       "first": {
         "title": "Première connexion ?",
-        "text": "Nous vous envoyons un lien par e-mail pour choisir votre mot de passe.",
-        "choose": "Choisir mon mot de passe"
+        "activate": "Activer mon compte"
       }
     },
     "link": {
-      "title": "Choisir votre mot de passe",
-      "text": "Saisissez votre adresse e-mail. Nous vous envoyons un lien pour choisir votre mot de passe.",
+      "title": "Activer mon compte",
+      "text": "Saisissez votre adresse e-mail. Nous vous envoyons un lien pour activer votre compte et choisir votre mot de passe.",
       "forgottenTitle": "Mot de passe oublié",
       "forgottenText": "Saisissez votre adresse e-mail. Nous vous envoyons un lien pour choisir un nouveau mot de passe.",
       "email": "Adresse e-mail",
       "emailInvalid": "Saisissez une adresse comme nom@exemple.fr.",
+      "gmail": "Vous avez une adresse Gmail : connectez-vous avec Google, sans mot de passe.",
       "submit": "Recevoir le lien",
       "sendAgain": "Renvoyer le lien",
       "help": "Aucun e-mail reçu, ou pas d'adresse sur votre fiche ? Contactez-nous.",
@@ -253,7 +247,7 @@
     }
   },
   "callback": {
-    "title": "Nouveau client ? On vous appelle",
+    "title": "Être rappelé",
     "text": "Laissez votre numéro, nous fixons le rendez-vous ensemble.",
     "servicesQuestion": "De quoi avez-vous besoin ?",
     "servicesHint": "Un seul choix, ou les deux.",

@@ -114,7 +114,7 @@ describe('App', () => {
 
   it.each([
     ['/espace-client/connexion', 'Se connecter'],
-    ['/espace-client/mot-de-passe', 'Choisir votre mot de passe'],
+    ['/espace-client/mot-de-passe', 'Activer mon compte'],
     ['/espace-client/mot-de-passe#token', 'Choisir votre mot de passe'],
     ['/espace-client/mot-de-passe-oublie', 'Mot de passe oublié'],
     ['/espace-client/mot-de-passe-oublie#token', 'Choisir votre mot de passe'],

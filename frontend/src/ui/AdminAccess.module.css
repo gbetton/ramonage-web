@@ -1,0 +1,51 @@
+.access {
+  padding-top: 12px;
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid;
+}
+
+.light {
+  composes: access;
+  border-color: var(--color-stone-300);
+  color: var(--color-stone-700);
+}
+
+.dark {
+  composes: access;
+  border-color: var(--color-soot-border);
+  color: var(--color-stone-300);
+}
+
+/*
+ * On a phone, upright or sideways: the administrators use the mobile app there. A touch screen as the main pointer, so
+ * that a narrow window on a computer keeps the link; small on one side, so that a tablet keeps it too.
+ */
+@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  .access {
+    display: none;
+  }
+}
+
+.link {
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: inherit;
+}
+
+.light .link:hover {
+  color: var(--color-soot);
+}
+
+.dark .link:hover {
+  color: var(--color-stone-50);
+}
+
+.link:focus-visible {
+  outline: 3px solid var(--color-ember-light);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

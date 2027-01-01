@@ -106,31 +106,42 @@ The main features are described here, with screenshots and made-up data, as they
 
 ### Home page
 
-While the [public site](#administrators) is open, anyone who opens the site sees its public page, with the name of the company and its two activities, chimney sweeping
-and roof cleaning. **Appeler le…**, under the title, calls the company: it shows once an administrator has set the
-number, in [Coordonnées de l'entreprise](#administrators). **Accès administrateur**, at the bottom of the white panel, leads to the
-sign-in of the administrators; it does not show on a phone, where they use the mobile app. An administrator already
-signed in goes straight to the app instead.
+While the [public site](#administrators) is open, anyone who opens the site sees its public page, with the name of the
+company and its two activities, chimney sweeping and roof cleaning. Two buttons, at the top, or under the title on a
+phone, lead to the [customer space](#customer-space) and to an appointment. **Accès administrateur**, at the bottom,
+leads to the sign-in of the administrators; it does not show on a phone, where they use the mobile app. An administrator
+already signed in goes straight to the app instead.
 
-![The public home page: the button to call the company and the two activities on the left, the button to make an appointment and the one to open the customer space on the right](docs/images/home.png)
+![The public home page, all on a dark background: the buttons to open the customer space and to make an appointment at the top right, then the title and the two activities with their pictures](docs/images/home.png)
 
-**Prendre un rendez-vous** offers to call the company, or to be called back: choose **Je suis un nouveau client**, check
-**Ramonage**, **Nettoyage de toit** or both, give a last name, a first name, a phone number and a town, then choose
-**Demander un appel**. With **Ramonage**, the form also asks for the insert types, wood, gas or oil: the answer is
-optional. Towns are suggested while typing, with their department. The confirmation shows what was sent.
+**Prendre un rendez-vous** opens a white panel beside the activities, with the ways to get one:
+
+- **Me connecter**, while the [customer account](#administrators) is open: once signed in, the customer goes straight to
+  the [free slots](#customer-space).
+- **Appeler** calls the company: it shows once an administrator has set the number, in
+  [Coordonnées de l'entreprise](#administrators).
+- **Être rappelé** opens a form to leave a phone number.
+
+**Retour**, at the top of the panel, goes back one step.
+
+![The panel to make an appointment, beside the activities: to sign in, to call the company, or to be called back](docs/images/appointment-choice.png)
+
+To be called back, check **Ramonage**, **Nettoyage de toit** or both, give a last name, a first name, a phone number and
+a town, then choose **Demander un appel**. With **Ramonage**, the form also asks for the insert types, wood, gas or oil:
+the answer is optional. Towns are suggested while typing, with their department. The confirmation shows what was sent.
 The administrators find the request in [Demandes de rappel](#callback-requests).
 
 ![The form to be called back, in the panel of the home page: the services needed, with the insert types under chimney sweeping, then the last name and the first name](docs/images/callback-form.png)
 
 ### Customer space
 
-While the [customer account](#administrators) is open, the home page shows **Déjà client ?** under the appointment:
-**Ouvrir mon espace client** leads to the sign-in of the customers. **Se connecter avec Google** opens the space of the
+While the [customer account](#administrators) is open, **Mon espace client**, on the home page, leads to the sign-in of the
+customers, in the same white panel as an appointment. **Se connecter avec Google** opens the space of the
 customer whose record has the address of the Google account, without a password, even the first time. Otherwise, the
 customer types the email address of their record and their password; the message is the same for a wrong address and a
 wrong password.
 
-![The sign-in of the customers: the button to sign in with Google, the email address, the password, the link for a forgotten password, and the button to choose a password for the first sign-in](docs/images/customer-sign-in.png)
+![The sign-in of the customers: the button to sign in with Google, the email address, the password, the link for a forgotten password, and the one to activate an account for the first sign-in](docs/images/customer-sign-in.png)
 
 The customer space greets the customer and shows the date, the time, the services and the address of their next
 appointment, when the last one took place and what for, then what their record holds: the phone number and the address
@@ -174,12 +185,13 @@ customer of either answer.
 
 ![The customer space with a request that waits for an answer: the service, the slots in order of preference, the message, and the button to cancel it](docs/images/customer-request-waiting.png)
 
-**Mot de passe oublié ?** and, for the first sign-in, **Choisir mon mot de passe** each open a page that sends a link by
+**Mot de passe oublié ?** and, for the first sign-in, **Activer mon compte** each open a page that sends a link by
 email: the customer gives the address of their record, chooses **Recevoir le lien**, and receives a link that works
 once, for 1 hour. The screen says the same whether the address is known or not; without an email, or without an address
 on their record, it asks to write to the company, at the address set in [Coordonnées de l'entreprise](#administrators).
+For the first sign-in, whoever types a Gmail address is offered to sign in with Google instead, without a password.
 
-![The page that sends the link: the email address, the button to receive the link, and the one to write to the company](docs/images/customer-link.png)
+![The page that activates an account: a Gmail address, the offer to sign in with Google, the button to receive the link, and the one to write to the company](docs/images/customer-link.png)
 
 The link opens the page where the customer types their password twice; the eye shows what is typed. It has at least 8
 characters, of 3 kinds among lower case, upper case, digits and special characters. When several records share the
@@ -189,7 +201,7 @@ address, the email asks to write to the company instead: an administrator correc
 ![The page to choose a password, typed twice, with the rule it follows](docs/images/customer-password.png)
 
 Changing a forgotten password signs the customer out on all their devices. A customer who already has a password but
-chooses **Choisir mon mot de passe** receives an email that says so, and leads to **Mot de passe oublié**.
+chooses **Activer mon compte** receives an email that says so, and leads to **Mot de passe oublié**.
 
 A customer whose record gets another address is signed out, and signs in with the Google account of the new address, or
 chooses a password again with it.

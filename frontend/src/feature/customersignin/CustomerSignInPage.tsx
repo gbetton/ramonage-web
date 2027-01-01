@@ -1,14 +1,16 @@
 import { useId, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router';
+import { useAppointmentPurpose } from '../../common/appointmentPurpose';
 import { isValidEmail, normalizeEmail } from '../../common/email';
+import { HOME_PATH } from '../../common/homePath';
 import buttons from '../../ui/Button.module.css';
 import formCard from '../../ui/FormCard.module.css';
 import { formFields } from '../../ui/formFields';
 import fieldStyles from '../../ui/FormFields.module.css';
 import { PasswordInput } from '../../ui/PasswordInput';
 import { useSession } from '../auth/useSession';
-import { CUSTOMER_SPACE_PATH } from '../customerspace/customerSpacePaths';
+import { APPOINTMENT_REQUEST_PATH, CUSTOMER_SPACE_PATH } from '../customerspace/customerSpacePaths';
 import styles from './CustomerSignIn.module.css';
 import { CustomerSignInLayout } from './CustomerSignInLayout';
 import { CUSTOMER_FORGOTTEN_PASSWORD_PATH, CUSTOMER_PASSWORD_PATH } from './customerSignInPaths';
@@ -27,13 +29,15 @@ function failureKey(error: Error) {
 }
 
 /**
- * The sign-in of the customers, with Google or with a password. One already signed in goes on to their space; one
- * without a password yet, or who forgot it, is led to where they choose one.
+ * The sign-in of the customers, with Google or with a password. One already signed in goes on to their space, or to the
+ * free slots when they came for an appointment; one without a password yet, or who forgot it, is led to where they
+ * choose one.
  */
 export function CustomerSignInPage() {
   const { t } = useTranslation();
   const formId = useId();
   const [searchParams] = useSearchParams();
+  const { wantsAppointment, keepPurpose } = useAppointmentPurpose();
   const { data: session } = useSession();
   const [values, setValues] = useState({ email: '', password: '' });
   const [submitted, setSubmitted] = useState(false);
@@ -68,10 +72,10 @@ export function CustomerSignInPage() {
   }
 
   if (session?.signedInAs === 'customer') {
-    return <Navigate to={CUSTOMER_SPACE_PATH} replace />;
+    return <Navigate to={wantsAppointment ? APPOINTMENT_REQUEST_PATH : CUSTOMER_SPACE_PATH} replace />;
   }
   return (
-    <CustomerSignInLayout>
+    <CustomerSignInLayout backPath={keepPurpose(HOME_PATH)}>
       <div className={styles.panel}>
         <h2 className={styles.title}>{t('customerSignIn.signIn.title')}</h2>
         <GoogleSignIn error={searchParams.get('erreur')} />
@@ -109,17 +113,16 @@ export function CustomerSignInPage() {
           <button type="submit" className={buttons.primary} disabled={signIn.isPending}>
             {t('customerSignIn.signIn.submit')}
           </button>
-          <Link className={styles.forgotten} to={CUSTOMER_FORGOTTEN_PASSWORD_PATH}>
+          <Link className={styles.forgotten} to={keepPurpose(CUSTOMER_FORGOTTEN_PASSWORD_PATH)}>
             {t('customerSignIn.signIn.forgotten')}
           </Link>
         </form>
-        <div className={styles.help}>
-          <h3 className={styles.subtitle}>{t('customerSignIn.signIn.first.title')}</h3>
-          <p className={styles.small}>{t('customerSignIn.signIn.first.text')}</p>
-          <Link className={`${buttons.secondary} ${styles.action}`} to={CUSTOMER_PASSWORD_PATH}>
-            {t('customerSignIn.signIn.first.choose')}
+        <p className={styles.first}>
+          {t('customerSignIn.signIn.first.title')}
+          <Link className={styles.firstLink} to={keepPurpose(CUSTOMER_PASSWORD_PATH)}>
+            {t('customerSignIn.signIn.first.activate')}
           </Link>
-        </div>
+        </p>
       </div>
     </CustomerSignInLayout>
   );
