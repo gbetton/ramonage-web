@@ -409,7 +409,11 @@ describe('AppointmentFormDialog', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Fermer' }));
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    await userEvent.type(within(dialog).getByLabelText('Notes'), 'Chien.');
+    const notes = within(dialog).getByLabelText('Notes');
+    expect(notes).toHaveAccessibleDescription(
+      "Le client peut lire ces notes : n'écrivez que ce qui est exact et utile.",
+    );
+    await userEvent.type(notes, 'Chien.');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
     const confirm = screen.getByRole('dialog', { name: 'Abandonner les modifications ?' });
     await userEvent.click(within(confirm).getByRole('button', { name: 'Continuer la saisie' }));

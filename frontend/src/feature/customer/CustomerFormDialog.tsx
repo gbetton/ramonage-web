@@ -259,7 +259,15 @@ export function CustomerFormDialog({
           <label htmlFor={`${formId}-notes`} className={styles.legend}>
             {t('customers.form.notes')}
           </label>
-          <textarea className={styles.textarea} rows={3} {...field('notes')} />
+          <span id={`${formId}-notes-hint`} className={styles.hint}>
+            {t('customers.field.notesHint')}
+          </span>
+          <textarea
+            className={styles.textarea}
+            rows={3}
+            {...field('notes')}
+            aria-describedby={`${formId}-notes-hint`}
+          />
         </div>
         <div className={`${styles.footer} ${styles.section}`}>
           {saving.error !== null && !saidUnderField && (
