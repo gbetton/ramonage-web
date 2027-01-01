@@ -16,6 +16,7 @@ enum class LimitedAttempt(
     CALLBACK_REQUEST("callback-request"),
     PLACE_SEARCH("place-search"),
     CUSTOMER_LINK("customer-link"),
+    PHONE_CHANGE("phone-change"),
 }
 
 /** Published when a client goes on with an attempt far beyond its limit. It never holds what was typed. */

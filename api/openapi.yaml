@@ -366,6 +366,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SpaceContactDetailsConflict'
+        '429':
+          description: >-
+            Too many changes of the phone number, by this customer or from the same network address, whether they were
+            accepted or not. Nothing is changed, and the answer does not tell whether the number is another customer's.
+            They are accepted again within an hour; changing only the address still is.
   /customer-space/installation:
     put:
       tags: [customer-space]

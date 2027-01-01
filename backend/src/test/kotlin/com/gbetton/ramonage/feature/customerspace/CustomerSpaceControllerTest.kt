@@ -10,6 +10,8 @@ import com.gbetton.ramonage.feature.appointment.CustomerVisits
 import com.gbetton.ramonage.feature.appointmentrequest.AppointmentRequests
 import com.gbetton.ramonage.feature.appointmentrequest.RequestState
 import com.gbetton.ramonage.feature.appointmentrequest.ShownRequest
+import com.gbetton.ramonage.feature.auth.AttemptsRepeated
+import com.gbetton.ramonage.feature.auth.LimitedAttempt
 import com.gbetton.ramonage.feature.auth.SignedInCustomer
 import com.gbetton.ramonage.feature.auth.WithAppSecurity
 import com.gbetton.ramonage.feature.availability.OfferedSlot
@@ -25,9 +27,14 @@ import com.ninjasquad.springmockk.MockkBean
 import io.mockk.Called
 import io.mockk.every
 import io.mockk.verify
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpMethod
@@ -36,6 +43,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
+import org.springframework.test.context.event.ApplicationEvents
+import org.springframework.test.context.event.RecordApplicationEvents
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
@@ -47,7 +56,9 @@ import java.util.UUID
 
 @WebMvcTest(CustomerSpaceController::class)
 @WithAppSecurity
-@Import(SpaceCustomers::class)
+@Import(SpaceCustomers::class, PhoneChangeLimit::class)
+@ExtendWith(OutputCaptureExtension::class)
+@RecordApplicationEvents
 class CustomerSpaceControllerTest(
     @Autowired private val mockMvc: MockMvc,
 ) {
@@ -63,18 +74,20 @@ class CustomerSpaceControllerTest(
     @MockkBean
     private lateinit var requests: AppointmentRequests
 
+    // Another one for each test, as the count of the changes outlasts it.
     private val camille = UUID.randomUUID()
-    private val signedIn =
-        authentication(
-            UsernamePasswordAuthenticationToken.authenticated(SignedInCustomer(camille), null, emptyList()),
-        )
+    private val signedIn = customer(camille)
 
     private val admin = oidcLogin().idToken { it.claim("email", "admin@example.com") }
 
     @BeforeEach
     fun noRequest() {
-        every { requests.shownTo(camille) } returns null
+        every { requests.shownTo(any()) } returns null
+        every { customers.find(any()) } returns stored(fields("Camille"))
     }
+
+    private fun customer(id: UUID) =
+        authentication(UsernamePasswordAuthenticationToken.authenticated(SignedInCustomer(id), null, emptyList()))
 
     private fun fields(firstName: String?) =
         CustomerFields(
@@ -226,6 +239,63 @@ class CustomerSpaceControllerTest(
         }
     }
 
+    private fun phoneChange(
+        client: String,
+        by: RequestPostProcessor = signedIn,
+        phone: String = "04 50 11 22 33",
+    ) = change("contact-details", """{"phone": "$phone", "address": "Thônes"}""", by, client)
+
+    private fun acceptChanges() {
+        every { customers.updateContactDetails(any(), any(), any(), any()) } returns stored(fields("Camille"))
+        every { appointments.visitsOf(any()) } returns CustomerVisits(next = null, past = emptyList())
+    }
+
+    @Test
+    fun `refuses too many phone numbers from a customer, free or used, whatever the network address`() {
+        acceptChanges()
+        repeat(PhoneChangeLimit.MAX_BY_CUSTOMER - 1) {
+            phoneChange("198.51.100.$it").andExpect { status { isOk() } }
+        }
+        every { customers.updateContactDetails(any(), any(), any(), any()) } throws
+            CustomerPhoneUsedException(stored(fields("Paul")))
+        phoneChange("198.51.100.90").andExpect { status { isConflict() } }
+
+        phoneChange("198.51.100.91").andExpect { status { isTooManyRequests() } }
+
+        verify(exactly = PhoneChangeLimit.MAX_BY_CUSTOMER) {
+            customers.updateContactDetails(any(), any(), any(), any())
+        }
+    }
+
+    @Test
+    fun `still changes the address alone beyond the limit of the phone numbers`() {
+        acceptChanges()
+        repeat(PhoneChangeLimit.MAX_BY_CUSTOMER + 1) { phoneChange("198.51.100.92") }
+
+        phoneChange("198.51.100.92", phone = "06 39 98 45 67").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `refuses too many phone numbers from a network address, then tells of it once without the numbers`(
+        events: ApplicationEvents,
+        output: CapturedOutput,
+    ) {
+        acceptChanges()
+        repeat(PhoneChangeLimit.MAX_BY_CLIENT) {
+            phoneChange("203.0.113.7", by = customer(UUID.randomUUID())).andExpect { status { isOk() } }
+        }
+        phoneChange("203.0.113.7").andExpect { status { isTooManyRequests() } }
+        assertEquals(0, events.stream(AttemptsRepeated::class.java).count())
+
+        repeat(PhoneChangeLimit.MAX_BY_CLIENT * 2) { phoneChange("203.0.113.7") }
+
+        assertEquals(
+            listOf(AttemptsRepeated(LimitedAttempt.PHONE_CHANGE, "203.0.113.7", camille)),
+            events.stream(AttemptsRepeated::class.java).toList(),
+        )
+        assertFalse(output.all.contains("04 50 11 22 33"))
+    }
+
     @Test
     fun `changes the installation of the signed-in customer`() {
         val changed = fields("Camille").copy(inserts = setOf(Insert.GAS), heatingSystems = setOf(HeatingSystem.CESA))
@@ -306,8 +376,10 @@ class CustomerSpaceControllerTest(
         path: String,
         body: String,
         by: RequestPostProcessor? = signedIn,
+        client: String? = null,
     ) = mockMvc.put("/api/customer-space/$path") {
         by?.let { with(it) }
+        client?.let { header("X-Forwarded-For", it) }
         with(csrf())
         contentType = MediaType.APPLICATION_JSON
         content = body
