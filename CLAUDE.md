@@ -8,6 +8,9 @@ follow them on every change. The customer interface (epic #148) also follows
 ## Working with the user
 
 - Write chat replies in French. Code, commits, pull requests, issues and the README stay in English.
+- As soon as an issue is taken, whether the user gave its number or typed "next", and before any other work on it, give
+  the user the line to paste, filled in with the exact title of the issue, in a code block of its own:
+  `/rename <issue title>`. The session's title must be the issue's, and Claude cannot rename its own session.
 - Words the user uses as commands:
   - "next": take the ramonage-web issue that is highest among the "Ready" ones on the board of the "Ramonage"
     project. Read the order live (issues are added and moved between two "next") with `gh api graphql`, as
@@ -48,8 +51,6 @@ tests) may be made without an issue: skip the issue-related steps below.
 2. Start from an up-to-date `main`: `git fetch origin && git switch -c <type>/<n>-<short-description> origin/main`
    (`type`: feature, fix, chore, docs, refactor, test; drop `<n>-` without an issue). Never commit on `main`.
    Set the issue's status to "In progress" in the "Ramonage" project (`gh project item-edit`).
-   The Claude session's title must be the issue's title. Claude cannot rename its own session: as soon as the issue
-   is known, give the user the line to paste, filled in with the exact title: `/rename <issue title>`.
 3. Make small, focused commits. Each one must build and pass the checks on its own. Its message follows
    [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as detailed in CONTRIBUTING.md:
    `<type>[(<scope>)][!]: <description>` (`feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`...),
